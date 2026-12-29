@@ -38,6 +38,15 @@ it('opens the weekly calendar on page 291 with separate overdue and due recitati
   ).toBeVisible()
 })
 
+it('offers the next page without sample previews in the signed-out book', () => {
+  render(<RecitationBook />)
+
+  expect(screen.getByRole('button', { name: 'New page 292' })).toBeVisible()
+  expect(screen.queryByText('Sample previews')).not.toBeInTheDocument()
+  expect(screen.queryByText('Past mistakes')).not.toBeInTheDocument()
+  expect(screen.queryByText(/Partial passage/)).not.toBeInTheDocument()
+})
+
 it('keeps the selected page when switching between the calendar, stage columns and mistake history', async () => {
   const user = userEvent.setup()
   render(<RecitationBook />)
@@ -142,7 +151,7 @@ it('starts page 291 in an empty book and returns to its selected calendar row', 
   ).toBeInTheDocument()
 })
 
-it('shows saved mistakes, restores focus to the practice icon and keeps all stage dates after three repetitions', async () => {
+it('shows the date recited in salah and keeps the stage dates', async () => {
   const user = userEvent.setup()
   render(<RecitationBook />)
   await user.click(
@@ -179,19 +188,26 @@ it('shows saved mistakes, restores focus to the practice icon and keeps all stag
   await user.click(practice)
 
   expect(screen.getByRole('heading', { name: 'Practice' })).toHaveFocus()
-  const log = screen.getByRole('button', { name: 'Log repetition' })
-
-  expect(log.querySelector('svg')).toBeVisible()
-  expect(log).toHaveTextContent('Log repetition')
+  const log = screen.getByRole('button', { name: 'Recited in salah' })
 
   await user.click(log)
-  await user.click(log)
-  await user.click(log)
-  expect(screen.getByRole('status')).toHaveTextContent('3 of 3 complete')
+  await user.click(screen.getByRole('button', { name: 'Undo' }))
+
+  expect(screen.getByRole('button', { name: 'Recited in salah' })).toBeEnabled()
+  expect(screen.queryByText(/Finish before|repetition/i)).toBeNull()
+
+  await user.click(screen.getByRole('button', { name: 'Recited in salah' }))
+
+  expect(screen.getByRole('status')).toHaveTextContent(
+    'Recited in salah · 24 December',
+  )
+
   await user.click(
     screen.getByRole('button', { name: 'Back to Mistake history' }),
   )
   expect(practice).toHaveFocus()
+  expect(screen.getByText('Recited in salah · 24 December')).toBeVisible()
+  expect(screen.queryByText('Practice due')).toBeNull()
 
   await user.click(screen.getByRole('button', { name: 'Progression' }))
 

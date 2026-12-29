@@ -11,6 +11,7 @@ import { useContext, useState } from 'react'
 import { ReadingDefaults } from '../../app/reading-settings'
 import { layoutSchema, layoutNames, type ReadingLayout } from './reading-layout'
 import { getZoom, minimumZoom, maximumZoom } from './zoom'
+import './reading-drawer.css'
 
 function getOverride(key: string) {
   try {
@@ -20,12 +21,25 @@ function getOverride(key: string) {
   }
 }
 
+function getSavedZoom(key: string | undefined) {
+  if (!key) return 100
+
+  try {
+    const value = Number(localStorage.getItem(key))
+
+    return value >= minimumZoom && value <= maximumZoom ? getZoom(value) : 100
+  } catch {
+    return 100
+  }
+}
+
 export function useReadingControls(
   reader:
     | 'Mushaf Reader'
     | 'Vocabulary Tracker'
     | 'Quran.com Content Explorer'
     | 'QUL Resource Browser'
+    | 'Quran Questions & Recall'
     | 'Hifz Revision Planner',
 ) {
   const defaults = useContext(ReadingDefaults)
@@ -34,7 +48,9 @@ export function useReadingControls(
   const [temporary, setTemporary] = useState(false)
   const [unavailable, setUnavailable] = useState(false)
   const layout = unavailable ? 'strict' : (override ?? defaults.layout)
-  const [zoom, setTextSize] = useState(100)
+  const zoomKey =
+    reader === 'Quran Questions & Recall' ? `${key}:zoom` : undefined
+  const [zoom, setTextSize] = useState(() => getSavedZoom(zoomKey))
 
   function changeLayout(value: ReadingLayout | undefined) {
     setUnavailable(false)
@@ -50,7 +66,16 @@ export function useReadingControls(
   }
 
   function setZoom(value: number) {
-    setTextSize(getZoom(value))
+    const size = getZoom(value)
+    setTextSize(size)
+
+    if (!zoomKey) return
+
+    try {
+      localStorage.setItem(zoomKey, String(size))
+    } catch {
+      setTemporary(true)
+    }
   }
 
   return {
@@ -71,7 +96,7 @@ export type ReadingControls = ReturnType<typeof useReadingControls>
 
 type SettingsProps = {
   readonly controls: ReadingControls
-  readonly page: number
+  readonly page?: number
 }
 
 export function LayoutSettings({ controls, page }: SettingsProps) {
@@ -154,7 +179,7 @@ export function LayoutSettings({ controls, page }: SettingsProps) {
           />
 
           <span className="text-sm text-ui-muted">
-            Pinch to resize. Page {page} stays open.
+            Pinch to resize.{page && ` Page ${page} stays open.`}
           </span>
         </div>
       )}
@@ -169,7 +194,11 @@ export function ReadingSheet(props: SettingsProps) {
         <IconButton icon="settings" label="Reading settings" />
       </DialogTrigger>
 
-      <DialogContent className="grid gap-4 p-5 max-sm:top-auto! max-sm:w-full! max-sm:rounded-b-none! max-sm:pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+      <DialogContent
+        data-reading-settings={props.controls.reader}
+        overlayClassName="reading-sheet-overlay"
+        className="grid gap-4 p-5 max-sm:top-auto! max-sm:w-full! max-sm:rounded-b-none! max-sm:pb-[max(1.25rem,env(safe-area-inset-bottom))]"
+      >
         <div className="flex items-center justify-between">
           <DialogTitle className="m-0! text-xl! font-bold!">
             Reading settings
@@ -218,48 +247,6 @@ function ZoomButtons({ zoom, setZoom }: ReadingControls) {
         disabled={zoom === maximumZoom}
         onClick={() => setZoom(zoom + 10)}
       />
-    </div>
-  )
-}
-
-export function ReadingToolbar({
-  controls,
-}: {
-  readonly controls: ReadingControls
-}) {
-  return (
-    <div className="grid grid-cols-[minmax(0,1fr)_minmax(9rem,1fr)] items-end gap-2 px-2 pb-2 text-sm font-semibold sm:gap-6 sm:px-4">
-      <label
-        className={`grid min-w-0 gap-1 ${controls.layout === 'strict' ? 'col-span-2' : ''}`}
-      >
-        Reading layout
-        <select
-          className="ui-field min-h-11 min-w-0 w-full px-1! text-base font-bold"
-          value={controls.layout}
-          onChange={(event) =>
-            controls.changeLayout(layoutSchema.parse(event.currentTarget.value))
-          }
-        >
-          {layoutSchema.options.map((option) => (
-            <option key={option} value={option}>
-              {layoutNames[option]}
-            </option>
-          ))}
-        </select>
-      </label>
-
-      {controls.layout === 'adaptive' && (
-        <div className="grid gap-1">
-          Text size
-          <ZoomButtons {...controls} />
-        </div>
-      )}
-
-      {controls.temporary && (
-        <span className="col-span-2" role="status">
-          Layout changed for this visit only.
-        </span>
-      )}
     </div>
   )
 }

@@ -18,6 +18,27 @@ export const MufradatEntrySchema = z.object({
       /^https:\/\/github\.com\/OpenITI\/0525AH\/blob\/[a-f0-9]{40}\/data\/0502RaghibIsbahani\/0502RaghibIsbahani.Mufradat\/0502RaghibIsbahani.Mufradat.JK001150-ara1#L\d+-L\d+$/,
     ),
   raw: z.string().min(1),
+  mentions: z
+    .array(
+      z.object({
+        lemma: z.string().min(1),
+        root: z.string().nullable(),
+        partOfSpeech: z.string().min(1),
+        paragraph: z.number().int().nonnegative(),
+        offset: z.number().int().nonnegative(),
+        word: z.string().min(1),
+        kind: z.enum(['lemma', 'related']),
+      }),
+    )
+    .optional(),
+  quotes: z
+    .array(
+      z.object({
+        text: z.string().min(1),
+        positions: z.array(z.string().regex(/^\d+:\d+:\d+$/)).min(3),
+      }),
+    )
+    .optional(),
   pages: z.array(z.string().regex(/^PageV\d+P\d+$/)),
   paragraphs: z.array(z.string().min(1)).min(1),
 })

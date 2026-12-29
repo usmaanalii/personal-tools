@@ -8,11 +8,11 @@ import { Button, Input } from '@scratch-pages/ui'
 import { type ReactNode, useId, useRef } from 'react'
 import { surahNames } from '../../src/features/mushaf/surah-names'
 import { StudyQuestions } from '../../src/features/study/study-questions'
+import { ReviewPick } from '../review/library-review'
 import { LibraryLoading } from './library-feedback'
 import { getLibraryOrigin } from './library-origin'
 import { useReadingEdition } from '../../src/app/reading-settings'
 import {
-  getGrammarMatchingSource,
   getGrammarType,
   getRootFilter,
   type useLibrarySearch,
@@ -60,7 +60,6 @@ export function LibraryResults({
     search.sort !== 'recent' ||
     search.surah !== undefined ||
     search.group ||
-    search.grammarMatchingSource === 'qul' ||
     linguisticFilter
   const canReset = Boolean(search.query || activeFilters || search.root)
   const resetSpacing = canReset ? ' pe-20' : ''
@@ -243,26 +242,6 @@ export function LibraryResults({
                     </span>
                   )}
                 </div>
-
-                <label className="grid min-w-0 gap-1 text-sm font-semibold">
-                  Grammar matching
-                  <select
-                    className="ui-field w-full"
-                    value={search.grammarMatchingSource}
-                    onChange={({ currentTarget }) =>
-                      updateSearch({
-                        ...search,
-                        grammarMatchingSource: getGrammarMatchingSource(
-                          currentTarget.value,
-                        ),
-                      })
-                    }
-                  >
-                    <option value="quran-com">Quran.com spelling</option>
-
-                    <option value="qul">Printed spelling</option>
-                  </select>
-                </label>
               </div>
             </details>
 
@@ -443,6 +422,8 @@ function EntryList({
                   {origin.verse}, page {origin.page}
                 </bdi>
               </a>
+
+              <ReviewPick entry={entry} />
 
               <StudyQuestions occurrence={entry.occurrence} />
 

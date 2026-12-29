@@ -6,6 +6,7 @@ const all = [
   'database',
   'biome',
   'ruff',
+  'qa_workflows',
 ]
 const frontend = ['prototype', 'pages']
 const apps = ['next', ...frontend]
@@ -28,7 +29,11 @@ const rootInputs = new Map([
   ['skills-lock.json', ['biome']],
   ['.github/dependabot.yml', []],
   ['.github/workflows/lint.yml', ['biome', 'ruff']],
+  ['.github/workflows/preview-access.yml', ['qa_workflows']],
+  ['.github/workflows/qa-backend.yml', ['qa_workflows']],
   ['.github/workflows/deploy-pages.yml', [...generators, 'database']],
+  ['.github/workflows/pages-verification.yml', [...generators, 'database']],
+  ['.github/workflows/pages-production.yml', [...generators, 'database']],
   ['.github/workflows/pages-artifact.yml', ['pages']],
   ['.github/workflows/e2e.yml', [...generators, 'database']],
   ['.github/workflows/pr-verification.yml', [...generators, 'database']],
@@ -76,6 +81,7 @@ const prefixes = [
   ['supabase/templates/', ['functions']],
   ['supabase/tests/', ['database']],
   ['scripts/prototype-e2e/', generators],
+  ['scripts/preview-access/', []],
   ['scripts/pages-preview/', frontend],
   ['scripts/pages-release/', ['pages', 'functions']],
   ['scripts/releases/', ['next']],

@@ -1,5 +1,22 @@
 import { expect, test } from '../infrastructure/accessibility'
 
+test('Vocabulary page coverage uses the same ink as the reading drawer on a white card', async ({
+  page,
+}) => {
+  await page.goto(
+    'iframe.html?id=prototypes-quran-vocabulary-tracker-focused-reader--reading-settings&viewMode=story',
+  )
+  const menu = page.getByRole('dialog', { name: 'Menu' })
+  const coverage = menu.getByRole('region', {
+    name: 'Known words on this page',
+  })
+
+  const ink = await menu.evaluate((element) => getComputedStyle(element).color)
+
+  await expect(coverage).toHaveCSS('color', ink)
+  await expect(coverage).toHaveCSS('background-color', 'rgb(255, 255, 255)')
+})
+
 for (const story of ['controlled-highlights', 'foundation-and-qul']) {
   test(`gives each opening word a touch target of at least 24px in ${story}`, async ({
     page,
@@ -39,6 +56,46 @@ test('names the first Foundation comparison word after the printed Bismillah', a
   const sheet = reader.getByRole('region', { name: 'Page 1' })
 
   await expect(sheet.getByRole('button').first()).toHaveAccessibleName('بِسۡمِ')
+})
+
+test('fills the space between review controls with the printed page on mobile and desktop', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto(
+    'iframe.html?id=prototypes-quran-vocabulary-tracker-review--current-page&viewMode=story',
+  )
+
+  await page.getByRole('checkbox', { name: /2:8:2/ }).check()
+  await page.getByRole('button', { name: 'In the Mushaf' }).click()
+  await page.getByRole('button', { name: 'Start review' }).click()
+
+  const sheet = page.getByRole('region', { name: 'Page 3', exact: true })
+  await expect(sheet).toBeVisible()
+
+  for (const viewport of [
+    { width: 320, height: 568 },
+    { width: 390, height: 844 },
+    { width: 1440, height: 900 },
+  ]) {
+    await page.setViewportSize(viewport)
+
+    const progress = await page.getByRole('progressbar').boundingBox()
+    const question = await page
+      .getByText('What does this word mean?')
+      .boundingBox()
+    const printed = await sheet.boundingBox()
+
+    if (!progress || !question || !printed)
+      throw new Error('Missing review content')
+
+    const available = question.y - progress.y - progress.height
+    expect(printed.height).toBeGreaterThan(available * 0.9)
+    await expect(sheet).toBeInViewport({ ratio: 1 })
+    await expect(
+      page.getByRole('button', { name: 'Reveal meaning' }),
+    ).toBeInViewport({ ratio: 1 })
+  }
 })
 
 test('fits all six 44px reader controls on one row at 320px', async ({
@@ -134,22 +191,28 @@ test('links from standalone Storybook to the Mushaf Reader', async ({
   )
 })
 
-test('uses the page typeface in the word dialog', async ({ page }) => {
+test('pairs the page typeface for transliteration with Source Serif 4 for the word meaning', async ({
+  page,
+}) => {
   // The portal boundary changes CSS inheritance; jsdom cannot resolve its rendered typeface.
   await page.goto(
     'iframe.html?id=themes-components-quran-verse-reading--stacked&viewMode=story',
   )
+
   const bodyTypeface = await page
     .getByRole('main')
     .evaluate((element) => getComputedStyle(element).fontFamily)
+
+  const dialog = page.getByRole('dialog', { name: 'Word meaning' })
+  const transliteration = dialog.getByText("bis'mi", { exact: true })
+  const meaning = dialog.getByText('In (the) name', { exact: true })
+
   await page.getByRole('button', { name: 'بِسْمِ · 1:1:1' }).click()
-  const meaning = page
-    .getByRole('dialog', { name: 'Word meaning' })
-    .getByText('In (the) name', { exact: true })
+
+  await expect(transliteration).toBeVisible()
+  await expect(transliteration).toHaveCSS('font-family', bodyTypeface)
   await expect(meaning).toBeVisible()
-  expect(
-    await meaning.evaluate((element) => getComputedStyle(element).fontFamily),
-  ).toBe(bodyTypeface)
+  await expect(meaning).toHaveCSS('font-family', /^"Source Serif 4"(,|$)/)
 })
 
 for (const composition of ['stacked', 'parallel-translation']) {

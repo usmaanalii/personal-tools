@@ -1,7 +1,25 @@
 import { expect, test } from '@playwright/test'
 import { chapters } from '@prototype/src/features/quran/quran-fixtures.test-data'
 
-test('adaptive words open their meaning and retain arrow navigation after dismissal', async ({
+test('guests can start a review of a page word and see when results disappear', async ({
+  page,
+}) => {
+  await page.goto('quran-vocabulary-tracker/?page=1')
+  await page.getByRole('button', { name: 'Show controls' }).press('Enter')
+  const review = page.getByRole('dialog', { name: 'Review' })
+
+  await page.getByRole('button', { name: 'Review', exact: true }).click()
+  await review.getByRole('checkbox', { name: /1:1:1 / }).check()
+  await review.getByRole('button', { name: 'Start review' }).click()
+
+  await expect(review.getByText('Word 1 of 1')).toBeVisible()
+  await expect(review.getByText('بِسۡمِ')).toBeVisible()
+  await expect(
+    review.getByText('Results disappear when you close Review.'),
+  ).toBeVisible()
+})
+
+test('the selected Adaptive word stays legible over its highlight and keeps arrow navigation after lookup', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 })
@@ -9,9 +27,9 @@ test('adaptive words open their meaning and retain arrow navigation after dismis
     route.fulfill({ json: { '1:1:1': 'In the name' } }),
   )
   await page.goto('quran-vocabulary-tracker/?page=1')
-  await page.getByRole('button', { name: 'Dismiss word lookup hint' }).click()
   await page.getByRole('button', { name: 'Show controls' }).press('Enter')
-  await page.getByRole('button', { name: 'Reading settings' }).click()
+  await page.getByRole('button', { name: 'Page menu' }).click()
+  await page.getByRole('button', { name: /Reading settings/ }).click()
   await page.getByRole('button', { name: 'Adaptive', exact: true }).click()
   await page.getByRole('button', { name: 'Back to reading' }).click()
   const first = page.getByRole('button', { name: 'بِسۡمِ', exact: true })
@@ -21,6 +39,42 @@ test('adaptive words open their meaning and retain arrow navigation after dismis
   await expect(
     page.getByRole('dialog', { name: 'Word meaning' }).getByText('In the name'),
   ).toBeVisible()
+
+  const selection = await first.screenshot()
+  const colours = await page.evaluate(
+    async (source) => {
+      const image = new Image()
+      image.src = source
+      await image.decode()
+      const { width, height } = image
+      const context = new OffscreenCanvas(width, height).getContext('2d')
+
+      if (!context) throw new Error('Cannot sample the selected word')
+
+      context.drawImage(image, 0, 0)
+      const pixels = new DataView(
+        context.getImageData(0, 0, width, height).data.buffer,
+      )
+      const samples = Array.from({ length: width * height }, (_, index) => ({
+        red: pixels.getUint8(index * 4),
+        green: pixels.getUint8(index * 4 + 1),
+        blue: pixels.getUint8(index * 4 + 2),
+      }))
+
+      return {
+        darkInk:
+          samples.filter(({ green }) => green < 90).length / samples.length,
+        highlight:
+          samples.filter(
+            ({ red, green, blue }) => green > 200 && green > red && blue < 180,
+          ).length / samples.length,
+      }
+    },
+    `data:image/png;base64,${selection.toString('base64')}`,
+  )
+
+  expect(colours.darkInk).toBeGreaterThan(0.01)
+  expect(colours.highlight).toBeGreaterThan(0.2)
 
   await page.keyboard.press('Escape')
 
@@ -38,8 +92,8 @@ test('keeps Find beside the page controls and returns focus when the toolbar clo
 }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('quran-vocabulary-tracker/?page=3')
-  await page.getByRole('button', { name: 'Dismiss word lookup hint' }).click()
   const controls = page.getByRole('region', { name: 'Reading controls' })
+  await expect(page.getByRole('region', { name: 'Page 3' })).toBeVisible()
 
   await page.getByRole('main').click({ position: { x: 3, y: 350 } })
 
@@ -47,8 +101,8 @@ test('keeps Find beside the page controls and returns focus when the toolbar clo
   const find = page
     .getByRole('navigation', { name: 'Page navigation' })
     .getByRole('button', { name: 'Find' })
-  const read = controls.getByRole('button', { name: 'Read', exact: true })
-  const font = await read.evaluate((el) => getComputedStyle(el).fontSize)
+  const menu = controls.getByRole('button', { name: 'Page menu' })
+  const font = await menu.evaluate((el) => getComputedStyle(el).fontSize)
   const close = controls.getByRole('button', { name: 'Close reading controls' })
 
   await expect(find).toBeInViewport({ ratio: 1 })
@@ -74,12 +128,33 @@ test('keeps Find beside the page controls and returns focus when the toolbar clo
   ).toBeFocused()
 })
 
+test('shows page 3 once without clipping when controls open and close', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 483, height: 966 })
+  await page.goto('quran-vocabulary-tracker/?page=3')
+  const printed = page.getByRole('main').getByText('3', { exact: true })
+  const counter = page.getByRole('button', { name: 'Page 3 / 604' })
+  const margin = { position: { x: 3, y: 350 } }
+  await expect(printed).toBeInViewport({ ratio: 1 })
+
+  await page.getByRole('main').click(margin)
+
+  await expect(printed).toBeHidden()
+  await expect(counter).toBeInViewport({ ratio: 1 })
+
+  await page.getByRole('main').click(margin)
+
+  await expect(counter).not.toBeInViewport()
+  await expect(printed).toBeVisible()
+  await expect(printed).toBeInViewport({ ratio: 1 })
+})
+
 test('keeps the last word in place when a margin click toggles the controls', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 700 })
   await page.goto('quran-vocabulary-tracker/?page=320')
-  await page.getByRole('button', { name: 'Dismiss word lookup hint' }).click()
   const sheet = page.getByRole('region', { name: 'Page 320' })
   const last = sheet.getByRole('button').last()
   await expect(last).toBeInViewport({ ratio: 1 })
@@ -116,7 +191,6 @@ for (const viewport of [
       route.fulfill({ json: { '2:126:30': 'the destination' } }),
     )
     await page.goto('quran-vocabulary-tracker/?page=19')
-    await page.getByRole('button', { name: 'Dismiss word lookup hint' }).click()
     const print = page.getByRole('region', { name: 'Page 19' })
     const word = print.getByRole('button', { name: 'ٱلۡمَصِيرُ', exact: true })
     const reading = page.getByRole('main')
@@ -297,23 +371,16 @@ test('opens Find from the Vocabulary navigation and closes it at the saved place
   await expect(find).toBeHidden()
 })
 
-test('shows reading layout in Settings and opens Aayah view', async ({
-  page,
-}) => {
+test('shows reading layout in the page menu', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('quran-vocabulary-tracker/?page=19')
 
   await page.getByRole('button', { name: 'Show controls' }).press('Enter')
-  await page.getByRole('button', { name: 'Reading settings' }).click()
+  await page.getByRole('button', { name: 'Page menu' }).click()
+  await page.getByRole('button', { name: /Reading settings/ }).click()
 
-  const settings = page.getByRole('dialog', { name: 'Reading settings' })
+  const settings = page.getByRole('dialog', { name: 'Menu' })
   await expect(settings.getByText('Reading layout')).toBeVisible({
     timeout: 3000,
   })
-  await settings.getByRole('button', { name: 'Aayah view' }).click()
-
-  await expect(settings).toBeHidden()
-  await expect(
-    page.getByRole('region', { name: 'Aayah 2:126', exact: true }),
-  ).toBeVisible()
 })

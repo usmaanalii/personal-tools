@@ -11,6 +11,9 @@ import {
   getCompletion,
   listPages,
   loadCycleStart,
+  matchesSalah,
+  saveSalah,
+  type SalahChange,
   pageKey,
   startPage,
 } from './enrolment'
@@ -77,6 +80,32 @@ export function AccountBook({ accountId, getToken }: BookAccount) {
   const selected =
     scheduled.find((record) => pageKey(record) === selection) ?? scheduled[0]
   const progressing = active.find((record) => record === selected) ?? active[0]
+  const salah = useMutation(
+    {
+      mutationFn: async (change: SalahChange) => {
+        const account = { accountId, getToken }
+        await saveSalah(account, change)
+
+        const records = await listPages(account, null)
+        const page = records.find(
+          (item) => pageKey(item) === pageKey(change.page),
+        )
+        const read = page && getCompletion(page, change.scheduled)
+        const saved = page?.completions.some((item) =>
+          item.salah?.some((value) => matchesSalah(value, change.passage)),
+        )
+
+        if (!read?.salah || saved !== (change.action === 'record'))
+          throw new Error('Could not verify salah')
+
+        queryClient.setQueryData(
+          book.queryKey,
+          (current) => current && { ...current, records },
+        )
+      },
+    },
+    queryClient,
+  )
   const save = useMutation(
     {
       mutationFn: async (record: CompletedEntry) => {
@@ -88,11 +117,7 @@ export function AccountBook({ accountId, getToken }: BookAccount) {
 
         const confirmed = saved && getCompletion(saved, record.scheduled_date)
 
-        if (
-          !confirmed ||
-          (confirmed.repetitions ?? 0) < (record.repetitions ?? 0)
-        )
-          throw new Error('Missing saved recitation')
+        if (!confirmed) throw new Error('Missing saved recitation')
 
         queryClient.setQueryData(
           book.queryKey,
@@ -170,9 +195,11 @@ export function AccountBook({ accountId, getToken }: BookAccount) {
         </button>
       )}
 
-      <h2 className={viewHeading} ref={heading} tabIndex={-1}>
-        {view === 'Today' ? 'Today' : 'All pages'}
-      </h2>
+      {(view === 'Progression' || pages.length === 0) && (
+        <h2 className={viewHeading} ref={heading} tabIndex={-1}>
+          {view === 'Today' ? 'Today' : 'All pages'}
+        </h2>
+      )}
 
       {view === 'Progression' && data?.cycleStart && (
         <p className="text-book-muted">
@@ -194,12 +221,15 @@ export function AccountBook({ accountId, getToken }: BookAccount) {
       {view === 'Progression' && <Graduated pages={pages} />}
 
       <Activity mode={view === 'Today' ? 'visible' : 'hidden'}>
-        <time dateTime={getToday()} className="block mt-1 text-book-muted">
-          {formatBookDate(getToday(), 'full')}
-        </time>
+        {pages.length === 0 && (
+          <time dateTime={getToday()} className="block mt-1 text-book-muted">
+            {formatBookDate(getToday(), 'full')}
+          </time>
+        )}
 
         {pages.length > 0 && (
           <Recitations
+            heading={heading}
             pages={pages}
             today={getToday()}
             save={save}
@@ -222,7 +252,7 @@ export function AccountBook({ accountId, getToken }: BookAccount) {
           />
         )}
 
-        <ReadingResults pages={pages} save={save} />
+        <ReadingResults pages={pages} save={salah} completed={save.isSuccess} />
 
         {pages.length > 0 && (
           <nav aria-label="Hifz Revision Planner">

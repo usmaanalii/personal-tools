@@ -24,7 +24,7 @@ export function ReaderLayout({
 
         <main
           ref={readingArea}
-          className="grid min-h-0 flex-1 grid-cols-1 items-center-safe justify-items-center overflow-auto overscroll-contain scroll-py-2 pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] landscape:items-start [&_.mushaf-sheet]:bg-(--reader-paper) [&_.mushaf-sheet]:text-(--reader-ink) sm:landscape:[&_.mushaf-sheet]:max-w-[min(44rem,calc(100cqw-var(--reader-tools-width)-env(safe-area-inset-left)-env(safe-area-inset-right)))] known-word:bg-transparent known-word:underline known-word:underline-offset-[0.22em] pressed-word:scroll-my-2 pressed-word:rounded-[0.15rem] pressed-word:bg-(--reader-selected)! pressed-word:text-(--reader-ink) pressed-word:[-webkit-tap-highlight-color:transparent]"
+          className="grid min-h-0 flex-1 grid-cols-1 items-center-safe justify-items-center overflow-auto overscroll-contain scroll-py-2 pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] landscape:items-start [&_.mushaf-sheet]:bg-(--reader-paper) [&_.mushaf-sheet]:text-(--reader-ink) sm:landscape:[&_.mushaf-sheet]:max-w-[min(44rem,calc(100cqw-var(--reader-tools-width)-env(safe-area-inset-left)-env(safe-area-inset-right)))] known-word:bg-transparent known-word:underline known-word:underline-offset-[0.22em] pressed-word:scroll-my-2 pressed-word:rounded-[0.15rem] pressed-word:bg-(--reader-selected)! has-[dk-text]:pressed-word:mix-blend-multiply pressed-word:text-(--reader-ink) pressed-word:[-webkit-tap-highlight-color:transparent]"
           onPointerDownCapture={(event) => {
             // Touch browsers can redirect a margin tap to a nearby word.
             touchedMargin.current =
@@ -32,6 +32,8 @@ export function ReaderLayout({
               !document
                 .elementFromPoint(event.clientX, event.clientY)
                 ?.closest('button, a, input')
+
+            if (touchedMargin.current) event.stopPropagation()
           }}
           onClickCapture={(event) => {
             if (event.detail === 0 || !(event.target instanceof Element)) return

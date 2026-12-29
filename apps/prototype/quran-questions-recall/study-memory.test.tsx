@@ -254,7 +254,11 @@ it('shows the saved Maryam review result after returning to the explanation', as
   await user.click(await screen.findByText('Practise transitions'))
   await user.type(screen.getByLabelText('Preceding aayah'), '19:65')
   await user.click(screen.getByRole('button', { name: 'Save transition' }))
-  await screen.findByRole('button', { name: 'Review 19:65–66' })
+  const range = await screen.findByRole('button', { name: 'Review 19:65–66' })
+
+  expect(screen.getByText('Review')).toBeVisible()
+  expect(range).toHaveTextContent(/^19:65–66$/)
+
   unmount()
   const review = renderQuestion(question)
   await review.user.click(await screen.findByText('Practise transitions'))

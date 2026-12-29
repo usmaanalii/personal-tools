@@ -137,13 +137,6 @@ export const LoadFailure: Story = {
   render: () => <LibraryLoadFailure onRetry={() => {}} />,
 }
 
-export const GrammarSourceFailure: Story = {
-  args: { entries: [] },
-  render: () => (
-    <LibraryLoadFailure onRetry={() => {}} onUseAlternate={() => {}} />
-  ),
-}
-
 export const SavingRemoval: Story = {
   args: {
     entries: examples,

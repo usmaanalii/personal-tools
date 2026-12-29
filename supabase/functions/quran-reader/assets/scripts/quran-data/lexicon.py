@@ -8,7 +8,7 @@ import tempfile
 from pathlib import Path
 
 
-def load_inventory():
+def load_inventory(include_words=False):
     with tempfile.TemporaryDirectory(prefix='quran-lexicon-') as directory:
         subprocess.run(
             [
@@ -20,7 +20,18 @@ def load_inventory():
             check=True,
             capture_output=True,
         )
-        return json.loads((Path(directory) / 'lexicon-inventory.json').read_text())
+        inventory = json.loads((Path(directory) / 'lexicon-inventory.json').read_text())
+
+        if include_words:
+            inventory['morphology'] = {
+                key: word
+                for chapter in range(1, 115)
+                for key, word in json.loads(
+                    (Path(directory) / 'morphology' / f'{chapter}.json').read_text()
+                )['words'].items()
+            }
+
+        return inventory
 
 
 def coverage(inventory, baseline, expanded):

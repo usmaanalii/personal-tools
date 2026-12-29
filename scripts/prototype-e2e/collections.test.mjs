@@ -12,6 +12,7 @@ const infrastructure =
   'apps/prototype/tests/infrastructure/static-server.test.ts'
 const browser = 'apps/prototype/tests/prototypes/quran/'
 const mistakes = `${browser}study-mistakes.e2e.ts`
+const reading = `${browser}study-reading.e2e.ts`
 const dictionary = `${browser}dictionary-browser.e2e.ts`
 
 test('recitation library changes select its browser journey without the dictionary', () => {
@@ -59,7 +60,7 @@ test('the manual check returns app-relative Vitest files and exact browser filte
   )
 })
 
-test('a Quran Questions & Recall change keeps its own tests, shared checks and the study journey under Quran', () => {
+test('a Quran Questions & Recall change selects shared checks and both mistake and reading journeys', () => {
   const files = [
     study,
     studyTest,
@@ -67,6 +68,7 @@ test('a Quran Questions & Recall change keeps its own tests, shared checks and t
     shared,
     infrastructure,
     mistakes,
+    reading,
     dictionary,
   ]
 
@@ -74,7 +76,7 @@ test('a Quran Questions & Recall change keeps its own tests, shared checks and t
 
   assert.deepEqual(plan.collections, ['quran-questions-recall'])
   assert.deepEqual(plan.vitest, [studyTest, shared, infrastructure])
-  assert.deepEqual(plan.browser, [mistakes])
+  assert.deepEqual(plan.browser, [mistakes, reading])
 })
 
 test('shared study code and another route combine consumers once and exclude deployment and Pages checks', () => {

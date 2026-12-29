@@ -123,6 +123,27 @@ test('selects the backend after a failed attempt with no changed files', async (
   assert.deepEqual(result, { functions: [reader], pages: false })
 })
 
+test('selects neither release for Prototype test specs alone', async () => {
+  const result = await selectFunctionChanges([
+    'apps/prototype/quran/quran-reader.auth.test.tsx',
+    'apps/prototype/src/app/supabase-auth.test.ts',
+    'apps/prototype/tests/infrastructure/static-server.test.ts',
+    'apps/prototype/tests/prototypes/quran/search.e2e.ts',
+    'apps/prototype/tests/pages/catalogue.e2e.ts',
+  ])
+
+  assert.deepEqual(result, { functions: [], pages: false })
+})
+
+test('selects Pages when a spec changes alongside the Storybook audio fixture', async () => {
+  const result = await selectFunctionChanges([
+    'apps/prototype/tests/prototypes/quran/recitation-library.e2e.ts',
+    'apps/prototype/tests/prototypes/quran/rumble.m4a',
+  ])
+
+  assert.deepEqual(result, { functions: [], pages: true })
+})
+
 test('selects only Pages when a frontend file changes', async () => {
   const result = await selectRelease(
     {},
@@ -233,18 +254,23 @@ test('selects the Reader function for backend, asset and release tooling changes
   }
 })
 
-test('selects both releases when the shared runtime setup changes', async () => {
-  const result = await selectRelease(
-    {},
-    {
-      latest: async () => verified,
-      changedSince: async () => [
-        '.github/actions/setup-release-node/action.yml',
-      ],
-    },
-  )
+test('selects both releases when the runtime setup or Pages orchestration changes', async () => {
+  for (const path of [
+    '.github/actions/setup-release-node/action.yml',
+    '.github/workflows/deploy-pages.yml',
+    '.github/workflows/pages-verification.yml',
+    '.github/workflows/pages-production.yml',
+  ]) {
+    const result = await selectRelease(
+      {},
+      {
+        latest: async () => verified,
+        changedSince: async () => [path],
+      },
+    )
 
-  assert.deepEqual(result, { functions: [reader], pages: true })
+    assert.deepEqual(result, { functions: [reader], pages: true }, path)
+  }
 })
 
 test('selects a newly configured function when its runtime changes', async () => {

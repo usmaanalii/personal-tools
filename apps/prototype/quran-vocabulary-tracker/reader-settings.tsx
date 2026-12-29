@@ -1,128 +1,56 @@
-import { vocabularyTypeClassName } from './vocabulary-type'
-import {
-  Button,
-  DialogContent,
-  DialogRoot,
-  DialogTitle,
-  DialogTrigger,
-} from '@scratch-pages/ui'
-import { type ReactNode, useRef, useState } from 'react'
-import { StudyHeader } from './study-navigation'
+import { Button, DialogClose } from '@scratch-pages/ui'
+import type { ReactNode } from 'react'
 
 export function ReaderSettings({
-  layoutSettings,
-  aayahView,
-  onChangeLayout,
   onBackToReading,
   highlights,
   coverage,
 }: {
-  readonly aayahView: boolean
-  readonly onChangeLayout: () => void
   readonly onBackToReading: () => void
   readonly highlights?:
     | { readonly enabled: boolean; readonly toggle: () => void }
     | undefined
   readonly coverage?: ReactNode
-  readonly layoutSettings?: ReactNode
 }) {
-  const [open, setOpen] = useState(false)
-  const afterClose = useRef<() => void>(undefined)
-  const trigger = useRef<HTMLButtonElement>(null)
-
-  function leave(action: () => void) {
-    afterClose.current = action
-    setOpen(false)
-  }
-
   return (
-    <DialogRoot open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button ref={trigger} icon="settings" variant="ghost" size="compact">
-          Reading settings
-        </Button>
-      </DialogTrigger>
+    <>
+      {highlights && (
+        <div className="flex items-center justify-between gap-3 border-t border-ui-border pt-3">
+          <div>
+            <h3 className="m-0 text-base font-semibold">
+              Highlight known words
+            </h3>
 
-      <DialogContent
-        className={`${vocabularyTypeClassName} !h-dvh !max-h-dvh !w-full !rounded-none !border-0 !bg-[#f8faf5] !text-[#152821] sm:!h-fit sm:!max-h-[90dvh] sm:!max-w-lg sm:!rounded-ui-card`}
-        onCloseAutoFocus={(event) => {
-          const action = afterClose.current
-          if (!action && trigger.current?.isConnected) return
-
-          afterClose.current = undefined
-          event.preventDefault()
-          action?.()
-        }}
-      >
-        <StudyHeader>
-          <span className="text-sm">Reading settings</span>
-        </StudyHeader>
-
-        <div className="grid gap-3 px-5 py-4">
-          <DialogTitle className="!m-0 !text-2xl !font-semibold">
-            Reading settings
-          </DialogTitle>
-
-          {layoutSettings}
-
-          {highlights && (
-            <div className="flex items-center justify-between gap-3 border-t border-ui-border pt-3">
-              <div>
-                <h3 className="m-0 text-base font-semibold">
-                  Highlight known words
-                </h3>
-
-                <p className="m-0 text-sm text-ui-muted">
-                  Underline words you have marked as known.
-                </p>
-              </div>
-
-              <Button
-                variant="ghost"
-                size="compact"
-                aria-label={`Highlight known words, ${highlights.enabled ? 'On' : 'Off'}`}
-                aria-pressed={highlights.enabled}
-                onClick={highlights.toggle}
-              >
-                <span aria-hidden="true">
-                  {highlights.enabled ? 'On' : 'Off'}
-                </span>
-              </Button>
-            </div>
-          )}
-
-          <div className="flex items-center justify-between gap-3 border-t border-ui-border pt-3">
-            <div>
-              <h3 className="m-0 text-base font-semibold">Reading view</h3>
-
-              <p className="m-0 text-sm text-ui-muted">
-                Choose a page or a list of aayahs.
-              </p>
-            </div>
-
-            <Button
-              variant="ghost"
-              size="compact"
-              className="shrink-0"
-              onClick={() => leave(onChangeLayout)}
-            >
-              {aayahView ? 'Page view' : 'Aayah view'}
-            </Button>
+            <p className="m-0 text-sm text-ui-muted">
+              Underline words you have marked as known.
+            </p>
           </div>
 
-          {coverage}
-
           <Button
-            className="justify-self-start"
             variant="ghost"
             size="compact"
-            onClick={() => leave(onBackToReading)}
-            icon="back"
+            aria-label={`Highlight known words, ${highlights.enabled ? 'On' : 'Off'}`}
+            aria-pressed={highlights.enabled}
+            onClick={highlights.toggle}
           >
-            Back to reading
+            <span aria-hidden="true">{highlights.enabled ? 'On' : 'Off'}</span>
           </Button>
         </div>
-      </DialogContent>
-    </DialogRoot>
+      )}
+
+      {coverage}
+
+      <DialogClose asChild>
+        <Button
+          className="justify-self-start"
+          variant="ghost"
+          size="compact"
+          onClick={onBackToReading}
+          icon="back"
+        >
+          Back to reading
+        </Button>
+      </DialogClose>
+    </>
   )
 }

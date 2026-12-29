@@ -150,6 +150,14 @@ diff --git a/core/text-component.js b/core/text-component.js
            this.#output.replaceChildren(fragment);
 +          if (options.conceal === this.dataset.conceal) this.#output.style.visibility = '';
            if (canvases.length > 1) separateInk(canvases);
+@@ -475,2 +486,6 @@ class TextComponent extends HTMLElement {
+-            // Only publish the plan when it describes the actual paragraph.
++            // Keep word targets aligned with each visible block preview.
++            if (plan && !options.inline) {
++              this.layout = plan;
++              this.dispatchEvent(new CustomEvent('dk-layout', { detail: plan }));
++            }
+             this.#lastKey = null;
 diff --git a/main.d.ts b/main.d.ts
 --- a/main.d.ts
 +++ b/main.d.ts

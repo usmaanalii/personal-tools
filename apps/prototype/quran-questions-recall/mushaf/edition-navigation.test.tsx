@@ -64,6 +64,80 @@ function buildPageHandlers(path: string) {
   ]
 }
 
+it('opens study tools from the page menu with the current page as the return destination', async () => {
+  serveStudyEditions()
+  const path = `${import.meta.env.BASE_URL}quran-questions-recall/`
+  const { user } = renderQuranQuestionsRecallPage(`${path}?page=3`)
+  await screen.findByRole('region', { name: 'Page 3' })
+
+  await user.click(screen.getByRole('button', { name: 'Page menu' }))
+
+  const menu = within(screen.getByRole('dialog'))
+  expect(menu.getByRole('link', { name: 'Library' })).toHaveAttribute(
+    'href',
+    `${path}?view=library&page=3`,
+  )
+  expect(menu.getByRole('link', { name: 'Recall' })).toHaveAttribute(
+    'href',
+    `${path}?view=recall&page=3`,
+  )
+  expect(menu.getByRole('button', { name: 'Mistake history' })).toBeVisible()
+  expect(menu.getByRole('button', { name: /Reading settings/ })).toBeVisible()
+  expect(menu.getByRole('link', { name: /Profile/ })).toBeVisible()
+
+  await user.click(menu.getByRole('button', { name: 'Page notes' }))
+
+  expect(screen.getByRole('heading', { name: 'Page notes' })).toHaveFocus()
+})
+
+it('turns the selected edition forward and back with page buttons and arrow keys', async () => {
+  serveStudyEditions()
+  const path = `${import.meta.env.BASE_URL}quran-questions-recall/`
+  const { user } = renderQuranQuestionsRecallPage(
+    `${path}?page=3`,
+    'foundation-1441h',
+  )
+  await screen.findByRole('region', { name: 'Page 3' })
+
+  await user.click(screen.getByRole('button', { name: 'Next page' }))
+
+  const next = await screen.findByRole('region', { name: 'Page 4' })
+  expect(screen.getByRole('button', { name: 'Next page' })).toHaveFocus()
+  expect(within(next).getByRole('button', { name: 'ٱلَّذِينَ' })).toBeVisible()
+  expect(
+    screen.queryByRole('button', { name: 'Return to original study page' }),
+  ).not.toBeInTheDocument()
+
+  await user.click(screen.getByRole('button', { name: 'Previous page' }))
+  expect(await screen.findByRole('region', { name: 'Page 3' })).toBeVisible()
+
+  await user.keyboard('{ArrowLeft}')
+  expect(await screen.findByRole('region', { name: 'Page 4' })).toBeVisible()
+
+  await user.keyboard('{ArrowRight}')
+  expect(await screen.findByRole('region', { name: 'Page 3' })).toBeVisible()
+})
+
+it('opens the page containing a searched reference in the selected edition', async () => {
+  serveStudyEditions()
+  const { user } = renderQuranQuestionsRecallPage(
+    `${import.meta.env.BASE_URL}quran-questions-recall/?page=3`,
+    'foundation-1441h',
+  )
+
+  await screen.findByRole('region', { name: 'Page 3' })
+
+  await user.click(screen.getByRole('button', { name: 'Search' }))
+  await user.type(
+    screen.getByRole('textbox', { name: 'Arabic phrase or passage reference' }),
+    '2:6',
+  )
+  await user.click(screen.getByRole('button', { name: 'Open passage' }))
+
+  expect(await screen.findByRole('region', { name: 'Page 4' })).toBeVisible()
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+})
+
 it('links to the current page without the legacy source parameter', async () => {
   serveStudyEditions()
   server.use(...buildPageHandlers('qul/p120'))

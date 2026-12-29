@@ -1,5 +1,56 @@
 import { expect, test } from '@playwright/test'
 
+for (const [route, paper, action, slider = action] of [
+  ['quran-questions-recall', 'rgb(250, 240, 225)', 'rgb(153, 80, 40)'],
+  ['qul-resource-browser', 'rgb(240, 236, 248)', 'rgb(64, 53, 99)'],
+  ['quran-com-content-explorer', 'rgb(255, 250, 235)', 'rgb(18, 77, 81)'],
+  ['mushaf-reader', 'rgb(231, 243, 238)', 'rgb(20, 86, 76)'],
+  ['quran-vocabulary-tracker', 'rgb(237, 243, 234)', 'rgb(21, 40, 33)'],
+  [
+    'hifz-revision-planner',
+    'rgb(250, 246, 233)',
+    'rgb(18, 38, 69)',
+    'rgb(162, 12, 70)',
+  ],
+] as const) {
+  test(`${route} applies its reading palette to the drawer, active layout, Done and text size`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto(`./${route}/`)
+
+    if (route === 'mushaf-reader') {
+      await page
+        .getByRole('button', { name: 'Show page controls' })
+        .press('Enter')
+    }
+
+    if (route === 'quran-vocabulary-tracker') {
+      await page.getByRole('button', { name: 'Show controls' }).press('Enter')
+    }
+
+    const menu = page.getByRole('dialog', {
+      name: route === 'quran-questions-recall' ? 'Study' : 'Menu',
+    })
+    const adaptive = menu.getByRole('button', { name: 'Adaptive', exact: true })
+
+    await page.getByRole('button', { name: 'Page menu' }).click()
+    await expect(menu).toHaveCSS('background-color', paper)
+    await menu.getByRole('button', { name: /Reading settings/ }).click()
+    await adaptive.click()
+
+    await expect(adaptive).toHaveCSS('background-color', action)
+    await expect(menu.getByRole('button', { name: 'Done' })).toHaveCSS(
+      'background-color',
+      action,
+    )
+    await expect(menu.getByRole('slider', { name: 'Text size' })).toHaveCSS(
+      'accent-color',
+      slider,
+    )
+  })
+}
+
 test('centres the menu beside the home and Quran data headings', async ({
   page,
 }) => {
@@ -41,6 +92,25 @@ test('anchors the wide menu under the Search Quran trigger', async ({
   expect(bounds.right).toBeCloseTo(button.right, 0)
   expect(bounds.top).toBeGreaterThanOrEqual(button.bottom)
   expect(bounds.bottom).toBeLessThanOrEqual(720)
+})
+
+test('the wide study menu keeps text size and Done in view when reading settings expand', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1024, height: 740 })
+  await page.goto('./quran-questions-recall/?page=3')
+  await page.getByRole('button', { name: 'Page menu' }).press('Enter')
+  const menu = page.getByRole('dialog', { name: 'Study' })
+
+  await menu.getByRole('button', { name: /Reading settings/ }).press('Enter')
+  await menu.getByRole('button', { name: 'Adaptive' }).press('Enter')
+
+  await expect(menu.getByRole('slider', { name: 'Text size' })).toBeInViewport({
+    ratio: 1,
+  })
+  await expect(menu.getByRole('button', { name: 'Done' })).toBeInViewport({
+    ratio: 1,
+  })
 })
 
 test('opens a full-width bottom sheet over the active ledger tab', async ({
@@ -96,7 +166,7 @@ test('fits the menu beside the first control or title on narrow pages', async ({
     ],
     [
       'quran-questions-recall',
-      page.getByRole('heading', { name: 'Quran Questions & Recall' }),
+      page.getByRole('button', { name: /jump to page/ }),
     ],
     ['sign-in', page.getByRole('heading', { name: 'Sign in', exact: true })],
     ['.', page.getByRole('heading', { name: 'Prototypes' })],

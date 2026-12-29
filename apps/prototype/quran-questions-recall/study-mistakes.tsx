@@ -9,7 +9,7 @@ import {
   describeStudyLocation,
 } from '@prototype/src/features/study/study-passages'
 import { getLocalReviewDate } from './study-review-schedule'
-import { focusHeading } from './focus-heading'
+import { useWordFormFocus } from './mushaf/use-word-form-focus'
 
 const kinds = z.enum(['Wrong wording', 'Forgotten word', 'Vowel error'])
 const marks = {
@@ -132,6 +132,7 @@ export function StudyMistakes({
   readonly onFinish: () => void
 }) {
   const key = `study-mistakes:${accountId}`
+  const heading = useWordFormFocus<HTMLHeadingElement>(draft?.word)
   const [items, setItems] = useState(() => readMistakes(key))
   const [failed, setFailed] = useState(false)
 
@@ -184,7 +185,7 @@ export function StudyMistakes({
           onSubmit={save}
           className="grid min-w-0 grid-cols-1 gap-3 wrap-anywhere rounded-ui-card border border-ui-border bg-ui-surface p-2 sm:p-4"
         >
-          <h3 tabIndex={-1} ref={focusHeading} className="font-semibold">
+          <h3 tabIndex={-1} ref={heading} className="font-semibold">
             Record mistake · <bdi lang="ar">{draft.word.text}</bdi> ·{' '}
             {draft.word.ref}
           </h3>

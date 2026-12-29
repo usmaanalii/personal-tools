@@ -1,4 +1,11 @@
-import { useLayoutEffect, useMemo, useRef, useState } from 'react'
+import {
+  createContext,
+  useContext,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 import { useQuery } from '@tanstack/react-query'
 import {
   DialogRoot,
@@ -15,7 +22,7 @@ import { createEditionSource } from '../src/features/mushaf/edition-source'
 import { MushafPage } from '../src/features/mushaf/mushaf-page'
 import {
   ReadingSheet,
-  useReadingControls,
+  type ReadingControls,
 } from '../src/features/mushaf/reading-controls'
 import {
   editionLabels,
@@ -30,6 +37,19 @@ import { containsWord, type AayahRange, type BookPage } from './enrolment'
 import { getAssignedPassage } from './practice-passages'
 import { backButton } from './recitation-styles'
 import type { CurrentMark } from './practice'
+
+export const PreviewReading = createContext<ReadingControls | undefined>(
+  undefined,
+)
+
+function usePreviewReading() {
+  const reading = useContext(PreviewReading)
+
+  if (!reading)
+    throw new Error('A passage preview needs the planner reading settings')
+
+  return reading
+}
 
 type PreviewProps = {
   readonly page?: number
@@ -79,7 +99,10 @@ export function PassagePreview({
         )}
       </DialogTrigger>
 
-      <DialogContent className="flex h-fit flex-col bg-book-paper! text-book-ink!">
+      <DialogContent
+        overlayClassName="bg-book-ink/70!"
+        className="book-panel flex h-fit flex-col"
+      >
         <PreviewPages range={range} marks={marks}>
           {children}
         </PreviewPages>
@@ -123,7 +146,7 @@ function paintPassage(
 }
 
 function PreviewPages({ range, marks = [], children }: PreviewProps) {
-  const reading = useReadingControls('Hifz Revision Planner')
+  const reading = usePreviewReading()
   const adaptive = reading.layout === 'adaptive'
   const edition = useReadingEdition()
   const source = useMemo(() => createEditionSource(edition), [edition])
@@ -232,19 +255,15 @@ function PreviewPages({ range, marks = [], children }: PreviewProps) {
 
               const mark = marks.find((item) => item.ref === ref)
 
-              if (fullPage && !mark)
-                return <span className="sr-only">{text}</span>
-
-              if (!mark)
-                return (
-                  <span className="block h-full rounded-sm bg-book-mark/10">
-                    <span className="sr-only">{text}</span>
-                  </span>
-                )
+              if (!mark) return <span className="sr-only">{text}</span>
 
               return (
                 <mark
-                  className="block h-full rounded-sm bg-book-mark/10!"
+                  className={
+                    fullPage
+                      ? 'block h-full rounded-sm bg-book-mark/10!'
+                      : 'block h-full'
+                  }
                   data-highlighted="true"
                   data-mistake={mark.kind}
                 >

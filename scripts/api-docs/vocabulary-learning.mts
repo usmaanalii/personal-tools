@@ -1,6 +1,6 @@
 import type { ZodOpenApiPathsObject } from 'zod-openapi'
 import {
-  VocabularyBatchRequestSchema,
+  VocabularyStatusRequestSchema,
   VocabularyLearnedWordPathSchema,
   VocabularyLearnedWordSchema,
   VocabularyLibraryQuerySchema,
@@ -70,13 +70,13 @@ export const learnedWordPaths = {
       requestBody: {
         required: true,
         content: {
-          'application/json': { schema: VocabularyBatchRequestSchema },
+          'application/json': { schema: VocabularyStatusRequestSchema },
         },
         description: 'At most 4,096 bytes of UTF-8 JSON.',
       },
       responses: {
         200: jsonResponse(
-          'Statuses in input order. Unresolved occurrences could not be mapped to an identity.',
+          'Statuses in input order. Unresolved occurrences have no verified identity. Set includePractice to request the exact miss or the earliest due miss with the same verified identity. Mark only a matching occurrence. An unavailable practice lookup preserves Known status.',
           VocabularyStatusResponseSchema,
         ),
         ...commonErrors,

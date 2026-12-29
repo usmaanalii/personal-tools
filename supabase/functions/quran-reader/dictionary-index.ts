@@ -5,6 +5,7 @@ import { readerTimeoutMs, waitForSource } from './wait-for-source.ts'
 type Lookup = {
   roots: Record<string, string[]>
   lemmas: Record<string, string[]>
+  preferred?: Record<string, string[]> | undefined
 }
 
 export function selectEntries(
@@ -28,8 +29,20 @@ export function selectEntries(
       : undefined
 
   if (query.root && rootIds) {
+    const preferred = new Set(
+      query.lemma &&
+        lookup.preferred &&
+        Object.hasOwn(lookup.preferred, query.lemma)
+        ? lookup.preferred[query.lemma]
+        : undefined,
+    )
+
     return {
-      ids: rootIds,
+      ids: preferred.size
+        ? rootIds.toSorted(
+            (a, b) => Number(preferred.has(b)) - Number(preferred.has(a)),
+          )
+        : rootIds,
       match: { kind: 'root', key: query.root },
     }
   }

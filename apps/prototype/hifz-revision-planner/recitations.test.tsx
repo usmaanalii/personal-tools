@@ -22,6 +22,69 @@ import { buildBookPage } from './test-utils/book-page'
 
 const completionsUrl = `${backend}/rest/v1/prototype_hifz_completions`
 
+it('collapses Today and Tomorrow independently and keeps an unfinished reading when reopened', async () => {
+  setToday('2026-12-21')
+  server.use(http.get(endpoint, () => bookResponse([buildBookPage()])))
+  const { user } = openBook()
+
+  const today = await screen.findByRole('heading', { name: 'Today' })
+  const tomorrow = screen.getByRole('heading', { name: 'Tomorrow' })
+  const upcoming = within(screen.getByRole('region', { name: 'Tomorrow' }))
+  const preview = upcoming.getByRole('button', { name: /Preview page 2,/ })
+  const count = screen.getByRole('spinbutton')
+
+  expect(preview).toBeVisible()
+  await user.type(count, '3')
+  await user.click(today)
+
+  expect(count).not.toBeVisible()
+  expect(preview).toBeVisible()
+
+  await user.click(tomorrow)
+
+  expect(preview).not.toBeVisible()
+  expect(screen.getByText('This week')).toBeVisible()
+
+  await user.click(today)
+
+  expect(screen.getByRole('spinbutton')).toHaveValue(3)
+  expect(preview).not.toBeVisible()
+
+  await user.click(tomorrow)
+
+  expect(preview).toBeVisible()
+})
+
+it('shows a short reading in full without repeating the opening word', async () => {
+  setToday('2026-12-21')
+  const portion = buildBookPage({ last_aayah: [2, 1] })
+
+  server.use(http.get(endpoint, () => bookResponse([portion])))
+  openBook()
+
+  const card = within(
+    await screen.findByRole('form', { name: /Page 2 · 2:1–2:1/ }),
+  )
+  expect(await card.findByText('الٓمٓ')).toBeVisible()
+})
+
+it('identifies today’s assignment by surah name and the opening and closing words of the selected aayaat', async () => {
+  setToday('2026-12-21')
+  const portion = buildBookPage({ first_aayah: [2, 2], last_aayah: [2, 3] })
+
+  server.use(http.get(endpoint, () => bookResponse([portion])))
+  openBook()
+
+  const card = within(
+    await screen.findByRole('form', { name: /Page 2 · 2:2–2:3/ }),
+  )
+  expect(
+    await card.findByText('ذَٰلِكَ ٱلۡكِتَٰبُ لَا … وَمِمَّا رَزَقۡنَٰهُمۡ يُنفِقُونَ'),
+  ).toBeVisible()
+  expect(card.getByText('البقرة')).toBeVisible()
+  expect(card.queryByText(/Surah 2|Aayaat/)).toBeNull()
+})
+
 it('opens today’s page without submitting and returns focus to its number on Escape', async () => {
   setupPreviewFonts()
   setToday('2026-12-21')

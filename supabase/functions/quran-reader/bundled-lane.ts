@@ -23,6 +23,7 @@ export const LaneIndexSchema = z.object({
   lemmas: z.record(z.string(), z.array(LaneEntryIdSchema)),
 })
 export const LaneCatalogueSchema = LaneIndexSchema.extend({
+  preferred: z.record(z.string(), z.array(LaneEntryIdSchema)).optional(),
   entryFiles: z.record(
     LaneEntryIdSchema,
     z.string().regex(/^packs\/n\d+\.json\.gz$/),

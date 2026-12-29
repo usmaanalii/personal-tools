@@ -1,4 +1,5 @@
-import { useEffect, type ReactNode, type RefObject } from 'react'
+import { useEffect, useState, type ReactNode, type RefObject } from 'react'
+import { SourceDialog } from './word-tools'
 import {
   IconButton,
   DialogClose,
@@ -20,6 +21,7 @@ export function WordDialog({
   readonly getReturnFocusTarget: () => HTMLElement | undefined
   readonly fallbackFocusRef: RefObject<HTMLElement | null>
 }) {
+  const [sourcesOpen, setSourcesOpen] = useState(false)
   const returnFocus = () => {
     const target = getReturnFocusTarget()
     if (target?.isConnected) target.focus()
@@ -51,8 +53,19 @@ export function WordDialog({
           returnFocus()
         }}
         onInteractOutside={(event) => event.preventDefault()}
+        onEscapeKeyDown={(event) => {
+          if (!sourcesOpen) return
+
+          event.preventDefault()
+          setSourcesOpen(false)
+        }}
       >
-        <header className="flex min-w-0 items-center gap-3">
+        <link
+          rel="stylesheet"
+          href="https://fonts.googleapis.com/css2?family=Source+Serif+4:wght@400;500;600&display=swap"
+        />
+
+        <header className="flex min-w-0 flex-wrap items-center gap-x-2">
           <DialogTitle className="sr-only">Word meaning</DialogTitle>
 
           <DialogClose asChild>
@@ -62,7 +75,11 @@ export function WordDialog({
           {summary}
         </header>
 
-        {children}
+        <SourceDialog
+          value={{ open: sourcesOpen, onOpenChange: setSourcesOpen }}
+        >
+          {children}
+        </SourceDialog>
       </DialogContent>
     </DialogRoot>
   )

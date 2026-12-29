@@ -55,8 +55,9 @@ async function replaceAsset(directory: string, path: string, value: unknown) {
 
 describe('Mufradat release bundle', () => {
   // The package build has its own deadline, separate from the handler checks.
-  itWithReleaseMufradat.beforeAll(({ releaseDirectory }) =>
-    access(join(releaseDirectory, 'manifest.json')),
+  itWithReleaseMufradat.beforeAll(
+    ({ releaseDirectory }) => access(join(releaseDirectory, 'manifest.json')),
+    60_000,
   )
 
   itWithReleaseMufradat(

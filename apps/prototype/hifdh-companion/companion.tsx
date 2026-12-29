@@ -1,14 +1,13 @@
 import type { WordReference } from '../src/features/mushaf/mushaf-source'
 import type { PositionEvent } from '@tilawa/core'
 import { SessionReview } from './review'
-import { Delay } from './delay'
+import { Delay, useHintPreferences } from './delay'
 import { Practice } from './practice'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { prepareMicrophone } from '@tilawa/core/web'
 import { useEngine } from '../src/features/recitation/engine'
 import { usePreparedPages } from '../src/features/recitation/prepared-pages'
 import {
-  getObservation,
   getProgress,
   initialProgress,
   type Plan,
@@ -31,34 +30,81 @@ import { prototypeShellClassName } from '../src/app/prototype-shell'
 const speechThresholdDb = -48
 const minimumConfidence = 0.7
 
-type ReadingPosition = Progress & { readonly tentative?: number }
+function focusReview(heading: HTMLHeadingElement | null) {
+  heading?.focus()
+}
+
+type ReadingPosition = Progress & {
+  readonly recovery?: {
+    readonly through: number
+    readonly remaining: 0 | 1 | 2
+    readonly opening?: WordReference
+  }
+}
 
 function getReadingPosition(
   plan: Plan,
   previous: ReadingPosition,
   event: PositionEvent,
 ): ReadingPosition {
-  const next = getProgress(plan, initialProgress, getObservation(event))
-  const { tentative, ...confirmed } = previous
+  const { recovery, ...confirmed } = previous
   const match = event.observed[0]
+  const next = getProgress(plan, initialProgress, match?.word)
 
   if (!next.current || !match || event.hold) return confirmed
-  if (tentative !== undefined && next.through === tentative + 1) return next
 
+  const position = plan.words[previous.through]
+  const aayah = `${match.word.surah}:${match.word.ayah}:`
+  const expected = plan.words[previous.through + 1]
+  const expectedAayah = expected?.startsWith(aayah)
+  const strong = match.confidence >= minimumConfidence
   const { start } = match.span
-  const startsHere =
-    plan.words[previous.through + 1] ===
-    `${start.surah}:${start.ayah}:${start.word}`
-  const withinAayah =
-    start.surah === match.word.surah && start.ayah === match.word.ayah
+  const spanStart: WordReference = `${start.surah}:${start.ayah}:${start.word}`
 
-  if (startsHere && withinAayah && match.confidence >= minimumConfidence)
-    return next
-  if (next.through > previous.through + 1) return confirmed
-  if (next.through > previous.through && match.confidence < minimumConfidence)
-    return { ...confirmed, tentative: next.through }
+  if (
+    event.state === 'acquiring' &&
+    previous.through === -1 &&
+    expectedAayah &&
+    strong &&
+    !plan.words[next.through + 1]?.startsWith(aayah)
+  )
+    return {
+      ...confirmed,
+      recovery: { through: next.through, remaining: 2, opening: spanStart },
+    }
 
-  return next
+  if (event.state !== 'locked') return confirmed
+
+  if (next.through < previous.through && !position?.startsWith(aayah))
+    return confirmed
+
+  if (next.through <= previous.through) return next
+
+  const startsHere = expected === spanStart
+  const gap = next.current !== expected
+
+  if (expectedAayah && strong && (!gap || startsHere)) return next
+
+  if (
+    recovery &&
+    (!recovery.opening || recovery.opening === spanStart) &&
+    next.through === recovery.through + 1 &&
+    (recovery.remaining > 0 || position?.startsWith(aayah))
+  ) {
+    return recovery.remaining === 2
+      ? {
+          ...confirmed,
+          recovery: { ...recovery, through: next.through, remaining: 1 },
+        }
+      : { ...next, recovery: { through: next.through, remaining: 0 } }
+  }
+
+  if (!expectedAayah) return confirmed
+
+  return {
+    ...confirmed,
+    recovery: { through: next.through, remaining: gap && !strong ? 2 : 1 },
+  }
 }
 
 export default function Companion() {
@@ -81,7 +127,10 @@ export default function Companion() {
     source,
     valid,
   } = useSelection(active || !!busy)
-  const [{ progress, hints }, setSession] = useState<{
+  const { autoPractice, enabled, seconds, changePreferences } =
+    useHintPreferences()
+  const [{ progress, hints, pending }, setSession] = useState<{
+    readonly pending?: 'waiting' | 'ready' | undefined
     readonly progress: ReadingPosition
     readonly hints: readonly WordReference[]
   }>({ progress: initialProgress, hints: [] })
@@ -99,9 +148,7 @@ export default function Companion() {
   const [practising, setPractising] = useState(false)
   const latest = hints.at(-1)
   const verse = latest?.slice(0, latest.lastIndexOf(':'))
-  const [seconds, change] = useState(5)
   const [editing, setEditing] = useState(false)
-  const [enabled, setEnabled] = useState(true)
   const [hidden, setHidden] = useState(document.visibilityState === 'hidden')
 
   useEffect(() => () => stop.current(), [])
@@ -115,6 +162,8 @@ export default function Companion() {
   }, [])
 
   function togglePractice(open: boolean) {
+    if (open) setSession((previous) => ({ ...previous, pending: undefined }))
+
     microphone.current?.getAudioTracks().forEach((track) => {
       track.enabled = !open
     })
@@ -135,9 +184,12 @@ export default function Companion() {
     setError('')
 
     try {
-      const session = plan.passage
-        ? engine.startMemorization(plan.passage)
-        : engine.startFreeRecitation()
+      const from = plan.verses[0]
+      const to = plan.verses.at(-1)
+
+      if (!from || !to) throw new Error('No aayaat selected')
+
+      const session = engine.startMemorization({ from, to })
       stop.current = () => session.dispose()
       const prepared = prepareMicrophone()
 
@@ -149,10 +201,23 @@ export default function Companion() {
           return
 
         lastSpeech.current = Date.now()
-        setSession((previous) => ({
-          ...previous,
-          progress: getReadingPosition(plan, previous.progress, event),
-        }))
+        setSession((previous) => {
+          if (previous.pending === 'ready') return previous
+
+          const progress = getReadingPosition(plan, previous.progress, event)
+          const hint = previous.hints.at(-1)
+          if (!previous.pending || !hint || !progress.current || progress.hint)
+            return { ...previous, progress }
+
+          const prefix = hint.slice(0, hint.lastIndexOf(':') + 1)
+          const finished = !plan.words[progress.through + 1]?.startsWith(prefix)
+
+          return {
+            ...previous,
+            progress,
+            pending: finished ? 'ready' : 'waiting',
+          }
+        })
       })
 
       stop.current = () => {
@@ -201,18 +266,23 @@ export default function Companion() {
       )
         return previous
 
-      const { tentative, ...confirmed } = previous.progress
+      const { recovery, ...confirmed } = previous.progress
       const next = getProgress(plan, confirmed, 'hint')
 
       if (!next.hint) return previous
 
       const otherHints = previous.hints.filter((ref) => ref !== next.hint)
 
-      return { progress: next, hints: [...otherHints, next.hint] }
+      return {
+        progress: next,
+        hints: [...otherHints, next.hint],
+        pending: autoPractice ? 'waiting' : undefined,
+      }
     })
-  }, [progress.through, progress.hint, plan])
+  }, [progress.through, progress.hint, plan, autoPractice])
 
   const canHint =
+    pending !== 'ready' &&
     !practising &&
     !error &&
     phase === 'listening' &&
@@ -242,6 +312,7 @@ export default function Companion() {
     onPageReady: (page) => setLoaded(page.number),
     recall: {
       ...progress,
+      showSurahOpenings: reading,
       visible: new Set(plan.words.slice(0, progress.through + 1)),
     },
   }
@@ -251,10 +322,11 @@ export default function Companion() {
       className={`${prototypeShellClassName} min-h-dvh bg-ui-surface font-ui-body text-ui-foreground **:focus-visible:outline-3 **:focus-visible:outline-offset-2 **:focus-visible:outline-ui-focus [&_button]:min-h-11 [&_button]:cursor-pointer [&_button]:rounded-lg [&_button]:font-semibold [&_button]:disabled:opacity-60`}
     >
       <div
+        data-review={phase === 'review'}
         className={
           reading
             ? 'flex min-h-dvh flex-col portrait:h-dvh [@media(min-height:36rem)]:h-dvh'
-            : 'mx-auto flex h-dvh max-w-xl flex-col px-3 pb-[max(12px,env(safe-area-inset-bottom))]'
+            : 'mx-auto flex h-dvh max-w-xl flex-col px-3 pb-[max(12px,env(safe-area-inset-bottom))] [@media(height<36rem)]:data-[review=true]:h-auto'
         }
       >
         <header
@@ -265,7 +337,11 @@ export default function Companion() {
             <h1 className="m-0 flex items-center gap-2 font-ui-heading text-base leading-tight text-green-900">
               <PrototypeLogo name="companion" className="size-9" />
 
-              <span className="max-[24rem]:sr-only">
+              <span
+                className={
+                  phase === 'review' ? 'max-sm:sr-only' : 'max-[24rem]:sr-only'
+                }
+              >
                 Hifdh
                 <br />
                 Companion
@@ -273,11 +349,17 @@ export default function Companion() {
             </h1>
 
             {active ? (
-              <h2 className="m-0 grid min-w-0 justify-items-center text-center font-serif text-lg text-green-950">
-                {title}{' '}
-                <span className="font-ui-body text-sm font-normal">
-                  {label}
-                </span>
+              <h2
+                ref={phase === 'review' ? focusReview : undefined}
+                tabIndex={-1}
+                className="m-0 grid min-w-0 justify-items-center text-center font-serif text-lg text-green-950"
+              >
+                {phase === 'review' ? 'Session review' : title}{' '}
+                {phase !== 'review' && (
+                  <span className="font-ui-body text-sm font-normal">
+                    {label}
+                  </span>
+                )}
               </h2>
             ) : (
               <button
@@ -310,7 +392,15 @@ export default function Companion() {
 
         {error && <p role="alert">{error}</p>}
 
-        {phase === 'review' && <SessionReview hints={hints} engine={engine} />}
+        {phase === 'review' && (
+          <SessionReview
+            hints={hints}
+            engine={engine}
+            number={number}
+            source={source}
+            pageOf={plan.pageOf}
+          />
+        )}
 
         {reading && (
           <ReadingPage
@@ -329,7 +419,7 @@ export default function Companion() {
         {!choosing && (
           <div
             hidden={hideBars}
-            className={`mt-auto gap-3 border-t border-ui-border py-3 not-[[hidden]]:grid ${reading ? 'fixed inset-x-0 bottom-0 z-10 mx-auto max-w-2xl bg-ui-surface px-3 pb-[max(12px,env(safe-area-inset-bottom))]' : ''}`}
+            className={`mt-auto gap-3 border-t border-ui-border py-3 not-[[hidden]]:grid ${phase === 'review' ? 'grid-cols-2' : ''} ${reading ? 'fixed inset-x-0 bottom-0 z-10 mx-auto max-w-2xl bg-ui-surface px-3 pb-[max(12px,env(safe-area-inset-bottom))]' : ''}`}
           >
             {phase === 'review' && (
               <>
@@ -396,6 +486,9 @@ export default function Companion() {
 
                 {phase === 'listening' && verse && (
                   <Practice
+                    autoStart={
+                      pending === 'ready' && !editing && !hidden && !error
+                    }
                     engine={engine}
                     microphone={microphone}
                     verse={verse}
@@ -406,10 +499,18 @@ export default function Companion() {
                 )}
 
                 <Delay
+                  autoPractice={autoPractice}
+                  togglePractice={() => {
+                    changePreferences({ autoPractice: !autoPractice })
+                    setSession((previous) => ({
+                      ...previous,
+                      pending: undefined,
+                    }))
+                  }}
                   enabled={enabled}
-                  toggle={() => setEnabled(!enabled)}
+                  toggle={() => changePreferences({ enabled: !enabled })}
                   seconds={seconds}
-                  change={change}
+                  change={(seconds) => changePreferences({ seconds })}
                   open={editing}
                   setOpen={setEditing}
                 />

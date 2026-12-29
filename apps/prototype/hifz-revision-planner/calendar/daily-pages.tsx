@@ -15,7 +15,6 @@ export function DailyPages({
       className="m-0 mt-2 min-w-0 border-0 p-0 text-book-ink"
     >
       <legend className="p-0 font-book-slab font-bold">
-        Surah {number} ·{' '}
         <bdi dir="rtl" lang="ar" className="font-sans text-lg">
           {surahNames[Number(number) - 1]}
         </bdi>

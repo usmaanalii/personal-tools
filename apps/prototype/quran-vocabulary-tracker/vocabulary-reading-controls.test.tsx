@@ -4,6 +4,10 @@ import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { HttpResponse, http } from 'msw'
 import { server } from '../src/test-server'
 import {
+  buildOpeningVerse,
+  buildVersePageFixture,
+} from '../src/features/quran/quran-fixtures.test-data'
+import {
   buildFontResponse,
   buildQulPageResponse,
   fontIntegrity,
@@ -11,12 +15,78 @@ import {
   mockPageFontAndGetRegistry,
 } from '../src/features/mushaf/mushaf.test-data'
 import userEvent from '@testing-library/user-event'
-import { resetVocabularyReader } from './test-utils/vocabulary-reader'
+import { mockVocabularyPage } from './test-utils/vocabulary-learning'
+import {
+  openReadingSettings,
+  resetVocabularyReader,
+} from './test-utils/vocabulary-reader'
 
 afterEach(resetVocabularyReader)
 
 describe('Vocabulary reader', () => {
-  it('shows the default page and hides the picker despite a previous device choice', async () => {
+  it('shows the translation, moves focus at both word limits and returns to the aayah number', async () => {
+    const user = userEvent.setup()
+    const { number, arabic, translation, words } = buildOpeningVerse()
+    mockVocabularyPage({ meanings: {} })
+
+    server.use(
+      http.get(
+        '*/functions/v1/quran-reader/v3/chapters/1/verses',
+        ({ request }) => {
+          const params = new URL(request.url).searchParams
+
+          if (params.get('page') !== '1' || params.get('include') !== 'words')
+            return new HttpResponse(null, { status: 400 })
+
+          return HttpResponse.json(
+            buildVersePageFixture(1, {
+              verses: [{ number, arabic, translationHtml: translation, words }],
+              translationName: 'Translator',
+              nextPage: null,
+            }),
+          )
+        },
+      ),
+    )
+
+    renderAtPath('/personal-tools/quran-vocabulary-tracker/?page=1')
+    const marker = await screen.findByRole('button', { name: 'Aayah 1:1' })
+
+    await user.click(marker)
+
+    const dialog = within(
+      await screen.findByRole('dialog', { name: 'Aayah 1:1' }),
+    )
+
+    expect(await dialog.findByText(translation)).toBeVisible()
+    expect(dialog.getByText('Translator')).toBeVisible()
+    expect(dialog.getByRole('status')).toHaveTextContent('In (the) name')
+    expect(dialog.getByRole('button', { name: 'Previous word' })).toBeDisabled()
+
+    await user.click(dialog.getByRole('button', { name: /اللَّهِ/ }))
+
+    expect(dialog.getByRole('status')).toHaveTextContent('of Allah')
+
+    await user.click(dialog.getByRole('button', { name: 'Next word' }))
+
+    expect(dialog.getByRole('status')).toHaveTextContent('the Most Gracious')
+
+    await user.click(dialog.getByRole('button', { name: 'Next word' }))
+
+    expect(dialog.getByRole('button', { name: 'Next word' })).toBeDisabled()
+    expect(dialog.getByRole('button', { name: 'Previous word' })).toHaveFocus()
+
+    await user.keyboard('{Enter}{Enter}{Enter}')
+
+    expect(dialog.getByRole('button', { name: 'Next word' })).toHaveFocus()
+    expect(dialog.getByRole('status')).toHaveTextContent('In (the) name')
+
+    await user.keyboard('{Escape}')
+
+    expect(marker).toHaveFocus()
+  })
+
+  it('shows the default page layout in the menu without an edition picker despite a previous device choice', async () => {
     const user = userEvent.setup()
     mockPageFontAndGetRegistry()
     onTestFinished(() => {
@@ -49,15 +119,25 @@ describe('Vocabulary reader', () => {
     renderAtPath(path)
     await screen.findByRole('button', { name: 'بِسۡمِ' })
     await user.click(screen.getByRole('button', { name: 'Show controls' }))
-    await user.click(screen.getByRole('button', { name: 'Reading settings' }))
+    expect(
+      screen.queryByRole('button', { name: /Reading settings/ }),
+    ).toBeNull()
 
+    await user.click(screen.getByRole('button', { name: 'Page menu' }))
+    const menu = within(screen.getByRole('dialog', { name: 'Menu' }))
+    await user.click(
+      menu.getByRole('button', { name: 'Reading settings Strict Mushaf' }),
+    )
+
+    expect(
+      menu.getByRole('button', { name: 'Strict Mushaf', pressed: true }),
+    ).toBeVisible()
     expect(screen.queryByLabelText('Mushaf edition')).not.toBeInTheDocument()
   })
 
   it.each(['getItem', 'setItem'] as const)(
-    'keeps page 1 readable after dismissing the hint when storage blocks %s',
+    'keeps page 1 readable and warns when storage blocks %s',
     async (method) => {
-      const user = userEvent.setup()
       mockPageFontAndGetRegistry()
       const blocked = vi
         .spyOn(Storage.prototype, method)
@@ -74,16 +154,10 @@ describe('Vocabulary reader', () => {
       server.use(http.get(getQulAssetUrl('p1.json'), buildQulPageResponse))
 
       renderAtPath('/personal-tools/quran-vocabulary-tracker/')
-      await user.click(
-        await screen.findByRole('button', { name: 'Dismiss word lookup hint' }),
-      )
 
       expect(
         await screen.findByRole('region', { name: 'Page 1' }),
       ).toBeVisible()
-      expect(
-        screen.queryByRole('button', { name: 'Dismiss word lookup hint' }),
-      ).not.toBeInTheDocument()
       expect(
         screen.getByText(/Reading preferences are unavailable/),
       ).toBeVisible()
@@ -132,9 +206,7 @@ describe('Vocabulary reader', () => {
 
     await user.tab()
 
-    expect(
-      screen.getByRole('button', { name: 'Dismiss word lookup hint' }),
-    ).toHaveFocus()
+    expect(screen.getByRole('button', { name: 'Next page' })).toHaveFocus()
 
     await user.tab({ shift: true })
 
@@ -149,7 +221,7 @@ describe('Vocabulary reader', () => {
     expect(first).toHaveFocus()
   })
 
-  it('keeps Aayah text readable until retrying the Mushaf font succeeds', async () => {
+  it('keeps plain text readable until retrying the Mushaf font succeeds', async () => {
     const user = userEvent.setup()
     mockPageFontAndGetRegistry()
     onTestFinished(() => {
@@ -169,7 +241,11 @@ describe('Vocabulary reader', () => {
       'Page 1 could not be loaded.',
     )
 
-    await user.click(screen.getByRole('button', { name: 'Read in Aayah view' }))
+    await user.click(screen.getByRole('button', { name: 'Read plain text' }))
+
+    expect(
+      await screen.findByText('You can keep reading the plain text.'),
+    ).toBeVisible()
 
     const aayah = within(
       await screen.findByRole('region', { name: 'Aayah 1:1' }),
@@ -188,7 +264,7 @@ describe('Vocabulary reader', () => {
     expect(await screen.findByRole('region', { name: 'Page 1' })).toBeVisible()
   })
 
-  it('groups the word lookup instructions and dismiss button in a named landmark', async () => {
+  it('opens the first page without a lookup banner or dismiss button', async () => {
     mockPageFontAndGetRegistry()
     onTestFinished(() => {
       vi.unstubAllGlobals()
@@ -199,38 +275,11 @@ describe('Vocabulary reader', () => {
 
     renderAtPath('/personal-tools/quran-vocabulary-tracker/')
 
-    const hint = await screen.findByRole('complementary', {
-      name: 'Word lookup hint',
-    })
+    await screen.findByRole('button', { name: 'بِسۡمِ' })
 
-    expect(hint).toHaveTextContent('Tap a word for its meaning')
     expect(
-      within(hint).getByRole('button', { name: 'Dismiss word lookup hint' }),
-    ).toBeVisible()
-  })
-
-  it('keeps the word lookup hint dismissed when reopening the reader', async () => {
-    const user = userEvent.setup()
-    mockPageFontAndGetRegistry()
-    onTestFinished(() => {
-      localStorage.removeItem('quran-vocabulary-word-hint-dismissed')
-      vi.unstubAllGlobals()
-      Reflect.deleteProperty(document, 'fonts')
-    })
-
-    server.use(http.get(getQulAssetUrl('p1.json'), buildQulPageResponse))
-    const { unmount } = renderAtPath(
-      '/personal-tools/quran-vocabulary-tracker/',
-    )
-
-    await user.click(
-      await screen.findByRole('button', { name: 'Dismiss word lookup hint' }),
-    )
-    unmount()
-
-    renderAtPath('/personal-tools/quran-vocabulary-tracker/')
-    await screen.findByRole('region', { name: 'Page 1' })
-
+      screen.queryByText(/Tap a word for its meaning/),
+    ).not.toBeInTheDocument()
     expect(
       screen.queryByRole('button', { name: 'Dismiss word lookup hint' }),
     ).not.toBeInTheDocument()
@@ -253,14 +302,10 @@ describe('Vocabulary reader', () => {
       await screen.findByRole('button', { name: 'Show controls' }),
     )
 
-    const controls = within(
-      screen.getByRole('region', { name: 'Reading controls' }),
-    )
     const paging = within(
       screen.getByRole('navigation', { name: 'Page navigation' }),
     )
 
-    expect(controls.getByRole('button', { name: 'Read' })).toBeVisible()
     const find = paging.getByRole('button', { name: 'Find' })
 
     expect(find).toBeVisible()
@@ -288,7 +333,7 @@ describe('Vocabulary reader', () => {
     expect(screen.getByRole('link', { name: 'Sign in' })).toBeVisible()
   })
 
-  it('moves keyboard focus into the revealed controls', async () => {
+  it('focuses Close in the reading controls without a visible heading or Read button', async () => {
     const user = userEvent.setup()
     mockPageFontAndGetRegistry()
     onTestFinished(() => {
@@ -305,7 +350,17 @@ describe('Vocabulary reader', () => {
 
     await user.keyboard('{Enter}')
 
-    expect(screen.getByRole('button', { name: /^Read$/ })).toHaveFocus()
+    const controls = within(
+      screen.getByRole('region', { name: 'Reading controls' }),
+    )
+
+    expect(
+      controls.getByRole('button', { name: 'Close reading controls' }),
+    ).toHaveFocus()
+    expect(controls.queryByText('Reading controls')).not.toBeInTheDocument()
+    expect(
+      controls.queryByRole('button', { name: 'Read' }),
+    ).not.toBeInTheDocument()
   })
 
   it('returns focus to Show controls when Escape closes the reading controls', async () => {
@@ -329,7 +384,7 @@ describe('Vocabulary reader', () => {
     expect(screen.getByRole('button', { name: 'Show controls' })).toHaveFocus()
   })
 
-  it('keeps the same word open when switching between Aayah view and Mushaf', async () => {
+  it('opens the printed page for an old aayah layout link and omits the layout switch', async () => {
     const user = userEvent.setup()
     mockPageFontAndGetRegistry()
     onTestFinished(() => {
@@ -337,45 +392,22 @@ describe('Vocabulary reader', () => {
       Reflect.deleteProperty(document, 'fonts')
     })
 
-    server.use(
-      http.get(getQulAssetUrl('p1.json'), buildQulPageResponse),
-      http.get('*/qul/english-wbw-translation.json', () =>
-        HttpResponse.json({ '1:1:1': 'In the name' }),
-      ),
-    )
+    server.use(http.get(getQulAssetUrl('p1.json'), buildQulPageResponse))
+
     renderAtPath(
-      '/personal-tools/quran-vocabulary-tracker/?page=1&view=word&word=1%3A1%3A1',
+      '/personal-tools/quran-vocabulary-tracker/?page=1&layout=aayah',
     )
-    await screen.findByText('In the name')
+
+    expect(await screen.findByRole('region', { name: 'Page 1' })).toBeVisible()
+
     await user.click(screen.getByRole('button', { name: 'Show controls' }))
 
-    await user.click(screen.getByRole('button', { name: 'Aayah view' }))
+    expect(screen.queryByText('Aayah view')).not.toBeInTheDocument()
 
-    const aayah = await screen.findByRole('region', { name: 'Aayah 1:1' })
-    expect(within(aayah).getByRole('button', { name: 'بِسۡمِ' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    )
-    expect(
-      within(screen.getByRole('dialog', { name: 'Word meaning' })).getByText(
-        'In the name',
-      ),
-    ).toBeVisible()
+    await openReadingSettings(user)
 
-    await user.click(screen.getByRole('button', { name: 'Show controls' }))
-    await user.click(screen.getByRole('button', { name: 'Page view' }))
-
-    expect(
-      within(await screen.findByRole('region', { name: 'Page 1' })).getByRole(
-        'button',
-        { name: 'بِسۡمِ' },
-      ),
-    ).toBeVisible()
-    expect(
-      within(screen.getByRole('dialog', { name: 'Word meaning' })).getByText(
-        'In the name',
-      ),
-    ).toBeVisible()
+    expect(screen.getByText('Reading layout')).toBeVisible()
+    expect(screen.queryByText('Reading view')).not.toBeInTheDocument()
   })
 
   it('returns focus to the reading surface after closing page controls', async () => {
@@ -391,7 +423,7 @@ describe('Vocabulary reader', () => {
     await user.click(
       await screen.findByRole('button', { name: 'Show controls' }),
     )
-    await user.click(screen.getByRole('button', { name: 'Reading settings' }))
+    await openReadingSettings(user)
 
     await user.click(screen.getByRole('button', { name: 'Back to reading' }))
 
@@ -453,13 +485,11 @@ describe('Vocabulary reader', () => {
     ).not.toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Show controls' }))
-    await user.click(screen.getByRole('button', { name: 'Reading settings' }))
+    await openReadingSettings(user)
 
     await user.keyboard('{Escape}')
     expect(screen.getByRole('button', { name: 'Next page' })).toBeVisible()
-    expect(
-      screen.getByRole('button', { name: 'Reading settings' }),
-    ).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Page menu' })).toBeVisible()
   })
 
   it('shows the current page and navigation before opening controls', async () => {

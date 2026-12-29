@@ -1,0 +1,396 @@
+{
+  "additional": [
+    "jk-l3853",
+    "jk-l6784",
+    "jk-l9542",
+    "jk-l9911",
+    "jk-l9976",
+    "jk-l10778",
+    "jk-l12205",
+    "jk-l12930",
+    "jk-l13507",
+    "jk-l14832",
+    "jk-l15406"
+  ],
+  "automatic": 1385,
+  "cleanup": {
+    "artifact": [
+      "jk-l2196",
+      "jk-l6731",
+      "jk-l7949",
+      "jk-l9503",
+      "jk-l15746",
+      "jk-l16942"
+    ],
+    "chapter": [
+      "jk-l2313",
+      "jk-l2535",
+      "jk-l3168",
+      "jk-l4297",
+      "jk-l5016",
+      "jk-l5393",
+      "jk-l5611",
+      "jk-l6431",
+      "jk-l6674",
+      "jk-l7751",
+      "jk-l8360",
+      "jk-l8927",
+      "jk-l9201",
+      "jk-l9587",
+      "jk-l9711",
+      "jk-l10922",
+      "jk-l11317",
+      "jk-l12887",
+      "jk-l13708",
+      "jk-l14137",
+      "jk-l15768",
+      "jk-l16558",
+      "jk-l16977"
+    ],
+    "poem": [
+      "jk-l9606",
+      "jk-l9942",
+      "jk-l15066"
+    ],
+    "punctuation": [
+      "jk-l289",
+      "jk-l320",
+      "jk-l556",
+      "jk-l951",
+      "jk-l1349",
+      "jk-l1725",
+      "jk-l2498",
+      "jk-l2919",
+      "jk-l3474",
+      "jk-l4427",
+      "jk-l4735",
+      "jk-l4963",
+      "jk-l5356",
+      "jk-l5463",
+      "jk-l5664",
+      "jk-l6236",
+      "jk-l6391",
+      "jk-l6516",
+      "jk-l7230",
+      "jk-l7917",
+      "jk-l8215",
+      "jk-l8447",
+      "jk-l8476",
+      "jk-l8721",
+      "jk-l9101",
+      "jk-l9416",
+      "jk-l9450",
+      "jk-l9711",
+      "jk-l10628",
+      "jk-l11519",
+      "jk-l11644",
+      "jk-l12000",
+      "jk-l12558",
+      "jk-l13942",
+      "jk-l14091",
+      "jk-l14137",
+      "jk-l14301",
+      "jk-l14543",
+      "jk-l14685",
+      "jk-l14948",
+      "jk-l15066",
+      "jk-l15355",
+      "jk-l15694",
+      "jk-l15946",
+      "jk-l16010",
+      "jk-l16237",
+      "jk-l16367",
+      "jk-l16942",
+      "jk-l16977"
+    ],
+    "quotation": [
+      "jk-l3102"
+    ]
+  },
+  "corpus": "fda26f87cc58b42fc992a3ad666a562805b636f34bcecb46326d048337ca7999",
+  "references": {
+    "Masaha003644": "12f75ce8f0257f504a7c8a551ae20dbc3600b5b094bdd10d0577427b057a2239",
+    "Shia002552": "124d12f55cb154a243994e578f1fcb3262a0315aec10a17119ad7c2da7cd2f61"
+  },
+  "review": {
+    "jk-l10042": [
+      "no parallel opening"
+    ],
+    "jk-l10048": [
+      "punctuation"
+    ],
+    "jk-l10396": [
+      "punctuation"
+    ],
+    "jk-l10579": [
+      "punctuation"
+    ],
+    "jk-l1063": [
+      "consonant mismatch",
+      "no parallel opening",
+      "opening"
+    ],
+    "jk-l10676": [
+      "no parallel opening"
+    ],
+    "jk-l10868": [
+      "no parallel opening"
+    ],
+    "jk-l10968": [
+      "no parallel opening"
+    ],
+    "jk-l1102": [
+      "no parallel opening",
+      "variant"
+    ],
+    "jk-l11053": [
+      "no parallel opening",
+      "parallel variant",
+      "variant"
+    ],
+    "jk-l11084": [
+      "no parallel opening"
+    ],
+    "jk-l11106": [
+      "no parallel opening"
+    ],
+    "jk-l11143": [
+      "punctuation"
+    ],
+    "jk-l11239": [
+      "punctuation"
+    ],
+    "jk-l11703": [
+      "punctuation"
+    ],
+    "jk-l11721": [
+      "punctuation"
+    ],
+    "jk-l11742": [
+      "punctuation"
+    ],
+    "jk-l11814": [
+      "source artifact"
+    ],
+    "jk-l11949": [
+      "no parallel opening",
+      "opening"
+    ],
+    "jk-l12178": [
+      "no parallel opening"
+    ],
+    "jk-l12236": [
+      "punctuation"
+    ],
+    "jk-l12470": [
+      "source artifact"
+    ],
+    "jk-l12807": [
+      "no parallel opening",
+      "parallel variant",
+      "variant"
+    ],
+    "jk-l13567": [
+      "duplicate",
+      "no parallel opening"
+    ],
+    "jk-l13657": [
+      "no parallel opening"
+    ],
+    "jk-l13726": [
+      "consonant mismatch",
+      "no parallel opening",
+      "opening"
+    ],
+    "jk-l13979": [
+      "no parallel opening"
+    ],
+    "jk-l14453": [
+      "no parallel opening"
+    ],
+    "jk-l14654": [
+      "no parallel opening"
+    ],
+    "jk-l14719": [
+      "consonant mismatch",
+      "no parallel opening",
+      "parallel variant"
+    ],
+    "jk-l14749": [
+      "internal heading"
+    ],
+    "jk-l14892": [
+      "no parallel opening",
+      "opening",
+      "parallel variant",
+      "variant"
+    ],
+    "jk-l14897": [
+      "source artifact"
+    ],
+    "jk-l14911": [
+      "punctuation"
+    ],
+    "jk-l15754": [
+      "punctuation"
+    ],
+    "jk-l15848": [
+      "no parallel opening"
+    ],
+    "jk-l16003": [
+      "no parallel opening",
+      "opening"
+    ],
+    "jk-l16198": [
+      "colonless",
+      "no parallel opening"
+    ],
+    "jk-l16302": [
+      "punctuation"
+    ],
+    "jk-l16326": [
+      "punctuation"
+    ],
+    "jk-l16579": [
+      "no parallel opening"
+    ],
+    "jk-l16767": [
+      "no parallel opening"
+    ],
+    "jk-l16996": [
+      "no parallel opening",
+      "parallel variant",
+      "variant"
+    ],
+    "jk-l1954": [
+      "punctuation"
+    ],
+    "jk-l2080": [
+      "punctuation"
+    ],
+    "jk-l2128": [
+      "interior chapter",
+      "internal heading"
+    ],
+    "jk-l2216": [
+      "no parallel opening"
+    ],
+    "jk-l2231": [
+      "parallel variant"
+    ],
+    "jk-l2288": [
+      "no parallel opening"
+    ],
+    "jk-l2540": [
+      "no parallel opening"
+    ],
+    "jk-l2639": [
+      "no parallel opening",
+      "variant"
+    ],
+    "jk-l2717": [
+      "parallel variant"
+    ],
+    "jk-l3101": [
+      "punctuation"
+    ],
+    "jk-l3148": [
+      "no parallel opening",
+      "punctuation"
+    ],
+    "jk-l3362": [
+      "punctuation"
+    ],
+    "jk-l3421": [
+      "parallel variant"
+    ],
+    "jk-l350": [
+      "punctuation"
+    ],
+    "jk-l4015": [
+      "punctuation"
+    ],
+    "jk-l4073": [
+      "no parallel opening"
+    ],
+    "jk-l4420": [
+      "no parallel opening"
+    ],
+    "jk-l4608": [
+      "consonant mismatch",
+      "no parallel opening",
+      "parallel variant",
+      "variant"
+    ],
+    "jk-l4763": [
+      "no parallel opening",
+      "punctuation"
+    ],
+    "jk-l5062": [
+      "no parallel opening"
+    ],
+    "jk-l5267": [
+      "no parallel opening"
+    ],
+    "jk-l5556": [
+      "consonant mismatch",
+      "parallel variant"
+    ],
+    "jk-l6553": [
+      "punctuation"
+    ],
+    "jk-l6580": [
+      "colonless"
+    ],
+    "jk-l6616": [
+      "internal heading"
+    ],
+    "jk-l6701": [
+      "punctuation"
+    ],
+    "jk-l6816": [
+      "no parallel opening"
+    ],
+    "jk-l6962": [
+      "punctuation"
+    ],
+    "jk-l7093": [
+      "no parallel opening"
+    ],
+    "jk-l7252": [
+      "punctuation"
+    ],
+    "jk-l7502": [
+      "no parallel opening",
+      "opening"
+    ],
+    "jk-l835": [
+      "duplicate"
+    ],
+    "jk-l8377": [
+      "punctuation"
+    ],
+    "jk-l877": [
+      "parallel variant"
+    ],
+    "jk-l8866": [
+      "punctuation"
+    ],
+    "jk-l9011": [
+      "punctuation"
+    ],
+    "jk-l9171": [
+      "no parallel opening"
+    ],
+    "jk-l9267": [
+      "punctuation"
+    ],
+    "jk-l9363": [
+      "no parallel opening"
+    ],
+    "jk-l995": [
+      "internal heading"
+    ]
+  },
+  "source": "03853bdd8679c32457e37c5016fc112953e83f109b692855aedc4a32ee518b0e"
+}

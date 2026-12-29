@@ -5,12 +5,15 @@ import type {
 import type { StudyQuestion } from '../src/features/study/study-question-client'
 import { Button } from '@scratch-pages/ui'
 import { OccurrenceList } from './occurrence-list'
+import { SequenceStudy } from './sequence-study'
 import { type ComponentProps, type ReactNode, type Ref, useState } from 'react'
 import {
   type StudyAnswerSources,
   StudyQafEvidence,
 } from './study-answer-sources'
 import { describeStudyLocation } from '../src/features/study/study-passages'
+import type { StudyPassage } from '../src/features/study/study-passages'
+import type { WordReference } from '../src/features/mushaf/mushaf-source'
 
 const disclosure = 'min-h-11 cursor-pointer py-2 font-semibold'
 
@@ -58,7 +61,9 @@ export function ComparisonPreview({
         {comparison.entry.question}
       </h3>
 
-      <p dir="auto">{comparison.entry.answer}</p>
+      {comparison.entry.type !== 'sequence' && (
+        <p dir="auto">{comparison.entry.answer}</p>
+      )}
 
       <ComparisonAnswer comparison={comparison} />
     </div>
@@ -67,16 +72,18 @@ export function ComparisonPreview({
 
 export function ComparisonAnswer({
   comparison,
+  analysis,
   renderLocation,
   reader,
   support,
   onUpdate,
 }: {
   readonly comparison: SavedAnswer
+  readonly analysis?: ReactNode
   readonly support?: ComponentProps<typeof StudyAnswerSources>['support']
-  readonly renderLocation?: ComponentProps<
-    typeof OccurrenceList
-  >['renderLocation']
+  readonly renderLocation?:
+    | ((target: WordReference | StudyPassage) => ReactNode)
+    | undefined
   readonly reader?: {
     readonly answer: StudyQuestion['answer']
     readonly renderExcerpts: (
@@ -118,6 +125,8 @@ export function ComparisonAnswer({
           renderLocation={renderLocation}
         />,
       ]
+
+    if (!('matches' in comparison || 'spans' in comparison)) return []
 
     return 'spans' in comparison
       ? comparison.spans.map((span) => (
@@ -191,17 +200,8 @@ export function ComparisonAnswer({
 
   const [first, ...remaining] = excerpts()
 
-  return (
-    <section
-      aria-label={
-        {
-          occurrences: 'Occurrences',
-          comparison: 'Comparison',
-          explanation: 'Explanation',
-        }[entry.type]
-      }
-      className="min-w-0 space-y-2 wrap-anywhere"
-    >
+  const content = (
+    <>
       {entry.details.filter(isQualification).map((detail) => (
         <div
           key={JSON.stringify(detail)}
@@ -296,6 +296,30 @@ export function ComparisonAnswer({
 
         <pre className="whitespace-pre-wrap wrap-anywhere">{original}</pre>
       </details>
+    </>
+  )
+
+  return (
+    <section
+      aria-label={
+        {
+          occurrences: 'Occurrences',
+          sequence: 'Sequence',
+          comparison: 'Comparison',
+          explanation: 'Explanation',
+        }[entry.type]
+      }
+      className="min-w-0 space-y-2 wrap-anywhere"
+    >
+      {entry.type === 'sequence' ? (
+        <SequenceStudy entry={entry} renderLocation={renderLocation}>
+          {analysis ?? <p dir="auto">{entry.answer}</p>}
+
+          {content}
+        </SequenceStudy>
+      ) : (
+        content
+      )}
     </section>
   )
 }

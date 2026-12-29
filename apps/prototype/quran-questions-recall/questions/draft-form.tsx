@@ -42,12 +42,7 @@ export function DraftForm({
     <StudyQuestionForm
       key={draft.id}
       followUp={Boolean(draft.parentId)}
-      passage={
-        draft.word && {
-          reference: draft.word.ref.split(':').slice(0, 2).join(':'),
-          word: draft.word.text,
-        }
-      }
+      passage={draft.word}
       busy={saving}
       saveFailed={saveFailed}
       locationPicker={

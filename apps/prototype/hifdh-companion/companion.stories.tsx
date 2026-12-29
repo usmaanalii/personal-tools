@@ -6,13 +6,14 @@ import { SessionReview } from './review'
 function HintExample() {
   const [seconds, change] = useState(5)
   const [enabled, setEnabled] = useState(true)
+  const [autoPractice, setAutoPractice] = useState(false)
   const [open, setOpen] = useState(false)
   const [review, setReview] = useState(false)
 
   return (
-    <main className="mx-auto flex max-w-sm flex-col gap-4 bg-ui-surface p-4 text-ui-foreground [&_button]:min-h-11 [&_button]:rounded-lg">
+    <main className="mx-auto flex h-dvh max-w-sm flex-col gap-4 bg-ui-surface p-4 text-ui-foreground [&_button]:min-h-11 [&_button]:rounded-lg">
       {review ? (
-        <SessionReview hints={['112:1:1', '112:3:2', '112:3:3']} />
+        <SessionReview number={604} hints={['112:1:1', '112:3:2', '112:3:3']} />
       ) : (
         <p>
           Adjust automatic hints, then finish to review sample hints from
@@ -23,6 +24,8 @@ function HintExample() {
       <div className="flex gap-2">
         {!review && (
           <Delay
+            autoPractice={autoPractice}
+            togglePractice={() => setAutoPractice(!autoPractice)}
             seconds={seconds}
             change={change}
             open={open}
@@ -51,5 +54,9 @@ const meta = {
 export default meta
 export const AutomaticHints: StoryObj<typeof meta> = {}
 export const NoHints: StoryObj<typeof meta> = {
-  render: () => <SessionReview hints={[]} />,
+  render: () => (
+    <div className="flex h-dvh flex-col">
+      <SessionReview number={604} hints={[]} />
+    </div>
+  ),
 }

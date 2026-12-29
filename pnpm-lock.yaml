@@ -6,7 +6,7 @@ settings:
 
 patchedDependencies:
   '@digitalkhatt/text-component@0.1.0-beta.1':
-    hash: 7suy46s23e2zwd4w6sjlnjjyfi
+    hash: zi4ns7sacoixonyczo7utkvlfu
     path: apps/prototype/digitalkhatt/word-measurements.patch
 
 importers:
@@ -118,7 +118,7 @@ importers:
     dependencies:
       '@digitalkhatt/text-component':
         specifier: 0.1.0-beta.1
-        version: 0.1.0-beta.1(patch_hash=7suy46s23e2zwd4w6sjlnjjyfi)
+        version: 0.1.0-beta.1(patch_hash=zi4ns7sacoixonyczo7utkvlfu)
       '@scratch-pages/api-contracts':
         specifier: workspace:*
         version: link:../../packages/api-contracts
@@ -141,8 +141,8 @@ importers:
         specifier: 1.171.0
         version: 1.171.0(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@tilawa/core':
-        specifier: 3.0.0
-        version: 3.0.0(onnxruntime-web@1.31.1)
+        specifier: 3.1.0
+        version: 3.1.0(onnxruntime-web@1.31.1)
       idb-keyval:
         specifier: 6.2.2
         version: 6.2.2
@@ -1935,8 +1935,8 @@ packages:
     peerDependencies:
       '@testing-library/dom': '>=7.21.4'
 
-  '@tilawa/core@3.0.0':
-    resolution: {integrity: sha512-+z3JnWAYaMoSk4FZi2ei5v9Kjfaxny8uKpvG8q8PQbjdl+9npayRNXVaM+Dh4mjxZBhPh8Yw+kCkVTx3AXUtPA==}
+  '@tilawa/core@3.1.0':
+    resolution: {integrity: sha512-0t9mQvNiupj+hbKh/KsxR2oPMyyQ8y6uHWo6H1w5l4IQ8Hk/qBdMI9zN87bi1Ld4RLe7vYVgoIPQzE7hNXAlIA==}
     engines: {node: '>=20.12'}
     peerDependencies:
       onnxruntime-node: '>=1.20.0'
@@ -3754,7 +3754,7 @@ snapshots:
   '@biomejs/cli-win32-x64@2.6.8':
     optional: true
 
-  '@digitalkhatt/text-component@0.1.0-beta.1(patch_hash=7suy46s23e2zwd4w6sjlnjjyfi)': {}
+  '@digitalkhatt/text-component@0.1.0-beta.1(patch_hash=zi4ns7sacoixonyczo7utkvlfu)': {}
 
   '@emnapi/core@1.11.0':
     dependencies:
@@ -4812,7 +4812,7 @@ snapshots:
     dependencies:
       '@testing-library/dom': 10.4.2
 
-  '@tilawa/core@3.0.0(onnxruntime-web@1.31.1)':
+  '@tilawa/core@3.1.0(onnxruntime-web@1.31.1)':
     optionalDependencies:
       onnxruntime-web: 1.31.1
 

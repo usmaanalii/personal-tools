@@ -18,7 +18,7 @@ import {
 } from './test-utils/book'
 import { buildBookPage } from './test-utils/book-page'
 
-it('retains the whole assignment and one repetition when the preferred edition lacks its last aayah', async () => {
+it('offers the whole assignment for salah when the preferred edition lacks its last aayah', async () => {
   setupPreviewFonts()
   const today = '2026-12-21'
   setToday(today)
@@ -58,7 +58,9 @@ it('retains the whole assignment and one repetition when the preferred edition l
 
   await user.keyboard('{Escape}')
 
-  expect(screen.getByText('1 of 3 repetitions · By 21 Dec')).toBeVisible()
+  expect(
+    screen.getByRole('button', { name: /Recited in salah for 2:1–5/ }),
+  ).toBeVisible()
 })
 
 it('keeps the edited range when the next page font fails and returns to New page', async () => {

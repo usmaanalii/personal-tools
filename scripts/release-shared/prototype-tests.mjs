@@ -38,6 +38,7 @@ const journeys = new Map([
     ['quran-vocabulary-tracker', 'mushaf-reader'],
   ],
   ['quran/study-mistakes.e2e.ts', ['quran-questions-recall']],
+  ['quran/study-reading.e2e.ts', ['quran-questions-recall']],
   ['quran/dictionary-browser.e2e.ts', ['quran']],
   ['quran/expanded-dictionaries.e2e.ts', ['quran']],
   ['quran/loading-layout.e2e.ts', ['quran']],
@@ -86,6 +87,16 @@ function isSharedTest(path) {
   return (
     path.startsWith(`${root}src/`) ||
     path.startsWith(`${root}tests/infrastructure/`)
+  )
+}
+
+export function isPrototypeTestSpec(path) {
+  if (path.startsWith(`${root}tests/`)) return /\.(?:e2e|test)\.ts$/.test(path)
+
+  return (
+    /\.test\.tsx?$/.test(path) &&
+    (isSharedTest(path) ||
+      routes.some((route) => path.startsWith(`${root}${route}/`)))
   )
 }
 

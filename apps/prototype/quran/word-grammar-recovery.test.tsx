@@ -174,7 +174,7 @@ it('shows the negative particle and reports that it has no Corpus root', async (
     ],
   })
   await user.click(word)
-  const details = within(screen.getByRole('dialog'))
+  const details = within(screen.getByRole('tabpanel', { name: 'Grammar' }))
   expect(await details.findByText('Stem · Negative particle')).toBeVisible()
   expect(details.getByText('No root assigned by the corpus.')).toBeVisible()
   expect(details.getByText('لَم')).toHaveAttribute('lang', 'ar')

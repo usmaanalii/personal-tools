@@ -1,5 +1,6 @@
 import {
   type RefObject,
+  type ReactNode,
   useEffect,
   useEffectEvent,
   useRef,
@@ -121,6 +122,8 @@ function preparePractice(stream: MediaStream) {
 }
 
 export function Practice({
+  children,
+  autoStart,
   label,
   engine,
   microphone,
@@ -128,6 +131,8 @@ export function Practice({
   ...passage
 }: Passage & {
   readonly label: string
+  readonly children?: ReactNode
+  readonly autoStart?: boolean
   readonly engine?: Tilawa | undefined
   readonly microphone?: RefObject<MediaStream | null>
   readonly onPractice?: (open: boolean) => void
@@ -222,6 +227,16 @@ export function Practice({
     setProgress({ ...firstRound, round: round + 1 })
   })
 
+  const startPractice = useEffectEvent(() => changeOpen(true))
+
+  useEffect(() => {
+    if (!autoStart || open) return
+
+    const timer = window.setTimeout(() => startPractice(), 900)
+
+    return () => window.clearTimeout(timer)
+  }, [autoStart, open])
+
   useEffect(() => {
     if (!open || !complete) return
 
@@ -234,9 +249,13 @@ export function Practice({
     <DialogRoot open={open} onOpenChange={changeOpen}>
       <DialogTrigger
         aria-label={`Practise ${label}`}
-        className="min-h-11 rounded-lg border border-green-900 bg-transparent px-3 text-base text-green-950"
+        className={
+          children
+            ? 'pointer-events-auto relative min-h-0! border-0 bg-transparent p-0 [font:inherit]! before:absolute before:inset-x-0 before:top-1/2 before:h-11 before:-translate-y-1/2'
+            : 'min-h-11 rounded-lg border border-green-900 bg-transparent px-3 text-base text-green-950'
+        }
       >
-        Practise
+        {children ?? 'Practise'}
       </DialogTrigger>
 
       <DialogContent className="grid gap-4 p-5 max-sm:!top-auto max-sm:!w-full max-sm:!rounded-b-none max-sm:pb-[max(1.5rem,env(safe-area-inset-bottom))] [&_button]:min-h-11 [&_button]:cursor-pointer [&_button]:rounded-lg [&_button]:text-base">

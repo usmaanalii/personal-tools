@@ -16,23 +16,27 @@ flowchart TB
   relation_0["account_deletion.audit"]
   relation_1["account_deletion.intents"]
   relation_2["auth.users"]
-  relation_3["public.prototype_hifz_completions"]
-  relation_4["public.prototype_hifz_pages"]
-  relation_5["public.prototype_quran_questions_recall__questions"]
-  relation_6["public.prototype_quran_questions_recall__word_links"]
-  relation_7["public.prototype_quran_vocabulary__known_words"]
-  relation_8["public.prototype_workset__sync"]
-  relation_9["public.quran_reader_hans_wehr"]
+  relation_3["public.prototype_hifz__salah"]
+  relation_4["public.prototype_hifz_completions"]
+  relation_5["public.prototype_hifz_pages"]
+  relation_6["public.prototype_quran_questions_recall__questions"]
+  relation_7["public.prototype_quran_questions_recall__word_links"]
+  relation_8["public.prototype_quran_vocabulary__known_words"]
+  relation_9["public.prototype_workset__sync"]
+  relation_10["public.quran_reader_dictionary_flags"]
+  relation_11["public.quran_reader_hans_wehr"]
   relation_1 -->|"intents_account_id_fkey"| relation_2
   relation_1 -->|"intents_audit_id_fkey"| relation_0
-  relation_3 -->|"enrolled_passage"| relation_4
-  relation_4 -->|"prototype_hifz_pages_user_id_fkey"| relation_2
-  relation_5 -->|"prototype_study_questions_user_id_fkey"| relation_2
-  relation_5 -->|"study_question_parent"| relation_5
-  relation_6 -->|"prototype_study_word_links_user_id_question_id_fkey"| relation_5
-  relation_7 -->|"prototype_quran_vocabulary__known_words_user_id_fkey"| relation_2
-  relation_8 -->|"prototype_workset__sync_owner_id_fkey"| relation_2
-  relation_9 -->|"quran_reader_hans_wehr_owner_id_fkey"| relation_2
+  relation_3 -->|"source_reading"| relation_4
+  relation_4 -->|"enrolled_passage"| relation_5
+  relation_5 -->|"prototype_hifz_pages_user_id_fkey"| relation_2
+  relation_6 -->|"prototype_study_questions_user_id_fkey"| relation_2
+  relation_6 -->|"study_question_parent"| relation_6
+  relation_7 -->|"prototype_study_word_links_user_id_question_id_fkey"| relation_6
+  relation_8 -->|"prototype_quran_vocabulary__known_words_user_id_fkey"| relation_2
+  relation_9 -->|"prototype_workset__sync_owner_id_fkey"| relation_2
+  relation_10 -->|"quran_reader_dictionary_flags_owner_id_fkey"| relation_2
+  relation_11 -->|"quran_reader_hans_wehr_owner_id_fkey"| relation_2
 ```
 
 </details>
@@ -41,6 +45,7 @@ flowchart TB
 | --- | --- | --- |
 | <code>account_deletion.intents</code> | <code>auth.users</code> | <code>intents_account_id_fkey</code> |
 | <code>account_deletion.intents</code> | <code>account_deletion.audit</code> | <code>intents_audit_id_fkey</code> |
+| <code>public.prototype_hifz__salah</code> | <code>public.prototype_hifz_completions</code> | <code>source_reading</code> |
 | <code>public.prototype_hifz_completions</code> | <code>public.prototype_hifz_pages</code> | <code>enrolled_passage</code> |
 | <code>public.prototype_hifz_pages</code> | <code>auth.users</code> | <code>prototype_hifz_pages_user_id_fkey</code> |
 | <code>public.prototype_quran_questions_recall__questions</code> | <code>auth.users</code> | <code>prototype_study_questions_user_id_fkey</code> |
@@ -48,6 +53,7 @@ flowchart TB
 | <code>public.prototype_quran_questions_recall__word_links</code> | <code>public.prototype_quran_questions_recall__questions</code> | <code>prototype_study_word_links_user_id_question_id_fkey</code> |
 | <code>public.prototype_quran_vocabulary__known_words</code> | <code>auth.users</code> | <code>prototype_quran_vocabulary__known_words_user_id_fkey</code> |
 | <code>public.prototype_workset__sync</code> | <code>auth.users</code> | <code>prototype_workset__sync_owner_id_fkey</code> |
+| <code>public.quran_reader_dictionary_flags</code> | <code>auth.users</code> | <code>quran_reader_dictionary_flags_owner_id_fkey</code> |
 | <code>public.quran_reader_hans_wehr</code> | <code>auth.users</code> | <code>quran_reader_hans_wehr_owner_id_fkey</code> |
 
 ## <code>account_deletion.audit</code>
@@ -164,6 +170,48 @@ Enabled: Yes. Forced for owner: No.
 | <code>design_history_decisions_owner_publish</code> | <code>PERMISSIVE</code> | <code>INSERT</code> | <code>authenticated</code> | — | <code>(((( SELECT auth.jwt() AS jwt) -&gt; &#x27;app_metadata&#x27;::text) -&gt; &#x27;design_review_owner&#x27;::text) = &#x27;true&#x27;::jsonb)</code> |
 | <code>design_history_decisions_public_read</code> | <code>PERMISSIVE</code> | <code>SELECT</code> | <code>anon, authenticated</code> | <code>true</code> | — |
 
+## <code>public.prototype_hifz__salah</code>
+
+Table
+
+| Column | Type | Default or generation | Nullable |
+| --- | --- | --- | --- |
+| <code>user_id</code> | <code>uuid</code> | — | No |
+| <code>edition</code> | <code>text</code> | — | No |
+| <code>page</code> | <code>integer</code> | — | No |
+| <code>first_aayah</code> | <code>integer[]</code> | — | No |
+| <code>last_aayah</code> | <code>integer[]</code> | — | No |
+| <code>start_date</code> | <code>date</code> | — | No |
+| <code>scheduled_date</code> | <code>date</code> | — | No |
+| <code>recited_date</code> | <code>date</code> | — | No |
+| <code>from_aayah</code> | <code>integer[]</code> | — | No |
+| <code>to_aayah</code> | <code>integer[]</code> | — | No |
+| <code>recorded_at</code> | <code>timestamp with time zone</code> | <code>clock_timestamp()</code> | No |
+
+### Constraints
+
+| Name | Definition |
+| --- | --- |
+| <code>assigned_portion</code> | <code>CHECK ((public.hifz_valid_aayah(from_aayah) AND public.hifz_valid_aayah(to_aayah) AND (first_aayah &lt;= from_aayah) AND (from_aayah &lt;= to_aayah) AND (to_aayah &lt;= last_aayah)))</code> |
+| <code>prototype_hifz__salah_pkey</code> | <code>PRIMARY KEY (user_id, edition, page, first_aayah, last_aayah, start_date, recited_date, from_aayah, to_aayah)</code> |
+| <code>source_reading</code> | <code>FOREIGN KEY (user_id, edition, page, first_aayah, last_aayah, start_date, scheduled_date) REFERENCES public.prototype_hifz_completions(user_id, edition, page, first_aayah, last_aayah, start_date, scheduled_date) ON DELETE CASCADE</code> |
+
+### Indexes
+
+| Name | Definition |
+| --- | --- |
+| <code>prototype_hifz__salah_pkey</code> | <code>CREATE UNIQUE INDEX prototype_hifz__salah_pkey ON public.prototype_hifz__salah USING btree (user_id, edition, page, first_aayah, last_aayah, start_date, recited_date, from_aayah, to_aayah)</code> |
+
+### Row level security
+
+Enabled: Yes. Forced for owner: No.
+
+| Policy | Mode | Command | Roles | Using | With check |
+| --- | --- | --- | --- | --- | --- |
+| <code>Learners record their own salah passages</code> | <code>PERMISSIVE</code> | <code>INSERT</code> | <code>authenticated</code> | — | <code>((user_id = ( SELECT auth.uid() AS uid)) AND (EXISTS ( SELECT 1<br>   FROM public.prototype_hifz_completions c<br>  WHERE (((c.user_id = prototype_hifz__salah.user_id) AND (c.edition = prototype_hifz__salah.edition) AND (c.page = prototype_hifz__salah.page) AND (c.first_aayah = prototype_hifz__salah.first_aayah) AND (c.last_aayah = prototype_hifz__salah.last_aayah) AND (c.start_date = prototype_hifz__salah.start_date) AND (c.scheduled_date = prototype_hifz__salah.scheduled_date)) AND ((prototype_hifz__salah.recited_date &gt;= c.completed_date) AND (prototype_hifz__salah.recited_date &lt;= (c.completed_date + 1)))))))</code> |
+| <code>Learners see their own salah passages</code> | <code>PERMISSIVE</code> | <code>SELECT</code> | <code>authenticated</code> | <code>(user_id = ( SELECT auth.uid() AS uid))</code> | — |
+| <code>Learners undo their own salah passages</code> | <code>PERMISSIVE</code> | <code>DELETE</code> | <code>authenticated</code> | <code>(user_id = ( SELECT auth.uid() AS uid))</code> | — |
+
 ## <code>public.prototype_hifz_completions</code>
 
 Table
@@ -181,6 +229,7 @@ Table
 | <code>mistakes</code> | <code>integer</code> | — | Yes |
 | <code>marks</code> | <code>jsonb</code> | <code>&#x27;[]&#x27;::jsonb</code> | No |
 | <code>repetitions</code> | <code>integer</code> | <code>0</code> | No |
+| <code>recorded_at</code> | <code>timestamp with time zone</code> | <code>clock_timestamp()</code> | Yes |
 
 ### Constraints
 
@@ -559,6 +608,48 @@ Enabled: Yes. Forced for owner: No.
 
 No policies.
 
+## <code>public.quran_reader_dictionary_flags</code>
+
+Table
+
+| Column | Type | Default or generation | Nullable |
+| --- | --- | --- | --- |
+| <code>owner_id</code> | <code>uuid</code> | <code>auth.uid()</code> | No |
+| <code>dictionary</code> | <code>text</code> | — | No |
+| <code>position</code> | <code>text</code> | — | No |
+| <code>arabic</code> | <code>text</code> | — | No |
+| <code>lookups</code> | <code>jsonb</code> | — | No |
+| <code>articles</code> | <code>jsonb</code> | — | No |
+| <code>status</code> | <code>text</code> | — | No |
+| <code>note</code> | <code>text</code> | — | No |
+| <code>resolved</code> | <code>boolean</code> | <code>false</code> | No |
+| <code>created_at</code> | <code>timestamp with time zone</code> | <code>now()</code> | No |
+
+### Constraints
+
+| Name | Definition |
+| --- | --- |
+| <code>quran_reader_dictionary_flags_articles_check</code> | <code>CHECK ((jsonb_typeof(articles) = &#x27;array&#x27;::text))</code> |
+| <code>quran_reader_dictionary_flags_dictionary_check</code> | <code>CHECK ((dictionary = ANY (ARRAY[&#x27;hans-wehr&#x27;::text, &#x27;lane&#x27;::text, &#x27;mufradat&#x27;::text])))</code> |
+| <code>quran_reader_dictionary_flags_lookups_check</code> | <code>CHECK ((jsonb_typeof(lookups) = &#x27;array&#x27;::text))</code> |
+| <code>quran_reader_dictionary_flags_owner_id_fkey</code> | <code>FOREIGN KEY (owner_id) REFERENCES auth.users(id) ON DELETE CASCADE</code> |
+| <code>quran_reader_dictionary_flags_pkey</code> | <code>PRIMARY KEY (owner_id, dictionary, &quot;position&quot;)</code> |
+| <code>quran_reader_dictionary_flags_position_check</code> | <code>CHECK ((&quot;position&quot; ~ &#x27;^[1-9][0-9]*:[1-9][0-9]*:[1-9][0-9]*$&#x27;::text))</code> |
+
+### Indexes
+
+| Name | Definition |
+| --- | --- |
+| <code>quran_reader_dictionary_flags_pkey</code> | <code>CREATE UNIQUE INDEX quran_reader_dictionary_flags_pkey ON public.quran_reader_dictionary_flags USING btree (owner_id, dictionary, &quot;position&quot;)</code> |
+
+### Row level security
+
+Enabled: Yes. Forced for owner: No.
+
+| Policy | Mode | Command | Roles | Using | With check |
+| --- | --- | --- | --- | --- | --- |
+| <code>Readers manage their own dictionary flags</code> | <code>PERMISSIVE</code> | <code>ALL</code> | <code>authenticated</code> | <code>(( SELECT auth.uid() AS uid) = owner_id)</code> | <code>(( SELECT auth.uid() AS uid) = owner_id)</code> |
+
 ## <code>public.quran_reader_hans_wehr</code>
 
 Table
@@ -680,6 +771,17 @@ Direct grants to roles other than the object owner, including defaults for PUBLI
 | <code>Relation</code> | <code>public.design_history__decisions</code> | <code>service_role</code> | <code>postgres</code> | <code>TRIGGER</code> | No |
 | <code>Relation</code> | <code>public.design_history__decisions</code> | <code>service_role</code> | <code>postgres</code> | <code>TRUNCATE</code> | No |
 | <code>Relation</code> | <code>public.design_history__decisions</code> | <code>service_role</code> | <code>postgres</code> | <code>UPDATE</code> | No |
+| <code>Relation</code> | <code>public.prototype_hifz__salah</code> | <code>authenticated</code> | <code>postgres</code> | <code>DELETE</code> | No |
+| <code>Relation</code> | <code>public.prototype_hifz__salah</code> | <code>authenticated</code> | <code>postgres</code> | <code>INSERT</code> | No |
+| <code>Relation</code> | <code>public.prototype_hifz__salah</code> | <code>authenticated</code> | <code>postgres</code> | <code>SELECT</code> | No |
+| <code>Relation</code> | <code>public.prototype_hifz__salah</code> | <code>service_role</code> | <code>postgres</code> | <code>DELETE</code> | No |
+| <code>Relation</code> | <code>public.prototype_hifz__salah</code> | <code>service_role</code> | <code>postgres</code> | <code>INSERT</code> | No |
+| <code>Relation</code> | <code>public.prototype_hifz__salah</code> | <code>service_role</code> | <code>postgres</code> | <code>MAINTAIN</code> | No |
+| <code>Relation</code> | <code>public.prototype_hifz__salah</code> | <code>service_role</code> | <code>postgres</code> | <code>REFERENCES</code> | No |
+| <code>Relation</code> | <code>public.prototype_hifz__salah</code> | <code>service_role</code> | <code>postgres</code> | <code>SELECT</code> | No |
+| <code>Relation</code> | <code>public.prototype_hifz__salah</code> | <code>service_role</code> | <code>postgres</code> | <code>TRIGGER</code> | No |
+| <code>Relation</code> | <code>public.prototype_hifz__salah</code> | <code>service_role</code> | <code>postgres</code> | <code>TRUNCATE</code> | No |
+| <code>Relation</code> | <code>public.prototype_hifz__salah</code> | <code>service_role</code> | <code>postgres</code> | <code>UPDATE</code> | No |
 | <code>Relation</code> | <code>public.prototype_hifz_completions</code> | <code>authenticated</code> | <code>postgres</code> | <code>INSERT</code> | No |
 | <code>Relation</code> | <code>public.prototype_hifz_completions</code> | <code>authenticated</code> | <code>postgres</code> | <code>SELECT</code> | No |
 | <code>Relation</code> | <code>public.prototype_hifz_completions</code> | <code>service_role</code> | <code>postgres</code> | <code>DELETE</code> | No |
@@ -755,6 +857,18 @@ Direct grants to roles other than the object owner, including defaults for PUBLI
 | <code>Relation</code> | <code>public.quran_mushaf_pages</code> | <code>service_role</code> | <code>postgres</code> | <code>DELETE</code> | No |
 | <code>Relation</code> | <code>public.quran_mushaf_pages</code> | <code>service_role</code> | <code>postgres</code> | <code>INSERT</code> | No |
 | <code>Relation</code> | <code>public.quran_mushaf_pages</code> | <code>service_role</code> | <code>postgres</code> | <code>SELECT</code> | No |
+| <code>Relation</code> | <code>public.quran_reader_dictionary_flags</code> | <code>authenticated</code> | <code>postgres</code> | <code>DELETE</code> | No |
+| <code>Relation</code> | <code>public.quran_reader_dictionary_flags</code> | <code>authenticated</code> | <code>postgres</code> | <code>INSERT</code> | No |
+| <code>Relation</code> | <code>public.quran_reader_dictionary_flags</code> | <code>authenticated</code> | <code>postgres</code> | <code>SELECT</code> | No |
+| <code>Relation</code> | <code>public.quran_reader_dictionary_flags</code> | <code>authenticated</code> | <code>postgres</code> | <code>UPDATE</code> | No |
+| <code>Relation</code> | <code>public.quran_reader_dictionary_flags</code> | <code>service_role</code> | <code>postgres</code> | <code>DELETE</code> | No |
+| <code>Relation</code> | <code>public.quran_reader_dictionary_flags</code> | <code>service_role</code> | <code>postgres</code> | <code>INSERT</code> | No |
+| <code>Relation</code> | <code>public.quran_reader_dictionary_flags</code> | <code>service_role</code> | <code>postgres</code> | <code>MAINTAIN</code> | No |
+| <code>Relation</code> | <code>public.quran_reader_dictionary_flags</code> | <code>service_role</code> | <code>postgres</code> | <code>REFERENCES</code> | No |
+| <code>Relation</code> | <code>public.quran_reader_dictionary_flags</code> | <code>service_role</code> | <code>postgres</code> | <code>SELECT</code> | No |
+| <code>Relation</code> | <code>public.quran_reader_dictionary_flags</code> | <code>service_role</code> | <code>postgres</code> | <code>TRIGGER</code> | No |
+| <code>Relation</code> | <code>public.quran_reader_dictionary_flags</code> | <code>service_role</code> | <code>postgres</code> | <code>TRUNCATE</code> | No |
+| <code>Relation</code> | <code>public.quran_reader_dictionary_flags</code> | <code>service_role</code> | <code>postgres</code> | <code>UPDATE</code> | No |
 | <code>Relation</code> | <code>public.quran_reader_hans_wehr</code> | <code>authenticated</code> | <code>postgres</code> | <code>SELECT</code> | No |
 | <code>Relation</code> | <code>public.quran_reader_hans_wehr</code> | <code>service_role</code> | <code>postgres</code> | <code>DELETE</code> | No |
 | <code>Relation</code> | <code>public.quran_reader_hans_wehr</code> | <code>service_role</code> | <code>postgres</code> | <code>INSERT</code> | No |
@@ -774,12 +888,22 @@ Direct grants to roles other than the object owner, including defaults for PUBLI
 | <code>Routine</code> | <code>public.hifz_valid_aayah(reference integer[])</code> | <code>authenticated</code> | <code>postgres</code> | <code>EXECUTE</code> | No |
 | <code>Routine</code> | <code>public.hifz_valid_aayah(reference integer[])</code> | <code>service_role</code> | <code>postgres</code> | <code>EXECUTE</code> | No |
 | <code>Routine</code> | <code>public.prototype_quran_questions_recall__append_qaf_images(turn_id uuid, images jsonb)</code> | <code>authenticated</code> | <code>postgres</code> | <code>EXECUTE</code> | No |
+| <code>Routine</code> | <code>public.prototype_quran_vocabulary__add_review_word(word text)</code> | <code>authenticated</code> | <code>postgres</code> | <code>EXECUTE</code> | No |
+| <code>Routine</code> | <code>public.prototype_quran_vocabulary__add_review_word(word text)</code> | <code>service_role</code> | <code>postgres</code> | <code>EXECUTE</code> | No |
+| <code>Routine</code> | <code>public.prototype_quran_vocabulary__end_review(round_id uuid)</code> | <code>authenticated</code> | <code>postgres</code> | <code>EXECUTE</code> | No |
+| <code>Routine</code> | <code>public.prototype_quran_vocabulary__end_review(round_id uuid)</code> | <code>service_role</code> | <code>postgres</code> | <code>EXECUTE</code> | No |
 | <code>Routine</code> | <code>public.prototype_quran_vocabulary__known_keys(candidates text[])</code> | <code>authenticated</code> | <code>postgres</code> | <code>EXECUTE</code> | No |
 | <code>Routine</code> | <code>public.prototype_quran_vocabulary__known_keys(candidates text[])</code> | <code>service_role</code> | <code>postgres</code> | <code>EXECUTE</code> | No |
 | <code>Routine</code> | <code>public.prototype_quran_vocabulary__learn_word(owner_id uuid, word_key text, word_version integer, word_occurrence text)</code> | <code>service_role</code> | <code>postgres</code> | <code>EXECUTE</code> | No |
 | <code>Routine</code> | <code>public.prototype_quran_vocabulary__library_page(page_limit integer, after_key text)</code> | <code>authenticated</code> | <code>postgres</code> | <code>EXECUTE</code> | No |
 | <code>Routine</code> | <code>public.prototype_quran_vocabulary__library_search(search jsonb)</code> | <code>authenticated</code> | <code>postgres</code> | <code>EXECUTE</code> | No |
+| <code>Routine</code> | <code>public.prototype_quran_vocabulary__rate_review(round_id uuid, word text, rating text, hinted boolean)</code> | <code>authenticated</code> | <code>postgres</code> | <code>EXECUTE</code> | No |
+| <code>Routine</code> | <code>public.prototype_quran_vocabulary__rate_review(round_id uuid, word text, rating text, hinted boolean)</code> | <code>service_role</code> | <code>postgres</code> | <code>EXECUTE</code> | No |
 | <code>Routine</code> | <code>public.prototype_quran_vocabulary__remove_word(owner_id uuid, word_key text)</code> | <code>service_role</code> | <code>postgres</code> | <code>EXECUTE</code> | No |
+| <code>Routine</code> | <code>public.prototype_quran_vocabulary__review_state()</code> | <code>authenticated</code> | <code>postgres</code> | <code>EXECUTE</code> | No |
+| <code>Routine</code> | <code>public.prototype_quran_vocabulary__review_state()</code> | <code>service_role</code> | <code>postgres</code> | <code>EXECUTE</code> | No |
+| <code>Routine</code> | <code>public.prototype_quran_vocabulary__start_review(round_id uuid, selection text[], practice_mode text, time_zone text, retry_of uuid)</code> | <code>authenticated</code> | <code>postgres</code> | <code>EXECUTE</code> | No |
+| <code>Routine</code> | <code>public.prototype_quran_vocabulary__start_review(round_id uuid, selection text[], practice_mode text, time_zone text, retry_of uuid)</code> | <code>service_role</code> | <code>postgres</code> | <code>EXECUTE</code> | No |
 | <code>Routine</code> | <code>public.prototype_quran_vocabulary__undo_remove_word(owner_id uuid, word_key text, expected_removal_id uuid)</code> | <code>service_role</code> | <code>postgres</code> | <code>EXECUTE</code> | No |
 | <code>Routine</code> | <code>public.prototype_workset__read()</code> | <code>anon</code> | <code>postgres</code> | <code>EXECUTE</code> | No |
 | <code>Routine</code> | <code>public.prototype_workset__read()</code> | <code>authenticated</code> | <code>postgres</code> | <code>EXECUTE</code> | No |

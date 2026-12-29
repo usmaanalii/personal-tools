@@ -7,6 +7,7 @@ import { buildSchedule } from '@prototype/hifz-revision-planner/schedule'
 import { mockGoogleSignIn } from './sign-in-fixture'
 import { expectNextOnLeft, getMushafWords } from '../../reading-navigation'
 import page291 from '../../../public/qul-1405h/p291.json'
+import page292 from '../../../public/qul-1405h/p292.json'
 
 const bookHeaders = {
   'Content-Range': '0-0/1',
@@ -19,6 +20,55 @@ async function openSignedInBook(page: Page) {
   await page.getByRole('link', { name: 'Sign in' }).click()
   await page.getByRole('button', { name: 'Sign in with Google' }).click()
 }
+
+test('tomorrow’s full page shows saved word marks without shading the whole page', async ({
+  page,
+  baseURL,
+}) => {
+  await page.clock.setFixedTime(new Date('2026-12-22T12:00:00'))
+  await mockGoogleSignIn(
+    page,
+    new URL('quran-translation-grammar/', baseURL).href,
+    'marked-page',
+  )
+
+  const record = buildBookPage({
+    edition: 'qul-1405h',
+    page: 291,
+    first_aayah: [17, 87],
+    last_aayah: [17, 96],
+    start_date: '2026-12-21',
+    completions: [
+      {
+        scheduled_date: '2026-12-22',
+        completed_date: '2026-12-22',
+        mistakes: 3,
+        marks: [
+          { ref: '17:87:2', kind: 'Mistake' },
+          { ref: '17:90:2', kind: 'Peek' },
+          { ref: '17:93:4', kind: 'Tashkeel' },
+        ],
+      },
+    ],
+  })
+
+  await page.route('**/rest/v1/prototype_hifz_pages?**', (route) =>
+    route.fulfill({ headers: bookHeaders, json: [record] }),
+  )
+
+  await openSignedInBook(page)
+
+  await page
+    .getByRole('region', { name: 'Tomorrow' })
+    .getByRole('button', { name: 'Preview page 291, 17:87–96' })
+    .click()
+
+  const preview = page.getByRole('dialog')
+  await expect(preview.locator('[data-mistake="Mistake"]')).toHaveText('رَحۡمَةٗ')
+  await expect(preview.locator('[data-mistake="Peek"]')).toHaveText('لَن')
+  await expect(preview.locator('[data-mistake="Tashkeel"]')).toHaveText('بَيۡتٞ')
+  await expect(preview.locator('[data-highlighted=true]')).toHaveCount(0)
+})
 
 test('the former cycle link opens the account book and only page 297 advances to 14 January after review', async ({
   page,
@@ -161,7 +211,7 @@ test('the former cycle link opens the account book and only page 297 advances to
   await expect(page.getByText('No outstanding recitations.')).toBeVisible()
 })
 
-test('the former page 291 link opens the account book, saves a repetition and shows saved marks in tomorrow’s Adaptive preview', async ({
+test('the former page 291 link opens the account book, records salah from the preview and shows saved marks in tomorrow’s Adaptive preview', async ({
   page,
   baseURL,
 }) => {
@@ -169,7 +219,7 @@ test('the former page 291 link opens the account book, saves a repetition and sh
   await mockGoogleSignIn(
     page,
     new URL('quran-translation-grammar/', baseURL).href,
-    'repetition-fixture',
+    'salah-fixture',
   )
 
   const passage = buildBookPage({
@@ -194,11 +244,14 @@ test('the former page 291 link opens the account book, saves a repetition and sh
     return route.fulfill({ status: 201 })
   })
 
-  await page.route('**/rest/v1/prototype_hifz_completions?**', (route) => {
-    const update = fields.parse(route.request().postDataJSON())
-    readings = readings.map((reading) => ({ ...reading, ...update }))
+  await page.route('**/rest/v1/prototype_hifz__salah', (route) => {
+    const passage = fields.parse(route.request().postDataJSON())
+    readings = readings.map((reading) => ({
+      ...reading,
+      salah: [{ ...passage, recorded_at: '2026-12-21T13:00:00Z' }],
+    }))
 
-    return route.fulfill({ status: 204 })
+    return route.fulfill({ status: 201 })
   })
 
   await openSignedInBook(page)
@@ -241,8 +294,10 @@ test('the former page 291 link opens the account book, saves a repetition and sh
     preview.getByRole('button', { name: 'Close preview' }),
   ).toBeInViewport()
 
-  await preview.getByRole('button', { name: /Log repetition/ }).click()
-  await expect(preview.getByText(/1 of 3 repetitions/)).toBeVisible()
+  await preview
+    .getByRole('button', { name: /Recited in salah for 17:89–96/ })
+    .click()
+  await expect(preview.getByText('Recited in salah · 21 Dec')).toBeVisible()
   await page.keyboard.press('Escape')
 
   await page
@@ -254,7 +309,9 @@ test('the former page 291 link opens the account book, saves a repetition and sh
   await page.keyboard.press('Escape')
   await page.reload()
 
-  await expect(page.getByText(/1 of 3 repetitions/).first()).toBeVisible()
+  await expect(
+    page.getByText('Recited in salah · 21 Dec').first(),
+  ).toBeVisible()
 })
 
 test('opens the page field directly after signing in to enrol a page', async ({
@@ -275,6 +332,71 @@ test('opens the page field directly after signing in to enrol a page', async ({
   await expect(page.getByRole('spinbutton', { name: 'Page' })).toBeVisible()
   await expect(page.getByLabel('Mushaf source')).toHaveCount(0)
 })
+
+for (const { core, first, last } of [
+  { core: 291, first: 89, last: 97 },
+  { core: 292, first: 96, last: 103 },
+]) {
+  test(`Today lists page ${core} once and shades only 17:${first}–${last} across both sheets`, async ({
+    page,
+    baseURL,
+  }) => {
+    await page.clock.setFixedTime(new Date('2026-12-21T12:00:00'))
+    await mockGoogleSignIn(
+      page,
+      new URL('quran-translation-grammar/', baseURL).href,
+      'split-passage',
+    )
+
+    const passage = buildBookPage({
+      edition: 'qul-1405h',
+      page: core,
+      first_aayah: [17, first],
+      last_aayah: [17, last],
+    })
+
+    await page.route('**/rest/v1/prototype_hifz_pages?**', (route) =>
+      route.fulfill({ headers: bookHeaders, json: [passage] }),
+    )
+
+    await openSignedInBook(page)
+    const today = page.getByRole('region', { name: 'Recitations' })
+    const preview = page.getByRole('dialog')
+    const next = preview.getByRole('button', { name: 'Next page' })
+
+    await expect(
+      today.getByRole('button', { name: /Preview page/ }),
+    ).toHaveCount(1)
+    await today
+      .getByRole('button', {
+        name: `Preview page ${core}, 17:${first}–${last}`,
+      })
+      .click()
+
+    for (const sheet of [page291, page292]) {
+      const words = sheet.lines
+        .flatMap((line) => line.tokens)
+        .filter(({ ref }) => {
+          const verse = Number(ref?.split(':')[1])
+
+          return verse >= first && verse <= last
+        })
+
+      const region = preview.getByRole('region', { name: `Page ${sheet.page}` })
+
+      await expect(region.locator('[data-highlighted=true]')).toHaveText(
+        words.map(({ text }) => text),
+      )
+      if (sheet === page291) await next.click()
+    }
+
+    await preview.getByRole('button', { name: 'Previous page' }).click()
+
+    await expect(
+      preview.getByRole('region', { name: 'Page 291' }),
+    ).toBeVisible()
+  })
+}
 
 test('fits both orientations, shades only the partial page and restores the scrolled form on Escape', async ({
   page,

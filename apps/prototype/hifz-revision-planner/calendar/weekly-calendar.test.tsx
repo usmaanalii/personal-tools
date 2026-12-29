@@ -20,10 +20,10 @@ it('summarises outstanding pages in order and labels the cycle boundary', async 
 
   expect(screen.getByText('0 of 2 read')).toBeVisible()
   const monday = screen.getByText('Mon 28 Dec').closest('div')
-  expect(monday).toHaveTextContent('Surah 2 · البقرة')
+  expect(monday).not.toHaveTextContent('Surah 2')
   if (!monday) throw new Error('Missing Monday summary')
 
-  const surah = within(monday).getByRole('group', { name: 'Surah 2 · البقرة' })
+  const surah = within(monday).getByRole('group', { name: 'البقرة' })
   const previews = within(surah).getAllByRole('button', {
     name: /Preview page/,
   })
@@ -58,14 +58,17 @@ it('lists pages in numeric order within named surahs in Today and Progression', 
   expect(screen.getByRole('columnheader', { name: '28 Dec' })).toBeVisible()
 
   function expectSurahs(table: HTMLElement) {
-    const groups = within(table).getAllByRole('rowgroup', { name: /Surah/ })
+    const groups = within(table).getAllByRole('rowgroup', {
+      name: /البقرة|الكهف/,
+    })
 
     expect(
       groups.map(
         (group) =>
-          within(group).getByRole('rowheader', { name: /Surah/ }).textContent,
+          within(group).getByRole('rowheader', { name: /البقرة|الكهف/ })
+            .textContent,
       ),
-    ).toEqual(['Surah 2 · البقرة', 'Surah 18 · الكهف'])
+    ).toEqual(['البقرة', 'الكهف'])
     expect(
       groups.map((group) =>
         within(group)

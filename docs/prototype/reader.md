@@ -14,7 +14,7 @@ If you move focus to another control while a search result loads, focus stays on
 
 Reader and Vocabulary share [chapter loading and retries](../../apps/prototype/src/features/quran/use-chapters.ts). Each route supplies its own controls and list to the [chapter browser](../../apps/prototype/src/components/chapter-browser.tsx). The [search panel](../../apps/prototype/src/features/quran/search/search-panel.tsx) retains the query and results for the visit and retries the exact failed request.
 
-In [the reader](../../apps/prototype/quran/), `use-reader.ts` handles verse loading, retries and pagination. `quran-reader.tsx` manages view changes and focus. `reading-navigation.tsx` renders the controls and `reading-location.ts` calculates verse pages and word positions.
+In [the reader](../../apps/prototype/quran/), `use-reader.ts` handles verse loading, retries and pagination. `quran-reader.tsx` manages view changes and focus. `reading-navigation.tsx` renders the controls. Reader and Vocabulary use [the same calculation](../../apps/prototype/src/features/quran/reading-location.ts) to find the API page containing an aayah.
 
 ## Inspect a word
 
@@ -25,10 +25,24 @@ The three indicators below each word show Corpus, Lane and Mufradāt from left t
 Selecting a word [requests grammar, Lane and Mufradāt together](../../apps/prototype/quran/occurrence-dictionaries.ts). Switching tabs or reopening the word reuses a successful result. If the initial request failed or was cancelled, reopening the word starts a fresh request. Retrying a source requests only that source and preserves successful results.
 
 - **Grammar** opens first. It shows prefixes, stems, suffixes and available root and lemma annotations. Some words have several stems. **Retry grammar** updates only the selected word without reloading the verse page. Leaving the panel cancels the retry. Recovery keeps the meaning visible and returns focus to the analysis if Retry still has focus.
-- In **Dictionary** and **Mufradāt**, **Load more** follows that dictionary's cursor, then its next lookup. If a page repeats a cursor within a lookup, returns the wrong lookup index or changes revision, the reader keeps earlier entries and offers a retry. An expired cursor restarts that source.
+- In **Lane’s** and **Mufradāt**, **Load more** follows that dictionary's cursor, then its next lookup. If a page repeats a cursor within a lookup, returns the wrong lookup index or changes revision, the reader keeps earlier entries and offers a retry. An expired cursor restarts that source.
 - **Hans Wehr** offers a [hosted root lookup](../architecture/quran-resource-sources.md#hans-wehr-in-quran-translation--grammar) for each distinct stem root on the public site. Choose **Show** to load Arabic Almanac in the dialog or open it in a new tab. Switching words closes the embedded page. There is no fourth availability indicator because the host can only suggest a page. Developers can also [read entries locally](#local-hans-wehr-preview).
 - If **Load more** still has focus when a request fails, focus moves to that dictionary’s retry button. A successful retry returns focus to the dictionary if the button still has focus.
 - A **Lemma match** identifies a headword. **Related to root** may include other words and senses. Neither tells you which sense fits the verse. Check [Lane provenance](../../supabase/functions/quran-reader/assets/data/lane/README.md#match-provenance-45) and [Mufradāt edition and licence](../../supabase/functions/quran-reader/assets/data/mufradat/README.md).
+
+Use [Flag for review](../../apps/prototype/quran/README.md#flag-a-dictionary-issue) to save a note for a word in a specific dictionary. Guests keep flags in the browser. Signed-in readers use **Read → Review flags** to review, resolve, reopen and export their own flags across devices. Opening or refreshing the list fetches the latest account data. Browser flags stay separate.
+
+Signed-in review requires the [dictionary flags migration](../../supabase/migrations/20261229094500_quran_reader_dictionary_flags.sql). Verify the migration and account isolation before release. To investigate an issue, compare the saved word position and article IDs with the pinned source. Use the root and lemma for missing entries. Reproduce the problem in a test before changing a rule and recheck the affected positions before resolving the flag.
+
+### How the reader orders entries
+
+**In this aayah** keeps the word translation and each stem’s available part of speech, dictionary form and root above the tabs. The reader compares the stems against the loaded entries locally. **Related entries** starts closed, even when the only matches share a root. **Load more** opens the related results. The reader leaves the choice of meaning to you.
+
+- **Hans Wehr** compares the vocalised lemma with printed readings at the start of an entry and marked alternatives. Ties stay visible. A derived verb section requires matching root, form number and vocalisation. The reader separates recognised leading plural forms and groups phrases after the printed divider. Expand **Original wording** to check a shortened reading against the transcription. **Source and page scan** opens the scan controls. They appear directly when there are no inline entries.
+- **Lane’s** compares vowel marks, including dagger alif and final tanwin, within the loaded results. A reading found through a root lookup keeps its root label. The reader previews cross-references and excerpts when it recognises a break in the wording. **More from Lane** reveals the entry, including spelling notes and further senses. **Show source abbreviations** restores citation groups and printed sense markers. **Source notes** lists the original files. Expanding or retrying a page reveals related entries.
+- **Mufradāt** highlights a matched spelling in the article’s prose. **Quran quotation** contains a quotation covering the exact word position. It opens by default when there’s no matching prose excerpt. An article with only a **Related word form** starts under **Related entries**. When there’s no excerpt or quotation, a matching headword opens with the first paragraph. Other articles stay folded. **Read more** shows the entire article. **Where this appears** links to the source and lists the pages.
+
+These labels describe the evidence for displaying an entry. The reader leaves the choice of meaning to the person reading the aayah.
 
 ### Navigate the dialog
 

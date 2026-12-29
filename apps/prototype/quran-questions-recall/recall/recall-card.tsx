@@ -1,6 +1,7 @@
 import { Button } from '@scratch-pages/ui'
 import { useState } from 'react'
 import { MushafPage } from '../../src/features/mushaf/mushaf-page'
+import type { ReadingControls } from '@prototype/src/features/mushaf/reading-controls'
 import { createEditionSource } from '../../src/features/mushaf/edition-source'
 import { defaultQulEdition } from '../../src/features/mushaf/mushaf-source'
 import { focusHeading } from '../focus-heading'
@@ -11,15 +12,18 @@ import {
 } from '@prototype/src/features/study/study-question-client'
 import { StudyVisualAnswer } from '@prototype/src/features/study/study-visual-answer'
 import { getRecallLocation } from './recall-location'
+import { SequenceStudy } from '../sequence-study'
 import type { Rating, RecallMode } from './session-storage'
 
 function RecallPassage({
+  reading,
   page,
   edition,
   reference,
   concealedWord,
 }: {
   readonly page: number
+  readonly reading: ReadingControls
   readonly edition: StudyQuestion['edition']
   readonly reference: string | undefined
   readonly concealedWord: StudyQuestion['word'] | undefined
@@ -41,6 +45,7 @@ function RecallPassage({
       </p>
 
       <MushafPage
+        reading={reading}
         number={page}
         source={source}
         concealedWords={concealedWord ? [concealedWord] : undefined}
@@ -50,6 +55,7 @@ function RecallPassage({
 }
 
 export function RecallCard({
+  reading,
   current,
   mode,
   position,
@@ -57,6 +63,7 @@ export function RecallCard({
   onRate,
 }: {
   readonly current: StudyQuestion
+  readonly reading: ReadingControls
   readonly mode: RecallMode
   readonly position: number
   readonly total: number
@@ -72,11 +79,24 @@ export function RecallCard({
     ? 'Recall the missing word.'
     : 'Recall the saved explanation.'
 
+  const heading = (
+    <h3 className="font-semibold" tabIndex={-1} ref={focusHeading}>
+      Question {position} of {total}
+    </h3>
+  )
+
+  if (imported?.type === 'sequence')
+    return (
+      <>
+        {heading}
+
+        <SequenceStudy key={current.id} entry={imported} onRate={onRate} />
+      </>
+    )
+
   return (
     <>
-      <h3 className="font-semibold" tabIndex={-1} ref={focusHeading}>
-        Question {position} of {total}
-      </h3>
+      {heading}
 
       <p dir="auto" className="wrap-anywhere">
         {recall?.prompt ?? instruction}
@@ -84,6 +104,7 @@ export function RecallCard({
 
       {location && (
         <RecallPassage
+          reading={reading}
           page={location.page}
           edition={location.edition}
           reference={location.reference}

@@ -1,4 +1,4 @@
-import { fireEvent, screen } from '@testing-library/react'
+import { act, fireEvent, screen } from '@testing-library/react'
 import { createAuthenticatedSession } from '@scratch-pages/auth'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
@@ -42,7 +42,15 @@ function openExplorer() {
   return userEvent.setup()
 }
 
-it('shows the signed-in Adaptive preference even when the QUL page is unavailable', async () => {
+async function openExplorerWithMarker() {
+  const user = openExplorer()
+  await act(() => vi.dynamicImportSettled())
+  const marker = await screen.findByRole('button', { name: 'Aayah 1:1' })
+
+  return { user, marker }
+}
+
+it('shows the signed-in Adaptive preference in the menu even when the QUL page is unavailable', async () => {
   const user = userEvent.setup()
   mockPageFontAndGetRegistry()
 
@@ -65,8 +73,15 @@ it('shows the signed-in Adaptive preference even when the QUL page is unavailabl
     },
   })
 
+  await act(() => vi.dynamicImportSettled())
   await screen.findByText(/Page 1 could not be loaded/)
-  await user.click(screen.getByRole('button', { name: 'Reading settings' }))
+
+  expect(screen.queryByRole('button', { name: /Reading settings/ })).toBeNull()
+
+  await user.click(screen.getByRole('button', { name: 'Page menu' }))
+  await user.click(
+    screen.getByRole('button', { name: 'Reading settings Adaptive' }),
+  )
 
   expect(screen.getByText('Using profile setting (Adaptive)')).toBeVisible()
   expect(
@@ -75,8 +90,7 @@ it('shows the signed-in Adaptive preference even when the QUL page is unavailabl
 })
 
 it('hides both bars without opening details on an aayah click', async () => {
-  const user = openExplorer()
-  const marker = await screen.findByRole('button', { name: 'Aayah 1:1' })
+  const { user, marker } = await openExplorerWithMarker()
 
   await user.click(marker)
 
@@ -86,8 +100,7 @@ it('hides both bars without opening details on an aayah click', async () => {
 })
 
 it('hides both bars on a short touch of an aayah number without opening details', async () => {
-  const user = openExplorer()
-  const marker = await screen.findByRole('button', { name: 'Aayah 1:1' })
+  const { user, marker } = await openExplorerWithMarker()
 
   await user.pointer({ keys: '[TouchA]', target: marker })
 
@@ -97,10 +110,8 @@ it('hides both bars on a short touch of an aayah number without opening details'
 })
 
 it('keeps both bars visible after holding an aayah number and closing details', async () => {
-  const user = openExplorer()
-  const marker = await screen.findByRole('button', { name: 'Aayah 1:1' })
-
-  const touch = { pointerType: 'touch', pointerId: 1 }
+  const { user, marker } = await openExplorerWithMarker()
+  const touch = { pointerType: 'touch', pointerId: 1, isPrimary: true }
 
   fireEvent.pointerDown(marker, touch)
   const details = await screen.findByRole('dialog', { name: 'Aayah 1:1' })

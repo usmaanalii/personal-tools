@@ -82,7 +82,16 @@ it('focuses the first word of a saved map section', async () => {
   await user.click(screen.getByRole('button', { name: 'Save section' }))
   await screen.findByText('Opening')
 
-  await user.click(screen.getByRole('button', { name: '2:6–7 · Page 3' }))
+  const section = screen.getByRole('button', { name: '2:6–7 · Page 3' })
+
+  expect(section).toHaveTextContent(/^2:6–7$/)
+  expect(
+    within(screen.getByRole('list', { name: 'Map sections' })).getByText(
+      'Page 3',
+    ),
+  ).toBeVisible()
+
+  await user.click(section)
 
   const page = await screen.findByRole('region', { name: 'Page 3' })
   expect(within(page).getByRole('button', { name: 'إِنَّ' })).toHaveFocus()

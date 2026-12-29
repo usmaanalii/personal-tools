@@ -2,6 +2,7 @@ import { usePageSwipe } from './use-page-swipe'
 import { usePinchZoom } from './use-pinch-zoom'
 import type { ReadingControls } from './reading-controls'
 import { getReadingBlocks } from './reading-blocks'
+import { useWordDescriptions } from './use-word-descriptions'
 import {
   Button,
   DialogClose,
@@ -20,7 +21,6 @@ import {
   Suspense,
   useCallback,
   useEffect,
-  useId,
   useMemo,
   useRef,
   useState,
@@ -53,11 +53,14 @@ export type MushafAyahActivation = Omit<MushafWordActivation, 'ref'> & {
 }
 
 export type MushafPageProps = {
+  readonly renderHighlightedWord?:
+    | ((ref: WordReference, text: string, content: ReactNode) => ReactNode)
+    | undefined
   readonly renderAdaptiveWord?:
     | ((ref: WordReference, text: string) => ReactNode)
     | undefined
   readonly reading?: ReadingControls | undefined
-  readonly onAyahTap?: (() => void) | undefined
+  readonly onAyahTap?: ((marker: MushafAyahActivation) => void) | undefined
   readonly onAyahActivate?:
     | ((selection: MushafAyahActivation) => void)
     | undefined
@@ -74,11 +77,13 @@ export type MushafPageProps = {
   readonly recall?:
     | {
         readonly visible: ReadonlySet<WordReference>
+        readonly showSurahOpenings?: boolean
         readonly current?: WordReference | undefined
         readonly hint?: WordReference | undefined
       }
     | undefined
   readonly knownWords?: ReadonlySet<WordReference> | undefined
+  readonly practiceWords?: ReadonlySet<WordReference> | undefined
   readonly showKnownHighlights?: boolean | undefined
   readonly arrowKeyNavigation?: boolean
   readonly onWordActivate?: ((word: MushafWordActivation) => void) | undefined
@@ -108,6 +113,7 @@ function getWordStep(key: string) {
 }
 
 export function MushafPage({
+  renderHighlightedWord,
   renderAdaptiveWord,
   reading,
   number,
@@ -122,6 +128,7 @@ export function MushafPage({
   concealedWords,
   recall,
   knownWords,
+  practiceWords,
   showKnownHighlights,
   onAyahTap,
   onAyahActivate,
@@ -130,7 +137,10 @@ export function MushafPage({
   onPageSwipe,
   arrowKeyNavigation = false,
 }: MushafPageProps) {
-  const knownDescriptionId = useId()
+  const { descriptions, getWordProps } = useWordDescriptions(
+    knownWords,
+    practiceWords,
+  )
   const selected = useMemo(
     () => source ?? createQulSource(assetBaseUrl),
     [source, assetBaseUrl],
@@ -164,13 +174,10 @@ export function MushafPage({
         </p>
       )}
 
-      {knownWords?.size ? (
-        <span id={knownDescriptionId} hidden lang="en" dir="ltr">
-          Known
-        </span>
-      ) : null}
+      {descriptions}
 
       <PageContent
+        renderHighlightedWord={renderHighlightedWord}
         renderAdaptiveWord={renderAdaptiveWord}
         reading={reading}
         key={JSON.stringify([selected.id, number])}
@@ -184,7 +191,7 @@ export function MushafPage({
         concealedWords={concealedWords}
         recall={recall}
         knownWords={knownWords}
-        knownDescriptionId={knownDescriptionId}
+        getWordProps={getWordProps}
         showKnownHighlights={showKnownHighlights}
         arrowKeyNavigation={arrowKeyNavigation}
         onAyahTap={onAyahTap}
@@ -195,7 +202,7 @@ export function MushafPage({
 
       {!recall && (number > 2 || layout.openingPageNumber) && (
         <span
-          className={`pointer-events-none absolute left-[5%] ${number > 2 ? 'bottom-[1.5cqi] text-[length:min(0.875rem,4cqi)] leading-tight' : 'bottom-[6%] text-sm'}`}
+          className={`mushaf-page-number pointer-events-none absolute left-[5%] ${number > 2 ? 'bottom-[1.5cqi] text-[length:min(0.875rem,4cqi)] leading-tight' : 'bottom-[6%] text-sm'}`}
           aria-hidden="true"
         >
           {number}
@@ -220,6 +227,7 @@ const AdaptiveText = lazy(() =>
 )
 
 function PageContent({
+  renderHighlightedWord,
   renderAdaptiveWord,
   reading,
   number,
@@ -232,7 +240,7 @@ function PageContent({
   concealedWords,
   recall,
   knownWords,
-  knownDescriptionId,
+  getWordProps,
   showKnownHighlights,
   arrowKeyNavigation,
   onAyahTap,
@@ -243,6 +251,7 @@ function PageContent({
   MushafPageProps,
   | 'reading'
   | 'renderAdaptiveWord'
+  | 'renderHighlightedWord'
   | 'number'
   | 'highlightedWords'
   | 'highlightedAyah'
@@ -260,7 +269,7 @@ function PageContent({
   | 'recoveryActions'
 > & {
   readonly source: MushafSource
-  readonly knownDescriptionId: string
+  readonly getWordProps: ReturnType<typeof useWordDescriptions>['getWordProps']
 }) {
   const [state, setState] = useState<State>({ status: 'loading' })
   const [attempt, setAttempt] = useState(0)
@@ -396,6 +405,7 @@ function PageContent({
               }
             >
               <AdaptiveText
+                concealedWords={concealedWords}
                 renderAdaptiveWord={renderAdaptiveWord}
                 blocks={blocks}
                 zoom={reading.zoom}
@@ -405,7 +415,7 @@ function PageContent({
                 tabStop={arrowKeyNavigation ? tabStop : undefined}
                 onWordFocus={arrowKeyNavigation ? setFocusedWord : undefined}
                 knownWords={knownWords}
-                knownDescriptionId={knownDescriptionId}
+                getWordProps={getWordProps}
                 showKnownHighlights={showKnownHighlights}
                 onUnavailable={reading.setUnavailable}
                 renderMarker={(key, previous, text, style) => {
@@ -442,6 +452,7 @@ function PageContent({
                 data-centered={line.centered}
               >
                 <MushafLineContent
+                  renderHighlightedWord={renderHighlightedWord}
                   edition={source.edition}
                   line={line}
                   highlightedWords={highlightedWords}
@@ -458,7 +469,7 @@ function PageContent({
                       .find((token) => token.ref !== null)?.ref
                   }
                   knownWords={knownWords}
-                  knownDescriptionId={knownDescriptionId}
+                  getWordProps={getWordProps}
                   showKnownHighlights={showKnownHighlights}
                   tabStop={arrowKeyNavigation ? tabStop : undefined}
                   onWordFocus={arrowKeyNavigation ? setFocusedWord : undefined}
@@ -541,7 +552,8 @@ function AayahMarker({
   const press = useRef<{ x: number; y: number } | null>(null)
   const timer = useRef<number | undefined>(undefined)
 
-  const cancelHold = useCallback(() => {
+  const cancelHold = useCallback(function cancelHold() {
+    document.removeEventListener('pointerdown', cancelHold, true)
     window.clearTimeout(timer.current)
     timer.current = undefined
   }, [])
@@ -566,14 +578,25 @@ function AayahMarker({
 
         if (!press.current) return
 
+        if (event.pointerType === 'touch' && !event.isPrimary) return
+
+        // The second finger of a pinch can land outside this marker.
+        document.addEventListener('pointerdown', cancelHold, true)
+
         const trigger = event.currentTarget
         timer.current = window.setTimeout(() => {
-          timer.current = undefined
+          cancelHold()
           activate({ ayah, text, trigger, keyboard: false })
         }, 500)
       }}
-      onPointerUp={() => {
-        if (timer.current !== undefined) onAyahTap?.()
+      onPointerUp={(event) => {
+        if (timer.current !== undefined)
+          onAyahTap?.({
+            ayah,
+            text,
+            trigger: event.currentTarget,
+            keyboard: false,
+          })
 
         cancelHold()
       }}
@@ -595,9 +618,9 @@ function AayahMarker({
         const keyboard = event.detail === 0
 
         if (press.current && !keyboard) return
-        if (!keyboard && onAyahTap) return onAyahTap()
+        const select = keyboard ? activate : (onAyahTap ?? activate)
 
-        activate({ ayah, text, trigger: event.currentTarget, keyboard })
+        select({ ayah, text, trigger: event.currentTarget, keyboard })
       }}
     >
       {glyph}
@@ -608,13 +631,14 @@ function AayahMarker({
 function MushafLineContent({
   edition,
   line,
+  renderHighlightedWord,
   highlightedWords,
   highlightedAyah,
   concealedWords,
   recall,
   previousWord,
   knownWords,
-  knownDescriptionId,
+  getWordProps,
   showKnownHighlights,
   tabStop,
   onWordFocus,
@@ -624,6 +648,7 @@ function MushafLineContent({
   onWordElement,
 }: {
   readonly line: MushafLine
+  readonly renderHighlightedWord: MushafPageProps['renderHighlightedWord']
   readonly edition: MushafSource['edition']
   readonly highlightedWords: readonly WordReference[] | undefined
   readonly highlightedAyah: string | undefined
@@ -631,7 +656,7 @@ function MushafLineContent({
   readonly recall: MushafPageProps['recall']
   readonly previousWord: WordReference | null | undefined
   readonly knownWords: MushafPageProps['knownWords']
-  readonly knownDescriptionId: string
+  readonly getWordProps: ReturnType<typeof useWordDescriptions>['getWordProps']
   readonly showKnownHighlights: MushafPageProps['showKnownHighlights']
   readonly tabStop: WordReference | undefined
   readonly onWordFocus: ((ref: WordReference) => void) | undefined
@@ -640,7 +665,7 @@ function MushafLineContent({
   readonly onWordActivate: MushafPageProps['onWordActivate']
   readonly onWordElement: MushafPageProps['onWordElement']
 }) {
-  if (recall && line.type !== 'ayah') return null
+  if (recall && !recall.showSurahOpenings && line.type !== 'ayah') return null
 
   if (line.type === 'surah_name') {
     return <SurahHeading line={line} edition={edition} />
@@ -751,6 +776,14 @@ function MushafLineContent({
       )
     }
 
+    if (highlighted && !concealed && renderHighlightedWord) {
+      return (
+        <span key={ref} className={wordClassName}>
+          {renderHighlightedWord(ref, text, content)}
+        </span>
+      )
+    }
+
     if (concealed || !onWordActivate) {
       return (
         <span
@@ -772,7 +805,7 @@ function MushafLineContent({
         type="button"
         className={`${wordClassName} pointer-events-auto cursor-pointer select-none border-0 bg-transparent p-0 text-inherit hover:bg-ui-border data-[known-highlight=true]:bg-ui-primary/15 aria-pressed:bg-ui-primary aria-pressed:text-ui-on-primary aria-pressed:hover:bg-ui-primary-hover focus-visible:relative focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ui-focus`}
         data-known-highlight={known && showKnownHighlights}
-        aria-describedby={known ? knownDescriptionId : undefined}
+        {...getWordProps(ref)}
         aria-pressed={highlighted}
         tabIndex={onWordFocus && ref !== tabStop ? -1 : undefined}
         onFocus={onWordFocus ? () => onWordFocus(ref) : undefined}

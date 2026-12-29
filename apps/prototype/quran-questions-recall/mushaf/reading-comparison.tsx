@@ -9,6 +9,10 @@ import {
 } from '@scratch-pages/ui'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {
+  ReadingSheet,
+  type ReadingControls,
+} from '@prototype/src/features/mushaf/reading-controls'
+import {
   getAayahReference,
   getReferencedWords,
   locateAayahPage,
@@ -20,6 +24,7 @@ import {
 } from '@prototype/src/features/mushaf/mushaf-source'
 import { getQulPassagePage } from '@prototype/src/features/mushaf/qul-passage-page'
 import { getMatchingWords } from '../study-comparison-text'
+import { ReferenceButton } from '../reference-button'
 import { ComparisonAnswer, isDisputed } from '../comparison-answer'
 import { getRecallTargets } from './recall-targets'
 import {
@@ -92,6 +97,7 @@ function Excerpts({
 }
 
 export function ReadingComparison(props: {
+  readonly reading?: ReadingControls
   readonly questions?: readonly StudyQuestion[]
   readonly comparison: SavedComparison
   readonly onRecalled: (sessionId: string) => void
@@ -114,11 +120,15 @@ export function ReadingComparison(props: {
     !entry.details.some(isDisputed)
 
   return (
-    <>
+    <div className="flex flex-wrap items-center gap-x-2 text-sm">
+      <bdi dir="ltr" className="text-ui-muted">
+        {props.origin}
+      </bdi>
+
       <ComparisonDialog {...props} action="Compare" />
 
       {canRecall && <ComparisonDialog {...props} action="Recall" />}
-    </>
+    </div>
   )
 }
 
@@ -132,9 +142,9 @@ function ComparisonDialog(props: DialogProps) {
   return (
     <DialogRoot>
       <DialogTrigger asChild>
-        <Button variant="outline" size="compact">
-          {props.action} <bdi dir="ltr">{props.origin}</bdi>
-        </Button>
+        <ReferenceButton aria-label={`${props.action} ${props.origin}`}>
+          {props.action}
+        </ReferenceButton>
       </DialogTrigger>
 
       <DialogContent
@@ -151,6 +161,7 @@ function ComparisonDialog(props: DialogProps) {
 }
 
 function ComparisonPanel({
+  reading,
   onRecalled,
   action,
   activePassage,
@@ -265,6 +276,7 @@ function ComparisonPanel({
       <div ref={sheet} className="mx-auto w-full max-w-xl overflow-y-auto px-4">
         {(!recalling || targets) && (
           <MushafPage
+            reading={reading}
             source={source}
             number={number}
             onPageReady={setPrinted}
@@ -295,9 +307,13 @@ function ComparisonPanel({
             ))}
           </div>
 
-          <DialogClose asChild>
-            <IconButton icon="close" label="Close comparison" />
-          </DialogClose>
+          <div className="flex">
+            {reading && <ReadingSheet controls={reading} page={number} />}
+
+            <DialogClose asChild>
+              <IconButton icon="close" label="Close comparison" />
+            </DialogClose>
+          </div>
         </div>
 
         <div className="space-y-2 overflow-y-auto px-4 pb-4 wrap-anywhere">

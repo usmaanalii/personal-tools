@@ -1,4 +1,5 @@
 import { Button, Input } from '@scratch-pages/ui'
+import { ReferenceButton } from './reference-button'
 import { useReadingEdition } from '../src/app/reading-settings'
 import { canRestoreFormFocus } from '../src/components/form-focus'
 import { useState, useRef, type FormEvent } from 'react'
@@ -184,26 +185,35 @@ export function StudyTransitions({
             </p>
           )}
 
-          {items.map(({ passage, result }) => (
-            <div key={formatPassage(passage)}>
-              <Button
-                ref={(button) => {
-                  if (!button || focusReview.current !== formatPassage(passage))
-                    return
+          {items.length > 0 && (
+            <div className="flex flex-wrap items-center gap-x-2 text-sm text-ui-muted">
+              <span>Review</span>
 
-                  focusReview.current = null
-                  button.focus()
-                }}
-                disabled={busy}
-                variant="outline"
-                onClick={() => void startReview({ passage, result })}
-              >
-                Review {formatPassage(passage)}
-              </Button>
+              {items.map(({ passage, result }) => {
+                const reference = formatPassage(passage)
 
-              {result && <p>Last result: {result}</p>}
+                return (
+                  <div key={reference} className="flex flex-wrap items-center">
+                    <ReferenceButton
+                      ref={(button) => {
+                        if (!button || focusReview.current !== reference) return
+
+                        focusReview.current = null
+                        button.focus()
+                      }}
+                      disabled={busy}
+                      aria-label={`Review ${reference}`}
+                      onClick={() => void startReview({ passage, result })}
+                    >
+                      <bdi>{reference}</bdi>
+                    </ReferenceButton>
+
+                    {result && <span>Last result: {result}</span>}
+                  </div>
+                )
+              })}
             </div>
-          ))}
+          )}
 
           <form className="grid min-w-0 gap-2" onSubmit={addTransition}>
             <label htmlFor="transition-start">Preceding aayah</label>

@@ -8,6 +8,8 @@ import {
   type CSSProperties,
 } from 'react'
 import '@digitalkhatt/text-component'
+import { flushSync } from 'react-dom'
+import type { useWordDescriptions } from './use-word-descriptions'
 import type { MushafPageProps } from './mushaf-page'
 import type { getReadingBlocks } from './reading-blocks'
 import type { MushafToken, WordReference } from './mushaf-source'
@@ -15,6 +17,10 @@ import { getTouchedWord, getWordTargets } from './word-targets'
 
 export function revealWord(element: HTMLButtonElement | null) {
   element?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+}
+
+function centerPassage(element: HTMLSpanElement | null) {
+  element?.scrollIntoView({ block: 'center' })
 }
 
 type Interaction = Pick<
@@ -27,7 +33,7 @@ type Interaction = Pick<
   | 'knownWords'
   | 'showKnownHighlights'
 > & {
-  readonly knownDescriptionId?: string
+  readonly getWordProps?: ReturnType<typeof useWordDescriptions>['getWordProps']
   readonly onUnavailable?: (failed: boolean) => void
   readonly tabStop?: WordReference | undefined
   readonly renderMarker?: (
@@ -78,6 +84,51 @@ export default function AdaptiveText({
   )
 }
 
+function PassageHighlight({
+  targets,
+  tokens,
+  words,
+}: {
+  readonly targets: ReturnType<typeof getWordTargets>
+  readonly tokens: readonly MushafToken[]
+  readonly words: readonly WordReference[]
+}) {
+  const selected = targets.filter(({ ref, tokenIndex }) => {
+    const word = ref ?? tokens[tokenIndex - 1]?.ref
+
+    return word && words.includes(word)
+  })
+
+  const starts = selected.filter(
+    ({ canvas }, index) => canvas !== selected[index - 1]?.canvas,
+  )
+  const end = selected.at(-1)?.style
+
+  if (!end) return null
+
+  return starts.map(({ key, style }, index) => {
+    const { top, height } = style
+    const right = index === 0 ? Math.max(0, style.right) : 0
+    const next = starts[index + 1]?.style
+
+    return (
+      <span
+        key={key}
+        aria-hidden="true"
+        data-passage-line=""
+        className="pointer-events-none absolute -z-1"
+        style={{
+          top,
+          right,
+          left: next ? 0 : undefined,
+          width: next ? undefined : end.right + end.width - right,
+          height: next ? next.top - top : height,
+        }}
+      />
+    )
+  })
+}
+
 function AdaptivePassage({
   concealedWords,
   renderAdaptiveWord,
@@ -85,7 +136,7 @@ function AdaptivePassage({
   tokens,
   highlightedWords,
   knownWords,
-  knownDescriptionId,
+  getWordProps,
   onUnavailable,
   showKnownHighlights,
   tabStop,
@@ -99,6 +150,9 @@ function AdaptivePassage({
 }) {
   const [targets, setTargets] = useState<ReturnType<typeof getWordTargets>>([])
   const [failed, setFailed] = useState(false)
+  const firstHighlight = onWordActivate
+    ? -1
+    : targets.findIndex(({ ref }) => ref && highlightedWords?.includes(ref))
   const mask = concealedWords?.length
     ? tokens
         .map(({ ref, text }) => {
@@ -115,7 +169,9 @@ function AdaptivePassage({
 
       const layout = () => {
         try {
-          setTargets(getWordTargets(element, tokens))
+          const next = getWordTargets(element, tokens)
+
+          flushSync(() => setTargets(next))
         } catch {
           setFailed(true)
         }
@@ -160,6 +216,14 @@ function AdaptivePassage({
         touched.current = undefined
       }}
     >
+      {renderAdaptiveWord && !!highlightedWords?.length && (
+        <PassageHighlight
+          targets={targets}
+          tokens={tokens}
+          words={highlightedWords}
+        />
+      )}
+
       {createElement(
         'dk-text',
         {
@@ -191,10 +255,14 @@ function AdaptivePassage({
           return (
             <span
               key={key}
+              ref={index === firstHighlight ? centerPassage : undefined}
               className="absolute box-border flex items-center"
               style={style}
             >
-              <span className="h-2/3 w-full rounded-sm bg-ui-border" />
+              <span
+                data-active-mask={highlightedWords?.includes(ref)}
+                className="h-2/3 w-full rounded-sm bg-ui-border data-[active-mask=true]:ring-2 data-[active-mask=true]:ring-inset data-[active-mask=true]:ring-ui-primary"
+              />
 
               {targets[index - 1]?.tokenIndex !== tokenIndex && (
                 <span className="sr-only" lang="en" dir="ltr">
@@ -211,15 +279,26 @@ function AdaptivePassage({
             </span>
           )
 
+        if (!onWordActivate)
+          return (
+            <span
+              key={key}
+              ref={index === firstHighlight ? centerPassage : undefined}
+              className="absolute box-border rounded-sm bg-clip-content data-[highlighted=true]:bg-ui-primary/20"
+              data-highlighted={highlightedWords?.includes(ref)}
+              style={style}
+            >
+              <span className="sr-only">{text}</span>
+            </span>
+          )
+
         return (
           <button
             key={key}
             ref={(element) => onWordElement?.(ref, element)}
             type="button"
             aria-label={text}
-            aria-describedby={
-              knownWords?.has(ref) ? knownDescriptionId : undefined
-            }
+            {...getWordProps?.(ref)}
             data-known-highlight={knownWords?.has(ref) && showKnownHighlights}
             tabIndex={onWordFocus && ref !== tabStop ? -1 : onWordFocus && 0}
             onFocus={onWordFocus ? () => onWordFocus(ref) : undefined}

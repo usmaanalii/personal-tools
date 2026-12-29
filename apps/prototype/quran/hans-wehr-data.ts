@@ -15,7 +15,7 @@ const entrySchema = z.object({
 export type HansWehrEntry = z.infer<typeof entrySchema>
 
 export function getSpelling(word: string) {
-  return normalizePassageText(word.replaceAll('ٰ', 'ا'))
+  return normalizePassageText(word.replaceAll('ىٰ', 'ى').replaceAll('ٰ', 'ا'))
 }
 
 export async function getPrivateEntries(

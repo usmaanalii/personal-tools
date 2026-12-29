@@ -16,6 +16,51 @@ export default meta
 type Story = StoryObj<typeof meta>
 
 export const Browse: Story = {}
+export const Words: Story = {
+  args: {
+    search: async ({ query }) => {
+      const results =
+        query === 'kursi'
+          ? [
+              {
+                chapter: 2,
+                chapterName: 'Al-Baqarah',
+                verse: 255,
+                arabic: 'إِلَّا بِمَا شَآءَ ۚ وَسِعَ كُرْسِيُّهُ ٱلسَّمَـٰوَٰتِ وَٱلْأَرْضَ ۖ وَلَا يَـُٔودُهُۥ',
+                translation:
+                  'His throne encompasses the heavens and the earth.',
+                translationName: 'Illustrative excerpt for Storybook',
+              },
+            ]
+          : []
+
+      return {
+        status: 'ready',
+        results,
+        matchingAyahs: results.length,
+        nextPage: null,
+        coverage: 'complete',
+      }
+    },
+  },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.type(
+      canvas.getByRole('textbox', { name: 'Search by reference' }),
+      'kursi{Enter}',
+    )
+    await canvas.findByRole('button', { name: /2:255/ })
+  },
+}
+
+export const Reciters: Story = {
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Reciters' }))
+    await userEvent.click(
+      canvas.getByRole('button', { name: 'Sample A 1 recording' }),
+    )
+  },
+}
+
 export const ThreeRecordings: Story = { args: { initialRef: '2:255' } }
 export const NoRecordings: Story = { args: { initialRef: '2:258' } }
 export const ImportMemo: Story = {

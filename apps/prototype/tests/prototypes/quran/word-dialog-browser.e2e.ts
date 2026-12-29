@@ -49,7 +49,7 @@ test('keeps keyboard focus in the word dialog and returns it to the last selecte
   await expect(close).toBeFocused()
   await page.keyboard.press('Tab')
   const grammar = dialog.getByRole('tab', { name: 'Grammar' })
-  const dictionary = dialog.getByRole('tab', { name: 'Dictionary' })
+  const dictionary = dialog.getByRole('tab', { name: 'Lane’s' })
   await expect(grammar).toBeFocused()
   await expect(grammar).toHaveAttribute('aria-selected', 'true')
   const dictionaryRequests: string[] = []
@@ -60,9 +60,15 @@ test('keeps keyboard focus in the word dialog and returns it to the last selecte
       dictionaryRequests.push(request.url())
   })
   await page.keyboard.press('ArrowRight')
+  const hans = dialog.getByRole('tab', { name: 'Hans Wehr' })
+  await expect(hans).toBeFocused()
+  await expect(hans).toHaveAttribute('aria-selected', 'false')
+  await page.keyboard.press('ArrowRight')
   await expect(dictionary).toBeFocused()
   await expect(dictionary).toHaveAttribute('aria-selected', 'false')
   expect(dictionaryRequests).toEqual([])
+  await page.keyboard.press('ArrowLeft')
+  await expect(hans).toBeFocused()
   await page.keyboard.press('ArrowLeft')
   await expect(grammar).toBeFocused()
   await expect(dialog.getByText('Stem · Noun')).toBeVisible()
@@ -151,9 +157,18 @@ test('keeps long meanings scrollable and the dialog in view after rotation', asy
   const panel = dialog.getByRole('tabpanel', { name: 'Grammar' })
   await panel.focus()
   await panel.press('End')
+  const sources = dialog.getByRole('button', { name: 'Source notes' })
+  await expect(sources).toBeInViewport()
+  await sources.click()
+
+  const notes = page.getByRole('dialog', { name: 'Source notes' })
   await expect(
-    dialog.getByRole('note', { name: 'Word sources' }),
+    notes.getByRole('note', { name: 'Word sources' }),
   ).toBeInViewport()
+
+  await page.keyboard.press('Escape')
+
+  await expect(sources).toBeFocused()
   await expect(dialog.getByLabel('Word summary')).toBeInViewport()
   await expect(
     dialog.getByRole('button', { name: 'Close word meaning' }),

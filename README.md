@@ -32,7 +32,7 @@ Choose your edition once in [Profile](https://usmaanalii.github.io/personal-tool
 
 ### Platform and development
 
-- [Prototype home](https://usmaanalii.github.io/personal-tools/) — Browse all available prototypes.
+- <img src="apps/prototype/src/app/logos/home.svg" width="22" height="22" alt="" align="absmiddle"> [Prototype home](https://usmaanalii.github.io/personal-tools/) — Browse all available prototypes.
 - [Storybook](https://usmaanalii.github.io/personal-tools/storybook/) — Shared UI components, themes and Design History.
 - [API documentation](https://usmaanalii.github.io/personal-tools/api-docs/) — Edge Function API reference.
 
@@ -44,7 +44,7 @@ The [DigitalKhatt guide](apps/prototype/digitalkhatt/README.md) shows how to try
 
 This pnpm workspace contains three apps. Prototype serves the reading and study tools on GitHub Pages. The Next.js lab calls the same chapter service from a Vercel server. [Workset](apps/workset/README.md) is a mobile workout log with Gym Hero import and optional Supabase sync.
 
-The [Recitation Library guide](apps/prototype/recitation-library/README.md) covers importing Voice Memos, marking passages, saving links and restoring backups. Storybook uses a separate demo library.
+The [Recitation Library guide](apps/prototype/recitation-library/README.md) covers importing Voice Memos, finding recordings by Quran words or reciter, saving links and restoring backups. Storybook uses a separate demo library.
 
 From the repository root, use Node 24 for Prototype and Pages. For Next.js, use the version in [`.nvmrc`](.nvmrc). Corepack selects the pnpm version in [package.json](package.json).
 
@@ -67,6 +67,6 @@ corepack pnpm hooks:install
 - Find [script owners, callers and local checks](docs/scripts.md) before changing a command or moving a generator.
 - [Application architecture](docs/application-architecture.md) explains where a new tool belongs. For UI work, see the [style guide](docs/style-guide/README.md) and [component workflow](docs/component-development.md).
 - For a data change, start with [Edge Functions](supabase/functions/README.md), [shared API schemas](packages/api-contracts/README.md) or the [database guide](docs/database/README.md). For Quran content, check [source selection and permissions](docs/architecture/quran-resource-sources.md).
-- For deployment, follow the [Pages and Supabase](.github/workflows/README.md) or [Vercel](.github/workflows/VERCEL_RELEASES.md) instructions.
+- For deployment, see [Prototype PR previews](apps/prototype/README.md#vercel-pr-previews), [Pages and Supabase releases](.github/workflows/README.md) or [Next.js releases on Vercel](.github/workflows/VERCEL_RELEASES.md).
 
 Update the [affected guide](docs/development.md#keep-documentation-current) in the same change. Check the [repository rules](AGENTS.md) before committing or publishing.

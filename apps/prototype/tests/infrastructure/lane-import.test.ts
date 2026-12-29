@@ -46,6 +46,90 @@ async function readExpandedEntry(output: string, id: string) {
 }
 
 itWithExpandedLane(
+  'indexes rootless particles and demonstratives across final vowels and dagger alifs',
+  async ({ output }) => {
+    const index = LaneIndexSchema.parse(
+      JSON.parse(await readFile(join(output, 'catalogue.json'), 'utf8')),
+    )
+
+    expect(index.lemmas['إِنّ']).toContain('n1298')
+    expect(index.lemmas['ذَٰلِك']).toContain('n14005')
+    expect(index.lemmas['عَلَىٰ']).toContain('n30407')
+  },
+  30_000,
+)
+
+itWithExpandedLane(
+  'recovers vocalised headings for doubled and weak roots without replacing exact root groups',
+  async ({ output }) => {
+    const index = LaneIndexSchema.parse(
+      JSON.parse(await readFile(join(output, 'catalogue.json'), 'utf8')),
+    )
+
+    expect(index.lemmas['رَبّ']).toContain('n14368')
+    expect(index.lemmas['شَىْء']).toContain('n23444')
+    expect(index.lemmas['آتَى']).toContain('n162')
+    expect(index.lemmas['كِتَٰب']).toBeUndefined()
+  },
+  30_000,
+)
+
+itWithExpandedLane(
+  'indexes wasla, recitation marks and long vowels across variant root groups',
+  async ({ output }) => {
+    const index = LaneIndexSchema.parse(
+      JSON.parse(await readFile(join(output, 'catalogue.json'), 'utf8')),
+    )
+
+    expect(index.lemmas['ٱتَّقَىٰ']).toContain('n44703')
+    expect(index.lemmas['ٱبْن']).toContain('n3368')
+    expect(index.lemmas['لَوْلَآ']).toBeDefined()
+    expect(index.lemmas['ضَلَٰل']).toBeDefined()
+  },
+  30_000,
+)
+
+itWithExpandedLane(
+  'finds weak citations with doubled consonants or printed final undotted yāʾ',
+  async ({ output }) => {
+    const index = LaneIndexSchema.parse(
+      JSON.parse(await readFile(join(output, 'catalogue.json'), 'utf8')),
+    )
+
+    expect(index.lemmas['تَوَفَّىٰ']).toContain('n44676')
+    expect(index.lemmas['بَغْي']).toContain('n2962')
+    expect(index.lemmas['وَصَّىٰ']).toContain('n44623')
+  },
+  30_000,
+)
+
+itWithExpandedLane(
+  'keeps matching root citations alongside exact headings from other roots',
+  async ({ output }) => {
+    const index = LaneIndexSchema.parse(
+      JSON.parse(await readFile(join(output, 'catalogue.json'), 'utf8')),
+    )
+
+    expect(index.lemmas['وَقَعَ']).toEqual(['n9739', 'n44679'])
+    expect(index.lemmas['حَاقَ']).toEqual(['n9551', 'n9767'])
+  },
+  30_000,
+)
+
+itWithExpandedLane(
+  'distinguishes rootless مِن and مَن when Lane prints a final sukūn',
+  async ({ output }) => {
+    const index = LaneIndexSchema.parse(
+      JSON.parse(await readFile(join(output, 'catalogue.json'), 'utf8')),
+    )
+
+    expect(index.lemmas['مِن']).toEqual(['n43717'])
+    expect(index.lemmas['مَن']).toEqual(['n43716'])
+  },
+  30_000,
+)
+
+itWithExpandedLane(
   'indexes seven entries for نفق and includes content blocks for the first entry',
   async ({ output }) => {
     const index = LaneIndexSchema.parse(

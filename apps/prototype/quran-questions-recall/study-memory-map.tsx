@@ -1,11 +1,10 @@
 import { Button, Input } from '@scratch-pages/ui'
+import { PassageLink } from './reference-button'
 import { canRestoreFormFocus } from '../src/components/form-focus'
 import { useState, useRef, type FormEvent } from 'react'
 import { z } from 'zod'
 import {
   confirmPassages,
-  describeStudyLocation,
-  formatPassage,
   passageSchema,
   type StudyPassage,
 } from '@prototype/src/features/study/study-passages'
@@ -152,17 +151,7 @@ export function StudyMemoryMap({
           <ol aria-label="Map sections" dir="rtl" className="list-decimal ps-6">
             {sections.map(({ id, passage, theme, cue }) => (
               <li key={id} className="wrap-anywhere py-2">
-                <Button
-                  variant="outline"
-                  dir="ltr"
-                  className="max-w-full whitespace-normal"
-                  onClick={() => onOpen(passage)}
-                >
-                  {formatPassage(passage)}
-
-                  {passage.location &&
-                    ` · ${describeStudyLocation(passage.location)}`}
-                </Button>{' '}
+                <PassageLink passage={passage} openPassage={onOpen} />{' '}
                 {!hidden && <strong dir="auto">{theme}</strong>}{' '}
                 <bdi>{cue}</bdi>
               </li>

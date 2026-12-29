@@ -4,7 +4,9 @@ import argparse
 import gzip
 import hashlib
 import json
+import re
 import tarfile
+import unicodedata
 from itertools import groupby
 from pathlib import Path
 from xml.etree import ElementTree as ET
@@ -104,7 +106,57 @@ def source_root_groups(raw, reviewed_ids, expanded):
     return ET.fromstring(raw).findall('.//div2')
 
 
-def read_entries(archive, reviewed_ids, roots, lemmas, indexed_headwords, expanded):
+def reading_key(word):
+    text = unicodedata.normalize('NFC', word).replace('ٓ', '').replace('ءَا', 'آ')
+    text = re.sub(r'(.)آ', r'\1ا', text)
+    text = re.sub(r'([ًٌٍَُِ])ّ', r'ّ\1', text)
+    text = re.sub('^ٱ', 'اِ', text).replace('ىٰ', 'ى')
+    text = re.sub('َ?ٰ', 'َا', text)
+    text = re.sub(r'(?<![َُِْ])ى$', 'َا', text).replace('ى', 'ي').replace('ْ', '')
+    text = re.sub('َي$', 'َا', text)
+    text = re.sub(r'^(.)ّ', r'\1', text)
+
+    return re.sub('[ًٌٍَُِ]$', '', text)
+
+
+def root_key(root):
+    letters = root.translate(str.maketrans('ىأإؤئء', 'يااااا'))
+
+    return re.sub(r'^(.)(.)\2$', r'\1\2', letters)
+
+
+def variant_keys(headword, root):
+    first = headword.split(' ', 1)[0]
+    citation = first.removesuffix('هُ').rstrip('ًٌٍ')
+
+    keys = [(reading_key(headword), ''), (reading_key(citation), root_key(root))]
+
+    if root and citation.startswith('ال'):
+        return [*keys, (reading_key(citation[2:]), root_key(root))]
+
+    return keys
+
+
+def variant_index(inventory):
+    stems = {
+        (stem['lemma'], stem['root'] or '')
+        for word in inventory.get('words', [])
+        for stem in word['stems']
+        if stem['lemma']
+    }
+    variants = {}
+
+    for lemma, root in stems:
+        variants.setdefault((reading_key(lemma), root_key(root)), set()).add(
+            (lemma, root)
+        )
+
+    return variants
+
+
+def read_entries(
+    archive, reviewed_ids, roots, lemmas, indexed_headwords, expanded, variants
+):
     files = sorted(
         name
         for name in archive.getnames()
@@ -127,6 +179,7 @@ def read_entries(archive, reviewed_ids, roots, lemmas, indexed_headwords, expand
                     entry_id not in reviewed_ids
                     and root not in roots
                     and headword not in lemmas
+                    and not any(key in variants for key in variant_keys(headword, root))
                 ):
                     continue
                 if expanded and (entry_id, headword) not in indexed_headwords:
@@ -157,10 +210,33 @@ def entry_number(entry_id):
     return int(entry_id[1:])
 
 
-def write_expanded_catalogue(output, complete, roots, lemmas, mappings, inventory):
+def write_expanded_catalogue(
+    output, complete, roots, lemmas, mappings, inventory, variants
+):
+    root_index = index_entries(complete.values(), 'root', roots)
+    aliases = {}
+    preferred = {}
+
+    for entry in complete.values():
+        keys = variant_keys(entry['headword'], entry['root'])
+        candidates = {pair for key in keys for pair in variants.get(key, ())}
+
+        for lemma, root in candidates:
+            target = preferred if root in root_index else aliases
+            target.setdefault(lemma, set()).add(entry['id'])
+
+    exact = index_entries(complete.values(), 'headword', lemmas)
+    combined = {
+        lemma: sorted(set(ids) | preferred.get(lemma, set()), key=entry_number)
+        for lemma, ids in exact.items()
+    }
     catalogue = {
-        'roots': index_entries(complete.values(), 'root', roots),
-        'lemmas': index_entries(complete.values(), 'headword', lemmas)
+        'roots': root_index,
+        'preferred': {
+            key: sorted(ids, key=entry_number) for key, ids in preferred.items()
+        },
+        'lemmas': {key: sorted(ids, key=entry_number) for key, ids in aliases.items()}
+        | combined
         | mappings['lemmas'],
     }
     ordered = sorted(complete.values(), key=lambda entry: entry_number(entry['id']))
@@ -231,8 +307,12 @@ def generate(output, source, mappings_file, notices_only=False, expanded=False):
         inventory = load_inventory() if expanded else {'roots': []}
         roots = set(inventory['roots'])
         lemmas = set(inventory.get('lemmas', []))
+        variants = variant_index(inventory)
+
         available = list(
-            read_entries(archive, ids, roots, lemmas, indexed_headwords, expanded)
+            read_entries(
+                archive, ids, roots, lemmas, indexed_headwords, expanded, variants
+            )
         )
 
     entries = [entry for entry in available if entry['id'] in ids]
@@ -257,12 +337,10 @@ def generate(output, source, mappings_file, notices_only=False, expanded=False):
         path.write_text(json.dumps(entry, ensure_ascii=False) + '\n')
 
     if expanded:
-        complete = {
-            entry['id']: entry
-            for entry in available
-            if entry['root'] in roots or entry['headword'] in lemmas
-        } | by_id
-        write_expanded_catalogue(output, complete, roots, lemmas, mappings, inventory)
+        complete = {entry['id']: entry for entry in available} | by_id
+        write_expanded_catalogue(
+            output, complete, roots, lemmas, mappings, inventory, variants
+        )
 
     (output / 'index.json').write_text(json.dumps(mappings, ensure_ascii=False) + '\n')
     (output / 'NOTICE.txt').write_text(notice + ADAPTATION, encoding='utf-8')

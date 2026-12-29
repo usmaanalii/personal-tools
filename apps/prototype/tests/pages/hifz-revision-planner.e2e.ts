@@ -1,5 +1,201 @@
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
+
+test('the planner menu and an open passage share the Adaptive text size in both directions', async ({
+  page,
+}) => {
+  await page.goto('./hifz-revision-planner/')
+  const menu = page.getByRole('button', { name: 'Page menu' })
+  const settings = page.getByRole('button', { name: /Reading settings/ })
+  const done = page.getByRole('button', { name: 'Done', exact: true })
+  const size = page.getByRole('slider', { name: 'Text size' })
+
+  await menu.click()
+  await expect(settings).toHaveAccessibleName('Reading settings Strict Mushaf')
+  await settings.click()
+  await page.getByRole('button', { name: 'Adaptive', exact: true }).click()
+  await page.getByRole('button', { name: 'Increase text size' }).click()
+  await done.click()
+  await openPracticePassage(page)
+
+  await expect(page.locator('dk-text canvas').first()).toBeVisible()
+  await settings.click()
+  await expect(size).toHaveValue('110')
+
+  await page.getByRole('button', { name: 'Reset', exact: true }).click()
+  await done.click()
+  await page.getByRole('button', { name: 'Close preview' }).click()
+  await menu.click()
+  await settings.click()
+
+  await expect(size).toHaveValue('100')
+})
+
+async function openPracticePassage(page: Page) {
+  await page
+    .getByRole('button', { name: 'Page 291, 24 December: Due today' })
+    .click()
+
+  for (const aayah of [90, 91, 92, 93, 94, 95]) {
+    await page
+      .getByRole('textbox', { name: `Mistakes for aayah 17:${aayah}` })
+      .fill('1')
+  }
+
+  await page.getByRole('button', { name: 'Confirm review' }).click()
+  await page.getByRole('button', { name: 'Back to Today' }).click()
+  await page.getByRole('button', { name: 'Mistake history' }).click()
+  await page.getByRole('button', { name: 'Practice page 291' }).click()
+  await page.getByRole('button', { name: 'Preview passage 17:89–96' }).click()
+}
+
+async function openAdaptivePassage(page: Page) {
+  await page.goto('./hifz-revision-planner/')
+  await openPracticePassage(page)
+  await page.getByRole('button', { name: 'Reading settings' }).click()
+  await page.getByRole('button', { name: 'Adaptive', exact: true }).click()
+  await page.getByRole('button', { name: 'Done', exact: true }).click()
+
+  const line = page.locator('dk-text canvas').first()
+  await expect(line).toBeVisible()
+
+  return {
+    height: () =>
+      line.evaluate((element) => element.getBoundingClientRect().height),
+    line,
+  }
+}
+
+test('trackpad pinch enlarges and shrinks Adaptive lines while an ordinary scroll moves the passage', async ({
+  page,
+}) => {
+  const { line, height } = await openAdaptivePassage(page)
+  const top = () =>
+    line.evaluate((element) => element.getBoundingClientRect().top)
+
+  const { x, y } = await page.evaluate(() => ({
+    x: innerWidth / 2,
+    y: innerHeight / 2,
+  }))
+
+  const original = await height()
+  const device = await page.context().newCDPSession(page)
+  const pinch = (deltaY: number) =>
+    device.send('Input.dispatchMouseEvent', {
+      type: 'mouseWheel',
+      modifiers: 2,
+      x,
+      y,
+      deltaX: 0,
+      deltaY,
+    })
+
+  await pinch(-50)
+
+  await expect.poll(height).toBeGreaterThan(original * 1.3)
+
+  const enlarged = await height()
+  const start = await top()
+
+  await page.mouse.move(x, y)
+  await page.mouse.wheel(0, 80)
+
+  await expect.poll(top).toBeLessThan(start - 50)
+  expect(await height()).toBe(enlarged)
+
+  await pinch(50)
+
+  await expect.poll(height).toBeLessThan(enlarged)
+})
+
+test('Safari trackpad gestures resize Adaptive text relative to the start of the pinch', async ({
+  page,
+}) => {
+  const { line, height } = await openAdaptivePassage(page)
+  const original = await height()
+  const gesture = (type: string, scale: number) =>
+    line.evaluate(
+      (element, input) => {
+        const event = new Event(input.type, {
+          bubbles: true,
+          cancelable: true,
+          composed: true,
+        })
+
+        return element.dispatchEvent(
+          Object.assign(event, { scale: input.scale }),
+        )
+      },
+      { type, scale },
+    )
+
+  const allowBrowserZoom = await gesture('gesturestart', 1)
+  await gesture('gesturechange', 1.6)
+
+  await expect.poll(height).toBeGreaterThan(original * 1.4)
+  expect(allowBrowserZoom).toBe(false)
+
+  await gesture('gesturechange', 1)
+  await gesture('gestureend', 1)
+
+  await expect.poll(height).toBe(original)
+})
+
+test('continuous Adaptive shading starts after aayah 88 and covers the intervening lines through the final marker', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await openAdaptivePassage(page)
+
+  const bands = page.locator('[data-passage-line]')
+  const before = page.getByRole('button', { name: 'Aayah 17:88' })
+  const end = page.getByRole('button', { name: 'Aayah 17:96' })
+
+  await expect(bands.first()).toBeVisible()
+
+  const [rows, previous, final, line] = await Promise.all([
+    bands.evaluateAll((elements) =>
+      elements.map((element) => {
+        const { top, right, bottom, left, width } =
+          element.getBoundingClientRect()
+
+        return { top, right, bottom, left, width }
+      }),
+    ),
+    before.boundingBox(),
+    end.boundingBox(),
+    page.locator('dk-text').boundingBox(),
+  ])
+
+  const first = rows[0]
+  const last = rows.at(-1)
+
+  if (!first || !last || !previous || !final || !line)
+    throw new Error('Missing passage or aayah marker')
+
+  expect(first.right).toBeCloseTo(previous.x, 0)
+  expect(first.top).toBeCloseTo(previous.y, 0)
+  expect(last.left).toBeCloseTo(final.x, 0)
+  expect(last.top).toBeCloseTo(final.y, 0)
+  expect(rows.length).toBeGreaterThan(2)
+  expect(rows.slice(1).map(({ top }) => top)).toEqual(
+    rows.slice(0, -1).map(({ bottom }) => bottom),
+  )
+
+  for (const row of rows.slice(1, -1))
+    expect(row.width).toBeCloseTo(line.width, 0)
+})
+
+test('opens the highlighted partial passage from practice without signing in', async ({
+  page,
+}) => {
+  await page.goto('./hifz-revision-planner/')
+  await openPracticePassage(page)
+
+  const preview = page.getByRole('dialog')
+  await expect(preview.getByRole('heading', { name: '17:89–96' })).toBeVisible()
+  await expect(preview.locator('[data-highlighted=true]').first()).toBeVisible()
+})
 
 test('reloads the calendar with blocked fonts and returns keyboard focus to the overdue cell', async ({
   page,

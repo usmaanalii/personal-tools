@@ -262,7 +262,6 @@ test('shows the study question states and guest Mushaf in Storybook', async ({
     ['loading', 'Loading your questions…'],
     ['empty', 'No saved questions yet.'],
     ['failure', 'Could not load your questions.'],
-    ['signed-out', 'Sign in to save private questions'],
   ] as const) {
     await page.goto(
       `./storybook/iframe.html?id=quran-questions-recall--${story}`,
@@ -270,5 +269,10 @@ test('shows the study question states and guest Mushaf in Storybook', async ({
     await expect(page.getByText(message, { exact: true })).toBeVisible()
   }
 
+  await page.goto(
+    './storybook/iframe.html?id=quran-questions-recall--signed-out',
+  )
   await expect(page.getByRole('region', { name: 'Page 320' })).toBeVisible()
+  await page.getByRole('button', { name: 'Page menu' }).click()
+  await expect(page.getByRole('link', { name: 'Sign in' })).toBeVisible()
 })

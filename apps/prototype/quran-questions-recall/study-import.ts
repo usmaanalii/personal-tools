@@ -3,6 +3,8 @@ import {
   comparisonSchema,
   explanationSchema,
   occurrencesSchema,
+  sequenceSchema,
+  type Sequence,
   type Occurrences,
   type Explanation,
   type Comparison,
@@ -71,6 +73,9 @@ export function parseCapture(value: unknown) {
   if (value.version === 2 && 'type' in value && value.type === 'occurrences')
     return occurrencesSchema.safeParse(value)
 
+  if (value.version === 2 && 'type' in value && value.type === 'sequence')
+    return sequenceSchema.safeParse(value)
+
   if (value.version === 2) return comparisonSchema.safeParse(value)
 
   if ('type' in value) throw new Error('type · Use version 2 for a comparison.')
@@ -113,6 +118,7 @@ export async function getImportId(
     | Comparison
     | Explanation
     | Occurrences
+    | Sequence
     | readonly ['Qaf', string, string],
 ) {
   const digest = await crypto.subtle.digest(

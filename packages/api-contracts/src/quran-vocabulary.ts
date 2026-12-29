@@ -52,11 +52,19 @@ export type VocabularyBatchResponse = z.infer<
   typeof VocabularyBatchResponseSchema
 >
 
+export const VocabularyStatusRequestSchema =
+  VocabularyBatchRequestSchema.extend({
+    includePractice: z.boolean().optional(),
+  })
 const vocabularyStatuses = z
   .array(
     z.object({
       occurrence: VocabularyOccurrenceSchema,
       status: z.enum(['known', 'unknown', 'unresolved']),
+      practice: z
+        .object({ word: VocabularyOccurrenceSchema })
+        .or(z.literal('unavailable'))
+        .optional(),
     }),
   )
   .max(vocabularyBatchLimit)

@@ -41,6 +41,6 @@ From the repository root with Node 24 and dependencies installed, run `pnpm --fi
 
 Choose **Delete** and confirm to remove an individual recording and its review. Anyone using this browser profile can access takes, even after sign-out. Clearing site data or browser eviction can remove recordings and downloaded files. Keep original files separately.
 
-The lab uses @tilawa/core 3.0.0, ONNX Runtime Web, QUL page fonts, the bundled [Tanzil](https://tanzil.net/) reference and IndexedDB. The SDK fetches model weights from Tilawa on first setup. Telemetry is disabled. See [notices](../public/tilawa-notices.txt).
+The lab and Hifdh Companion use [@tilawa/core 3.1.0](https://github.com/yazinsai/tilawa/releases/tag/v3.1.0), ONNX Runtime Web, QUL page fonts and the bundled [Tanzil](https://tanzil.net/) reference. The lab stores takes in IndexedDB. The SDK fetches model weights from Tilawa on first setup. Telemetry is disabled. See [notices](../public/tilawa-notices.txt).
 
 The mobile examples use public [Alafasy clips from EveryAyah](https://everyayah.com/data/Alafasy_128kbps/) through a simulated microphone and an edited file omitting 112:2. Multiple flags can describe the same event. Check tracking and microphone performance on your own device.

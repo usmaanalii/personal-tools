@@ -48,9 +48,53 @@
   margin-top: 0.55em;
 }
 
+.book-panel,
+[role="dialog"]:has([data-reading-menu="Hifz Revision Planner"]),
+[data-reading-settings="Hifz Revision Planner"] {
+  --theme-surface: var(--color-book-paper);
+  --theme-background: var(--color-book-square);
+  --theme-foreground: var(--color-book-ink);
+  --theme-muted: var(--color-book-muted);
+  --theme-border: var(--color-book-rule);
+  --theme-primary: var(--color-book-ink);
+  --theme-primary-hover: var(--color-book-muted);
+  --theme-on-primary: var(--color-book-paper);
+  --theme-focus: var(--color-book-mark);
+  --theme-font-body: system-ui, sans-serif;
+  --theme-font-heading: var(--font-book-slab);
+  --theme-radius-control: 0.35rem;
+}
+
+.book-panel ~ .reading-sheet-overlay {
+  z-index: 52;
+  background-color: color-mix(in srgb, var(--color-book-ink) 45%, transparent);
+}
+
+[data-reading-settings="Hifz Revision Planner"] {
+  z-index: 53;
+  border-top: 3px solid var(--color-book-mark);
+}
+
+[role="dialog"]:has([data-reading-menu="Hifz Revision Planner"]),
+[data-reading-settings="Hifz Revision Planner"] {
+  & :is(h2, legend, strong, button) {
+    font-family: var(--font-book-slab);
+  }
+
+  & :is(button.underline, input[type="range"]) {
+    color: var(--color-book-mark);
+    accent-color: var(--color-book-mark);
+  }
+}
+
 .book-preview .mushaf-sheet {
+  isolation: isolate;
   background-color: var(--color-book-paper);
   color: var(--color-book-ink);
+}
+
+.book-preview [data-passage-line] {
+  background-color: var(--color-book-wash);
 }
 
 .book-preview [data-highlighted="true"] {

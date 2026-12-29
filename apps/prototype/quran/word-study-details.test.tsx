@@ -15,6 +15,23 @@ import {
 
 afterEach(() => window.history.pushState({}, '', '/'))
 
+it('moves focus to Lane’s for the same word from a missing Mufradāt article', async () => {
+  const response = { ...buildDictionaries(), mufradat: buildNoMatch().mufradat }
+  server.use(http.get(occurrence, () => HttpResponse.json(response)))
+  const { user, word } = await renderWords({ verseWords: [buildWord()] })
+
+  await user.click(word)
+  await user.click(screen.getByRole('tab', { name: 'Mufradāt' }))
+  await user.click(
+    await screen.findByRole('button', { name: 'Compare Lane’s entries' }),
+  )
+
+  expect(
+    screen.getByRole('tab', { name: 'Lane’s', selected: true }),
+  ).toHaveFocus()
+  expect(await screen.findByText('Entry n20831')).toBeVisible()
+})
+
 it('shows fresh grammar when a word is reopened after cancelling its lookup', async () => {
   const pending = Promise.withResolvers<Response>()
   const started = Promise.withResolvers<AbortSignal>()
@@ -53,12 +70,12 @@ it('shows the Lane entry when a word is reopened after a failed request', async 
 
   const { user, word } = await renderWords()
   await user.click(word)
-  await user.click(screen.getByRole('tab', { name: 'Dictionary' }))
+  await user.click(screen.getByRole('tab', { name: 'Lane’s' }))
   await screen.findByText('Dictionary temporarily unavailable.')
 
   await user.click(screen.getByRole('button', { name: 'Close word meaning' }))
   await user.click(word)
-  await user.click(screen.getByRole('tab', { name: 'Dictionary' }))
+  await user.click(screen.getByRole('tab', { name: 'Lane’s' }))
 
   expect(await screen.findByText('Entry n20831')).toBeVisible()
 })
@@ -206,9 +223,7 @@ it('explains circle order and what a hollow circle means in the reading panel', 
 
 it('shows the Mufradāt entry again without a second request when word details reopen', async () => {
   const entry = buildMufradatEntry('jk-l7446')
-  const opening = entry.paragraphs[0]
-  if (!opening)
-    throw new Error('Expected an opening paragraph in the reviewed name entry')
+  const mention = 'والاسم'
   const requests: string[] = []
   server.use(
     http.get(occurrence, ({ request }) => {
@@ -224,7 +239,7 @@ it('shows the Mufradāt entry again without a second request when word details r
   expect(
     within(
       await screen.findByRole('article', { name: entry.headword }),
-    ).getByText(opening),
+    ).getByText(mention),
   ).toBeVisible()
   await user.click(screen.getByRole('button', { name: 'Close word meaning' }))
   await user.click(word)
@@ -232,7 +247,7 @@ it('shows the Mufradāt entry again without a second request when word details r
   expect(
     within(
       await screen.findByRole('article', { name: entry.headword }),
-    ).getByText(opening),
+    ).getByText(mention),
   ).toBeVisible()
   expect(requests).toHaveLength(1)
 })
@@ -266,13 +281,15 @@ it('keeps the word meaning visible when Mufradāt has no match', async () => {
       'No verified Mufradāt entry is available for this word.',
     ),
   ).toBeVisible()
-  expect(panel.getByText('In (the) name')).toBeVisible()
+  expect(screen.getByLabelText('In this aayah')).toHaveTextContent(
+    'In (the) name',
+  )
   expect(requests).toHaveLength(1)
   await user.click(screen.getByRole('tab', { name: 'Grammar' }))
   expect(screen.getByText('Stem · Noun')).toBeVisible()
 })
 
-it('shows Grammar initially and retains Dictionary when the next word is selected', async () => {
+it('shows Grammar initially and retains Lane’s when the next word is selected', async () => {
   const requests: string[] = []
   server.use(
     http.get(occurrence, ({ request }) => {
@@ -295,12 +312,18 @@ it('shows Grammar initially and retains Dictionary when the next word is selecte
   })
   await user.click(word)
   const details = within(screen.getByRole('dialog'))
+  expect(details.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
+    'Grammar',
+    'Hans Wehr',
+    'Lane’s',
+    'Mufradāt',
+  ])
   expect(
     details.getByRole('tab', { name: 'Grammar', selected: true }),
   ).toBeVisible()
   expect(details.getByText('Stem · Noun')).toBeVisible()
   expect(requests).toHaveLength(1)
-  await user.click(details.getByRole('tab', { name: 'Dictionary' }))
+  await user.click(details.getByRole('tab', { name: 'Lane’s' }))
   expect(
     await details.findByText(
       'No verified Lane’s entry is available for this word.',
@@ -310,7 +333,7 @@ it('shows Grammar initially and retains Dictionary when the next word is selecte
   expect(details.queryByText('Stem · Noun')).not.toBeInTheDocument()
   await user.click(details.getByRole('button', { name: 'Next word' }))
   expect(
-    details.getByRole('tab', { name: 'Dictionary', selected: true }),
+    details.getByRole('tab', { name: 'Lane’s', selected: true }),
   ).toBeVisible()
   expect(details.getByText('of Allah')).toBeVisible()
 })
@@ -327,26 +350,35 @@ it('shows the selected word’s meaning, pronunciation and verse', async () => {
   expect(details.getByText('In (the) name')).toBeVisible()
   expect(details.getByText("bis'mi")).toBeVisible()
   expect(details.getByText('Al-Fātiḥah · Verse 1')).toBeVisible()
-  expect(
-    details.getByText('English word data · Quran Foundation'),
-  ).toBeVisible()
   expect(word).toHaveAttribute('aria-pressed', 'true')
 })
 
-it('keeps English word attribution in the active reading panel', async () => {
+it('opens grammar and English word attribution from Source notes beside word navigation', async () => {
   const { user, word } = await renderWords()
+
   await user.click(word)
+
   const summary = within(screen.getByLabelText('Word summary'))
   expect(
     summary.queryByText('English word data · Quran Foundation'),
   ).not.toBeInTheDocument()
-  const panel = within(screen.getByRole('tabpanel', { name: 'Grammar' }))
-  expect(panel.getByText('In (the) name')).toBeVisible()
-  expect(
-    within(panel.getByLabelText('Word sources')).getByText(
-      'English word data · Quran Foundation',
-    ),
-  ).toBeVisible()
+  const sources = screen.getByRole('button', { name: 'Source notes' })
+  expect(screen.getByRole('tabpanel', { name: 'Grammar' })).toAppearBefore(
+    sources,
+  )
+  expect(sources).toAppearBefore(
+    screen.getByRole('button', { name: 'Next word' }),
+  )
+
+  await user.click(sources)
+
+  const notes = screen.getByRole('dialog', { name: 'Source notes' })
+  expect(notes).toHaveTextContent('Grammar · Quranic Arabic Corpus v0.4')
+  expect(notes).toHaveTextContent('English word data · Quran Foundation')
+
+  await user.keyboard('{Escape}')
+
+  expect(sources).toHaveFocus()
 })
 
 function mockUnknownMorphology() {
@@ -373,7 +405,7 @@ it('opens Dictionary within the selected word while keeping its meaning and vers
   const { user, word } = await renderWords()
   await user.click(word)
   const details = within(screen.getByRole('dialog', { name: 'Word meaning' }))
-  await user.click(details.getByRole('tab', { name: 'Dictionary' }))
+  await user.click(details.getByRole('tab', { name: 'Lane’s' }))
   expect(
     await details.findByText(
       'Verified morphology is unavailable for this word.',
@@ -383,12 +415,12 @@ it('opens Dictionary within the selected word while keeping its meaning and vers
   expect(details.getByText('Al-Fātiḥah · Verse 1')).toBeVisible()
 })
 
-it('retains Grammar for the next word after switching back from Dictionary', async () => {
+it('retains Grammar for the next word after switching back from Lane’s', async () => {
   mockUnknownMorphology()
   const { user, word } = await renderWords()
   await user.click(word)
   const details = within(screen.getByRole('dialog', { name: 'Word meaning' }))
-  await user.click(details.getByRole('tab', { name: 'Dictionary' }))
+  await user.click(details.getByRole('tab', { name: 'Lane’s' }))
   expect(
     await details.findByText(
       'Verified morphology is unavailable for this word.',
@@ -417,7 +449,7 @@ it('shows no Lane’s match again without a second request when word details reo
     verseWords: [buildWord()],
   })
   await user.click(word)
-  await user.click(screen.getByRole('tab', { name: 'Dictionary' }))
+  await user.click(screen.getByRole('tab', { name: 'Lane’s' }))
   expect(
     await screen.findByText(
       'No verified Lane’s entry is available for this word.',
@@ -425,7 +457,7 @@ it('shows no Lane’s match again without a second request when word details reo
   ).toBeVisible()
   await user.click(screen.getByRole('button', { name: 'Close word meaning' }))
   await user.click(word)
-  await user.click(screen.getByRole('tab', { name: 'Dictionary' }))
+  await user.click(screen.getByRole('tab', { name: 'Lane’s' }))
   expect(
     await screen.findByText(
       'No verified Lane’s entry is available for this word.',
@@ -466,8 +498,9 @@ it('keeps source links in one reader section while showing word grammar', async 
   expect(details.getByText('In (the) name')).toBeVisible()
   expect(details.getByText('Prefix · Preposition')).toBeVisible()
   expect(details.getByText('Stem · Noun')).toBeVisible()
-  expect(details.getByText('سمو')).toHaveAttribute('lang', 'ar')
-  expect(details.getByText('ٱسْم')).toHaveAttribute('dir', 'rtl')
+  const grammar = within(details.getByRole('tabpanel', { name: 'Grammar' }))
+  expect(grammar.getByText('سمو')).toHaveAttribute('lang', 'ar')
+  expect(grammar.getByText('ٱسْم')).toHaveAttribute('dir', 'rtl')
   expect(details.queryByRole('link')).not.toBeInTheDocument()
   await user.click(details.getByRole('button', { name: 'Close word meaning' }))
   expect(

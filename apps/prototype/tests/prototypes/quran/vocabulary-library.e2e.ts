@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test'
 import { mockQuranContent } from './content-fixture'
 import { mockGoogleSignIn } from './sign-in-fixture'
 
-test('restores vocabulary filters after reload and opens the saved word by keyboard', async ({
+test('restores vocabulary filters after reload, offers review and opens the saved word by keyboard', async ({
   page,
   baseURL,
 }) => {
@@ -90,13 +90,6 @@ test('restores vocabulary filters after reload and opens the saved word by keybo
 
   const sortAndFilterToggle = page.getByText('Sort and filter (active)')
   await sortAndFilterToggle.press('Enter')
-  const grammarMatchingSelect = page.getByRole('combobox', {
-    name: 'Grammar matching',
-  })
-  await page.getByRole('textbox', { name: 'Arabic root' }).press('Tab')
-  await expect(grammarMatchingSelect).toBeFocused()
-  await grammarMatchingSelect.selectOption('qul')
-  await expect(page).toHaveURL(/matching=qul/)
   await page.reload()
   await expect(
     page.getByRole('searchbox', { name: 'Search learned words' }),
@@ -105,11 +98,13 @@ test('restores vocabulary filters after reload and opens the saved word by keybo
   await page.setViewportSize({ width: 320, height: 568 })
   await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' })
   await sortAndFilterToggle.press('Enter')
-  await expect(grammarMatchingSelect).toHaveValue('qul')
   const origin = page.getByRole('list', { name: 'كفر' }).getByRole('link', {
     name: 'Original word at 2:6, page 3',
   })
   await expect(origin).toBeVisible()
+  await expect(
+    page.getByRole('button', { name: 'Choose for review' }),
+  ).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
     320,
   )

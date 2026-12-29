@@ -1,7 +1,9 @@
-import { Button, Input } from '@scratch-pages/ui'
+import { Button, IconButton, Input } from '@scratch-pages/ui'
+import { ReferenceButton } from './reference-button'
 import { SearchQuerySchema } from '@scratch-pages/api-contracts/quran-search'
-import { useEffect, useId, useRef, useState } from 'react'
+import { Fragment, useEffect, useId, useRef, useState } from 'react'
 import { readableArabic } from '../src/features/mushaf/mushaf-source'
+import { arabicFontClassName } from '@prototype/src/features/quran/arabic-presentation'
 import {
   formatPassage,
   parseStudyPassage,
@@ -14,23 +16,64 @@ const firstSuggestedSurah = 17
 type SearchScope = 'focused' | 'all'
 
 type Suggestions = {
-  readonly passages: readonly StudyPassage[]
+  readonly passages: Awaited<ReturnType<typeof loadSuggestions>>
   readonly visible: number
   readonly focusIndex?: number | undefined
 }
 
 async function loadSuggestions(query: string) {
-  const { default: passages } = await import('virtual:study-passages')
+  const { passageIndex } = await import('./study-passage-index')
   const phrase = normalizePassageText(query === 'ضيزا' ? 'ضيزى' : query)
 
-  return passages.flatMap(([reference, text]) => {
-    if (!text.includes(phrase)) return []
+  return passageIndex.flatMap(({ reference, normalized, arabic }) => {
+    if (!normalized.includes(phrase)) return []
 
     const passage = parseStudyPassage(reference)
     if (!passage) throw new Error('Invalid passage reference')
 
-    return [passage]
+    return [{ passage, arabic, normalized, phrase }]
   })
+}
+
+function HighlightedAayah({
+  arabic,
+  normalized,
+  phrase,
+}: Suggestions['passages'][number]) {
+  // The search index folds ءَا into one letter and omits vowel marks and tatweel.
+  const offsets = Array.from(
+    arabic.matchAll(/ءَا|[^\p{M}ـ]/gu),
+    (letter) => letter.index,
+  )
+  const matches = offsets.flatMap((start, index) => {
+    if (!normalized.startsWith(phrase, index)) return []
+
+    return [{ start, end: offsets[index + phrase.length] ?? arabic.length }]
+  })
+
+  return (
+    <span
+      lang="ar"
+      dir="rtl"
+      className={`${arabicFontClassName} wrap-anywhere text-right text-xl leading-loose text-ui-foreground`}
+    >
+      {matches.map(({ start, end }, index) => {
+        const previousEnd = matches[index - 1]?.end ?? 0
+
+        return (
+          <Fragment key={start}>
+            {arabic.slice(previousEnd, start)}
+
+            <mark className="bg-ui-primary/15 text-ui-primary underline decoration-2 underline-offset-4">
+              {arabic.slice(Math.max(previousEnd, start), end)}
+            </mark>
+          </Fragment>
+        )
+      })}
+
+      {arabic.slice(matches.at(-1)?.end)}
+    </span>
+  )
 }
 
 function focusSuggestion(button: HTMLButtonElement | null) {
@@ -40,7 +83,9 @@ function focusSuggestion(button: HTMLButtonElement | null) {
 export function StudySimilarPassages({
   compared,
   onSelect,
+  action = 'compare',
 }: {
+  readonly action?: 'open' | 'compare'
   readonly compared: readonly StudyPassage[]
   readonly onSelect: (passage: StudyPassage) => void
 }) {
@@ -55,8 +100,11 @@ export function StudySimilarPassages({
   const active = useRef<AbortController>(null)
   const more = useRef<HTMLButtonElement>(null)
   const reference = parseStudyPassage(query)
+  const referenceAction =
+    action === 'open' ? 'Open passage' : 'Compare reference'
+  const submitLabel = reference ? referenceAction : 'Find similar passages'
   const matches = suggestions?.passages.filter(
-    ({ surah, start }) =>
+    ({ passage: { surah, start } }) =>
       (scope === 'all' || surah >= firstSuggestedSurah) &&
       !compared.some(
         (passage) =>
@@ -88,7 +136,9 @@ export function StudySimilarPassages({
 
   return (
     <div className="grid gap-2 border-t border-ui-border pt-3">
-      <h4 className="m-0 font-semibold">Similar passages</h4>
+      {action === 'compare' && (
+        <h4 className="m-0 font-semibold">Similar passages</h4>
+      )}
 
       <p className="m-0 text-sm">
         {scope === 'focused' ? 'Al-Isrāʾ through An-Nās' : 'Whole Qur’an'}
@@ -117,19 +167,25 @@ export function StudySimilarPassages({
       >
         <label htmlFor={inputId}>Arabic phrase or passage reference</label>
 
-        <Input
-          id={inputId}
-          ref={input}
-          dir="auto"
-          aria-invalid={inputError || undefined}
-          aria-describedby={inputError ? errorId : undefined}
-          value={query}
-          onChange={(event) => {
-            setQuery(event.currentTarget.value)
-            setInputError(false)
-          }}
-          required
-        />
+        <div className="flex items-center gap-2">
+          <Input
+            id={inputId}
+            ref={input}
+            dir="auto"
+            aria-invalid={inputError || undefined}
+            aria-describedby={inputError ? errorId : undefined}
+            value={query}
+            onChange={(event) => {
+              setQuery(event.currentTarget.value)
+              setInputError(false)
+            }}
+            required
+          />
+
+          {!reference && (
+            <IconButton icon="search" label={submitLabel} type="submit" />
+          )}
+        </div>
 
         {inputError && (
           <p id={errorId} role="alert">
@@ -137,9 +193,15 @@ export function StudySimilarPassages({
           </p>
         )}
 
-        <Button className="justify-self-start" variant="outline" type="submit">
-          {reference ? 'Compare reference' : 'Find similar passages'}
-        </Button>
+        {reference && (
+          <Button
+            className="justify-self-start"
+            variant="outline"
+            type="submit"
+          >
+            {submitLabel}
+          </Button>
+        )}
       </form>
 
       <Button
@@ -177,21 +239,42 @@ export function StudySimilarPassages({
       {suggestions && matches && matches.length > 0 && (
         <ul
           aria-label="Similar passages"
-          className="m-0 grid list-none gap-2 p-0"
+          className={
+            action === 'open'
+              ? 'm-0 grid list-none gap-2 p-0'
+              : 'm-0 flex list-none flex-wrap gap-2 p-0'
+          }
         >
-          {matches.slice(0, suggestions.visible).map((passage, index) => (
-            <li key={formatPassage(passage)}>
-              <Button
-                ref={
-                  index === suggestions.focusIndex ? focusSuggestion : undefined
-                }
-                variant="outline"
-                onClick={() => onSelect(passage)}
-              >
-                <bdi>{formatPassage(passage)}</bdi>
-              </Button>
-            </li>
-          ))}
+          {matches.slice(0, suggestions.visible).map((result, index) => {
+            const reference = formatPassage(result.passage)
+            const selection = {
+              ref:
+                index === suggestions.focusIndex ? focusSuggestion : undefined,
+              onClick: () => onSelect(result.passage),
+            }
+
+            return (
+              <li key={reference}>
+                {action === 'open' ? (
+                  <Button
+                    {...selection}
+                    variant="ghost"
+                    className="w-full flex-row-reverse justify-between! gap-4! rounded-none! border-t! border-solid border-ui-border px-1! py-2! text-sm! text-ui-primary! hover:bg-ui-primary/5!"
+                  >
+                    <HighlightedAayah {...result} />
+
+                    <bdi dir="ltr" className="shrink-0 tabular-nums">
+                      {reference}
+                    </bdi>
+                  </Button>
+                ) : (
+                  <ReferenceButton {...selection}>
+                    <bdi dir="ltr">{reference}</bdi>
+                  </ReferenceButton>
+                )}
+              </li>
+            )
+          })}
         </ul>
       )}
 

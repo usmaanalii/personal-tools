@@ -22,7 +22,7 @@ export function mockLibrary(
   getResponse: (params: URLSearchParams) => Response | Promise<Response>,
   removal?: {
     readonly occurrence: string
-    readonly remove: () => Response
+    readonly remove: () => Response | Promise<Response>
     readonly undo?: (removalId: string) => Response
   },
 ) {

@@ -29,8 +29,8 @@ Each admitted `(entry ID, headword)` must also occur in the source index.
 For example, the unrelated قبس occurrence of `n42477` is excluded because its headword conflicts with the index.
 Exact source headwords also supply rootless lemma associations, including فِى and لَا.
 Reviewed lemma overrides still take precedence, including empty overrides.
-No general spelling normalisation or cross-reference traversal is applied.
-The generated catalogue contains 18,889 entries associated with 1,258 raw QAC roots and 158 exact lemma keys.
+The importer compares vocalised spelling variants for retrieval, including wasla, dagger alif, final marks and weak or doubled roots. It indexes fallback lemma candidates when the root group is missing. Where an exact heading competes with a citation in the requested root group, both remain available. Cross-references stay in the original text.
+The generated catalogue contains 19,415 entries associated with 1,258 raw QAC roots and 645 lemma keys.
 Unresolved keys remain in the offline report.
 
 [The original mappings](mappings.json) preserve these inspected examples and lemma exceptions. The unexpanded import reproduces the eight-entry baseline for comparison.
@@ -46,7 +46,7 @@ Unresolved keys remain in the offline report.
 The name exception prevents بِسْمِ from matching Lane's بسم entries about smiling.
 The Allah lemma selects its entry without choosing a contextual sense from other deity-related entries.
 Lemma mappings take precedence over root mappings, including an explicitly empty lemma mapping.
-Keys are compared exactly. Surface text, fuzzy search and diacritic removal are not matching rules.
+Requests use exact catalogue keys. Within a root group, the reader moves likely citations for the lemma onto the first page before slicing the results. The ordering preserves membership and stays consistent across pages. Rebuild Lane and the coverage index together when the import rules change.
 
 The [word operation](../../../word-composition.ts) derives lookup keys from verified stems. Standalone lookups accept exact keys. Neither path infers a contextual sense or establishes historical etymology.
 
@@ -54,8 +54,10 @@ The [word operation](../../../word-composition.ts) derives lookup keys from veri
 
 The v3 Lane collection includes `match` on each successfully loaded result:
 
-- `{ "kind": "lemma", "key": "ٱسْم" }` identifies an explicit catalogue lemma selection. The reader labels it **Lemma match**.
+- `{ "kind": "lemma", "key": "ٱسْم" }` identifies a catalogue lemma selection. The reader checks the headword against the stem before showing **Lemma match**. Unverified candidates show **Unconfirmed spelling**.
 - `{ "kind": "root", "key": "كتب" }` identifies membership in the source group associated with that exact root. The reader labels it **Related to root**.
+
+The reader checks the vocalised lemma, root, part of speech and printed verb number. Proper names need an exact root and retain their article. **Reading match** can apply to several entries. If no reading matches, **Related verb form** identifies a partially marked or inflected heading supported by the exact root and verb number. All senses remain available.
 
 Keep the same selection across continuations. A failed entry can retain its ID and match basis for retry. Show **Match basis unavailable** when the server omits provenance. Keep the original headword, entry ID and source XML link together.
 

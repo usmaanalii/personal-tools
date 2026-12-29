@@ -39,7 +39,7 @@ export function PageCoverage({
   return (
     <section
       aria-label="Known words on this page"
-      className="rounded-ui-card bg-[#e8f2dd] p-3 text-sm text-[#152821]"
+      className="rounded-ui-card border border-ui-border bg-ui-surface p-3 text-sm text-ui-foreground"
     >
       <h3 className="m-0 text-sm font-semibold">Known words on this page</h3>
 
