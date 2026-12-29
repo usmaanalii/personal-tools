@@ -27,6 +27,43 @@ GitHub's [public repository policy](https://docs.github.com/en/actions/reference
 
 For rotation, create a 90-day [scoped token](https://supabase.com/dashboard/account/tokens) for **Personal Tools QA → personal-tools-qa** only. Grant read and write for **Project settings**, **Auth config** and **Edge function secrets**. [Updating Auth](https://supabase.com/docs/reference/api/v1-update-auth-service-config) requires both `auth_config_write` and `project_admin_write`. The latter can also delete this project. Keep the token out of Vercel. Replace `SUPABASE_QA_ACCESS_TOKEN` in the `supabase-qa-previews` GitHub environment restricted to the `main` branch. Verify a manual run before revoking the old token.
 
+### Check a preview against shared QA
+
+After access sync, read the **Shared QA** summary. Each row links to the branch and identifies the commit. **Waiting** means the current commit has no matching Ready deployment yet. **Checks passed** covers the deployment, browser origin, all 114 chapter IDs, Google authorisation redirect and PR migration versions. **Partial** lists dependencies that still need attention. A failed check fails the job and leaves the other rows visible. A successful job can include partial previews. Keep required CI, signed-in QA and review separate.
+
+Use three [GitHub environments](https://github.com/usmaanalii/personal-tools/settings/environments). Restrict each to the `main` branch before adding any secret. Use separate 90-day tokens for **Personal Tools QA → personal-tools-qa** only. Keep the access token above unchanged.
+
+| Environment            | Secret                     | Purpose                                                             | Repository variable for expiry |
+| ---------------------- | -------------------------- | ------------------------------------------------------------------- | ------------------------------ |
+| `supabase-qa-previews` | `SUPABASE_QA_ACCESS_TOKEN` | Register and remove origins and callbacks                           | `QA_ACCESS_EXPIRES_ON`         |
+| `supabase-qa-checks`   | `SUPABASE_QA_READ_TOKEN`   | Read QA database and function metadata and check for catalogue rows | `QA_READ_EXPIRES_ON`           |
+| `supabase-qa-deploy`   | `SUPABASE_QA_DEPLOY_TOKEN` | Same reads plus database writes for reviewed SQL                    | `QA_DEPLOY_EXPIRES_ON`         |
+
+Set each date to the dashboard expiry in `YYYY-MM-DD` format and update it on rotation. The readiness step warns if a date is missing, expired or within 14 days. Test the new credential before revoking the old one. If sync fails, check the access token first. Readiness depends on a successful sync.
+
+From a trusted checkout with Node 24, authenticated GitHub and Supabase CLI 3.0.0, run the same read-only checks locally. The second command uses the signed-in Vercel CLI. It checks the preview setting names and lists up to 100 team deployments from the last 24 hours, including cancellations. The warning at 80 is an early reminder to check Vercel Usage. The count does not measure billed usage or remaining quota.
+
+```sh
+GITHUB_TOKEN="$(gh auth token)" node scripts/preview-access/readiness.mjs
+node scripts/preview-access/vercel.mjs
+```
+
+### Deploy one reviewed QA migration
+
+[Deploy reviewed QA backend](qa-backend.yml) runs only on a fresh owner dispatch from `main`. All previews share the result. A branch push never deploys SQL. Keep incompatible changes in a disposable local project.
+
+1. Review the SQL at the full PR head SHA. Check for collisions with other open PRs, permissions, row-level security, compatibility and recovery. Test the migrations together locally. The plan validates the file selection. It cannot decide whether SQL is safe.
+2. Run the following command with the open PR number, reviewed SHA and 14-digit version. Confirm the summary names the exact file and SHA. The runner fetches QA history into a temporary directory and adds only the pinned SQL file. It rejects changed history, multiple migrations, replays and unexpected plan targets, roles or seeds.
+
+   ```sh
+   gh workflow run qa-backend.yml --ref main -f pr="$PR" -f sha="$SHA" -f version="$VERSION" -f apply=false
+   ```
+
+3. Obtain explicit approval for that migration in shared QA. Dispatch again with the same inputs and `-f apply=true`. The job repeats the plan and checks the PR head again before writing. Dispatch one change at a time. A newer pending request can replace an older pending request.
+4. Confirm the migration appears in QA history, review every preview in the new summary and repeat affected journeys. If a run stops after it may have written, check history first. Use a separately reviewed forward migration for recovery. Closing the PR removes access but leaves the schema in place.
+
+The job never checks out a PR or deploys its Edge Function code. For function changes, review the targeted bundle, QA-only secrets, allowed origins, data rights and JWT settings separately. Require approval before deploying and verify the active revision and affected endpoints. Keep vocabulary learning disabled until the private catalogue, function and origin checks are ready. Enable the Preview flag only then and rebuild.
+
 ## Keep required checks visible on every PR
 
 Check the [script inventory](../../docs/scripts.md) for the commands, step outputs and local checks each workflow uses.

@@ -131,7 +131,15 @@ Before reporting backend readiness, open `/quran-word-root-coverage/` on the bra
 
 Google sign-in uses the **Personal Tools QA** web client in testing mode. Use the approved Google test account in the same browser where you opened the preview. The [QA Google client](https://console.cloud.google.com/auth/clients?project=personal-tools-qa) redirects only to `https://bponobzvbmaxxawybiac.supabase.co/auth/v1/callback`. Supabase then returns you to the PR. Keep the client secret in the QA Google provider settings. Never register individual PRs with Google.
 
-All previews share one QA backend. Frontend pushes do not apply migrations or deploy functions. Coordinate one QA backend revision at a time, record it with the preview commit and recheck dependent journeys. The bundled Reader lookup works without external translation credentials.
+On the first visit to a registered branch, the preview tries Google once without prompting. It uses the existing Google session and prior consent in that browser. A brief redirect is normal. If Google needs an account choice or consent, continue as a guest or choose **Sign in**. Use the same browser and branch link for updates. Signing out leaves you signed out. Opening `/sign-in/` first keeps that branch manual in the current browser.
+
+To verify, open `/mushaf-reader/?page=19` on a newly registered branch. With prior consent, check that page 19 returns and **Profile** opens without a prompt. Refresh, sign out and revisit the branch. Expect guest access and no repeat attempt. In a browser without consent, check that page 19 remains usable and manual sign-in works. Confirm that Pages and deployment-specific URLs never start automatic sign-in.
+
+Read the [Shared QA summary](../../.github/workflows/README.md#check-a-preview-against-shared-qa) for the exact PR head before reporting backend readiness. Share the verified tool link, commit, any partial or blocked journeys and the separate CI result. Google redirect checks stop before account selection. For login changes, sign in and confirm you return to the same branch with the expected QA account.
+
+All previews share one QA backend. For stateful tests, use a separate disposable identity per PR where possible. Label synthetic records with the PR number, remove only those records after testing and sign out. Closing a PR removes its origin and callback. It does not clear saved data, revoke existing sessions or undo migrations.
+
+Frontend pushes do not apply migrations or deploy functions. Use the [reviewed QA migration workflow](../../.github/workflows/README.md#deploy-one-reviewed-qa-migration) for a compatible schema change. Coordinate one QA backend revision at a time, record it with the preview commit and recheck dependent journeys. The bundled Reader lookup works without external translation credentials.
 
 ### Deployment smoke
 
