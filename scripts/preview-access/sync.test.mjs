@@ -95,7 +95,7 @@ const local = 'http://localhost:5173/'
 const stale =
   'https://personal-tools-preview-git-old-usyyys-projects.vercel.app'
 
-function qaApi(t, redirects, secrets = []) {
+function qaApi(t, redirects, { secrets = [], fail = [] } = {}) {
   return t.mock.fn(async (url, options) => {
     assert.equal(options.headers.Authorization, 'Bearer qa-test')
     assert.equal(options.redirect, 'error')
@@ -106,6 +106,10 @@ function qaApi(t, redirects, secrets = []) {
 
     if (url === `${qa}/secrets` && options.method === 'GET')
       return Response.json(secrets)
+
+    if (fail.includes(options.method)) {
+      return new Response('private', { status: 403 })
+    }
 
     return new Response(null, { status: 204 })
   })
@@ -135,14 +139,21 @@ test('replaces stale QA access with the ready origin and exact callback while ke
   ])
 })
 
-test('leaves both settings unchanged on a repeat run', async (t) => {
-  const request = qaApi(t, origin + callback, [
-    {
-      name: 'QF_ALLOWED_ORIGINS',
-      value: '6e83ea0fdd27eb76882da382bf9c34bb7bec035bfed167369906710325372e80',
-    },
-  ])
+function qaWithReaderOrigin(t, { redirects = origin + callback, fail } = {}) {
+  return qaApi(t, redirects, {
+    fail,
+    secrets: [
+      {
+        name: 'QF_ALLOWED_ORIGINS',
+        value:
+          '6e83ea0fdd27eb76882da382bf9c34bb7bec035bfed167369906710325372e80',
+      },
+    ],
+  })
+}
 
+test('leaves both settings unchanged on a repeat run', async (t) => {
+  const request = qaWithReaderOrigin(t)
   const github = async (path) =>
     path.startsWith('pulls?') ? [pull(1)] : [preview(origin)]
 
@@ -151,17 +162,81 @@ test('leaves both settings unchanged on a repeat run', async (t) => {
   assert.deepEqual(writes(request), [])
 })
 
+test('keeps existing access during a rebuild without admitting a first build', async (t) => {
+  const request = qaWithReaderOrigin(t)
+  const firstBuild =
+    'https://personal-tools-preview-git-new-usyyys-projects.vercel.app'
+  const pages = new Map([
+    ['pulls?state=open&base=main&per_page=100&page=1', [pull(1), pull(2)]],
+    ['issues/1/comments?per_page=100&page=1', [preview(origin, 'Building')]],
+    [
+      'issues/2/comments?per_page=100&page=1',
+      [preview(firstBuild, 'Building')],
+    ],
+  ])
+
+  await syncAccess(async (path) => pages.get(path), 'qa-test', request)
+
+  assert.deepEqual(writes(request), [])
+})
+
+test('removes a building preview’s callback when the Reader allows a different origin', async (t) => {
+  const request = qaWithReaderOrigin(t, { redirects: stale + callback })
+  const github = async (path) =>
+    path.startsWith('pulls?') ? [pull(1)] : [preview(stale, 'Building')]
+
+  await syncAccess(github, 'qa-test', request)
+
+  assert.deepEqual(writes(request), [
+    ['PATCH', `${qa}/config/auth`, { uri_allow_list: '' }],
+    ['POST', `${qa}/secrets`, [{ name: 'QF_ALLOWED_ORIGINS', value: ',' }]],
+  ])
+})
+
 test('reports a failed QA update without including the response body', async (t) => {
-  const request = qaApi(t, '')
-  request.mock.mockImplementationOnce(
-    async () => new Response('private', { status: 403 }),
-    2,
-  )
+  const request = qaApi(t, '', { fail: ['POST'] })
 
   await assert.rejects(
     syncAccess(async () => [], 'qa-test', request),
     {
       message: 'QA POST secrets failed (HTTP 403)',
+    },
+  )
+})
+
+test('requests Reader removal and reports the Auth error when callback removal fails', async (t) => {
+  const request = qaWithReaderOrigin(t, { fail: ['PATCH'] })
+
+  await assert.rejects(
+    syncAccess(async () => [], 'qa-test', request),
+    {
+      message: 'QA PATCH config/auth failed (HTTP 403)',
+    },
+  )
+
+  assert.deepEqual(writes(request), [
+    ['PATCH', `${qa}/config/auth`, { uri_allow_list: '' }],
+    ['POST', `${qa}/secrets`, [{ name: 'QF_ALLOWED_ORIGINS', value: ',' }]],
+  ])
+})
+
+test('reports both rejected QA writes without their response bodies', async (t) => {
+  const request = qaWithReaderOrigin(t, { fail: ['PATCH', 'POST'] })
+
+  await assert.rejects(
+    syncAccess(async () => [], 'qa-test', request),
+    (error) => {
+      assert.ok(error instanceof AggregateError)
+      assert.deepEqual(
+        error.errors.map((cause) => cause.message),
+        [
+          'QA PATCH config/auth failed (HTTP 403)',
+          'QA POST secrets failed (HTTP 403)',
+        ],
+      )
+      assert.doesNotMatch(error.message, /private/)
+
+      return true
     },
   )
 })

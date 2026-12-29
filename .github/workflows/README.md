@@ -13,9 +13,13 @@ Use this guide to find a check, understand a skipped job or recover a release. A
 
 ## Supabase QA preview access
 
-[Sync Supabase QA access](preview-access.yml) reads open PRs targeting `main`. It accepts same-repository branches from human owners, members and collaborators. Only the Vercel bot's Ready row for `usyyys-projects/personal-tools-preview` can supply a branch URL. Keep Vercel Authentication on and use [disposable QA accounts](../../apps/prototype/README.md#shared-supabase-qa-project).
+[Sync Supabase QA access](preview-access.yml) reads open PRs targeting `main`. It accepts same-repository branches from human owners, members and collaborators. Only the Vercel bot's Ready row for `usyyys-projects/personal-tools-preview` can grant new access. Keep Vercel Authentication on and use [disposable QA accounts](../../apps/prototype/README.md#shared-supabase-qa-project).
 
-The job runs on PR changes and Vercel comment updates. It serialises writes to the shared QA project. Each run rebuilds `QF_ALLOWED_ORIGINS` and the exact `/quran-translation-grammar/` redirects for ready branches, leaving unrelated redirects alone. With no eligible previews, the Reader receives two empty entries (`,`). Deleting the secret would enable the Pages default.
+During a rebuild, the bot's Building row can keep an existing branch URL active. The job checks that the managed Auth callbacks reproduce the saved Reader allowlist digest. If they disagree, only Ready rows qualify. Closing the PR removes access even during a build.
+
+The job runs on PR changes and Vercel comment updates. Only one sync runs at a time. It updates `QF_ALLOWED_ORIGINS` and the exact `/quran-translation-grammar/` redirects independently, leaving unrelated redirects alone. It waits for both writes and reports any failures. With no eligible previews, the Reader receives two empty entries (`,`). Deleting the secret would enable the Pages default.
+
+[PR verification](pr-verification.yml) runs the access tests without QA credentials. The privileged sync repeats them on `main` before contacting Supabase.
 
 If access is missing or stale, check the PR's Ready row and the latest run. Run the workflow manually on `main` to retry. An hourly run also repairs missed events. Check the [QA redirect list](https://supabase.com/dashboard/project/bponobzvbmaxxawybiac/auth/url-configuration) and repeat the Reader lookup. Origin checks govern browser requests. Keep row-level security and account checks enabled.
 
