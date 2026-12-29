@@ -39,6 +39,34 @@ test('keeps the printed study page above the bottom row when hiding and restorin
   }
 })
 
+test('shows highlighted verses from a compact search button beside the phrase field', async ({
+  page,
+}) => {
+  await page.goto('./quran-questions-recall/?page=121')
+  await page.getByRole('button', { name: 'Search', exact: true }).click()
+  const input = page.getByRole('textbox', {
+    name: 'Arabic phrase or passage reference',
+  })
+
+  const search = page.getByRole('button', { name: 'Find similar passages' })
+
+  await input.fill('من')
+  const field = await input.boundingBox()
+  const button = await search.boundingBox()
+
+  if (!field || !button) throw new Error('Missing passage search controls')
+
+  expect(button.y).toBeCloseTo(field.y, 0)
+  expect(button.x).toBeGreaterThanOrEqual(field.x + field.width)
+  expect(button.width).toBe(44)
+  expect(button.height).toBe(44)
+
+  await search.click()
+
+  const verse = page.getByRole('button', { name: /17:1$/ })
+  await expect(verse.locator('mark')).toHaveText(['مِّنَ', 'مِنۡ'])
+})
+
 test('reopens the chosen study page after a page jump and refresh', async ({
   page,
 }) => {

@@ -1,4 +1,4 @@
-import { Button, Input } from '@scratch-pages/ui'
+import { Button, IconButton, Input } from '@scratch-pages/ui'
 import { SearchQuerySchema } from '@scratch-pages/api-contracts/quran-search'
 import { Fragment, useEffect, useId, useRef, useState } from 'react'
 import { readableArabic } from '../src/features/mushaf/mushaf-source'
@@ -99,8 +99,10 @@ export function StudySimilarPassages({
   const active = useRef<AbortController>(null)
   const more = useRef<HTMLButtonElement>(null)
   const reference = parseStudyPassage(query)
+  const inlineSearch = action === 'open' && !reference
   const referenceAction =
     action === 'open' ? 'Open passage' : 'Compare reference'
+  const submitLabel = reference ? referenceAction : 'Find similar passages'
   const matches = suggestions?.passages.filter(
     ({ passage: { surah, start } }) =>
       (scope === 'all' || surah >= firstSuggestedSurah) &&
@@ -165,19 +167,25 @@ export function StudySimilarPassages({
       >
         <label htmlFor={inputId}>Arabic phrase or passage reference</label>
 
-        <Input
-          id={inputId}
-          ref={input}
-          dir="auto"
-          aria-invalid={inputError || undefined}
-          aria-describedby={inputError ? errorId : undefined}
-          value={query}
-          onChange={(event) => {
-            setQuery(event.currentTarget.value)
-            setInputError(false)
-          }}
-          required
-        />
+        <div className="flex items-center gap-2">
+          <Input
+            id={inputId}
+            ref={input}
+            dir="auto"
+            aria-invalid={inputError || undefined}
+            aria-describedby={inputError ? errorId : undefined}
+            value={query}
+            onChange={(event) => {
+              setQuery(event.currentTarget.value)
+              setInputError(false)
+            }}
+            required
+          />
+
+          {inlineSearch && (
+            <IconButton icon="search" label={submitLabel} type="submit" />
+          )}
+        </div>
 
         {inputError && (
           <p id={errorId} role="alert">
@@ -185,9 +193,15 @@ export function StudySimilarPassages({
           </p>
         )}
 
-        <Button className="justify-self-start" variant="outline" type="submit">
-          {reference ? referenceAction : 'Find similar passages'}
-        </Button>
+        {!inlineSearch && (
+          <Button
+            className="justify-self-start"
+            variant="outline"
+            type="submit"
+          >
+            {submitLabel}
+          </Button>
+        )}
       </form>
 
       <Button

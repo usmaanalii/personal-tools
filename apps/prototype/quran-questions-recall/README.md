@@ -8,7 +8,7 @@ For the approved redesign, see [Hybrid study and recall](design-history/hybrid-s
 
 1. In Mushaf Reader, open page `121` and tap **Study this page**. You can also open [page 121](https://usmaanalii.github.io/personal-tools/quran-questions-recall/?page=121) directly.
 2. Tap a gap between words to hide or restore the bottom row. The text stays in place. Tap the left arrow or swipe right for page 122. Tap the right arrow to go back. With a keyboard, use the left and right arrow keys.
-3. Tap the page number, enter a number and tap **Go**. To find a passage, open **Search**, enter قال and tap **Find similar passages**. Each result shows the full Arabic aayah beside its reference, with every matching phrase highlighted and underlined. Tap anywhere on the **17:61** row to open page 288 in QUL 1405H.
+3. Tap the page number, enter a number and tap **Go**. To find a passage, open **Search**, enter قال and tap the magnifying glass beside the field or press Enter. Each result shows the full Arabic aayah beside its reference, with every matching phrase highlighted and underlined. Tap anywhere on the **17:61** row to open page 288 in QUL 1405H.
 4. Open the bottom-right menu and choose **Sign in**. Once signed in, use the same menu for **Page notes**, **Library**, **Recall**, **Mistake history** and **Profile**. From Library or Recall, choose **Reader** to return to the same page.
 5. Tap a word to start a question. **Open original page** returns to a saved question’s location even after a change in Profile.
 
