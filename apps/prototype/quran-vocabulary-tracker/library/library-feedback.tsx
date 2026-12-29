@@ -46,13 +46,23 @@ export function LibraryFeedback({
 }) {
   return (
     <>
-      <div
+      <p role="status" className="sr-only">
+        {pending && 'Saving vocabulary change…'}
+      </p>
+
+      <fieldset
+        aria-label="Vocabulary update"
+        aria-busy={pending}
         className={
-          status || pending ? 'flex flex-wrap items-center gap-3' : 'sr-only'
+          status || pending
+            ? 'm-0 flex min-w-0 flex-wrap items-center gap-3 border-0 p-0'
+            : 'sr-only'
         }
       >
-        <p className="m-0" role="status">
-          {pending ? 'Saving…' : status}
+        {pending && <Skeleton className="h-5 w-44" />}
+
+        <p className="m-0 empty:hidden" role="status">
+          {!pending && status}
         </p>
 
         {onUndo && (
@@ -67,7 +77,7 @@ export function LibraryFeedback({
             Undo removal
           </Button>
         )}
-      </div>
+      </fieldset>
 
       {error && <ReaderAlert>{error}</ReaderAlert>}
     </>

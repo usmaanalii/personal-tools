@@ -13,13 +13,19 @@ import {
   libraryResponse,
 } from '../test-utils/vocabulary-library'
 
-test('restores the removed word and returns focus to its removal button after Undo', async () => {
+test('shows a busy library update before removal and returns focus to the restored word after Undo', async ({
+  onTestFinished,
+}) => {
+  const confirmation = Promise.withResolvers<void>()
+  onTestFinished(() => confirmation.resolve())
+
   const entry = buildEntry()
   const removalId = '18500000-0000-4000-8000-000000000001'
   const stored = new Map([[entry.identityKey, entry]])
   mockLibrary(() => libraryResponse([...stored.values()]), {
     occurrence: entry.occurrence,
-    remove: () => {
+    remove: async () => {
+      await confirmation.promise
       stored.delete(entry.identityKey)
 
       return HttpResponse.json({ removalId })
@@ -43,6 +49,13 @@ test('restores the removed word and returns focus to its removal button after Un
   await user.click(
     await screen.findByRole('button', { name: /Remove from known words/ }),
   )
+
+  expect(
+    screen.getByRole('group', { name: 'Vocabulary update', busy: true }),
+  ).toBeVisible()
+  expect(screen.getByText(entry.identityKey)).toBeVisible()
+
+  confirmation.resolve()
 
   const undo = await screen.findByRole('button', { name: 'Undo removal' })
 

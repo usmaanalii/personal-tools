@@ -50,7 +50,7 @@ export function useVocabularyLearning({
   readonly hasTranslation: boolean
 }) {
   const queryClient = useAccountQueryClient()
-  const [pendingLearning, setPendingLearning] = useState(false)
+  const [pendingLearning, setPendingLearning] = useState<LearningAction>()
   const [learningActionFailure, setLearningActionFailure] = useState<{
     occurrence: WordReference
     outcome:
@@ -128,7 +128,7 @@ export function useVocabularyLearning({
     if (!selectedRef || !client || learningInFlight.current) return
 
     learningInFlight.current = true
-    setPendingLearning(true)
+    setPendingLearning(action)
     setLearningActionFailure(undefined)
 
     try {
@@ -184,7 +184,7 @@ export function useVocabularyLearning({
       })
     } finally {
       learningInFlight.current = false
-      setPendingLearning(false)
+      setPendingLearning(undefined)
     }
   }
 

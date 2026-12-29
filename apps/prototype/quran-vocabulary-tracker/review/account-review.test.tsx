@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import { reviewRpc as rpc } from '../test-utils/review-rpc'
 import { z } from 'zod'
 import { fontIntegrity } from '@prototype/src/features/mushaf/mushaf.test-data'
@@ -78,8 +78,13 @@ test('combines a due word with a Known occurrence and lets the learner remove ei
   expect(screen.getByRole('checkbox', { name: /Select 1:1:1/ })).toBeChecked()
 })
 
-test('starts a suggested round with just the remaining word and saves the revealed rating to this account', async () => {
+test('shows the selected Arabic before reveal and marks the chosen rating busy until the account confirms it', async ({
+  onTestFinished,
+}) => {
   const user = await openPicker()
+  const confirmation = Promise.withResolvers<void>()
+  onTestFinished(() => confirmation.resolve())
+
   const starts: unknown[] = []
   const answers: unknown[] = []
   let id = ''
@@ -102,6 +107,8 @@ test('starts a suggested round with just the remaining word and saves the reveal
     http.post(`${rpc}rate_review`, async ({ request }) => {
       const answer = await request.json()
       answers.push([request.headers.get('authorization'), answer])
+      await confirmation.promise
+
       return HttpResponse.json({ ...started, id, attempts: [answer] })
     }),
   )
@@ -112,6 +119,7 @@ test('starts a suggested round with just the remaining word and saves the reveal
   )
   await user.click(screen.getByRole('button', { name: 'Start review' }))
   const reveal = await screen.findByRole('button', { name: 'Reveal meaning' })
+  const card = within(screen.getByRole('dialog'))
 
   expect(starts).toEqual([
     {
@@ -122,10 +130,20 @@ test('starts a suggested round with just the remaining word and saves the reveal
       time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     },
   ])
-  expect(screen.getByRole('dialog')).not.toHaveTextContent('In the name')
+  expect(card.getByText('بِسۡمِ')).toBeVisible()
+  expect(card.getByText('Surah 1, aayah 1 · Word 1')).toBeVisible()
+  expect(card.queryByText('In the name')).not.toBeInTheDocument()
 
   await user.click(reveal)
   await user.click(screen.getByRole('button', { name: 'I remembered' }))
+
+  expect(
+    card.getByRole('button', { name: 'I remembered', busy: true }),
+  ).toBeDisabled()
+  expect(card.getByRole('button', { name: 'Review again' })).toBeDisabled()
+  expect(card.getByRole('status')).toHaveTextContent('Saving answer')
+
+  confirmation.resolve()
 
   expect(await screen.findByText('1 remembered')).toBeVisible()
   expect(answers).toEqual([
@@ -280,8 +298,13 @@ test('practises a difficult occurrence in its Mushaf and keeps the first miss al
   })
 })
 
-test('adds a still-learning word from its meaning without marking it Known', async () => {
+test('keeps Mark as known available while adding to review and focuses the confirmation', async ({
+  onTestFinished,
+}) => {
   const user = userEvent.setup()
+  const confirmation = Promise.withResolvers<void>()
+  onTestFinished(() => confirmation.resolve())
+
   const saved: unknown[] = []
   mockVocabularyPage({ meanings: { '1:1:1': 'In the name' } })
   mockVocabularyLearning({
@@ -291,6 +314,8 @@ test('adds a still-learning word from its meaning without marking it Known', asy
   server.use(
     http.post(`${rpc}add_review_word`, async ({ request }) => {
       saved.push(await request.json())
+      await confirmation.promise
+
       return HttpResponse.json('1:1:1')
     }),
   )
@@ -299,10 +324,25 @@ test('adds a still-learning word from its meaning without marking it Known', asy
     '/quran-vocabulary-tracker/?page=1&view=word&word=1%3A1%3A1',
     readerAuth,
   )
-  await user.click(await screen.findByRole('button', { name: 'Add to review' }))
+  const actions = within(
+    await screen.findByRole('group', { name: 'Word actions' }),
+  )
+  const add = await actions.findByRole('button', { name: 'Add to review' })
 
-  expect(await screen.findByText('In review')).toBeVisible()
-  expect(screen.getByRole('button', { name: 'Mark as known' })).toBeEnabled()
+  expect(actions.getByRole('button', { name: 'Mark as known' })).toBeEnabled()
+  expect(actions.queryByRole('button', { name: 'Search Quran' })).toBeNull()
+
+  await user.click(add)
+
+  expect(
+    actions.getByRole('button', { name: 'Add to review', busy: true }),
+  ).toHaveAttribute('aria-disabled', 'true')
+  expect(actions.getByRole('button', { name: 'Mark as known' })).toBeEnabled()
+
+  confirmation.resolve()
+
+  expect(await actions.findByText('In review')).toHaveFocus()
+  expect(actions.getByRole('button', { name: 'Mark as known' })).toBeEnabled()
   expect(saved).toEqual([{ word: '1:1:1' }])
 })
 
@@ -370,7 +410,12 @@ test('offers to end a different active round before starting the selected page w
   expect(screen.getByRole('button', { name: 'Back to reading' })).toBeVisible()
 })
 
-test('keeps an unavailable word unrated until the learner skips it or retries loading', async () => {
+test('announces loading and offers Skip when the resumed word has no meaning', async ({
+  onTestFinished,
+}) => {
+  const meanings = Promise.withResolvers<void>()
+  onTestFinished(() => meanings.resolve())
+
   const active = {
     id: '28500000-0000-4000-8000-000000000051',
     words: ['1:1:1'],
@@ -380,12 +425,26 @@ test('keeps an unavailable word unrated until the learner skips it or retries lo
   }
   const user = await openPicker(active)
   server.use(
+    http.get('*/qul/english-wbw-translation.json', async () => {
+      await meanings.promise
+
+      return HttpResponse.json({})
+    }),
     http.post(`${rpc}rate_review`, async ({ request }) =>
       HttpResponse.json({ ...active, attempts: [await request.json()] }),
     ),
   )
 
   await user.click(await screen.findByRole('button', { name: 'Resume review' }))
+
+  const review = within(await screen.findByRole('dialog'))
+
+  expect(
+    await review.findByRole('region', { name: 'Review card', busy: true }),
+  ).toBeVisible()
+  expect(review.getByRole('status')).toHaveTextContent('Loading word')
+
+  meanings.resolve()
 
   expect(await screen.findByRole('alert')).toHaveTextContent(
     'Could not load 1:1:1',

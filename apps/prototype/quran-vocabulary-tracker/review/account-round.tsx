@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react'
-import { Button } from '@scratch-pages/ui'
+import { Button, Skeleton } from '@scratch-pages/ui'
 import { useQuery, useMutation } from '@tanstack/react-query'
 import { useAccountQueryClient } from '@prototype/src/app/use-account-query-client'
 import { useReadingEdition } from '@prototype/src/app/reading-settings'
@@ -11,6 +11,7 @@ import { loadPracticeWords, PracticePassage } from './practice-words'
 import { Card, Results } from './practice-round'
 import type { ReviewClient, Round } from './client'
 import { formatReviewDate } from './review-date'
+import { SaveButton } from '../save-button'
 
 const outcomes = {
   missed: 'Missed',
@@ -135,7 +136,36 @@ export function AccountRound({
 
   const word = words.data?.find((item) => item.ref === current)
 
-  if (words.isFetching) return <p role="status">Loading word…</p>
+  if (words.isFetching)
+    return (
+      <>
+        <p className="sr-only" role="status">
+          Loading word…
+        </p>
+
+        <section
+          aria-label="Review card"
+          aria-busy="true"
+          className="flex flex-1 flex-col gap-3"
+        >
+          <Skeleton className="my-3 h-5 w-24" />
+
+          <Skeleton className="h-1 w-full" />
+
+          <div className="my-auto grid justify-items-center gap-6">
+            <Skeleton className="h-6 w-56" />
+
+            <Skeleton className="h-20 w-40" />
+
+            <Skeleton className="h-5 w-40" />
+
+            <Skeleton className="h-12 w-48" />
+          </div>
+
+          <Skeleton className="h-12 w-full" />
+        </section>
+      </>
+    )
 
   const locked = save.isPending || save.isError
 
@@ -150,6 +180,7 @@ export function AccountRound({
             page && <PracticePassage page={page} source={source} word={word} />
           }
           locked={locked}
+          saving={save.isPending ? save.variables.rating : undefined}
           aayah={
             words.data?.filter(
               (item) =>
@@ -173,7 +204,8 @@ export function AccountRound({
             Retry
           </Button>
 
-          <Button
+          <SaveButton
+            busy={save.isPending}
             disabled={locked}
             variant="outline"
             onClick={() =>
@@ -181,11 +213,13 @@ export function AccountRound({
             }
           >
             Skip
-          </Button>
+          </SaveButton>
         </>
       )}
 
-      {save.isPending && <p role="status">Saving answer…</p>}
+      <p role="status" className="sr-only">
+        {save.isPending && 'Saving answer…'}
+      </p>
 
       {save.isError && (
         <>

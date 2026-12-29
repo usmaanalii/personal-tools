@@ -3,6 +3,7 @@ import { type ReactNode, useState } from 'react'
 import { getAayahReference } from '@prototype/src/features/study/study-mushaf-location'
 import type { Word } from './practice-words'
 import { type Attempt, useReviewRound } from './use-review-round'
+import { SaveButton } from '../save-button'
 
 function focusTitle(element: HTMLElement | null) {
   element?.focus()
@@ -103,6 +104,7 @@ export function PracticeRound({
 
 export function Card({
   locked = false,
+  saving,
   word,
   aayah,
   position,
@@ -112,6 +114,7 @@ export function Card({
 }: {
   readonly passage: ReactNode
   readonly locked?: boolean
+  readonly saving?: Attempt<Word>['rating'] | undefined
   readonly word: Word
   readonly aayah: readonly Word[]
   readonly position: number
@@ -120,6 +123,12 @@ export function Card({
 }) {
   const [revealed, setRevealed] = useState(false)
   const [hinted, setHinted] = useState(false)
+  const [surah, verse, number] = word.ref.split(':')
+  const question = (
+    <p className="m-0 text-center text-lg font-semibold">
+      What does this word mean?
+    </p>
+  )
 
   return (
     <>
@@ -133,14 +142,15 @@ export function Card({
           )}
         </h2>
 
-        <Button
+        <SaveButton
+          busy={saving === 'skipped'}
           variant="ghost"
           size="compact"
           disabled={locked}
           onClick={() => rate('skipped', hinted)}
         >
           Skip
-        </Button>
+        </SaveButton>
       </div>
 
       <progress
@@ -151,18 +161,36 @@ export function Card({
       />
 
       <div className="my-auto text-center">
-        <p className="text-sm font-semibold text-ui-muted">
-          {getAayahReference(word.ref)} · Word {word.ref.split(':')[2]}
-        </p>
+        {!revealed && !passage && question}
 
-        {passage ?? (
-          <p
-            lang="ar"
-            dir="rtl"
-            className="my-6 font-serif text-6xl leading-relaxed"
-          >
-            {word.text}
-          </p>
+        {passage ? (
+          <>
+            <p className="text-sm font-semibold text-ui-muted">
+              {getAayahReference(word.ref)} · Word {number}
+            </p>
+
+            {passage}
+          </>
+        ) : (
+          <>
+            <p
+              lang="ar"
+              dir="rtl"
+              className="mt-6 mb-3 font-serif text-6xl leading-relaxed"
+            >
+              {word.text}
+            </p>
+
+            <p className="mt-0 mb-6 text-sm font-semibold text-ui-muted">
+              Surah {surah}, aayah {verse} · Word {number}
+            </p>
+          </>
+        )}
+
+        {revealed && (
+          <h2 ref={focusTitle} tabIndex={-1} className="m-0 text-center">
+            {word.meaning}
+          </h2>
         )}
 
         {!passage && !revealed && !hinted && (
@@ -195,34 +223,28 @@ export function Card({
       </div>
 
       {revealed ? (
-        <>
-          <h2 ref={focusTitle} tabIndex={-1} className="m-0 text-center">
-            {word.meaning}
-          </h2>
+        <div className="grid grid-cols-1 gap-2 min-[23rem]:grid-cols-2">
+          <SaveButton
+            busy={saving === 'missed'}
+            disabled={locked}
+            variant="outline"
+            onClick={() => rate('missed', hinted)}
+          >
+            Review again
+          </SaveButton>
 
-          <div className="grid grid-cols-1 gap-2 min-[23rem]:grid-cols-2">
-            <Button
-              disabled={locked}
-              variant="outline"
-              onClick={() => rate('missed', hinted)}
-            >
-              Review again
-            </Button>
-
-            <Button
-              disabled={locked}
-              icon="check"
-              onClick={() => rate('remembered', hinted)}
-            >
-              I remembered
-            </Button>
-          </div>
-        </>
+          <SaveButton
+            busy={saving === 'remembered'}
+            disabled={locked}
+            icon="check"
+            onClick={() => rate('remembered', hinted)}
+          >
+            I remembered
+          </SaveButton>
+        </div>
       ) : (
         <>
-          <p className="text-center text-lg font-semibold">
-            What does this word mean?
-          </p>
+          {passage && question}
 
           <Button disabled={locked} onClick={() => setRevealed(true)}>
             Reveal meaning

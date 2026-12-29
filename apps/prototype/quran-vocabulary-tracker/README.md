@@ -36,7 +36,8 @@ Press **←** for the next page or **→** for the previous page. When a word ha
 ## Look up a word
 
 1. On page 3, tap the first word at the top right. **Word meaning** shows “Indeed” and identifies the first word of `2:6`.
-2. Tap the left arrow for the next word or the right arrow for the previous word. Tap **×** to return to the page.
+2. Use the search icon beside **×** to find another word. Close **Find** to return to the same word.
+3. Tap the left arrow for the next word or the right arrow for the previous word. Tap **×** to return to the page.
 
 If the next or previous word can’t load, the current word stays open. Tap the same arrow to try again. Reopening the word with **Forward** clears the previous error.
 
@@ -47,7 +48,7 @@ If the next or previous word can’t load, the current word stays open. Tap the 
 Review is available in local development and [Vercel PR previews](../README.md#review-a-prototype-pr) with a QUL edition. The GitHub Pages build leaves it out. Guests can practise until they close Review. With account learning connected, closing pauses the round. Ratings leave Known status and page coverage unchanged.
 
 1. Open page 3, tap the margin and choose **Review**. Select `2:8:2`. Choose **Guided recall** and tap **Start review**.
-2. Try to remember the meaning. **Show the aayah** adds context and counts as a hint. **Reveal meaning** shows “the people”.
+2. Read **ٱلنَّاسِ** above the reference and try to remember its meaning. **Show the aayah** adds context and counts as a hint. **Reveal meaning** shows “the people”.
 3. Choose **Review again**, then **Retry missed words**. Reveal the answer and choose **I remembered**. The first attempt still shows one miss. The retry shows one remembered word. **Skip** leaves a word out of the retry.
 4. Choose **Back to reading**. Page 3 stays open. Start another round with **In the Mushaf** to find the same word highlighted in the printed page.
 
@@ -57,9 +58,9 @@ Review is available in local development and [Vercel PR previews](../README.md#r
 
 Sign in on a [configured test backend](../../../docs/architecture/quran-vocabulary-identities.md#account-reviews). Use a test account with at least one Known word. This exercise saves results.
 
-1. Open a word you’re learning and choose **Add to review**. Check that **In review** appears and you can still mark the word Known.
+1. Open a word you’re learning and choose **Add to review** beside **Mark as known**. A progress indicator appears inside the button while the account saves your choice. Check that **In review** appears and you can still mark the word Known.
 2. Open **Vocabulary** and choose **Choose for review**. Expand **In review** and tick that word. Tick a Known word in the list below. Search or load more words and check that the count stays at two. You can also start with **Suggested** for up to five words.
-3. Choose **Start review**, reveal the first meaning and choose **Review again**. Close the second card. Sign in to the same account on another device, open **Vocabulary** and choose **Choose for review** → **Resume review**. The second meaning should still be hidden.
+3. Choose **Start review**. In **Guided recall**, check that the Arabic word appears before you ask for a hint. Reveal the first meaning and choose **Review again**. Once the second card appears, close it. Sign in to the same account on another device, open **Vocabulary** and choose **Choose for review** → **Resume review**. You should see the second Arabic word with its meaning still hidden.
 4. Reveal the meaning and choose **I remembered**. Check both results and their due dates. After a retry, the first miss should still appear under **Needs practice**. If a save fails, use **Retry save** to send the same answer again.
 
 Use **Due today** for scheduled practice. Each successful scheduled recall increases the gap from 1 day to 3, 7, 14 and then 30 days. A miss resets the gap to one day. An early success leaves the date alone. **End round** keeps your saved answers and leaves the rest unrated.
@@ -68,8 +69,8 @@ Use **Due today** for scheduled practice. Each successful scheduled recall incre
 
 ## Learn a word and check progress
 
-1. Expand **Word details**. If prompted, sign in and tap **Back to the word**.
-2. Tap **Mark as known**. Wait for **Known**. Equivalent occurrences now share that status.
+1. Tap a word. If prompted, sign in and tap **Back to the word**.
+2. Tap **Mark as known**. Wait for **Known**. Equivalent occurrences now share that status. Tap **Known** to remove it or **Undo removal** to restore it.
 3. Open **Reading settings** from the margin. Turn on **Highlight known words** to underline them and check the page coverage.
 
 ## Review saved words
