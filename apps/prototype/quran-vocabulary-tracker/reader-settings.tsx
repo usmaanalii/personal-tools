@@ -2,14 +2,10 @@ import { Button, DialogClose } from '@scratch-pages/ui'
 import type { ReactNode } from 'react'
 
 export function ReaderSettings({
-  aayahView,
-  onChangeLayout,
   onBackToReading,
   highlights,
   coverage,
 }: {
-  readonly aayahView: boolean
-  readonly onChangeLayout: () => void
   readonly onBackToReading: () => void
   readonly highlights?:
     | { readonly enabled: boolean; readonly toggle: () => void }
@@ -41,27 +37,6 @@ export function ReaderSettings({
           </Button>
         </div>
       )}
-
-      <div className="flex items-center justify-between gap-3 border-t border-ui-border pt-3">
-        <div>
-          <h3 className="m-0 text-base font-semibold">Reading view</h3>
-
-          <p className="m-0 text-sm text-ui-muted">
-            Choose a page or a list of aayahs.
-          </p>
-        </div>
-
-        <DialogClose asChild>
-          <Button
-            variant="ghost"
-            size="compact"
-            className="shrink-0"
-            onClick={onChangeLayout}
-          >
-            {aayahView ? 'Page view' : 'Aayah view'}
-          </Button>
-        </DialogClose>
-      </div>
 
       {coverage}
 

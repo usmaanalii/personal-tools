@@ -48,66 +48,6 @@ test('shows the full word count before loading the remaining words', async () =>
   expect(screen.getAllByText('the Book')).toHaveLength(1)
 })
 
-test('resets the results to the first page when Grammar matching changes', async () => {
-  const book = buildEntry({ meaning: 'Book' })
-  const pen = buildEntry({
-    occurrence: '2:4:1',
-    identityKey: 'قَلَم',
-    meaning: 'Pen',
-  })
-  const doubt = buildEntry({
-    occurrence: '2:2:4',
-    identityKey: 'رَيْب',
-    meaning: 'Doubt',
-  })
-  const learnedWords = [book, pen, doubt]
-
-  mockLibrary((params) => {
-    const grammarMatchingSource = params.get('matching')
-    const cursor = params.get('cursor')
-    const grammar = params.get('grammar')
-
-    if (grammar !== 'noun') return new HttpResponse(null, { status: 400 })
-    if (grammarMatchingSource === 'qul' && !cursor)
-      return libraryResponse([doubt], { all: learnedWords })
-    if (!grammarMatchingSource && cursor === 'default-next')
-      return libraryResponse([pen], { all: learnedWords })
-    if (!grammarMatchingSource && !cursor)
-      return libraryResponse([book], {
-        all: learnedWords,
-        nextCursor: 'default-next',
-      })
-
-    return new HttpResponse(null, { status: 400 })
-  })
-  const user = userEvent.setup()
-
-  renderLibrary({ auth: readerAuth, search: '?grammar=noun' })
-
-  await user.click(
-    await screen.findByRole('button', { name: 'Load more words' }),
-  )
-  expect(await screen.findByText(pen.meaning ?? '')).toBeVisible()
-  await user.click(screen.getByText('Sort and filter (active)'))
-  const grammarMatchingSelect = screen.getByRole('combobox', {
-    name: 'Grammar matching',
-  })
-  expect(grammarMatchingSelect).toHaveDisplayValue('Quran.com spelling')
-
-  await user.selectOptions(grammarMatchingSelect, 'Printed spelling')
-
-  expect(await screen.findByText(doubt.meaning ?? '')).toBeVisible()
-  expect(screen.queryByText(book.meaning ?? '')).not.toBeInTheDocument()
-  expect(screen.queryByText(pen.meaning ?? '')).not.toBeInTheDocument()
-  expect(grammarMatchingSelect).toHaveFocus()
-  expect(new URLSearchParams(location.search).get('matching')).toBe('qul')
-
-  await user.selectOptions(grammarMatchingSelect, 'Quran.com spelling')
-  expect(await screen.findByText(book.meaning ?? '')).toBeVisible()
-  expect(screen.queryByText(pen.meaning ?? '')).not.toBeInTheDocument()
-  expect(screen.queryByText(doubt.meaning ?? '')).not.toBeInTheDocument()
-})
-
 test('hides earlier results when the reader switches back before the new words load', async () => {
   const firstWord = buildEntry()
   const nextWord = buildEntry({
@@ -122,11 +62,11 @@ test('hides earlier results when the reader switches back before the new words l
       nextCursor: 'default-next',
     })
   const releaseDefaultPage = Promise.withResolvers<void>()
-  const releaseQulPage = Promise.withResolvers<void>()
+  const releaseNouns = Promise.withResolvers<void>()
 
   onTestFinished(() => {
     releaseDefaultPage.resolve()
-    releaseQulPage.resolve()
+    releaseNouns.resolve()
   })
 
   const respondWithDefaultPage = vi
@@ -138,8 +78,8 @@ test('hides earlier results when the reader switches back before the new words l
       return buildDefaultPageResponse()
     })
   mockLibrary(async (params) => {
-    if (params.get('matching') === 'qul') {
-      await releaseQulPage.promise
+    if (params.get('grammar') === 'noun') {
+      await releaseNouns.promise
 
       return libraryResponse([nextWord], { all: learnedWords })
     }
@@ -158,12 +98,12 @@ test('hides earlier results when the reader switches back before the new words l
   )
   expect(await screen.findByText(nextWord.meaning ?? '')).toBeVisible()
   await user.click(screen.getByText('Sort and filter'))
-  const grammarMatchingSelect = screen.getByRole('combobox', {
-    name: 'Grammar matching',
+  const grammar = screen.getByRole('combobox', {
+    name: 'Grammatical type',
   })
-  await user.selectOptions(grammarMatchingSelect, 'Printed spelling')
+  await user.selectOptions(grammar, 'Noun')
   expect(screen.queryByText(nextWord.meaning ?? '')).not.toBeInTheDocument()
-  await user.selectOptions(grammarMatchingSelect, 'Quran.com spelling')
+  await user.selectOptions(grammar, 'All types')
 
   expect(screen.queryByText(nextWord.meaning ?? '')).not.toBeInTheDocument()
   expect(

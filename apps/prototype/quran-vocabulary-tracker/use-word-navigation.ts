@@ -22,6 +22,7 @@ export function useWordNavigation({
   search,
   source,
   pageAttempt,
+  textOnly,
   controlsOpen,
   findOpen,
   onActivate,
@@ -33,11 +34,12 @@ export function useWordNavigation({
   readonly search: ReaderSearch
   readonly source: ReturnType<typeof createEditionSource>
   readonly pageAttempt: number
+  readonly textOnly: boolean
   readonly controlsOpen: boolean
   readonly findOpen: boolean
   readonly onActivate: () => void
 }) {
-  const { page, word, view, layout, ayah } = search
+  const { page, word, view, ayah } = search
   const [selected, setSelected] = useState<Pick<
     MushafWordActivation,
     'ref' | 'text'
@@ -79,7 +81,7 @@ export function useWordNavigation({
       readingArea.current.scrollTop = readingScroll.current.top
 
     readingScroll.current = undefined
-  }, [controlsOpen, layout, lookupReference, page, selected])
+  }, [controlsOpen, textOnly, lookupReference, page, selected])
 
   useLayoutEffect(() => {
     const area = readingArea.current
@@ -123,7 +125,7 @@ export function useWordNavigation({
 
   const getPageWords = useCallback(
     async (number: number) => {
-      if (layout === 'aayah')
+      if (textOnly)
         return source.loadWords(number, {
           signal: new AbortController().signal,
         })
@@ -143,7 +145,7 @@ export function useWordNavigation({
         pageResource.release()
       }
     },
-    [layout, source],
+    [textOnly, source],
   )
 
   async function showWord(direction: -1 | 1) {
@@ -230,7 +232,7 @@ export function useWordNavigation({
       return
     }
 
-    if (layout === 'aayah') return
+    if (textOnly) return
 
     let current = true
     const pageResource = acquirePage(page, source, pageAttempt > 0)
@@ -253,7 +255,7 @@ export function useWordNavigation({
       current = false
       pageResource.release()
     }
-  }, [layout, page, pageAttempt, source, view, word, selectLinkedWord])
+  }, [textOnly, page, pageAttempt, source, view, word, selectLinkedWord])
 
   function clearSelection() {
     navigationSequence.current += 1

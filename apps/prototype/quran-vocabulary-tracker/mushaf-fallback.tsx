@@ -43,7 +43,7 @@ export function MushafFallback({
 
         {status === 'failed'
           ? 'The printed page is still unavailable.'
-          : 'You can keep reading in Aayah view.'}
+          : 'You can keep reading the plain text.'}
       </ReaderAlert>
 
       <Button

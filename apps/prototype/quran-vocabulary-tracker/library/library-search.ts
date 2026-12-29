@@ -2,7 +2,6 @@ import { vocabularyLibrarySearchKeys } from '../paths'
 import { useEffect, useState } from 'react'
 import {
   VocabularyLibraryGrammarSchema,
-  VocabularyLibraryGrammarMatchingSourceSchema,
   type VocabularyLibraryQuery,
   vocabularyLibraryQueryLength as maxQueryLength,
   vocabularyLibraryRootLength as maxRootLength,
@@ -26,20 +25,12 @@ type LibrarySearch = {
   sort: NonNullable<VocabularyLibraryQuery['sort']>
   group: 'surah' | 'root' | undefined
   grammar: ReturnType<typeof getGrammarType>
-  grammarMatchingSource: ReturnType<typeof getGrammarMatchingSource>
   root: string
   surah: number | undefined
 }
 
 export function getGrammarType(value: string | null) {
   return VocabularyLibraryGrammarSchema.safeParse(value).data
-}
-
-export function getGrammarMatchingSource(value: string | null) {
-  return (
-    VocabularyLibraryGrammarMatchingSourceSchema.safeParse(value).data ??
-    'quran-com'
-  )
 }
 
 function getSearch(params: URLSearchParams): LibrarySearch {
@@ -52,7 +43,6 @@ function getSearch(params: URLSearchParams): LibrarySearch {
     sort: sort === 'oldest' || sort === 'arabic' ? sort : 'recent',
     group: group === 'surah' || group === 'root' ? group : undefined,
     grammar: getGrammarType(params.get('grammar')),
-    grammarMatchingSource: getGrammarMatchingSource(params.get('matching')),
     root: getRootFilter(params.get('root') ?? ''),
     surah:
       Number.isInteger(surah) && surah >= 1 && surah <= surahNames.length
@@ -70,7 +60,6 @@ export function getLibraryQuery(search: LibrarySearch): VocabularyLibraryQuery {
     q: query || undefined,
     chapter: search.surah,
     grammar: search.grammar,
-    matching: search.grammarMatchingSource === 'qul' ? 'qul' : undefined,
     root: root || undefined,
     group: search.group === 'surah' ? 'chapter' : search.group,
   }
@@ -101,8 +90,6 @@ export function useLibrarySearch() {
     if (next.surah) params.set('surah', String(next.surah))
     if (next.group) params.set('group', next.group)
     if (next.grammar) params.set('grammar', next.grammar)
-    if (next.grammarMatchingSource === 'qul')
-      params.set('matching', next.grammarMatchingSource)
     const root = getRootFilter(next.root)
     if (root) params.set('root', root)
 

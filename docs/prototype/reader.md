@@ -14,7 +14,7 @@ If you move focus to another control while a search result loads, focus stays on
 
 Reader and Vocabulary share [chapter loading and retries](../../apps/prototype/src/features/quran/use-chapters.ts). Each route supplies its own controls and list to the [chapter browser](../../apps/prototype/src/components/chapter-browser.tsx). The [search panel](../../apps/prototype/src/features/quran/search/search-panel.tsx) retains the query and results for the visit and retries the exact failed request.
 
-In [the reader](../../apps/prototype/quran/), `use-reader.ts` handles verse loading, retries and pagination. `quran-reader.tsx` manages view changes and focus. `reading-navigation.tsx` renders the controls and `reading-location.ts` calculates verse pages and word positions.
+In [the reader](../../apps/prototype/quran/), `use-reader.ts` handles verse loading, retries and pagination. `quran-reader.tsx` manages view changes and focus. `reading-navigation.tsx` renders the controls. Reader and Vocabulary use [the same calculation](../../apps/prototype/src/features/quran/reading-location.ts) to find the API page containing an aayah.
 
 ## Inspect a word
 

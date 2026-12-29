@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { act, screen, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { z } from 'zod'
 import { expect, it, onTestFinished, vi } from 'vitest'
@@ -48,6 +48,8 @@ it('asks for a full page screenshot without naming the edition', async () => {
   server.use(http.get(endpoint, () => bookResponse([page])))
 
   const { user } = openBook()
+  await act(() => vi.dynamicImportSettled())
+
   const form = within(await screen.findByRole('form', { name: /scheduled/ }))
 
   expect(form.queryByRole('spinbutton')).toBeNull()

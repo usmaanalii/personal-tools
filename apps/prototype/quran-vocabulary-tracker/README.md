@@ -15,7 +15,6 @@
 2. Tap the page number, enter `3` and tap **Go**. Tap the bottom left arrow for page 4 or the bottom right arrow for page 2.
 3. Tap the margin and open **Menu → Reading settings**. **Strict Mushaf** keeps the printed page at its fitted size. Choose **Adaptive**, then **Back to reading**. Pinch to resize the text and immediately tap a word to open its meaning. Known words keep their underlines when highlighting is on.
 4. In Adaptive, use **Reset** to restore 100% text size. The layout stays specific to Vocabulary on this device until you choose **Use profile setting**. Changing it here leaves Mushaf Reader unchanged.
-5. Choose **Aayah view** for a list of aayahs. Choose **Page view** to return to your previous layout.
 
 ![Vocabulary reading settings with Adaptive selected at 110% on page 3](screenshots/adaptive-settings.png)
 
@@ -23,9 +22,19 @@ On page 3, tap **إِنَّ** after resizing. The Arabic stays visible against t
 
 ![The selected word remains visible above its meaning after pinching in Adaptive](screenshots/adaptive-selection.png)
 
-Press **←** for the next page or **→** for the previous page. When a word has focus in **Page view**, the arrows move between words on that page. Press **Tab** to leave the words and use the arrows to turn pages again. In **Page number**, the arrows move the cursor.
+Press **←** for the next page or **→** for the previous page. When a word or aayah number has focus, the arrows move between words and numbers on that page. Press **Tab** to leave the text and use the arrows to turn pages again. In **Page number**, the arrows move the cursor.
 
-![Reading controls with Aayah view at the top and page 3 of 604 at the bottom](screenshots/controls.png)
+![Menu, Review and Close above page 3 in the preview, with page navigation below](screenshots/controls.png)
+
+If the printed page fails to load, choose **Read plain text**. Tap **Retry page** to restore the printed page when it becomes available.
+
+## Study one aayah
+
+1. Open page 1 in **Strict Mushaf** or **Adaptive**. Tap the circled **١** at the end of the first aayah. On a keyboard, move to the number and press **Enter**.
+2. **Aayah 1:1** shows the Arabic, the English translation and the first word’s meaning. Tap the second word or the left arrow to see its meaning. The right arrow moves back. Both arrows stop at the ends of this aayah.
+3. Tap **×** or press **Escape** to return to the same number. In **Adaptive**, pinch to enlarge the text and tap the number again. The size stays the same when you close the dialog.
+
+![Aayah 1:1 with the second Arabic word selected and its meaning below the translation](screenshots/aayah.png)
 
 ## Find a passage
 
@@ -92,7 +101,7 @@ Use a signed-in test account with a QUL edition and pages 1–3 available. Start
 ## Review saved words
 
 1. Open **Vocabulary** from the reading controls. Search in Arabic or English, or choose **By surah** or **By root**.
-2. Use **Sort and filter** to narrow the list. Tap a word’s original reference to read it in context. **Back to Vocabulary** restores the filtered list.
+2. Open **Sort and filter** to choose a **Grammatical type** or enter an **Arabic root**. Tap a word’s original reference to read it in context. **Back to Vocabulary** restores the filtered list.
 3. To correct a mistake, remove the word. **Undo removal** restores its original context. **Reset** clears the filters.
 
 If your current search hides the restored word, focus returns to **Search learned words**. If **Undo removal** fails, you can still finish your search and try again.

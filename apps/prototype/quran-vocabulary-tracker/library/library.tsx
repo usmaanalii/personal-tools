@@ -309,17 +309,6 @@ function AccountLibrary({
             entriesRegion.current?.focus()
             void refetch()
           }}
-          onUseAlternate={
-            !page && searchControls.search.grammarMatchingSource === 'qul'
-              ? () => {
-                  entriesRegion.current?.focus()
-                  searchControls.updateSearch({
-                    ...searchControls.search,
-                    grammarMatchingSource: 'quran-com',
-                  })
-                }
-              : undefined
-          }
         />
       )}
 
