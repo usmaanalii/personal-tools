@@ -5,6 +5,7 @@ import { afterEach, expect, test } from 'vitest'
 import { http, HttpResponse } from 'msw'
 import { server } from '@prototype/src/test-server'
 import {
+  buildFontResponse,
   fontIntegrity,
   getQulAssetUrl,
 } from '@prototype/src/features/mushaf/mushaf.test-data'
@@ -45,10 +46,10 @@ function mockPassage() {
   )
 }
 
-async function openReview(auth?: typeof readerAuth) {
+async function openReview(auth?: typeof readerAuth, page = 1) {
   mockNativeDialog()
   const user = userEvent.setup()
-  renderAtPath('/personal-tools/quran-vocabulary-tracker/?page=1', auth)
+  renderAtPath(`/personal-tools/quran-vocabulary-tracker/?page=${page}`, auth)
 
   await user.click(await screen.findByRole('button', { name: 'Show controls' }))
   await user.click(screen.getByRole('button', { name: 'Review' }))
@@ -98,6 +99,111 @@ test('reveals the meaning on request, counts a remembered word and returns focus
 
   expect(screen.getByRole('button', { name: 'Show controls' })).toHaveFocus()
   expect(window.location.search).toContain('page=1')
+})
+
+async function startGuidedReviewOnPageThree() {
+  mockVocabularyPage({
+    meanings: { '2:7:4': 'their hearts', '2:7:6': 'their hearing' },
+  })
+
+  server.use(
+    http.get(getQulAssetUrl('p3.woff2'), buildFontResponse),
+    http.get(getQulAssetUrl('p3.json'), () =>
+      HttpResponse.json({
+        page: 3,
+        fontIntegrity,
+        lines: [
+          {
+            type: 'ayah',
+            centered: false,
+            tokens: [
+              { glyph: '', ref: '2:7:4', text: 'قُلُوبِهِمۡ' },
+              { glyph: '', ref: '2:7:6', text: 'سَمۡعِهِمۡۖ' },
+            ],
+          },
+        ],
+      }),
+    ),
+  )
+
+  const { user, review } = await openReview(undefined, 3)
+  const press = (name: string) =>
+    user.click(review.getByRole('button', { name }))
+
+  await user.click(await review.findByRole('checkbox', { name: /2:7:4/ }))
+  await user.click(review.getByRole('checkbox', { name: /2:7:6/ }))
+  await press('Start review')
+
+  return { press, review }
+}
+
+test('counts a correct choice as recognised and hides choices on the next word', async () => {
+  const { press, review } = await startGuidedReviewOnPageThree()
+  expect(review.queryByText('their hearts')).toBeNull()
+
+  await press('Show choices')
+
+  expect(review.getByRole('button', { name: 'their hearing' })).toBeVisible()
+  expect(review.getByRole('button', { name: 'their vision' })).toBeVisible()
+
+  await press('their hearts')
+
+  expect(review.getByText('You recognised it')).toHaveFocus()
+  expect(review.queryByRole('button', { name: 'Skip' })).toBeNull()
+
+  await press('Next word')
+
+  expect(review.getByText('Word 2 of 2')).toHaveFocus()
+  expect(review.queryByText('their hearing')).toBeNull()
+
+  await press('Skip')
+
+  expect(review.getByText('1 recognised')).toBeVisible()
+  expect(review.getByText('0 remembered')).toBeVisible()
+  expect(review.getByText('1 skipped')).toBeVisible()
+})
+
+test('shows the correction for a wrong choice and keeps the first miss after retry', async () => {
+  const { press, review } = await startGuidedReviewOnPageThree()
+  await press('Show the aayah')
+  await press('Show choices')
+
+  await press('their vision')
+
+  const feedback = review.getByRole('heading', { name: 'Review again' })
+  expect(feedback).toHaveFocus()
+  expect(review.getByText('their vision')).toBeVisible()
+  expect(review.getByText('their hearts')).toBeVisible()
+  expect(review.queryByRole('button', { name: 'their hearts' })).toBeNull()
+
+  await press('Next word')
+  await press('Skip')
+  await press('Retry missed words')
+  await press('Show choices')
+  await press('their hearts')
+  await press('See results')
+
+  const first = within(review.getByRole('region', { name: 'First attempt' }))
+  expect(first.getByText('1 missed')).toBeVisible()
+  expect(first.getByText('Hints used: 1')).toBeVisible()
+  expect(review.getByText('1 recognised')).toBeVisible()
+})
+
+test('counts “I don’t know” as missed and shows the answer', async () => {
+  const { press, review } = await startGuidedReviewOnPageThree()
+  await press('Skip')
+  await press('Show choices')
+
+  await press('I don’t know')
+
+  expect(review.getByText('their hearing')).toBeVisible()
+  expect(review.queryByText('Your answer')).toBeNull()
+
+  await press('See results')
+
+  expect(review.getByText('1 missed')).toBeVisible()
+  expect(review.getByText('1 skipped')).toBeVisible()
+  expect(review.getByText('Hints used: 0')).toBeVisible()
 })
 
 test('retries only the missed word, keeping the first miss and skip after a successful retry', async () => {

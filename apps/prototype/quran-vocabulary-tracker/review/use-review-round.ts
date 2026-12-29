@@ -3,7 +3,7 @@ import { useState } from 'react'
 export type Attempt<Item> = {
   readonly item: Item
   readonly hinted: boolean
-  readonly rating: 'remembered' | 'missed' | 'skipped'
+  readonly rating: 'remembered' | 'recognised' | 'missed' | 'skipped'
 }
 
 export function useReviewRound<Item>(selection: readonly Item[]) {

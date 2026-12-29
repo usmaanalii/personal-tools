@@ -67,6 +67,17 @@ Choose a QUL edition in **Reading settings** to review words. Guests lose their 
 
 [Choose words](screenshots/review-picker.png) · [Guided recall](screenshots/review-guided.png) · [Round results](screenshots/review-results.png) · [In the Mushaf](screenshots/review-mushaf.png)
 
+### Ask for choices during guest review
+
+In **Guided recall**, try to remember the meaning first. **Show choices** appears when the word’s translation has two checked alternatives. You can always use **Reveal meaning** instead. This exercise is available to guests on QUL pages.
+
+1. On page 3, open **Review**. Select **قُلُوبِهِمۡ** and **سَمۡعِهِمۡۖ** in aayah 7, then tap **Start review**.
+2. Tap **Show choices**. Choose “their vision” for the first word. The card shows your answer and the correct meaning, “their hearts”. **I don’t know** also counts as a miss. **Skip** leaves the word out of the retry.
+3. Tap **Next word**. The choices are hidden again. Tap **Show choices** and choose “their hearing”. Tap **See results**. The first attempt shows one recognised word, one miss and zero remembered words.
+4. Choose **Retry missed words**. Only the first word returns. You can still use **Show the aayah** for context. On short screens, scroll to reach the answers below the passage.
+
+[Try from memory](screenshots/review-choice-prompt.png) · [Show choices](screenshots/review-choices.png) · [Check a miss](screenshots/review-choice-miss.png) · [Recognise a meaning](screenshots/review-recognised.png)
+
 ## Review words with your account
 
 Sign in and mark at least one word as Known. This exercise saves results to your account. For [PR previews](../README.md#review-a-prototype-pr), use a test account on the [QA backend](../../../docs/architecture/quran-vocabulary-identities.md#account-reviews).

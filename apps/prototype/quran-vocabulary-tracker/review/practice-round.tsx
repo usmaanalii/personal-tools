@@ -1,9 +1,11 @@
 import { Button } from '@scratch-pages/ui'
 import { type ReactNode, useState } from 'react'
+import { ChoiceAnswers } from './choice-answers'
 import { getAayahReference } from '@prototype/src/features/study/study-mushaf-location'
 import type { Word } from './practice-words'
 import { type Attempt, useReviewRound } from './use-review-round'
 import { SaveButton } from '../save-button'
+import { getMeaningChoices, orderChoices } from './meaning-choices'
 
 function focusTitle(element: HTMLElement | null) {
   element?.focus()
@@ -16,6 +18,8 @@ export function Results({
   readonly attempts: readonly Pick<Attempt<Word>, 'rating' | 'hinted'>[]
   readonly title: string
 }) {
+  const recognised = attempts.filter((item) => item.rating === 'recognised')
+
   return (
     <section aria-label={title} className="my-6 border-y border-ui-border py-4">
       <h3 className="mt-0">{title}</h3>
@@ -25,6 +29,8 @@ export function Results({
           {attempts.filter((item) => item.rating === 'remembered').length}{' '}
           remembered
         </span>
+
+        {recognised.length > 0 && <span>{recognised.length} recognised</span>}
 
         <span>
           {attempts.filter((item) => item.rating === 'missed').length} missed
@@ -98,9 +104,19 @@ export function PracticeRound({
       position={attempts.length + 1}
       total={total}
       rate={rate}
+      onChoice={renderPassage ? undefined : rate}
     />
   )
 }
+
+type Prompt =
+  | { readonly stage: 'recall' | 'revealed' }
+  | {
+      readonly stage: 'choices'
+      readonly answer: string
+      readonly choices: readonly string[]
+      readonly selected?: string | null
+    }
 
 export function Card({
   locked = false,
@@ -110,6 +126,7 @@ export function Card({
   position,
   total,
   rate,
+  onChoice,
   passage,
 }: {
   readonly passage: ReactNode
@@ -119,14 +136,29 @@ export function Card({
   readonly aayah: readonly Word[]
   readonly position: number
   readonly total: number
-  readonly rate: ReturnType<typeof useReviewRound<Word>>['rate']
+  readonly rate: (
+    rating: Exclude<Attempt<Word>['rating'], 'recognised'>,
+    hinted: boolean,
+  ) => void
+  readonly onChoice?:
+    | ((rating: 'recognised' | 'missed', hinted: boolean) => void)
+    | undefined
 }) {
-  const [revealed, setRevealed] = useState(false)
+  const [prompt, setPrompt] = useState<Prompt>({ stage: 'recall' })
   const [hinted, setHinted] = useState(false)
+  const revealed = prompt.stage === 'revealed'
+  const choices = prompt.stage === 'choices'
+  const answered = choices && prompt.selected !== undefined
+  const answer = word.meaning
+  const options = onChoice && getMeaningChoices(answer)
   const [surah, verse, number] = word.ref.split(':')
   const question = (
-    <p className="m-0 text-center text-lg font-semibold">
-      What does this word mean?
+    <p
+      tabIndex={-1}
+      ref={choices ? focusTitle : undefined}
+      className="m-0 text-center text-lg font-semibold"
+    >
+      {choices ? 'Which meaning fits here?' : 'What does this word mean?'}
     </p>
   )
 
@@ -142,22 +174,24 @@ export function Card({
           )}
         </h2>
 
-        <SaveButton
-          busy={saving === 'skipped'}
-          variant="ghost"
-          size="compact"
-          disabled={locked}
-          onClick={() => rate('skipped', hinted)}
-        >
-          Skip
-        </SaveButton>
+        {!answered && (
+          <SaveButton
+            busy={saving === 'skipped'}
+            variant="ghost"
+            size="compact"
+            disabled={locked}
+            onClick={() => rate('skipped', hinted)}
+          >
+            Skip
+          </SaveButton>
+        )}
       </div>
 
       <progress
         aria-label="Round progress"
         value={position}
         max={total}
-        className="h-1 w-full accent-ui-primary"
+        className="h-1 w-full shrink-0 accent-ui-primary"
       />
 
       <div
@@ -165,7 +199,7 @@ export function Card({
           passage ? 'flex flex-1 flex-col text-center' : 'my-auto text-center'
         }
       >
-        {!revealed && !passage && question}
+        {!revealed && !passage && !answered && question}
 
         {passage ? (
           passage
@@ -174,14 +208,20 @@ export function Card({
             <p
               lang="ar"
               dir="rtl"
-              className="mt-6 mb-3 font-serif text-6xl leading-relaxed"
+              className={
+                choices
+                  ? 'my-4 font-serif text-6xl leading-relaxed [@media(max-height:40rem)]:my-1 [@media(max-height:40rem)]:text-5xl'
+                  : 'mt-6 mb-3 font-serif text-6xl leading-relaxed'
+              }
             >
               {word.text}
             </p>
 
-            <p className="mt-0 mb-6 text-sm font-semibold text-ui-muted">
-              Surah {surah}, aayah {verse} · Word {number}
-            </p>
+            {!choices && (
+              <p className="mt-0 mb-6 text-sm font-semibold text-ui-muted">
+                Surah {surah}, aayah {verse} · Word {number}
+              </p>
+            )}
           </>
         )}
 
@@ -191,7 +231,7 @@ export function Card({
           </h2>
         )}
 
-        {!passage && !revealed && !hinted && (
+        {!passage && !revealed && !hinted && !answered && (
           <Button variant="outline" icon="read" onClick={() => setHinted(true)}>
             Show the aayah
           </Button>
@@ -220,7 +260,20 @@ export function Card({
         )}
       </div>
 
-      {revealed ? (
+      {choices && onChoice && (
+        <ChoiceAnswers
+          answer={prompt.answer}
+          choices={prompt.choices}
+          selected={prompt.selected}
+          onSelect={(selected) => setPrompt({ ...prompt, selected })}
+          onContinue={(correct) =>
+            onChoice(correct ? 'recognised' : 'missed', hinted)
+          }
+          continueLabel={position === total ? 'See results' : 'Next word'}
+        />
+      )}
+
+      {revealed && (
         <div className="grid grid-cols-1 gap-2 min-[23rem]:grid-cols-2">
           <SaveButton
             busy={saving === 'missed'}
@@ -240,11 +293,31 @@ export function Card({
             I remembered
           </SaveButton>
         </div>
-      ) : (
+      )}
+
+      {prompt.stage === 'recall' && (
         <>
           {passage && question}
 
-          <Button disabled={locked} onClick={() => setRevealed(true)}>
+          {answer && options && (
+            <Button
+              variant="outline"
+              onClick={() =>
+                setPrompt({
+                  stage: 'choices',
+                  answer,
+                  choices: orderChoices(options, Math.random()),
+                })
+              }
+            >
+              Show choices
+            </Button>
+          )}
+
+          <Button
+            disabled={locked}
+            onClick={() => setPrompt({ stage: 'revealed' })}
+          >
             Reveal meaning
           </Button>
         </>
