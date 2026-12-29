@@ -57,6 +57,31 @@ test('passes the publication gate when the versioned deletion preflight is avail
   assert.equal(result.status, 0, result.stderr)
 })
 
+test('forwards only the Supabase production token and confines its use to the protected backend step', () => {
+  const { verification, production } = readReleaseWorkflow().jobs
+  const release = load(readFileSync(production.uses, 'utf8'))
+  const { backend } = release.jobs
+  const token = `\${{ secrets.SUPABASE_ACCESS_TOKEN }}`
+
+  const consumers = Object.values(release.jobs)
+    .flatMap((job) => job.steps)
+    .filter((step) =>
+      JSON.stringify(step).includes('secrets.SUPABASE_ACCESS_TOKEN'),
+    )
+
+  assert.deepEqual(production.secrets, { SUPABASE_ACCESS_TOKEN: token })
+  assert.equal(
+    release.on.workflow_call.secrets.SUPABASE_ACCESS_TOKEN.required,
+    true,
+  )
+  assert.notEqual(verification.secrets, 'inherit')
+  assert.doesNotMatch(JSON.stringify(verification), /SUPABASE_ACCESS_TOKEN/)
+  assert.equal(backend.environment, 'supabase-production')
+  assert.equal(consumers.length, 1)
+  assert.ok(backend.steps.includes(consumers[0]))
+  assert.equal(consumers[0].env.SUPABASE_ACCESS_TOKEN, token)
+})
+
 test('configures policy contact details for the main-branch Pages build', () => {
   const { jobs } = readReleaseWorkflow()
   const verification = load(readFileSync(jobs.verification.uses, 'utf8'))

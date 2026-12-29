@@ -2,6 +2,9 @@ name: Pages / Publish verified revision
 
 on:
   workflow_call:
+    secrets:
+      SUPABASE_ACCESS_TOKEN:
+        required: true
     inputs:
       force_backend:
         type: boolean
