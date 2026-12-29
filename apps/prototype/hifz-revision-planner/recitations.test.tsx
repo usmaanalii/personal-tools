@@ -77,6 +77,8 @@ it('previews only tomorrow’s scheduled reading by surah across a week boundary
 
   const dialog = within(await screen.findByRole('dialog', { name: '2:1–5' }))
   expect(await dialog.findByRole('region', { name: 'Page 2' })).toBeVisible()
+  expect(dialog.queryByText(/QUL 1405H · Page 2/)).toBeNull()
+  expect(dialog.getByRole('button', { name: 'Reading settings' })).toBeVisible()
 })
 
 it('keeps unrecorded counts distinct from confirmed zero in the calendar, results and history', async () => {

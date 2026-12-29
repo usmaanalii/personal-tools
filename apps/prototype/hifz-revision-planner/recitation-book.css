@@ -58,16 +58,16 @@
   color: var(--color-book-ink);
 }
 
-.book-preview [data-highlighted="true"][data-mistake="Mistake"] {
+.book-preview [data-highlighted][data-mistake="Mistake"] {
   color: var(--color-book-mark);
   box-shadow: 0 2px var(--color-book-mark);
 }
 
-.book-preview [data-highlighted="true"][data-mistake="Peek"] {
+.book-preview [data-highlighted][data-mistake="Peek"] {
   color: #754200;
   border-bottom: 2px dotted;
 }
 
-.book-preview [data-highlighted="true"][data-mistake="Tashkeel"] {
+.book-preview [data-highlighted][data-mistake="Tashkeel"] {
   border-bottom: 2px dashed;
 }

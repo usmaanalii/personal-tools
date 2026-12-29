@@ -134,7 +134,7 @@ export function WeeklyCalendar({
         </span>
       </summary>
 
-      <dl className="m-0">
+      <dl className="m-0 grid grid-cols-[max-content_minmax(0,1fr)] gap-x-3">
         {week.map((date, index) => {
           const scheduled = visible.filter(
             ({ days }) => days[index]?.activity === 'Recite',
@@ -147,14 +147,12 @@ export function WeeklyCalendar({
           return (
             <div
               key={date}
-              className="flex items-baseline justify-between gap-3 border-0 border-t border-solid border-book-rule py-3 aria-[current=date]:text-book-mark"
+              className="col-span-full grid grid-cols-subgrid items-start border-0 border-t border-solid border-book-rule py-3 text-book-ink"
               aria-current={date === today ? 'date' : undefined}
             >
-              <dt className="shrink-0 font-bold">
-                {formatBookDate(date, 'weekday')}
-              </dt>
+              <dt className="font-bold">{formatBookDate(date, 'weekday')}</dt>
 
-              <dd className="m-0 justify-end text-end">
+              <dd className="m-0 min-w-0 [&>fieldset:first-child]:mt-0">
                 {date === cycle && (
                   <span className="block font-bold">New cycle</span>
                 )}

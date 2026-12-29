@@ -18,7 +18,7 @@ import {
 } from './recitation-styles'
 import { DailyPages } from './calendar/daily-pages'
 import { ReadingForm } from './reading-form'
-import { PassagePreview } from './passage-preview'
+import { PagePreview } from './passage-preview'
 import { buildPageSchedule, getCalendarDate } from './schedule'
 import { formatBookDate } from './book-date'
 import { surahNames } from '../src/features/mushaf/surah-names'
@@ -187,7 +187,7 @@ export function Recitations({
                     </div>
 
                     <div className="justify-self-start">
-                      <PassagePreview page={record.page} range={record} />
+                      <PagePreview record={record} />
                     </div>
 
                     <span className="text-book-muted">

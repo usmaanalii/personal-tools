@@ -161,7 +161,7 @@ test('the former cycle link opens the account book and only page 297 advances to
   await expect(page.getByText('No outstanding recitations.')).toBeVisible()
 })
 
-test('the former page 291 link opens the account book, preserves marks in Adaptive and saves a repetition', async ({
+test('the former page 291 link opens the account book, saves a repetition and shows saved marks in tomorrow’s Adaptive preview', async ({
   page,
   baseURL,
 }) => {
@@ -244,6 +244,14 @@ test('the former page 291 link opens the account book, preserves marks in Adapti
   await preview.getByRole('button', { name: /Log repetition/ }).click()
   await expect(preview.getByText(/1 of 3 repetitions/)).toBeVisible()
   await page.keyboard.press('Escape')
+
+  await page
+    .getByRole('region', { name: 'Tomorrow' })
+    .getByRole('button', { name: /Preview page 291,/ })
+    .click()
+
+  await expect(marks).toHaveText(['Mistake تَفۡجُرَ', 'Peek أَوۡ', 'Mistake ٱلۡأَرۡضِ'])
+  await page.keyboard.press('Escape')
   await page.reload()
 
   await expect(page.getByText(/1 of 3 repetitions/).first()).toBeVisible()
@@ -268,7 +276,7 @@ test('opens the page field directly after signing in to enrol a page', async ({
   await expect(page.getByLabel('Mushaf source')).toHaveCount(0)
 })
 
-test('fits the printed passage in both orientations and restores the scrolled form on Escape', async ({
+test('fits both orientations, shades only the partial page and restores the scrolled form on Escape', async ({
   page,
   baseURL,
   isMobile,
@@ -303,15 +311,7 @@ test('fits the printed passage in both orientations and restores the scrolled fo
     preview.getByRole('region', { name: 'Page 291' }),
   ).toBeInViewport({ ratio: 1 })
 
-  const highlighted = preview.locator('[data-highlighted=true]').first()
-  await expect(highlighted).toHaveCSS('color', 'rgb(18, 38, 69)')
-  await expect(highlighted).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
-  await expect(
-    preview
-      .locator('[data-centered]')
-      .filter({ has: page.locator('[data-highlighted=true]') })
-      .first(),
-  ).toHaveCSS('background-image', /linear-gradient/)
+  await expect(preview.locator('[data-highlighted=true]')).toHaveCount(0)
 
   await page.setViewportSize({ width: 600, height: 390 })
   const next = preview.getByRole('button', { name: 'Next page' })
@@ -323,6 +323,17 @@ test('fits the printed passage in both orientations and restores the scrolled fo
   await expect(
     preview.getByRole('region', { name: 'Page 292' }),
   ).toBeInViewport({ ratio: 1 })
+
+  const highlighted = preview.locator('[data-highlighted=true]').first()
+  await expect(highlighted).toHaveCSS('color', 'rgb(18, 38, 69)')
+  await expect(highlighted).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+  await expect(
+    preview
+      .locator('[data-centered]')
+      .filter({ has: page.locator('[data-highlighted=true]') })
+      .first(),
+  ).toHaveCSS('background-image', /linear-gradient/)
+
   await page.setViewportSize(portrait)
   await page.keyboard.press('Escape')
 

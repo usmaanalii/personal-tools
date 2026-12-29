@@ -26,7 +26,7 @@ import {
   getReferencedWords,
   getAayahReference,
 } from '../src/features/study/study-mushaf-location'
-import { containsWord, type AayahRange } from './enrolment'
+import { containsWord, type AayahRange, type BookPage } from './enrolment'
 import { getAssignedPassage } from './practice-passages'
 import { backButton } from './recitation-styles'
 import type { CurrentMark } from './practice'
@@ -36,6 +36,15 @@ type PreviewProps = {
   readonly children?: React.ReactNode
   readonly range: AayahRange
   readonly marks?: readonly CurrentMark[]
+}
+
+export function PagePreview({ record }: { readonly record: BookPage }) {
+  const marks = record.completions
+    .filter((read) => read.marks?.length)
+    .sort((a, b) => b.completed_date.localeCompare(a.completed_date))
+    .flatMap((read) => read.marks ?? [])
+
+  return <PassagePreview range={record} page={record.page} marks={marks} />
 }
 
 export function PassagePreview({
@@ -133,11 +142,11 @@ function PreviewPages({ range, marks = [], children }: PreviewProps) {
   const page = pages?.[index]
   const [loaded, setLoaded] = useState<MushafPageAssets>()
   const ready = loaded && loaded.number === page
-  const refs = ready
-    ? getReferencedWords(loaded)
-        .map(({ ref }) => ref)
-        .filter((ref) => containsWord(range, ref))
-    : []
+  const words = ready ? getReferencedWords(loaded) : []
+  const refs = words
+    .map(({ ref }) => ref)
+    .filter((ref) => containsWord(range, ref))
+  const fullPage = refs.length === words.length
   const unsupported =
     ready &&
     (!refs.length ||
@@ -166,18 +175,10 @@ function PreviewPages({ range, marks = [], children }: PreviewProps) {
 
   return (
     <>
-      <div className="flex items-center justify-between gap-1 bg-book-paper p-2 text-book-ink">
-        <div>
-          <DialogTitle className="m-0 wrap-anywhere font-book-slab text-lg">
-            {getAssignedPassage(range)}
-          </DialogTitle>
-
-          <span className="text-sm" role="status">
-            {editionLabels[edition]}
-
-            {page && ` · Page ${page}`}
-          </span>
-        </div>
+      <div className="flex items-center gap-1 bg-book-paper p-2 text-book-ink">
+        <DialogTitle className="m-0 min-w-0 flex-1 wrap-anywhere font-book-slab text-lg">
+          {getAssignedPassage(range)}
+        </DialogTitle>
 
         {pages && pages.length > 1 && (
           <>
@@ -231,6 +232,9 @@ function PreviewPages({ range, marks = [], children }: PreviewProps) {
 
               const mark = marks.find((item) => item.ref === ref)
 
+              if (fullPage && !mark)
+                return <span className="sr-only">{text}</span>
+
               if (!mark)
                 return (
                   <span className="block h-full rounded-sm bg-book-mark/10">
@@ -255,7 +259,7 @@ function PreviewPages({ range, marks = [], children }: PreviewProps) {
             number={page}
             source={source}
             onPageReady={setLoaded}
-            highlightedWords={refs}
+            highlightedWords={fullPage ? [] : refs}
             recoveryActions={<p>Use the reference above or retry the page.</p>}
           />
         </div>
