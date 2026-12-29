@@ -236,6 +236,36 @@ test('reports a verified Reader and Google redirect separately from a pending mi
   })
 })
 
+test('reads migration versions and the catalogue flag from the plain query result in Actions', async () => {
+  const run = async ([command]) =>
+    command === 'db' ? [{ versions: [version], catalogue: true }] : []
+
+  const inventory = await readInventory(run)
+
+  assert.deepEqual(inventory, {
+    versions: [version],
+    catalogue: true,
+    functions: [],
+  })
+})
+
+test('rejects incomplete or ambiguous QA inventory before reporting or deploying', async () => {
+  const row = { versions: [version], catalogue: true }
+
+  for (const result of [
+    [{}],
+    [],
+    { rows: [row, row] },
+    { rows: [{ ...row, versions: [null] }] },
+    [{ ...row, catalogue: 'false' }],
+    null,
+  ]) {
+    const run = async ([command]) => (command === 'db' ? result : [])
+
+    await assert.rejects(readInventory(run), /Invalid QA inventory/)
+  }
+})
+
 test('reads migration versions and only active functions from the QA project', async () => {
   const run = async (args) => {
     assert.ok(
