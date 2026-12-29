@@ -2,6 +2,7 @@ import { screen, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { beforeEach, expect, it } from 'vitest'
 import passages from 'virtual:study-passages'
+import { normalizePassageText } from '@prototype/src/features/study/study-search-text'
 import { SearchPageResponseSchema } from '@scratch-pages/api-contracts/quran-search'
 import qulPage from '../public/qul/p320.json'
 import nextQulPage from '../public/qul/p321.json'
@@ -163,7 +164,7 @@ it('conceals differing words for keyboard recall until they are revealed again',
 it('suggests 17:61–63 for قال when the first 200 matches are in earlier Surahs', async () => {
   const phrase = 'قال'
   const firstMatches = passages
-    .filter(([, text]) => text.includes(phrase))
+    .filter(([, text]) => normalizePassageText(text).includes(phrase))
     .slice(0, 200)
 
   server.use(
