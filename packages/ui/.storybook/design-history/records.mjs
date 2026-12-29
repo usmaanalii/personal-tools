@@ -79,6 +79,7 @@ const recordSchema = z
 
 const recordGlobs = [
   'apps/prototype/**/design-history/*/record.json',
+  'apps/workset/design-history/*/record.json',
   'packages/ui/src/**/design-history/*/record.json',
 ]
 

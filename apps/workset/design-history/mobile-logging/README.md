@@ -14,9 +14,29 @@ Start here when resuming [PR #274](https://github.com/usmaanalii/personal-tools/
 | ------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
 | ![Running timer with an extended goal](screens/new-timer.png) | ![Actual rest of 150 seconds, 30 seconds longer than planned](screens/new-rest.png) |
 
+### Saved workout
+
+[View the saved workout, drop and fatigue note](screens/new-history.png).
+
+## Plan and reuse a session
+
+| Pick a starting point           | Plans                                 | Deload week                           |
+| ------------------------------- | ------------------------------------- | ------------------------------------- |
+| ![Prefill](screens/prefill.png) | ![Scheduled plans](screens/plans.png) | ![Four-week block](screens/block.png) |
+
+| Default rest                                  | Individual set                             | Gym and machines                    | Station details                                  |
+| --------------------------------------------- | ------------------------------------------ | ----------------------------------- | ------------------------------------------------ |
+| ![Exercise target](screens/template-rest.png) | ![Set override](screens/rest-override.png) | ![Equipment](screens/equipment.png) | ![Machine details](screens/equipment-detail.png) |
+
+[Compare the alternate cable station](screens/equipment-alternate.png). The movement remains the same while the pulley ratio changes.
+
+## Review on a larger screen
+
+![Desktop training overview](screens/overview.png)
+
 ## Earlier concepts and first build
 
-[Open the first mobile walkthrough](concepts/Workset-mobile.png) or download the [original interactive design gallery](concepts/Workset-designs.html) and open it locally. The gallery predates the movement and rest controls. Its workout, cable, planning and archive screens provide design context.
+[Open the first mobile walkthrough](concepts/Workset-mobile.png) or open the [original interactive design gallery](concepts/Workset-designs.html) locally with the adjacent walkthrough folder. The gallery predates the movement and rest controls. Its workout, cable, planning and archive screens provide design context.
 
 ### First round
 
