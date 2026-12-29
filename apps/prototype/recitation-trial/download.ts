@@ -25,7 +25,7 @@ const metadata = z.object({
 })
 const localSizes = z.object({ worker: size, wasm: size })
 const request = {
-  credentials: 'omit',
+  credentials: 'same-origin',
   referrerPolicy: 'no-referrer',
   cache: 'no-store',
 } as const

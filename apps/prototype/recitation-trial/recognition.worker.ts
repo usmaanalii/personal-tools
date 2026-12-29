@@ -44,19 +44,31 @@ async function run({ samples, files }: Input) {
         Math.round(end * sampleRate),
       )
       if (chunk.some((value) => Math.abs(value) > 0.0001)) {
-        const { data, frames } = features(chunk, filters)
+        const { data, frames, validFrames } = features(chunk, filters)
         const outputs = await session.run({
           features: new Tensor('float32', data, [1, 80, frames]),
-          lengths: new Tensor('int64', BigInt64Array.of(BigInt(frames)), [1]),
+          lengths: new Tensor(
+            'int64',
+            BigInt64Array.of(BigInt(validFrames)),
+            [1],
+          ),
         })
-        const scores = Object.values(outputs)[0]
+        const scores = outputs['log_probs']
+        const outputFrames = Number(outputs['out_lengths']?.data[0])
+        const width = vocabulary.length + 1
+
         if (
-          !scores ||
-          !(scores.data instanceof Float32Array) ||
-          scores.dims.at(-1) !== vocabulary.length + 1
+          !(scores?.data instanceof Float32Array) ||
+          scores.dims.at(-1) !== width ||
+          !Number.isSafeInteger(outputFrames) ||
+          outputFrames <= 0 ||
+          outputFrames * width > scores.data.length
         )
           throw new Error('Invalid model output')
-        matcher.add(start, decode(scores.data, vocabulary, end - start))
+
+        const validScores = scores.data.subarray(0, outputFrames * width)
+        matcher.add(start, decode(validScores, vocabulary, end - start))
+
         for (const tensor of Object.values(outputs)) tensor.dispose()
       }
       self.postMessage({

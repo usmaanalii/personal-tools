@@ -12,8 +12,9 @@ const hann = Float64Array.from(
 // NeMo mono log-mel input, with the release's own mel filter bank.
 export function features(samples: Float32Array, filters: Float32Array) {
   if (filters.length !== bands * bins) throw new Error('Invalid filter bank')
-  const frames = Math.floor(samples.length / 160) + 1
-  const data = new Float32Array(frames * bands)
+  const validFrames = Math.floor(samples.length / 160)
+  const frames = validFrames + 1
+  const logMel = new Float64Array(frames * bands)
   const fft = new FFT(512)
   const input = new Float64Array(512)
   const spectrum = new Float64Array(1024)
@@ -25,7 +26,7 @@ export function features(samples: Float32Array, filters: Float32Array) {
     })
     return result
   })
-  for (let frame = 0; frame < frames; frame++) {
+  for (let frame = 0; frame < validFrames; frame++) {
     for (let i = 0; i < hann.length; i++) {
       const n = frame * 160 + i - 200
       input[i + 56] =
@@ -39,21 +40,26 @@ export function features(samples: Float32Array, filters: Float32Array) {
     weights.forEach((filter, band) => {
       let energy = 0
       for (const { bin, weight } of filter) energy += (power[bin] ?? 0) * weight
-      data[band * frames + frame] = Math.log(energy + 2 ** -24)
+      logMel[band * frames + frame] = Math.log(energy + 2 ** -24)
     })
   }
+
+  const data = new Float32Array(frames * bands)
+
   for (let i = 0; i < data.length; i += frames) {
-    const row = data.subarray(i, i + frames)
-    const mean = row.reduce((sum, v) => sum + v, 0) / frames
+    const row = logMel.subarray(i, i + validFrames)
+    const mean = row.reduce((sum, v) => sum + v, 0) / validFrames
     const deviation = Math.sqrt(
       row.reduce((sum, v) => sum + (v - mean) ** 2, 0) /
-        Math.max(1, frames - 1),
+        Math.max(1, validFrames - 1),
     )
+
     row.forEach((v, j) => {
-      row[j] = (v - mean) / (deviation + 1e-5)
+      data[i + j] = (v - mean) / (deviation + 1e-5)
     })
   }
-  return { data, frames }
+
+  return { data, frames, validFrames }
 }
 
 export function decode(
