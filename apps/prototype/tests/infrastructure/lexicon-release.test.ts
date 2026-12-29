@@ -117,10 +117,10 @@ itWithDictionaries(
       expect(report).toMatchObject({
         source: {
           words: 77429,
-          both: 14105,
-          laneOnly: 32875,
-          mufradatOnly: 2472,
-          neither: 27977,
+          both: 51282,
+          laneOnly: 16800,
+          mufradatOnly: 3167,
+          neither: 6180,
         },
         verified: { words: 5250 },
         baqarah: { words: 5221 },

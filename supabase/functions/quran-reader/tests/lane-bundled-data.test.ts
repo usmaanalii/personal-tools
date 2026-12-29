@@ -4,7 +4,7 @@ import {
   createBundledLaneReader,
   LaneCatalogueSchema,
 } from '../bundled-lane.ts'
-import { readFile, writeFile } from 'node:fs/promises'
+import { access, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { itWithExpandedLane, withLaneData } from './test-utils/lane-bundle'
@@ -19,6 +19,12 @@ it('keeps root order when an unindexed lemma has an inherited property name', ()
 
   expect(result.ids).toEqual(roots.كتب)
 })
+
+itWithExpandedLane.beforeAll(
+  ({ expandedLaneDirectory }) =>
+    access(join(expandedLaneDirectory, 'manifest.json')),
+  60_000,
+)
 
 itWithExpandedLane(
   'includes the reading on the first page for رَسُول and retains every related entry once',
