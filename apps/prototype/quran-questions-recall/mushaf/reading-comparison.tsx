@@ -24,6 +24,7 @@ import {
 } from '@prototype/src/features/mushaf/mushaf-source'
 import { getQulPassagePage } from '@prototype/src/features/mushaf/qul-passage-page'
 import { getMatchingWords } from '../study-comparison-text'
+import { ReferenceButton } from '../reference-button'
 import { ComparisonAnswer, isDisputed } from '../comparison-answer'
 import { getRecallTargets } from './recall-targets'
 import {
@@ -119,11 +120,15 @@ export function ReadingComparison(props: {
     !entry.details.some(isDisputed)
 
   return (
-    <>
+    <div className="flex flex-wrap items-center gap-x-2 text-sm">
+      <bdi dir="ltr" className="text-ui-muted">
+        {props.origin}
+      </bdi>
+
       <ComparisonDialog {...props} action="Compare" />
 
       {canRecall && <ComparisonDialog {...props} action="Recall" />}
-    </>
+    </div>
   )
 }
 
@@ -137,9 +142,9 @@ function ComparisonDialog(props: DialogProps) {
   return (
     <DialogRoot>
       <DialogTrigger asChild>
-        <Button variant="outline" size="compact">
-          {props.action} <bdi dir="ltr">{props.origin}</bdi>
-        </Button>
+        <ReferenceButton aria-label={`${props.action} ${props.origin}`}>
+          {props.action}
+        </ReferenceButton>
       </DialogTrigger>
 
       <DialogContent

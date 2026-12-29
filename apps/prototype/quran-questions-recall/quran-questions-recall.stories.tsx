@@ -9,6 +9,7 @@ import {
 } from './test-utils/saved-comparison'
 import { ProtectedPage } from './mushaf/protected-page'
 import { buildOccurrencesExample } from './test-utils/saved-occurrences'
+import { buildSequenceExample } from './test-utils/saved-sequence'
 import { ReadingComparison as ComparisonCue } from './mushaf/reading-comparison'
 import { createQulSource } from '../src/features/mushaf/mushaf-pages'
 import { MushafPage } from '../src/features/mushaf/mushaf-page'
@@ -33,6 +34,42 @@ type Story = StoryObj<typeof meta>
 export const Loading: Story = {}
 export const Empty: Story = { args: { questions: [] } }
 export const Failure: Story = { args: { failed: true } }
+
+export const Sequence: Story = {
+  parameters: { layout: 'padded' },
+  render: () => (
+    <div className="mx-auto max-w-xl bg-ui-surface font-ui-body text-ui-foreground">
+      <ComparisonPreview
+        comparison={buildSequenceExample().capture_details.sequence}
+        heading={null}
+      />
+    </div>
+  ),
+}
+
+export const SequenceRecall: Story = {
+  parameters: { layout: 'fullscreen' },
+  render: () => (
+    <div className="mx-auto box-border max-w-xl p-4 **:box-border">
+      <ProtectedPage
+        questions={[
+          {
+            id: crypto.randomUUID(),
+            ...buildSequenceExample(),
+            word: null,
+            edition: null,
+            page: null,
+            surah: null,
+            aayah: null,
+          },
+        ]}
+        number={310}
+        source={createQulSource(import.meta.env.STORYBOOK_QUL_ASSETS)}
+        onRate={() => {}}
+      />
+    </div>
+  ),
+}
 
 export const Occurrences: Story = {
   parameters: { layout: 'padded' },

@@ -2,6 +2,12 @@
 
 **Accepted on 24 December 2026.** Usmaan chose Recall in Place as the primary Mushaf study flow, with Page Notes and Study Spread available alongside it. [Round 2 owner decision](https://usmaanalii.github.io/personal-tools/storybook/iframe.html?id=design-history-study-library-experience--docs&viewMode=docs#decision-33069d9e-e991-4f23-af93-9e3ef33c79a2).
 
+## Sequence · 29 December 2026
+
+The **Sequence** and **Sequence Recall** stories for [#263](https://github.com/usmaanalii/personal-tools/issues/263) use a synthetic question spanning Maryam 64–66. The [Study cue](../../screenshots/sequence-study.png) starts on page 309. The first [reveal](../../screenshots/sequence-revealed.png) names page 310 and leaves the next opening covered. The [last reveal](../../screenshots/sequence-final.png) offers one rating for the sequence. Previous step sits on the right and Next step on the left.
+
+Following the [Hybrid sequence](../hybrid-study/decision.md), the printed line stays in place while the learner checks one opening at a time. A single sequence skips the question selector so the rating fits at 320 px. Local Chromium checks at 320, 390 and 1280 px used simulated sign-in and storage. The [covered page](../../screenshots/sequence-covered.png) exposed six “Missing word” labels to assistive technology. Revealing the first opening left three. Spoken output and live account sync still need separate checks.
+
 ## Occurrences · 28 December 2026
 
 For [#262](https://github.com/usmaanalii/personal-tools/issues/262), the **Occurrences** story follows the hybrid walkthrough. One marked Arabic context opens first. After QA, the owner chose Previous on the left and Next on the right for these match controls. The Arabic context keeps its right-to-left reading order. Expanding [all three contexts](../../screenshots/occurrences.png) preserves the [selected match](../../screenshots/occurrence-selected.png).

@@ -81,11 +81,13 @@ it('reopens three verified matches one at a time and returns from all matches to
 
   await user.click(panel.getByRole('button', { name: 'Next match' }))
 
-  expect(
-    panel.getByRole('button', {
-      name: 'Open passage 17:62 · Page 288 · Word 1',
-    }),
-  ).toBeVisible()
+  const reference = panel.getByRole('button', {
+    name: 'Open passage 17:62 · Page 288 · Word 1',
+  })
+
+  expect(reference).toBeVisible()
+  expect(reference).toHaveTextContent(/^17:62$/)
+  expect(panel.getByText('Page 288 · Word 1')).toBeVisible()
 
   await user.click(panel.getByRole('button', { name: 'Next match' }))
 

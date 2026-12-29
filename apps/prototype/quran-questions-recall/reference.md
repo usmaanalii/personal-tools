@@ -40,7 +40,11 @@ If you move to search while the library checks your draft, focus stays in search
 
 ### Can ChatGPT save or retrieve a study answer directly?
 
-**Paste a ChatGPT answer** also accepts a version 2 [comparison](test-utils/comparison.json), [explanation](test-utils/explanation.json) or [occurrences answer](test-utils/occurrences.json). Use **Import Qaf chats** for a private version 1 or 2 conversation file. Quran Questions & Recall has no live ChatGPT connection. See the [iPhone assessment](#sending-one-answer-from-an-iphone).
+**Paste a ChatGPT answer** also accepts a version 2 [comparison](test-utils/comparison.json), [explanation](test-utils/explanation.json), [occurrences answer](test-utils/occurrences.json) or [sequence](test-utils/sequence.json). Use **Import Qaf chats** for a private version 1 or 2 conversation file. Quran Questions & Recall has no live ChatGPT connection. See the [iPhone assessment](#sending-one-answer-from-an-iphone).
+
+For `type: "sequence"`, supply at least one entry in `data.steps`. Each step needs two consecutive aayah references (`from` and `to`), the final word or words of the first aayah (`ending`) and the first three words of the next (`opening`). If the next aayah has fewer than three words, include it in full. Start each subsequent step at the preceding `to`. Use the printed Arabic spelling.
+
+The saved question keeps the original JSON and parsed entry in `capture_details.sequence`. Each time you open it, the reader checks the selected edition against the Quran index before showing the words. Study and recall share the same steps. The rating belongs to the whole question and stays in this browser for the signed-in learner.
 
 For `type: "occurrences"`, supply an Arabic `query`, inclusive `from` and `to` references, `coverage` and a list of `matches` in `data`. Each match needs a `ref` and a consecutive `context` that identifies one occurrence. The reader checks whole words in the selected edition and counts each span once, even when several contexts identify it.
 

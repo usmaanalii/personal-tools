@@ -11,6 +11,19 @@ import {
   renderQuranQuestionsRecallPage,
 } from '../test-utils/quran-questions-recall-testing'
 
+it('shows the aayah once beside Compare and Recall', async () => {
+  serveComparison()
+
+  renderQuranQuestionsRecallPage('/quran-questions-recall/?page=171')
+
+  const compare = await screen.findByRole('button', { name: 'Compare 7:161' })
+  const recall = screen.getByRole('button', { name: 'Recall 7:161' })
+
+  expect(compare).toHaveTextContent(/^Compare$/)
+  expect(recall).toHaveTextContent(/^Recall$/)
+  expect(screen.getByText('7:161')).toBeVisible()
+})
+
 it('opens the Arabic question from 7:161 and returns focus there after visiting 2:58', async () => {
   const question = serveComparison()
   const { user } = renderQuranQuestionsRecallPage(

@@ -31,7 +31,8 @@ const difference = z
 const comparisonFields = z.strictObject({
   version: z.literal(2),
   type: z.literal('comparison', {
-    error: 'Use comparison, explanation or occurrences for a version 2 answer.',
+    error:
+      'Use comparison, explanation, occurrences or sequence for a version 2 answer.',
   }),
   question: line(280),
   answer: line(140),
@@ -156,4 +157,33 @@ export const savedOccurrencesSchema = z.object({
 })
 
 export type SavedOccurrences = z.infer<typeof savedOccurrencesSchema>
-export type SavedAnswer = SavedComparison | SavedExplanation | SavedOccurrences
+
+export const sequenceSchema = comparisonFields
+  .extend({
+    type: z.literal('sequence'),
+    data: z.strictObject({
+      steps: z
+        .array(
+          z.strictObject({
+            from: reference,
+            to: reference,
+            ending: text,
+            opening: text,
+          }),
+        )
+        .min(1, 'Add at least one step.'),
+    }),
+  })
+  .superRefine(checkSources)
+
+export const savedSequenceSchema = z.object({
+  original: z.string(),
+  entry: sequenceSchema,
+})
+
+export type Sequence = z.infer<typeof sequenceSchema>
+export type SavedAnswer =
+  | SavedComparison
+  | SavedExplanation
+  | SavedOccurrences
+  | z.infer<typeof savedSequenceSchema>

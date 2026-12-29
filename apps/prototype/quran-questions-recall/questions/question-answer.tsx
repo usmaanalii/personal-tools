@@ -27,6 +27,13 @@ export function QuestionAnswer({
   >
 }) {
   const imported = getSavedAnswer(detail)
+  const analysis = (
+    <section aria-label="Analysis" id="study-analysis" tabIndex={-1}>
+      {detail.answer_support && <h3 className="font-semibold">Analysis</h3>}
+
+      <SavedAnswerText question={detail} />
+    </section>
+  )
 
   return (
     <>
@@ -43,11 +50,7 @@ export function QuestionAnswer({
         </section>
       )}
 
-      <section aria-label="Analysis" id="study-analysis" tabIndex={-1}>
-        {detail.answer_support && <h3 className="font-semibold">Analysis</h3>}
-
-        <SavedAnswerText question={detail} />
-      </section>
+      {imported?.entry.type !== 'sequence' && analysis}
 
       {detail.answer_support?.memory_cue && (
         <section aria-label="Memory cue">
@@ -67,6 +70,7 @@ export function QuestionAnswer({
         <ComparisonAnswer
           key={detail.id}
           comparison={imported}
+          analysis={analysis}
           renderLocation={renderLocation}
           support={detail.answer_support}
           onUpdate={onUpdate}
