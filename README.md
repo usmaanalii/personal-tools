@@ -38,7 +38,7 @@ The [Tilawa Lab guide](apps/prototype/tilawa-lab/README.md) covers offline prepa
 
 The [DigitalKhatt guide](apps/prototype/digitalkhatt/README.md) shows how to try all three reading modes locally.
 
-This pnpm workspace contains two apps. Prototype serves the reading and study tools on GitHub Pages. The Next.js lab calls the same chapter service from a Vercel server.
+This pnpm workspace contains three apps. Prototype serves the reading and study tools on GitHub Pages. The Next.js lab calls the same chapter service from a Vercel server. [Workset](apps/workset/README.md) is a mobile workout log with Gym Hero import and optional Supabase sync.
 
 The [Recitation Library guide](apps/prototype/recitation-library/README.md) covers importing Voice Memos, marking passages, saving links and restoring backups. Storybook uses a separate demo library.
 
@@ -54,6 +54,7 @@ corepack pnpm hooks:install
 | Reading and study tools    | `pnpm dev`                                  | [Prototype routes, public settings and tests](apps/prototype/README.md)                    |
 | Quran.com Content Explorer | `pnpm --filter prototype dev`               | [Live translations and API catalogue](apps/prototype/quran-com-content-explorer/README.md) |
 | Connection lab             | `pnpm dev:next`                             | [Next.js server settings and authentication](apps/next-vercel-supabase-app/README.md)      |
+| Personal gym log           | `pnpm --filter workset dev`                 | [Workset import, logging and backups](apps/workset/README.md)                              |
 | Shared controls            | `pnpm --filter @scratch-pages/ui storybook` | [Storybook and browser checks](packages/ui/README.md)                                      |
 
 ## Change the project

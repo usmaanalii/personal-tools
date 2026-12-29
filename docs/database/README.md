@@ -36,6 +36,15 @@ The generator renders the PNG from the same Mermaid source and records that sour
 | Learned words              | [Learning records and catalogue](../architecture/quran-vocabulary-identities.md#learning-records)                                    |
 | Study questions            | [Private questions and attachments](../../apps/prototype/quran-questions-recall/reference.md#data-api)                               |
 | Design decisions           | [Owner permission and publication](../design/history.md#review-and-publish)                                                          |
+| Workouts and plans         | [Workset](#workset)                                                                                                                  |
+
+### Workset
+
+The [Workset migration](../../supabase/migrations/20261229010026_workset_training_sync.sql) creates a row per workout and a single settings row for the owner-only [training log](../../apps/workset/README.md). The settings row holds the current revision, equipment, exercise profiles, plans and corrections to imported sessions. Reads return settings and logged workouts. Imported workout rows preserve the original history separately. Saving checks the expected revision and writes all changes in one transaction. A stale save returns a conflict so the device can reconcile with the current revision.
+
+The Site restricts access to its owner. Its server supplies the deployment key to Supabase, which checks it against a digest provisioned outside the migration. A publishable API key alone cannot access the records. The [database tests](../../supabase/tests/database/workset/sync.test.sql) exercise both valid and rejected requests with a temporary key.
+
+The records belong to the Site deployment and have no link to a Supabase Auth user. Deleting a Supabase account leaves them intact. To retire the deployment, export the archive first, disable its access, and have the database owner remove both the settings row and the workout rows.
 
 ### Hifz Revision Planner
 

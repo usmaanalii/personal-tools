@@ -1,0 +1,83 @@
+@reference "./styles.css";
+
+@layer components {
+  .archive-header-actions {
+    @apply flex flex-wrap items-start justify-between gap-3;
+  }
+
+  .archive-session-meta {
+    @apply flex flex-wrap gap-x-2;
+  }
+
+  .archive-session-toolbar,
+  .archive-session-context,
+  .archive-session-buttons,
+  .archive-variation-actions {
+    @apply flex min-w-0 flex-wrap items-center gap-2;
+  }
+
+  .archive-session-toolbar {
+    @apply justify-between;
+  }
+
+  .archive-session-context:empty {
+    @apply hidden;
+  }
+
+  .archive-variation-actions:empty {
+    @apply hidden;
+  }
+
+  .archive-equipment-name {
+    @apply mt-1 break-words text-xs font-medium text-muted;
+  }
+
+  .archive-equipment-filter {
+    @apply grid min-w-0 gap-2 rounded-lg border border-line bg-ground p-3;
+  }
+
+  .archive-equipment-filter > .archive-control {
+    @apply max-w-lg;
+  }
+
+  .archive-table .archive-drop-row td {
+    @apply bg-ground text-muted;
+  }
+
+  .archive-table .archive-drop-row td:first-child {
+    @apply pl-4 font-medium;
+  }
+
+  .archive-setup-dialog {
+    @apply inset-0 m-auto max-h-[calc(100dvh-1.5rem)] w-[calc(100%-1.5rem)] max-w-lg overflow-y-auto rounded-xl border border-line bg-white p-4 text-ink shadow-xl sm:p-5;
+  }
+
+  .archive-setup-form {
+    @apply grid min-w-0 gap-4;
+  }
+
+  .archive-setup-form h2 {
+    @apply text-xl font-bold;
+  }
+
+  .archive-setup-metadata,
+  .archive-setup-machines > div {
+    @apply grid min-w-0 gap-3 sm:grid-cols-2;
+  }
+
+  .archive-setup-machines {
+    @apply min-w-0 rounded-lg border border-line p-3;
+  }
+
+  .archive-setup-machines legend {
+    @apply px-1 text-sm font-semibold;
+  }
+
+  .archive-setup-form footer {
+    @apply justify-end;
+  }
+
+  .archive-setup-error {
+    @apply text-sm font-semibold text-red-800;
+  }
+}

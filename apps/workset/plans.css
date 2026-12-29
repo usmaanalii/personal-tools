@@ -1,0 +1,172 @@
+@reference "./styles.css";
+
+@layer components {
+  .plan-shell {
+    @apply min-w-0;
+  }
+
+  .plan-columns {
+    @apply grid min-w-0 items-start gap-4 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)];
+  }
+
+  .plan-stack,
+  .plan-form,
+  .plan-fieldset {
+    @apply grid min-w-0 gap-3;
+  }
+
+  .plan-panel {
+    @apply grid min-w-0 gap-4 p-4 sm:p-5;
+  }
+
+  .plan-shell > .plan-panel {
+    @apply mb-5 border-[#e8ddd9] bg-tint;
+  }
+
+  .plan-panel h2 {
+    @apply text-lg font-bold;
+  }
+
+  .plan-panel h3 {
+    @apply text-sm font-semibold break-words;
+  }
+
+  .plan-actions,
+  .plan-tags,
+  .plan-chips {
+    @apply flex flex-wrap gap-2;
+  }
+
+  .plan-form-row {
+    @apply grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2;
+  }
+
+  .plan-form textarea {
+    @apply min-h-11 w-full min-w-0 rounded-lg border border-[#c5c4c7] bg-white px-3 py-2 text-base text-ink sm:text-sm;
+  }
+
+  .plan-fieldset {
+    @apply rounded-lg border border-line bg-white p-3;
+  }
+
+  .plan-fieldset legend {
+    @apply px-1 text-sm font-semibold;
+  }
+
+  .plan-slot {
+    @apply grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)_auto] sm:items-end;
+  }
+
+  .plan-slot button,
+  .plan-set button {
+    @apply justify-self-start;
+  }
+
+  .plan-chip {
+    @apply flex min-h-11 items-center gap-2 rounded-lg border border-line bg-ground px-3 text-sm;
+  }
+
+  .plan-chip input {
+    @apply size-4 accent-action;
+  }
+
+  .plan-chips {
+    @apply max-h-52 overflow-y-auto;
+  }
+
+  .plan-preview {
+    @apply grid min-w-0 gap-2 rounded-lg border border-[#e8ddd9] bg-white p-3;
+  }
+
+  .plan-preview li {
+    @apply flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 border-t border-line py-2 text-sm;
+  }
+
+  .plan-preview time,
+  .plan-session time,
+  .plan-meta {
+    @apply text-sm text-muted;
+  }
+
+  .plan-error {
+    @apply rounded-lg border border-[#e9ccc3] bg-[#fff0ed] p-3 text-sm font-semibold text-[#8b342d];
+  }
+
+  .plan-template,
+  .plan-session {
+    @apply grid min-w-0 items-center gap-2 border-t border-line py-3 min-[940px]:grid-cols-[minmax(0,1fr)_auto];
+  }
+
+  .plan-session-info {
+    @apply grid min-w-0 gap-1;
+  }
+
+  .plan-purpose,
+  .plan-status {
+    @apply inline-flex max-w-full items-center rounded-full bg-[#fff1eb] px-2 py-0.5 text-xs font-semibold text-[#a92b09];
+  }
+
+  .plan-purpose[data-purpose="deload"] {
+    @apply bg-[#fef0ca] text-[#794409];
+  }
+  .plan-purpose[data-purpose="1rm"],
+  .plan-purpose[data-purpose="trial"] {
+    @apply bg-action text-white;
+  }
+
+  .plan-status {
+    @apply bg-ground font-medium text-muted;
+  }
+
+  .plan-status-complete {
+    @apply bg-[#e4f1e8] font-semibold text-[#2a6345];
+  }
+
+  .plan-exercise,
+  .plan-block {
+    @apply min-w-0 rounded-lg border border-line bg-white;
+  }
+
+  .plan-exercise summary,
+  .plan-block summary {
+    @apply flex min-h-12 min-w-0 flex-wrap items-center justify-between gap-2 px-3 py-2 text-sm font-semibold;
+  }
+
+  .plan-exercise summary::after,
+  .plan-block summary::after {
+    content: "⌄";
+    @apply text-muted;
+  }
+
+  .plan-exercise[open] summary::after,
+  .plan-block[open] summary::after {
+    transform: rotate(180deg);
+  }
+
+  .plan-exercise-body {
+    @apply grid min-w-0 gap-3 border-t border-line p-3;
+  }
+
+  .plan-template-sets {
+    @apply grid min-w-0 gap-2;
+  }
+
+  .plan-set {
+    @apply grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,.9fr)] items-end gap-2 rounded-lg border border-line bg-ground p-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,.8fr)_auto];
+  }
+
+  .plan-set-action,
+  .plan-set > strong {
+    @apply col-span-full text-sm text-ink;
+  }
+  .plan-set .plan-drop {
+    @apply col-span-full border-l-2 border-l-brand bg-white;
+  }
+  .plan-drop button {
+    @apply max-sm:col-span-full;
+  }
+
+  .plan-block ul {
+    @apply px-3;
+  }
+}
