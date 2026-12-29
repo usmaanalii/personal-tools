@@ -23,8 +23,10 @@ jobs:
   policy:
     name: Pages / Test release policy
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        timeout-minutes: 3
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup-release-node
@@ -38,10 +40,12 @@ jobs:
     name: Prototype / Build static app
     if: inputs.build_site
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     outputs:
       artifact_id: ${{ steps.upload.outputs.artifact-id }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        timeout-minutes: 3
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup-release-node
@@ -73,10 +77,12 @@ jobs:
     name: Storybook / Build embedded catalogue
     if: inputs.build_site
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     outputs:
       artifact_id: ${{ steps.upload.outputs.artifact-id }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        timeout-minutes: 3
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup-release-node
@@ -102,8 +108,10 @@ jobs:
     name: Storybook / Verify standalone catalogue
     if: inputs.build_site
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        timeout-minutes: 3
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup-release-node
@@ -121,8 +129,10 @@ jobs:
     needs: [policy, prototype, storybook]
     if: inputs.build_site
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        timeout-minutes: 3
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup-release-node

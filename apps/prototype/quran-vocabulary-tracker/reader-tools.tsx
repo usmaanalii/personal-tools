@@ -1,11 +1,17 @@
 import { Button, IconButton } from '@scratch-pages/ui'
-import { type ReactNode, type Ref, useId } from 'react'
+import { type ReactNode, type Ref, useId, useRef } from 'react'
 import { ReaderSettings } from './reader-settings'
-import { PrototypeToolbarSlot } from '../src/app/prototype-layout'
+import {
+  PrototypePageMenu,
+  PrototypeToolbarSlot,
+} from '../src/app/prototype-layout'
+import { ReadingMenuLinks } from '../src/features/mushaf/reading-menu-links'
+import type { ReadingControls } from '../src/features/mushaf/reading-controls'
 import { PrototypeLogo } from '../src/app/prototype-logo'
 
 export function ReaderTools({
-  layoutSettings,
+  reading,
+  page,
   panelRef,
   readButton,
   onClose,
@@ -23,9 +29,11 @@ export function ReaderTools({
   readonly aayahView?: boolean
   readonly highlights?: Parameters<typeof ReaderSettings>[0]['highlights']
   readonly coverage?: ReactNode
-  readonly layoutSettings?: ReactNode
+  readonly reading: ReadingControls
+  readonly page: number
 }) {
   const titleId = useId()
+  const afterMenu = useRef<() => void>(undefined)
 
   return (
     <section
@@ -71,14 +79,31 @@ export function ReaderTools({
       </header>
 
       <div className="flex flex-wrap items-start gap-2">
-        <ReaderSettings
-          layoutSettings={layoutSettings}
-          aayahView={aayahView}
-          onChangeLayout={onChangeLayout}
-          onBackToReading={onClose}
-          highlights={highlights}
-          coverage={coverage}
-        />
+        <PrototypePageMenu
+          onCloseAutoFocus={(event) => {
+            const action = afterMenu.current
+
+            if (!action) return
+
+            afterMenu.current = undefined
+            event.preventDefault()
+            action()
+          }}
+        >
+          <ReadingMenuLinks reading={aayahView ? 'aayah' : reading} page={page}>
+            <ReaderSettings
+              aayahView={aayahView}
+              onChangeLayout={() => {
+                afterMenu.current = onChangeLayout
+              }}
+              onBackToReading={() => {
+                afterMenu.current = onClose
+              }}
+              highlights={highlights}
+              coverage={coverage}
+            />
+          </ReadingMenuLinks>
+        </PrototypePageMenu>
 
         <Button variant="ghost" size="compact" onClick={onChangeLayout}>
           {aayahView ? 'Page view' : 'Aayah view'}

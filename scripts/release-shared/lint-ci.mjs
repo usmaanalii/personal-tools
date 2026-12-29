@@ -13,7 +13,7 @@ const { base, paths } = await workflowComparison(
   env.PULL_REQUEST_BASE_SHA,
 )
 const { tasks, reason } = verificationPlan(paths)
-for (const task of ['biome', 'ruff']) {
+for (const task of ['biome', 'ruff', 'qa_workflows']) {
   const selected = tasks.has(task)
   appendFileSync(env.GITHUB_OUTPUT, `${task}=${selected}\n`)
   reportComparison({

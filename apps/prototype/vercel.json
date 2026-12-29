@@ -2,6 +2,13 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "vite",
   "buildCommand": "VITE_BASE_PATH=/ pnpm build",
+  "redirects": [
+    {
+      "source": "/storybook/",
+      "destination": "https://usmaanalii.github.io/personal-tools/storybook/",
+      "permanent": false
+    }
+  ],
   "git": {
     "deploymentEnabled": {
       "main": false

@@ -38,6 +38,7 @@ const all = [
   'database',
   'biome',
   'ruff',
+  'qa_workflows',
 ]
 for (const [scenario, paths, expected] of [
   [
@@ -167,6 +168,17 @@ for (const [scenario, paths, expected] of [
     ['pages', 'functions', 'biome'],
   ],
   ['Next workflow', ['.github/workflows/next-app.yml'], ['next']],
+  ['QA preview scripts', ['scripts/preview-access/qa.mjs'], ['biome']],
+  [
+    'QA access workflow',
+    ['.github/workflows/preview-access.yml'],
+    ['qa_workflows'],
+  ],
+  [
+    'QA migration workflow',
+    ['.github/workflows/qa-backend.yml'],
+    ['qa_workflows'],
+  ],
   ['Ruff configuration', ['pyproject.toml'], ['ruff']],
   [
     'workspace lockfile',

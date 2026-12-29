@@ -39,12 +39,17 @@ it('opens the default page from a legacy source link with edition-free controls 
   expect(await screen.findByRole('region', { name: 'Page 1' })).toBeVisible()
   expect(screen.getAllByText(/QCF|Mushaf|QUL/i)).toEqual([
     screen.getByRole('heading', { name: 'Mushaf Reader' }),
-    screen.getByRole('option', { name: 'Strict Mushaf' }),
   ])
   expect(screen.getByRole('link', { name: 'Study this page' })).toHaveAttribute(
     'href',
     `${import.meta.env.BASE_URL}quran-questions-recall/?page=1`,
   )
+
+  await user.click(screen.getByRole('button', { name: 'Page menu' }))
+
+  expect(
+    screen.getByRole('button', { name: 'Reading settings Strict Mushaf' }),
+  ).toBeVisible()
 })
 
 it('exposes one Mushaf Reader heading with the page controls closed or open', async () => {

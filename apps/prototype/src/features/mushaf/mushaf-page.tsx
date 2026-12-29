@@ -195,7 +195,7 @@ export function MushafPage({
 
       {!recall && (number > 2 || layout.openingPageNumber) && (
         <span
-          className={`pointer-events-none absolute left-[5%] ${number > 2 ? 'bottom-[1.5cqi] text-[length:min(0.875rem,4cqi)] leading-tight' : 'bottom-[6%] text-sm'}`}
+          className={`mushaf-page-number pointer-events-none absolute left-[5%] ${number > 2 ? 'bottom-[1.5cqi] text-[length:min(0.875rem,4cqi)] leading-tight' : 'bottom-[6%] text-sm'}`}
           aria-hidden="true"
         >
           {number}
