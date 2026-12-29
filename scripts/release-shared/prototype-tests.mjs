@@ -38,6 +38,7 @@ const journeys = new Map([
     ['quran-vocabulary-tracker', 'mushaf-reader'],
   ],
   ['quran/study-mistakes.e2e.ts', ['quran-questions-recall']],
+  ['quran/study-reading.e2e.ts', ['quran-questions-recall']],
   ['quran/dictionary-browser.e2e.ts', ['quran']],
   ['quran/expanded-dictionaries.e2e.ts', ['quran']],
   ['quran/loading-layout.e2e.ts', ['quran']],
