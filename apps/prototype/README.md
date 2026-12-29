@@ -109,7 +109,7 @@ Use a draft PR by default when a Prototype change needs manual QA, including cha
 #### One-time setup
 
 1. In the intended Vercel team, run `vercel project create personal-tools-preview` to create a project without importing the repository. Keep the [Next.js project](../../.github/workflows/VERCEL_RELEASES.md) and its credentials separate. Set **Root Directory** to `apps/prototype`, include files outside that directory for workspace packages and data, and use Node 24 with Vite's `dist` output.
-2. Set `ENABLE_EXPERIMENTAL_COREPACK=1` for Preview so the build uses the workspace pnpm version. Keep Vercel Authentication enabled. Leave production Supabase settings out of this project.
+2. Set `ENABLE_EXPERIMENTAL_COREPACK=1` and `VITE_BASE_PATH=/` for Preview. These use the workspace pnpm version and serve assets from the domain root even on branches that predate `vercel.json`. Keep Vercel Authentication enabled. Leave production Supabase settings out of this project.
 3. Leave **Settings → Build and Deployment → Ignored Build Step** on **Automatic**. A PR number may be unavailable on the first push. Non-main branches can consume build quota before a PR opens. Keep fork protection enabled. Check that [vercel.json](vercel.json) is on `main` before connecting Git. It disables automatic Git deployments from `main` and builds the app at `/`.
 4. Connect `usmaanalii/personal-tools` under **Settings → Git**. Keep `main` as the production branch. To stop automatic previews, disconnect this project's Git integration.
 
@@ -123,7 +123,9 @@ The preview builds Prototype alone. Storybook and the API reference remain on Pa
 
 Set the [browser URL and publishable key](#development) for `personal-tools-qa` in the **Preview** environment of `personal-tools-preview` only. Rebuild after changing either value. Use synthetic data and disposable QA accounts. Never copy production credentials, sessions or data.
 
-Use the stable branch link in the Vercel bot's **Ready** row. [Sync Supabase QA access](../../.github/workflows/README.md#supabase-qa-preview-access) registers that exact origin for the QA Reader and its [sign-in callback](../../docs/prototype/accounts.md#sign-in-and-callbacks). Closing or merging the PR removes both. A deployment-specific URL can load the UI without having backend access.
+Use the stable branch link in the Vercel bot's **Ready** row. On the first build, wait for [Sync Supabase QA access](../../.github/workflows/README.md#supabase-qa-preview-access) to register that exact origin for the QA Reader and its [sign-in callback](../../docs/prototype/accounts.md#sign-in-and-callbacks). Vercel can report Ready before this finishes. A deployment-specific URL can load the UI without having backend access.
+
+During a rebuild, the previous deployment can keep QA access at the same branch URL. Check the deployed commit before reviewing new changes. Closing or merging the PR removes the origin and callback.
 
 Before reporting backend readiness, open `/quran-word-root-coverage/` on the branch URL. Under **Lookup**, choose **Word form**, search for `أظلم` and check for 17 Corpus occurrences starting at 2:20, word 11. Confirm the request goes to `bponobzvbmaxxawybiac.supabase.co`. Check sign-in separately when needed. A registered callback alone cannot enable an OAuth provider or mail delivery.
 

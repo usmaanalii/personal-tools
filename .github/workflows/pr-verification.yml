@@ -29,8 +29,8 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: "24"
-      - name: Test verification selection
-        run: node --test scripts/prototype-e2e/*.test.mjs
+      - name: Test verification selection and preview access
+        run: node --test scripts/prototype-e2e/*.test.mjs scripts/preview-access/*.test.mjs
       - id: select
         run: node scripts/prototype-e2e/pr-ci.mjs
         env:
