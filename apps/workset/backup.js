@@ -123,6 +123,12 @@ function readExercise(value, section, isWorkout) {
     id,
     variantId,
     name,
+    ...(value.movement === undefined
+      ? {}
+      : { movement: optionalText(value.movement, section) }),
+    ...(value.repTarget === undefined
+      ? {}
+      : { repTarget: optionalText(value.repTarget, section) }),
     note: optionalText(value.note, section),
     muscleGroup: optionalText(value.muscleGroup, section),
     machineId: optionalText(value.machineId, section),

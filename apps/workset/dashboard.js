@@ -121,7 +121,7 @@ export function renderDashboard(
       </div>
       <aside class="dashboard-side" aria-label="Archive shortcuts">
         <section class="panel family-panel"><div class="panel-head"><div><h2>Top movements</h2><p>Most frequently logged</p></div><span class="panel-icon">${icon('layers', 20)}</span></div>
-        ${frequent.length ? frequent.map((family, index) => `<button class="family-link" data-family="${index}"><span><strong>${escapeHtml(family.name)}</strong><small>${family.workoutCount} workout${family.workoutCount===1?'':'s'} · ${family.setCount} set${family.setCount===1?'':'s'}</small></span>${icon('arrow', 17)}</button>`).join('') : '<p class="panel-empty">Your most logged movements will appear here.</p>'}
+        ${frequent.length ? frequent.map((family, index) => `<button class="family-link" data-family="${index}"><span><strong>${escapeHtml(family.name)}</strong><small>${family.workoutCount} workout${family.workoutCount === 1 ? '' : 's'} · ${family.setCount} set${family.setCount === 1 ? '' : 's'}</small></span>${icon('arrow', 17)}</button>`).join('') : '<p class="panel-empty">Your most logged movements will appear here.</p>'}
         <a class="side-link" href="#library">Browse exercise library ${icon('forward', 16)}</a></section>
         <section class="panel note-panel"><div class="panel-head"><div><h2>Latest note</h2></div><span class="panel-icon">${icon('notes', 20)}</span></div>
         ${recentNote ? `<div class="note-preview"><p>${escapeHtml(recentNote.text)}</p><div>${dateLabel(recentNote.date)} · ${escapeHtml(recentNote.title)}</div></div>` : '<p class="panel-empty">Workout and exercise notes will appear here.</p>'}

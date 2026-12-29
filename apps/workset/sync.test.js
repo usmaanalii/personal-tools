@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createState } from './storage.js'
-import { createSync, markChanged } from './sync.js'
+import { createSync, markChanged, sameRecords } from './sync.js'
 
 function workout(id, title = id) {
   return {
@@ -68,8 +68,9 @@ function browser(cloud, initial = createState()) {
     get status() {
       return statuses.at(-1)
     },
-    connect: () =>
+    connect: (canDownload) =>
       createSync({
+        canDownload,
         read: driver.read,
         commit: (update) => driver.commit(update),
         request: (...args) => driver.request(...args),
@@ -271,4 +272,32 @@ test('a write racing the initial PUT is fetched again and merged once', async ()
   ])
   assert.equal(cloud.uploads.length, 1)
   assert.equal(cloud.uploads[0].revision, 1)
+})
+
+test('downloads wait for an open editor and merge its saved changes afterward', async () => {
+  const cloud = server(createState())
+  const phone = browser(cloud)
+  let editing = false
+  const sync = phone.connect(() => !editing)
+  await sync.sync()
+  const original = phone.state
+  assert.equal(sameRecords(original, createState()), true)
+  editing = true
+  cloud.write({ ...cloud.data, gyms: [{ id: 'gym1', name: 'North' }] })
+  await sync.sync()
+  assert.equal(phone.status, 'deferred')
+  assert.deepEqual(phone.state, original)
+  phone.update((state) => ({ ...state, gyms: [{ id: 'gym2', name: 'South' }] }))
+  await sync.changed()
+  assert.equal(phone.status, 'deferred')
+  assert.equal(cloud.uploads.length, 0)
+  editing = false
+  await sync.sync()
+  assert.equal(phone.status, 'synced')
+  assert.equal(sameRecords(phone.state, original), false)
+  assert.deepEqual(cloud.data.gyms.map((gym) => gym.id).sort(), [
+    'gym1',
+    'gym2',
+  ])
+  assert.equal(sameRecords(cloud.data, phone.state), true)
 })

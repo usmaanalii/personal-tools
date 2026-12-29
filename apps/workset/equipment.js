@@ -42,7 +42,12 @@ function matchingMachines(selected, machines, variantById) {
     .flatMap((machine) => {
       if (machine.id === selected.id) return []
       const variations = machine.variationIds ?? []
-      if (variations.some(id=>sharedIds.has(id) || familyIds.has(variantById.get(id)?.familyId))) {
+      if (
+        variations.some(
+          (id) =>
+            sharedIds.has(id) || familyIds.has(variantById.get(id)?.familyId),
+        )
+      ) {
         return [{ machine, reason: 'Same movement', priority: 0 }]
       }
       if (machineType && normalized(machine.type) === machineType) {
@@ -73,9 +78,13 @@ function machineRow(machine, gym, active = false, meta = '') {
 
 function machineDetail(machine, gym, alternates, gymById, variantById) {
   const photo = photoSource(machine.photo)
-  const variationNames = [...new Set((machine.variationIds ?? []).map(
-    (id) => variantById.get(id)?.familyName ?? id,
-  ))]
+  const variationNames = [
+    ...new Set(
+      (machine.variationIds ?? []).map(
+        (id) => variantById.get(id)?.familyName ?? id,
+      ),
+    ),
+  ]
   return `<article class="panel equipment-detail" aria-labelledby="equipment-machine-name">
     <header class="equipment-detail-heading">
       <div>
@@ -315,7 +324,7 @@ export function renderEquipment(
         '[data-equipment-variant-status]',
       )
       const photoStatus = form.querySelector('[data-equipment-photo-status]')
-      const movement = id => variantById.get(id)?.familyName ?? id
+      const movement = (id) => variantById.get(id)?.familyName ?? id
       function refreshVariations() {
         // Existing machine links keep their exact IDs, even when several
         // original labels map to the same movement.
@@ -325,14 +334,19 @@ export function renderEquipment(
           : ''
         const query = normalized(search.value)
         const matched = []
-        if(query) {
+        if (query) {
           const seen = new Set(assigned)
           for (const variant of variants) {
-            if(seen.has(variant.familyName)) continue
-            if(!normalized(`${variant.name} ${variant.familyName}`).includes(query))continue
+            if (seen.has(variant.familyName)) continue
+            if (
+              !normalized(`${variant.name} ${variant.familyName}`).includes(
+                query,
+              )
+            )
+              continue
             seen.add(variant.familyName)
             matched.push(variant)
-            if(matched.length === 8) break
+            if (matched.length === 8) break
           }
         }
         results.innerHTML = matched
@@ -365,7 +379,9 @@ export function renderEquipment(
       chips.addEventListener('click', (event) => {
         const button = event.target.closest('[data-remove-variation]')
         if (!button) return
-        for(const id of assignments) if(movement(id)===button.dataset.removeVariation) assignments.delete(id)
+        for (const id of assignments)
+          if (movement(id) === button.dataset.removeVariation)
+            assignments.delete(id)
         refreshVariations()
         variationStatus.textContent = 'Movement removed.'
         search.focus()

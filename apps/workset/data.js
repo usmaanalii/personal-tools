@@ -503,6 +503,7 @@ export function buildModel(
   imported,
   {
     workouts: localWorkouts = [],
+    planState,
     familyOverrides = {},
     variantProfiles = {},
     gyms = [],
@@ -537,6 +538,17 @@ export function buildModel(
     }
   }
 
+  // A range created in Plans can be selected before its first workout.
+  for (const template of planState?.templates ?? []) {
+    for (const exercise of template.exercises) {
+      const id = exercise.variantId ?? exercise.name
+      if (id && !variantIndex.has(id))
+        variantIndex.set(
+          id,
+          createVariant(id, exercise.name, familyOverrides, exercise),
+        )
+    }
+  }
   const variants = [...variantIndex.values()].sort(
     (a, b) => b.setCount - a.setCount || a.name.localeCompare(b.name),
   )

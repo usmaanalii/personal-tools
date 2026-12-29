@@ -3,6 +3,7 @@ import nunitoLicense from '@fontsource-variable/nunito/LICENSE?raw'
 import './log.css'
 import { addQuickStart } from './quick-start.js'
 import { validateBackup } from './backup.js'
+import { createSync, markChanged, sameRecords } from './sync.js'
 import { renderEquipment } from './equipment.js'
 import { renderPlans } from './plans.js'
 import { editVariation } from './variations.js'
@@ -42,11 +43,13 @@ let prefill
 let currentPage
 let dashboardMonths = 0
 let toastTimer
+let syncClient
+let syncState = 'syncing'
 
 function activePage() {
   const id = location.hash.slice(1)
   if (pages.some((page) => page.id === id)) return id
-  return matchMedia('(max-width: 767px)').matches ? 'log' : 'overview'
+  return 'log'
 }
 
 function notify(message) {
@@ -60,9 +63,124 @@ function setModel() {
   model = buildModel(parsed, saved)
 }
 
-async function persist(update) {
-  saved = database ? await updateArchive(database, update) : update(saved)
+function adoptArchive(next) {
+  const previous = currentCsv()
+  const changed = !sameRecords(saved, next)
+  saved = next
+  if (!changed) return false
+  const csv = currentCsv()
+  if (csv?.text !== previous?.text || csv?.name !== previous?.name)
+    parsed = csv ? parseGymHeroCsv(csv.text, csv.name) : null
   setModel()
+  return true
+}
+
+async function persist(update) {
+  const write = (state) => {
+    const next = update(state)
+    // The hosted version already carries this export. An explicit null
+    // still means the user restored a backup without an imported archive.
+    if (embeddedCsv && next.csv?.text === embeddedCsv.text) delete next.csv
+    return syncClient ? markChanged(state, next) : next
+  }
+  adoptArchive(database ? await updateArchive(database, write) : write(saved))
+  syncClient?.changed()
+}
+
+const syncMessages = {
+  pending: 'Changes saved on this device. Waiting to sync.',
+  syncing: 'Syncing…',
+  synced: 'Up to date. Drafts stay on this device.',
+  offline:
+    'Offline. Changes are saved on this device and will sync when you reconnect.',
+  error:
+    'Sync failed. Your data is still on this device. Check your connection and sign-in, then retry.',
+  conflict:
+    'Both copies changed. Choose which complete archive to keep. Export a backup first to keep a copy of this device’s data.',
+  deferred: 'Sync will continue when you finish editing.',
+}
+
+function showSyncStatus() {
+  if (!syncClient) return
+  const status = document.querySelector('#sync-status')
+  if (status) {
+    status.textContent = syncMessages[syncState]
+    document.querySelector('#sync-now').disabled = [
+      'syncing',
+      'pending',
+    ].includes(syncState)
+    document.querySelector('#sync-conflict').hidden = syncState !== 'conflict'
+    return
+  }
+  let notice = document.querySelector('#sync-warning')
+  const warnings = {
+    conflict: 'Sync conflict',
+    error: 'Sync failed',
+    offline: 'Offline',
+  }
+  if (!Object.hasOwn(warnings, syncState)) {
+    notice?.remove()
+    return
+  }
+  if (!notice) {
+    notice = document.createElement('p')
+    notice.id = 'sync-warning'
+    notice.className = 'mb-3 text-sm text-muted'
+    notice.setAttribute('role', 'status')
+    document.querySelector('#main')?.prepend(notice)
+  }
+  notice.innerHTML = `${warnings[syncState]} · ${saved.sync?.dirty ? 'Saved on this device · ' : ''}<a class="text-action underline" href="#data">Review sync</a>`
+}
+
+function enableSync() {
+  const canDownload = () =>
+    !document.querySelector(
+      'dialog[open], [data-plan-form], details[open] [data-archive-family-form]',
+    )
+  const afterEdit = new MutationObserver(() => {
+    if (canDownload()) syncClient.sync()
+  })
+  let retry
+  syncClient = createSync({
+    read: () => readArchive(database),
+    async commit(update) {
+      const next = await updateArchive(database, update)
+      // Acknowledging a local write shouldn't rebuild the screen. Drafts
+      // are device-local and a network reply should never close a keyboard.
+      if (
+        adoptArchive(next) &&
+        canDownload() &&
+        !document.activeElement?.matches(
+          'input, textarea, select, [contenteditable]',
+        )
+      ) {
+        render()
+      }
+      return next
+    },
+    canDownload,
+    status(value) {
+      syncState = value
+      afterEdit.disconnect()
+      clearTimeout(retry)
+      if (value === 'deferred') {
+        afterEdit.observe(document.body, {
+          subtree: true,
+          childList: true,
+          attributeFilter: ['open'],
+        })
+      } else if (value === 'offline' || value === 'error') {
+        retry = setTimeout(() => {
+          if (!document.hidden && navigator.onLine) syncClient.sync()
+        }, 60000)
+      }
+      showSyncStatus()
+    },
+  })
+  window.addEventListener('online', syncClient.sync)
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && syncState !== 'conflict') syncClient.sync()
+  })
 }
 
 function navigate(page) {
@@ -129,9 +247,10 @@ function render({ focus = false } = {}) {
         { ...workout, note: '' },
       )
     },
-    editVariation(variant) {
+    editVariation(variant, movement = '') {
       editVariation({
         variant,
+        movement,
         families: model.families,
         profiles: saved.variantProfiles,
         notify,
@@ -168,12 +287,10 @@ function render({ focus = false } = {}) {
           main.querySelector('#archive-variant-select')?.focus()
         }
         notify(
-          name === null
-            ? 'Original grouping restored.'
-            : 'Exercise family updated.',
+          name === null ? 'Original movement restored.' : 'Movement updated.',
         )
       } catch {
-        notify('The grouping could not be saved. Try again.')
+        notify('The movement could not be saved. Try again.')
       }
     },
   }
@@ -181,7 +298,7 @@ function render({ focus = false } = {}) {
   if (currentPage === 'overview')
     renderDashboard(main, model, handlersWithMonths())
   else if (currentPage === 'log') {
-    main.innerHTML = `<header class="view-head log-heading"><h1>Log workout</h1><div data-start></div></header><div data-shortcut></div><div id="logger"></div>`
+    main.innerHTML = `<header class="view-head log-heading"><h1>Log workout</h1><div data-start></div></header><div id="logger"></div>`
     addQuickStart(
       main.querySelector('[data-start]'),
       model.workouts,
@@ -249,6 +366,7 @@ function render({ focus = false } = {}) {
       '<div class="data-warning" role="alert">Storage unavailable. <a href="#data" class="underline">Export a backup</a> before closing this tab.</div>',
     )
   }
+  showSyncStatus()
   document.title = `${pages.find((page) => page.id === currentPage).label} · Workset`
   if (focus) {
     const heading = main.querySelector('h1')
@@ -264,7 +382,8 @@ function currentCsv() {
 }
 
 function downloadBackup() {
-  const data = { version: 2, ...saved, csv: currentCsv() }
+  const { sync, ...records } = saved
+  const data = { version: 2, ...records, csv: currentCsv() }
   const url = URL.createObjectURL(
     new Blob([JSON.stringify(data)], { type: 'application/json' }),
   )
@@ -276,13 +395,31 @@ function downloadBackup() {
 }
 
 function renderData(main) {
-  main.innerHTML = `<header class="view-head"><div><h1>Import &amp; backup</h1><p>Manage the training data stored in this browser.</p></div></header>
+  main.innerHTML = `<header class="view-head"><div><h1>Import &amp; backup</h1><p>${syncClient ? 'Manage your saved workouts across devices.' : 'Manage the training data stored in this browser.'}</p></div></header>
     ${database ? '' : '<p class="data-warning" role="status">Browser storage is unavailable. Export a backup before closing this tab.</p>'}
+    ${
+      syncClient
+        ? `<section class="panel data-panel mb-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="min-w-0 flex-1"><h2 class="mt-0">Supabase sync</h2><p id="sync-status" role="status"></p></div>
+        <button class="button secondary" id="sync-now">Sync now</button>
+      </div>
+      <div id="sync-conflict" hidden><div class="data-actions">
+        <button class="button secondary" data-choice="local">Keep this device</button>
+        <button class="button secondary" data-choice="remote">Keep cloud copy</button>
+      </div></div>
+      <dialog id="sync-dialog" aria-labelledby="sync-heading"><form method="dialog">
+        <h2 id="sync-heading"></h2><p>This replaces the other copy, including its workouts, plans and equipment. You cannot undo it.</p>
+        <div class="data-actions"><button class="button secondary" value="cancel" autofocus>Cancel</button><button class="button primary" value="confirm">Replace other copy</button></div>
+      </form></dialog>
+    </section>`
+        : ''
+    }
     <div class="data-grid">
       <section class="panel data-panel"><span class="metric-icon">${icon('upload', 20)}</span><h2>Gym Hero export</h2>
         <p>${model.source ? `${escapeHtml(model.source.name)} · ${model.source.rows.toLocaleString('en')} source rows` : 'Choose your Gym Hero CSV to bring in past workouts, sets, and notes.'}</p>
         <label class="button secondary file-picker">${icon('upload', 17)} ${model.source ? 'Replace CSV' : 'Choose CSV'}<input id="csv-file" type="file" accept=".csv,text/csv"></label>
-        ${model.source ? '<p class="data-hint">Replacing the CSV keeps your workouts logged in Workset and your family assignments.</p>' : ''}
+        ${model.source ? '<p class="data-hint">Replacing the CSV keeps your workouts logged in Workset and your movement assignments.</p>' : ''}
       </section>
       <section class="panel data-panel"><span class="metric-icon">${icon('download', 20)}</span><h2>Workset backup</h2>
         <p>Save your CSV, logged workouts, exercise library, gyms, photos and plans in one JSON file. Finish your current workout first. Drafts are excluded.</p>
@@ -291,7 +428,23 @@ function renderData(main) {
       </section>
     </div><p id="data-message" role="status" class="data-message"></p>
     <details class="mt-6 text-xs text-muted"><summary class="min-h-11 py-3">Nunito font licence</summary><p class="whitespace-pre-wrap">${escapeHtml(nunitoLicense)}</p></details>
-    <dialog id="restore-dialog"><form method="dialog"><h2>Restore this backup?</h2><p>This replaces your saved archive, photos, gym records and plans in this browser. It also clears your open draft. Export your current data first if you want to keep a copy.</p><div class="data-actions"><button class="button secondary" value="cancel" autofocus>Cancel</button><button class="button primary" value="restore">Restore</button></div></form></dialog>`
+    <dialog id="restore-dialog"><form method="dialog"><h2>Restore this backup?</h2><p>This replaces your saved archive, photos, gym records and plans ${syncClient ? 'on all synced devices' : 'in this browser'}. It also clears your open draft on this device. Export your current data first if you want to keep a copy.</p><div class="data-actions"><button class="button secondary" value="cancel" autofocus>Cancel</button><button class="button primary" value="restore">Restore</button></div></form></dialog>`
+  if (syncClient) {
+    main.querySelector('#sync-now').onclick = syncClient.sync
+    const confirm = main.querySelector('#sync-dialog')
+    for (const button of main.querySelectorAll('[data-choice]')) {
+      button.onclick = () => {
+        confirm.returnValue = 'cancel'
+        confirm.querySelector('#sync-heading').textContent =
+          `${button.textContent}?`
+        confirm.onclose = () => {
+          if (confirm.returnValue === 'confirm')
+            syncClient.resolve(button.dataset.choice)
+        }
+        confirm.showModal()
+      }
+    }
+  }
   const message = main.querySelector('#data-message')
   const dialog = main.querySelector('#restore-dialog')
   let candidate = null
@@ -303,8 +456,6 @@ function renderData(main) {
       const csv = { name: file.name, text: await file.text() }
       const next = parseGymHeroCsv(csv.text, csv.name)
       await persist((state) => ({ ...state, csv }))
-      parsed = next
-      setModel()
       render()
       notify(`${next.workouts.length.toLocaleString('en')} workouts imported.`)
     } catch (error) {
@@ -322,7 +473,7 @@ function renderData(main) {
         const csv = next.csv
         const archive = csv ? parseGymHeroCsv(csv.text, csv.name) : null
         buildModel(archive, next)
-        candidate = { next, archive }
+        candidate = next
         dialog.returnValue = 'cancel'
         dialog.showModal()
       } catch (error) {
@@ -334,10 +485,8 @@ function renderData(main) {
   dialog.addEventListener('close', async () => {
     if (dialog.returnValue !== 'restore' || !candidate) return
     try {
-      await persist(() => candidate.next)
+      await persist(() => candidate)
       discardDraft()
-      parsed = candidate.archive
-      setModel()
       render()
       notify('Workset backup restored.')
     } catch (error) {
@@ -365,7 +514,10 @@ async function start() {
       'The saved archive could not be read. Choose your CSV in Import & backup.',
     )
   }
+  if (database && document.querySelector('meta[name="workset-sync"]'))
+    enableSync()
   render()
+  syncClient?.sync()
 }
 
 window.addEventListener('hashchange', (event) => {

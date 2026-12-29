@@ -1,4 +1,6 @@
 import './plans.css'
+import { inferFamily, labelParts } from './data.js'
+import { rangeOptions, rangePattern, resolveRange } from './ranges.js'
 
 const purposes = {
   normal: 'Training',
@@ -130,6 +132,8 @@ function workoutTemplate(workout, defaultGymId) {
       id: newId(),
       variantId: exercise.variantId,
       name: exercise.name,
+      movement: exercise.movement,
+      repTarget: exercise.repTarget,
       familyName: exercise.familyName,
       machineId: exercise.machineId ?? '',
       note: exercise.note ?? '',
@@ -180,17 +184,76 @@ function templateSet(set, exerciseIndex, setIndex) {
   </div>`
 }
 
-function templateExercise(exercise, index, open, machines, gymId) {
+function exerciseTarget(exercise, variants) {
+  const known = variants.find((variant) => variant.id === exercise.variantId)
+  return {
+    movement:
+      known?.familyName ||
+      exercise.movement ||
+      exercise.familyName ||
+      (exercise.name ? inferFamily(exercise.name) : ''),
+    repTarget:
+      known?.repTarget ??
+      exercise.repTarget ??
+      labelParts(exercise.name).repTarget,
+  }
+}
+
+function exerciseSummary(movement, repTarget, index) {
+  return [
+    movement || `Exercise ${index + 1}`,
+    repTarget && `${repTarget} ${repTarget === '1' ? 'rep' : 'reps'}`,
+  ]
+    .filter(Boolean)
+    .join(' · ')
+}
+
+function templateExercise(exercise, index, open, machines, variants) {
+  const { movement, repTarget } = exerciseTarget(exercise, variants)
   return `<details class="plan-exercise" data-template-exercise${open ? ' open' : ''}>
-    <summary><span>${html(exercise.name || `Exercise ${index + 1}`)}</span><span class="plan-meta">${exercise.sets.length} ${exercise.sets.length === 1 ? 'set' : 'sets'}</span></summary>
+    <summary><span data-exercise-summary data-index="${index}">${html(exerciseSummary(movement, repTarget, index))}</span><span class="plan-meta">${exercise.sets.length} ${exercise.sets.length === 1 ? 'set' : 'sets'}</span></summary>
     <div class="plan-exercise-body">
-      ${field('Exercise variation', `<input id="plan-exercise-${index}" data-exercise-name list="plan-variations" value="${html(exercise.name)}" placeholder="Choose a saved variation or type a name" required maxlength="180">`)}
-      ${field('Machine', `<select data-exercise-machine${machines.length ? '' : ' disabled'}>${option('', machines.length ? 'Any equipment' : gymId ? 'No machines at this gym' : 'Choose a gym to see machines', exercise.machineId)}${options(machines, exercise.machineId)}</select>`, 'plan-machine-field')}
+      <div class="plan-form-row">
+        ${field('Movement', `<input id="plan-exercise-${index}" data-exercise-name list="plan-movements" value="${html(movement)}" placeholder="Choose or add a movement" required maxlength="180" autocomplete="off">`)}
+        ${field('Rep range', `<select data-exercise-range>${rangeOptions(variants, movement, repTarget)}</select>`)}
+      </div>
+      <div data-custom-row hidden>${field('Custom rep range', `<input data-exercise-custom pattern="${html(rangePattern)}" title="Enter a range such as 6-8" placeholder="e.g. 6-8" required disabled>`)}</div>
+      ${machines.length ? field('Machine', `<select data-exercise-machine>${option('', 'Any equipment', exercise.machineId)}${options(machines, exercise.machineId)}</select>`, 'plan-machine-field') : ''}
       ${field('Exercise note', `<textarea data-exercise-note rows="2">${html(exercise.note)}</textarea>`)}
       <div class="plan-template-sets">${exercise.sets.map((set, setIndex) => templateSet(set, index, setIndex)).join('')}</div>
       <div class="plan-actions">${button('Add set', 'add-set', index)}${button('Remove exercise', 'remove-exercise', index)}</div>
     </div>
   </details>`
+}
+
+function selectedRange(element) {
+  const value = element.querySelector('[data-exercise-range]').value
+  return value === 'custom'
+    ? element.querySelector('[data-exercise-custom]').value.trim()
+    : value
+}
+
+function updateTarget(input, variants) {
+  const card = input.closest('[data-template-exercise]')
+  const name = card.querySelector('[data-exercise-name]')
+  const range = card.querySelector('[data-exercise-range]')
+  const custom = card.querySelector('[data-exercise-custom]')
+  let movement = name.value.trim()
+  if (input === name) {
+    // A pasted historical label should populate both controls in one go.
+    const target = resolveRange(variants, movement)
+    movement = target.movement
+    range.innerHTML = rangeOptions(variants, movement, target.repTarget)
+  }
+  custom.disabled = range.value !== 'custom'
+  card.querySelector('[data-custom-row]').hidden = custom.disabled
+  if (input === range && !custom.disabled) custom.focus()
+  const summary = card.querySelector('[data-exercise-summary]')
+  summary.textContent = exerciseSummary(
+    movement,
+    selectedRange(card),
+    Number(summary.dataset.index),
+  )
 }
 
 function buildDraftTemplate(form, snapshot, variants, machines) {
@@ -199,19 +262,18 @@ function buildDraftTemplate(form, snapshot, variants, machines) {
     (element, index) => {
       const previous = snapshot.exercises[index]
       const inputName = element.querySelector('[data-exercise-name]').value
-      const variant = variants.find((item) => item.name === inputName)
-      const name = variant?.name ?? inputName.trim()
+      const selected = resolveRange(
+        variants,
+        inputName.trim(),
+        selectedRange(element),
+        previous.name,
+      )
       const selectedMachineId = element.querySelector(
         '[data-exercise-machine]',
-      ).value
+      )?.value
       return {
         id: previous.id,
-        name,
-        variantId:
-          variant?.id ?? (name === previous.name ? previous.variantId : name),
-        familyName:
-          variant?.familyName ??
-          (name === previous.name ? previous.familyName : undefined),
+        ...selected,
         machineId: machines.some(
           (machine) =>
             machine.gymId === gymId && machine.id === selectedMachineId,
@@ -252,8 +314,8 @@ function templateEditor(draft, openExercises, model, gyms, machines) {
       ${field('Default purpose', `<select name="purpose">${purposeOptions(draft.purpose)}</select>`)}
     </div>
     ${field('Workout note', `<textarea name="note" rows="2">${html(draft.note)}</textarea>`)}
-    <datalist id="plan-variations">${model.variants.map((variant) => `<option value="${html(variant.name)}"></option>`).join('')}</datalist>
-    <div class="plan-stack">${draft.exercises.map((exercise, index) => templateExercise(exercise, index, openExercises.has(exercise.id), gymMachines, draft.gymId)).join('')}</div>
+    <datalist id="plan-movements">${[...new Set(model.variants.map((variant) => variant.familyName))].map((name) => `<option value="${html(name)}"></option>`).join('')}</datalist>
+    <div class="plan-stack">${draft.exercises.map((exercise, index) => templateExercise(exercise, index, openExercises.has(exercise.id), gymMachines, model.variants)).join('')}</div>
     <div class="plan-actions">${button('Add exercise', 'add-exercise')}</div>
     <p class="plan-error" data-plan-error role="alert" hidden></p>
     <div class="plan-actions"><button class="archive-button archive-primary" type="submit">Save template</button>${button('Cancel', 'cancel')}</div>
@@ -600,15 +662,25 @@ export function renderPlans(
     draw('#plan-editor-title')
   }
 
-  function captureTemplate() {
+  function captureTemplate(removedIndex = -1) {
     const form = shell.querySelector('[data-plan-form="template"]')
     const cards = form.querySelectorAll('[data-template-exercise]')
+    // Don't turn a partially entered custom range into part of the movement
+    // when adding another set or changing equipment redraws the editor.
+    for (const [index, card] of cards.entries()) {
+      if (
+        index !== removedIndex &&
+        !card.querySelector('[data-exercise-custom]').reportValidity()
+      )
+        return false
+    }
     openEditorExercises = new Set(
       draft.exercises
         .filter((_, index) => cards[index].open)
         .map((exercise) => exercise.id),
     )
     draft = buildDraftTemplate(form, draft, model.variants, machines)
+    return true
   }
 
   function startBlock() {
@@ -739,7 +811,8 @@ export function renderPlans(
         'remove-drop',
       ].includes(action)
     ) {
-      captureTemplate()
+      if (!captureTemplate(action === 'remove-exercise' ? Number(id) : -1))
+        return
       if (action === 'add-exercise') {
         const exercise = blankExercise()
         draft.exercises.push(exercise)
@@ -790,6 +863,13 @@ export function renderPlans(
   })
 
   shell.addEventListener('input', (event) => {
+    if (
+      event.target.matches(
+        '[data-exercise-name], [data-exercise-range], [data-exercise-custom]',
+      )
+    ) {
+      updateTarget(event.target, model.variants)
+    }
     if (event.target.id === 'plan-history-query') {
       shell.querySelector('#plan-history-workout').innerHTML =
         historyOptions(model.workouts, event.target.value) ||
@@ -800,6 +880,12 @@ export function renderPlans(
   shell.addEventListener('change', (event) => {
     const form = event.target.form
     if (!form) return
+    if (event.target.matches('[data-exercise-name]')) {
+      event.target.value = resolveRange(
+        model.variants,
+        event.target.value.trim(),
+      ).movement
+    }
     if (form.dataset.planForm === 'block') {
       if (event.target.name === 'weeks') {
         const snapshot = readBlock(form)
@@ -811,7 +897,10 @@ export function renderPlans(
       updatePreview(form)
     }
     if (form.dataset.planForm === 'template' && event.target.name === 'gymId') {
-      captureTemplate()
+      if (!captureTemplate()) {
+        event.target.value = draft.gymId
+        return
+      }
       draw('[name="gymId"]')
     }
     if (
@@ -838,7 +927,7 @@ export function renderPlans(
     if (saving) return
     const form = event.target
     if (form.dataset.planForm === 'template') {
-      captureTemplate()
+      if (!captureTemplate()) return
       if (
         !draft.title ||
         !draft.exercises.length ||

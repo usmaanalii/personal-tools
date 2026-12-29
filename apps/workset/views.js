@@ -1,5 +1,6 @@
 import './archive.css'
 import { profileMarkup } from './variations.js'
+import { parseMovement } from './movements.js'
 
 const dateFormat = new Intl.DateTimeFormat('en', {
   day: 'numeric',
@@ -70,9 +71,11 @@ function matches(query, ...fields) {
     .filter(Boolean)
     .join(' ')
     .normalize('NFKC')
+    .replace(/[–—−]/g, '-')
     .toLowerCase()
   return query
     .normalize('NFKC')
+    .replace(/[–—−]/g, '-')
     .trim()
     .toLowerCase()
     .split(/\s+/)
@@ -107,8 +110,13 @@ function noteText(text) {
   return `<p class="archive-note-text">${html(text)}</p>`
 }
 
-function originalExerciseName(exercise) {
-  return exercise.name ?? exercise.variantId
+function movementLabel(exercise, index) {
+  const variant = index.variants.get(exercise.variantId)
+  if (!variant)
+    return exercise.name ?? exercise.exerciseName ?? exercise.variantId
+  return variant.repTarget
+    ? `${variant.familyName} · ${variant.repTarget} reps`
+    : variant.familyName
 }
 
 function workoutHasNote(workout) {
@@ -123,8 +131,9 @@ function pill(text) {
   return text ? `<span class="archive-pill">${html(text)}</span>` : ''
 }
 
-function equipmentIndex(model) {
+function archiveIndex(model) {
   return {
+    variants: new Map(model.variants.map((variant) => [variant.id, variant])),
     gyms: new Map((model.gyms ?? []).map((gym) => [gym.id, gym])),
     machines: new Map(
       (model.machines ?? []).map((machine) => [machine.id, machine]),
@@ -196,11 +205,10 @@ const copy = {
     placeholder: 'Exercise, machine, workout or note',
   },
   library: {
-    title: 'Exercise library',
-    description:
-      'Browse movement families, exercise details, and training history.',
+    title: 'Exercises',
+    description: 'Choose a movement and rep range to see your progress.',
     search: 'Search exercises',
-    placeholder: 'Search families or original exercise names',
+    placeholder: 'Movement, rep range or original label',
   },
   notes: {
     title: 'Training notes',
@@ -263,7 +271,7 @@ function workoutDetails(workout, equipment, handlers) {
         ? `<div class="archive-exercise-list">${workout.exercises
             .map(
               (exercise) => `<section class="archive-exercise">
-      <header><h3>${html(originalExerciseName(exercise))}</h3>
+      <header><h3 title="${html(exercise.name)}">${html(movementLabel(exercise, equipment))}</h3>
       ${exercise.muscleGroup && exercise.muscleGroup !== 'None' ? `<span class="archive-muted">${html(exercise.muscleGroup)}</span>` : ''}</header>
       ${exercise.machineId ? `<p class="archive-equipment-name">${html(equipmentLabel(equipment, exercise.machineId, workout.gymId))}</p>` : ''}
       ${exercise.note ? noteText(exercise.note) : ''}
@@ -298,7 +306,7 @@ function setupMachineFields(
           : options
       return filterSelect({
         id: `archive-setup-machine-${index}`,
-        label: originalExerciseName(exercise),
+        label: movementLabel(exercise, equipment),
         all: 'Unassigned',
         value,
         options: choices,
@@ -448,7 +456,7 @@ function bindSearch(frame, state, queryKey, update, resetFilters) {
 }
 
 function renderHistory(root, model, state, handlers) {
-  const equipment = equipmentIndex(model)
+  const equipment = archiveIndex(model)
   const years = Array.from(
     new Set(
       model.workouts
@@ -508,7 +516,8 @@ function renderHistory(root, model, state, handlers) {
           purposeName(workout.purpose),
           equipment.gyms.get(workout.gymId)?.name,
           ...workout.exercises.flatMap((exercise) => [
-            originalExerciseName(exercise),
+            exercise.name,
+            movementLabel(exercise, equipment),
             exercise.note,
             exercise.machineId
               ? equipmentLabel(equipment, exercise.machineId, workout.gymId)
@@ -714,7 +723,7 @@ function variationMarkup(
   variant,
   model,
   handlers,
-  { chart, equipment, history, equipmentControl },
+  { chart, equipment, history, equipmentControl, originals },
 ) {
   const latestEntries = history.slice(0, 8)
   const hasOverride = Boolean(variant.isOverridden)
@@ -723,41 +732,31 @@ function variationMarkup(
     ? profiles[variant.id]
     : null
   return `<div class="archive-variant-detail" id="archive-variation" tabindex="-1">
-    <div class="archive-detail-header">
-      <div>
-        <p class="archive-caption">Original exercise name</p>
-        <h3>${html(variant.name)}</h3>
-        <p class="archive-muted">${html(count(variant.workoutCount, 'workout'))} · ${html(count(variant.setCount, 'set'))}</p>
-        ${
-          variant.repTarget || variant.setupTags?.length
-            ? `<div class="archive-actions">
-          ${variant.repTarget ? `<span class="archive-pill">Target ${html(variant.repTarget)}</span>` : ''}
-          ${(variant.setupTags ?? []).map((tag) => `<span class="archive-pill">${html(tag)}</span>`).join('')}
-        </div>`
-            : ''
-        }
-      </div>
-      <div class="archive-variation-actions">
-        ${handlers.editVariation ? action('Edit details', 'edit-variation', variant.id) : ''}
-        ${handlers.logVariation ? action('Use in workout', 'log', variant.id, 'archive-button archive-primary') : ''}
-      </div>
+    <div class="archive-variation-actions">
+      ${handlers.logVariation ? action('Use in workout', 'log', variant.id, 'archive-button archive-primary') : ''}
+      ${handlers.editVariation ? action('Edit details', 'edit-variation', variant.id) : ''}
     </div>
     ${profile ? profileMarkup(profile) : ''}
-    ${
-      handlers.saveFamily
-        ? `<details class="archive-family-editor">
-      <summary>Change family</summary>
+    <details class="archive-family-editor" data-originals>
+      <summary>${originals.length > 1 ? 'Original labels' : 'Original label'}</summary>
+      <div class="archive-variant-entry-content">
+        ${originals.length > 1 ? filterSelect({ id: 'archive-original', label: 'Choose a label to edit or log', value: variant.id, options: originals.map((item) => ({ value: item.id, label: item.name })) }) : `<p>${html(variant.name)}</p>`}
+        <p class="archive-muted">${html(count(variant.workoutCount, 'workout'))} · ${html(count(variant.setCount, 'set'))}</p>
+      </div>
+      ${
+        handlers.saveFamily
+          ? `
       <form data-archive-family-form data-variant-id="${html(variant.id)}">
-        <label class="archive-control" for="archive-new-family"><span>Move this variation to a family</span>
-          <input id="archive-new-family" name="family" list="archive-family-names" value="${html(variant.familyName)}" maxlength="100" required>
+        <label class="archive-control" for="archive-new-family"><span>Movement for this label</span>
+          <input id="archive-new-family" name="family" list="archive-family-names" value="${html(variant.familyName)}" maxlength="150" required>
         </label>
         <datalist id="archive-family-names">${model.families.map((family) => `<option value="${html(family.name)}"></option>`).join('')}</datalist>
-        <div class="archive-actions"><button class="archive-button archive-primary" type="submit">Save family</button>
-        ${hasOverride ? action('Restore suggested family', 'restore', variant.id, 'archive-link') : ''}</div>
-      </form>
-    </details>`
-        : ''
-    }
+        <div class="archive-actions"><button class="archive-button archive-primary" type="submit">Save movement</button>
+        ${hasOverride ? action('Undo correction', 'restore', variant.id, 'archive-link') : ''}</div>
+      </form>`
+          : ''
+      }
+    </details>
     ${equipmentControl}${chart}
     <h4>Recent sessions</h4>
     <div class="archive-variant-history">
@@ -766,7 +765,7 @@ function variationMarkup(
           ? latestEntries
               .map(
                 (entry) => `<details class="archive-variant-entry">
-        <summary><span>${dateMarkup(entry.date)}</span><strong>${html(entry.title)}</strong><span class="archive-muted">${html(count(entry.sets.length, 'set'))}</span><span class="archive-disclosure" aria-hidden="true">⌄</span></summary>
+        <summary><span>${dateMarkup(entry.date)}</span> · <strong>${html(entry.title)}</strong> <span class="archive-muted">(${html(count(entry.sets.length, 'set'))})</span></summary>
         <div class="archive-variant-entry-content">
           <div class="archive-session-context">${pill(entry.machineId ? equipmentLabel(equipment, entry.machineId, entry.gymId) : equipment.gyms.get(entry.gymId)?.name)}${pill(purposeName(entry.purpose))}</div>
           ${setTable(entry.sets)}
@@ -777,14 +776,14 @@ function variationMarkup(
       </details>`,
               )
               .join('')
-          : '<p class="archive-muted">No sessions logged for this variation yet.</p>'
+          : '<p class="archive-muted">No sessions logged for this rep range yet.</p>'
       }
     </div>
   </div>`
 }
 
 function renderLibrary(root, model, state, handlers) {
-  const equipment = equipmentIndex(model)
+  const equipment = archiveIndex(model)
   const groups = [
     ...new Set(model.variants.map((variant) => variant.muscleGroup)),
   ]
@@ -803,7 +802,7 @@ function renderLibrary(root, model, state, handlers) {
     }),
     handlers.editVariation
       ? action(
-          'New variation',
+          'New movement',
           'new-variation',
           '',
           'archive-button archive-primary',
@@ -826,7 +825,13 @@ function renderLibrary(root, model, state, handlers) {
         variants: family.variants.filter(
           (variant) =>
             (!group.value || variant.muscleGroup === group.value) &&
-            matches(query, family.name, variant.name, variant.muscleGroup),
+            matches(
+              query,
+              family.name,
+              variant.name,
+              variant.muscleGroup,
+              variant.repTarget,
+            ),
         ),
       }))
       .filter((entry) => entry.variants.length)
@@ -843,10 +848,7 @@ function renderLibrary(root, model, state, handlers) {
         (entry) =>
           entry.family.id === (chosenVariant?.familyId ?? state.libraryFamily),
       ) ?? listed[0]
-    frame.count.textContent = `${count(filtered.length, 'family', 'families')} · ${count(
-      filtered.reduce((total, entry) => total + entry.variants.length, 0),
-      'variation',
-    )}`
+    frame.count.textContent = count(filtered.length, 'movement')
     frame.reset.innerHTML =
       query || group.value
         ? action('Clear filters', 'reset', '', 'archive-link')
@@ -856,16 +858,33 @@ function renderLibrary(root, model, state, handlers) {
         'No exercises found',
         model.variants.length
           ? 'Try a different name or select all muscle groups.'
-          : 'Create an exercise variation or import your workout history.',
+          : 'Create a movement or import your workout history.',
       )
       return
     }
     const selected =
-      current.variants.find((variant) => variant.id === state.libraryVariant) ??
-      current.variants[0]
-    const locationGroups = variationEquipment(selected.history ?? [], equipment)
+      current.family.variants.find(
+        (variant) => variant.id === state.libraryVariant,
+      ) ?? current.variants[0]
+    // The range groups all original spellings. Keep a representative ID to
+    // edit one label, while the chart includes every matching session.
+    const byRange = new Map()
+    for (const item of current.family.variants) {
+      if (!byRange.has(item.repTarget)) byRange.set(item.repTarget, [])
+      byRange.get(item.repTarget).push(item)
+    }
+    const ranges = [...byRange.keys()].sort((a, b) =>
+      a.localeCompare(b, 'en', { numeric: true }),
+    )
+    const originals = byRange.get(selected.repTarget)
+    const allEntries = originals
+      .flatMap((item) => item.history)
+      .sort((a, b) => (b.date || '').localeCompare(a.date || ''))
+    const locationGroups = variationEquipment(allEntries, equipment)
+    const chartKey = JSON.stringify([selected.familyId, selected.repTarget])
+
     state.libraryEquipment ??= new Map()
-    const preferredEquipment = state.libraryEquipment.get(selected.id)
+    const preferredEquipment = state.libraryEquipment.get(chartKey)
     const defaultEquipment =
       [...locationGroups].find(([, group]) => group.machineId)?.[0] ??
       locationGroups.keys().next().value
@@ -882,50 +901,74 @@ function renderLibrary(root, model, state, handlers) {
           : ''
     const loads = variationLoads(history)
     state.libraryChartUnits ??= new Map()
-    const preferredUnit = state.libraryChartUnits.get(selected.id)
+    const preferredUnit = state.libraryChartUnits.get(chartKey)
     const chartUnit = loads.has(preferredUnit)
       ? preferredUnit
       : loads.keys().next().value
-    const shownVariants =
-      current.variants.length === current.family.variants.length
-        ? count(current.variants.length, 'variation')
-        : `${current.variants.length} of ${count(current.family.variants.length, 'variation')}`
+    const movementScroll =
+      frame.results.querySelector('.archive-families ul')?.scrollTop ?? 0
     frame.results.innerHTML = `<div class="archive-grid">
       <div class="archive-card archive-families">
-        <h2>Movement families</h2>
+        <h2>Movements</h2>
         <ul>${listed
           .map(
-            ({ family, variants }) => `<li>
+            ({ family }) => `<li>
           <button type="button" class="archive-family-row" data-archive-action="family" data-value="${html(family.id)}"${current.family.id === family.id ? ' aria-current="true"' : ''}>
-            <span>${html(family.name)}</span><span class="archive-muted">${html(count(variants.length, 'variation'))}</span>
+            <span>${html(family.name)}</span><span class="archive-muted">${html(count(family.workoutCount, 'workout'))}</span>
           </button>
         </li>`,
           )
           .join('')}</ul>
-        ${showMore(listed.length, filtered.length, 'families')}
+        ${showMore(listed.length, filtered.length, 'movements')}
       </div>
       <section class="archive-card archive-detail" aria-labelledby="archive-family-name">
         <header class="archive-detail-header"><div>
           <h2 id="archive-family-name">${html(current.family.name)}</h2>
-          <p class="archive-muted">${html(shownVariants)} · ${html(count(current.family.workoutCount, 'workout'))}</p>
-        </div></header>
-        <label class="archive-control" for="archive-variant-select"><span>Variation</span>
-          <select id="archive-variant-select">${current.variants.map((variant) => `<option value="${html(variant.id)}"${variant.id === selected.id ? ' selected' : ''}>${html(variant.name)}</option>`).join('')}</select>
-        </label>
-        ${variationMarkup(selected, model, handlers, { chart: variationChart(loads, chartUnit), equipment, history, equipmentControl })}
+          <p class="archive-muted">${html(count(current.family.workoutCount, 'workout'))} · ${html(count(current.family.setCount, 'set'))}</p>
+        </div>
+          ${handlers.editVariation ? action('+ Add rep range', 'add-range', current.family.name, 'archive-link') : ''}
+        </header>
+        ${filterSelect({
+          id: 'archive-variant-select',
+          label: 'Rep range',
+          value: selected.repTarget,
+          options: ranges.map((range) => ({
+            value: range,
+            label: range ? `${range} reps` : 'No target',
+          })),
+        })}
+        ${variationMarkup(selected, model, handlers, { chart: variationChart(loads, chartUnit), equipment, history, equipmentControl, originals })}
       </section>
     </div>`
+    const list = frame.results.querySelector('.archive-families ul')
+    list.scrollTop = movementScroll
+    const active = list.querySelector('[aria-current]')
+    if (
+      active &&
+      (active.offsetTop - list.offsetTop < list.scrollTop ||
+        active.offsetTop - list.offsetTop + active.offsetHeight >
+          list.scrollTop + list.clientHeight)
+    )
+      list.scrollTop = active.offsetTop - list.offsetTop
     frame.results
       .querySelector('#archive-variant-select')
       .addEventListener('change', (event) => {
-        state.libraryVariant = event.target.value
+        state.libraryVariant = byRange.get(event.target.value)[0].id
         refresh()
         frame.results.querySelector('#archive-variant-select')?.focus()
       })
     frame.results
+      .querySelector('#archive-original')
+      ?.addEventListener('change', (event) => {
+        state.libraryVariant = event.target.value
+        refresh()
+        frame.results.querySelector('[data-originals]').open = true
+        frame.results.querySelector('#archive-original')?.focus()
+      })
+    frame.results
       .querySelector('#archive-variant-equipment')
       ?.addEventListener('change', (event) => {
-        state.libraryEquipment.set(selected.id, event.target.value)
+        state.libraryEquipment.set(chartKey, event.target.value)
         refresh()
         frame.results.querySelector('#archive-variant-equipment')?.focus()
       })
@@ -933,7 +976,7 @@ function renderLibrary(root, model, state, handlers) {
       .querySelector('#variant-chart-unit')
       ?.addEventListener('change', (event) => {
         const unit = event.target.value
-        state.libraryChartUnits.set(selected.id, unit)
+        state.libraryChartUnits.set(chartKey, unit)
         frame.results.querySelector('[data-chart-unit]').textContent = unit
         frame.results.querySelector('.variant-chart-bars').innerHTML =
           variationChartPoints(loads.get(unit), unit)
@@ -963,12 +1006,24 @@ function renderLibrary(root, model, state, handlers) {
     const input = form.elements.family
     const name = input.value.trim()
     if (!name) {
-      input.setCustomValidity('Enter a family name.')
+      input.setCustomValidity('Enter a movement name.')
+      input.reportValidity()
+      return
+    }
+    const parsed = parseMovement(name)
+    if (parsed.repTarget) {
+      input.setCustomValidity(
+        'Enter just the movement. The rep range stays with this label.',
+      )
       input.reportValidity()
       return
     }
     state.libraryVariant = form.dataset.variantId
-    handlers.saveFamily(form.dataset.variantId, name)
+    handlers.saveFamily(
+      form.dataset.variantId,
+      model.families.find((item) => item.name === name)?.name ??
+        parsed.familyName,
+    )
   })
 
   frame.results.addEventListener('input', (event) => {
@@ -984,7 +1039,16 @@ function renderLibrary(root, model, state, handlers) {
       state.libraryVariant = null
       state.libraryFamily = value
       refresh()
-      frame.results.querySelector('[aria-current="true"]')?.focus()
+      if (matchMedia('(max-width: 1023px)').matches) {
+        frame.results
+          .querySelector('.archive-detail')
+          .scrollIntoView({ block: 'start' })
+        frame.results
+          .querySelector('#archive-variant-select')
+          .focus({ preventScroll: true })
+      } else {
+        frame.results.querySelector('[aria-current="true"]')?.focus()
+      }
     }
     if (type === 'more') {
       const nextIndex = frame.results.querySelectorAll(
@@ -1002,6 +1066,7 @@ function renderLibrary(root, model, state, handlers) {
       handlers.logVariation(
         model.variants.find((variant) => variant.id === value),
       )
+    if (type === 'add-range') handlers.editVariation(null, value)
     if (type === 'edit-variation') {
       const variant = model.variants.find((item) => item.id === value)
       if (variant) handlers.editVariation(variant)
@@ -1015,6 +1080,7 @@ function renderLibrary(root, model, state, handlers) {
 }
 
 function renderNotes(root, model, state, handlers) {
+  const index = archiveIndex(model)
   const frame = archiveFrame(
     root,
     'notes',
@@ -1045,7 +1111,10 @@ function renderNotes(root, model, state, handlers) {
           note.text,
           note.date,
           note.exerciseName,
-          ...(workout?.exercises.map(originalExerciseName) ?? []),
+          ...(workout?.exercises.flatMap((exercise) => [
+            exercise.name,
+            movementLabel(exercise, index),
+          ]) ?? []),
         )
       )
     })
@@ -1060,7 +1129,7 @@ function renderNotes(root, model, state, handlers) {
           .map((note) => {
             const workout = workouts.get(String(note.workoutId))
             return `<article class="archive-card archive-note-card">
-        <header><div>${dateMarkup(note.date)}${badge(workout?.source)}</div><h2>${html(note.exerciseName || note.title)}</h2>
+        <header><div>${dateMarkup(note.date)}${badge(workout?.source)}</div><h2>${html(note.exerciseName ? movementLabel(note, index) : note.title)}</h2>
           ${note.exerciseName ? `<p class="archive-muted">${html(note.title)}</p>` : ''}</header>
         ${noteText(note.text)}
         ${handlers.navigate ? action('Open workout', 'workout', note.workoutId, 'archive-link', '↗') : ''}

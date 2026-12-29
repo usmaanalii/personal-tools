@@ -32,35 +32,6 @@ export function addQuickStart(root, workouts, planState, startSession, repeat) {
     .flatMap((block) => block.sessions)
     .filter((session) => session.status !== 'completed')
     .sort((a, b) => a.date.localeCompare(b.date))
-  const today = new Date()
-  const day = [
-    today.getFullYear(),
-    String(today.getMonth() + 1).padStart(2, '0'),
-    String(today.getDate()).padStart(2, '0'),
-  ].join('-')
-  const planned = sessions.find((session) => session.date === day)
-  const next = planned ?? recent[0]
-  const shortcut = root.closest('main').querySelector('[data-shortcut]')
-  if (next) {
-    const count = next.exercises?.length
-    const label = planned ? "Today's plan" : 'Repeat last workout'
-    const detail = planned
-      ? dateLabel(next.date)
-      : `${count} exercise${count === 1 ? '' : 's'} · ${dateLabel(next.date)}`
-    shortcut.innerHTML = `<button class="log-shortcut" type="button">
-      <span class="log-shortcut-icon">${icon(planned ? 'calendar' : 'repeat', 22)}</span>
-      <span class="min-w-0 text-left"><small>${label}</small><strong>${escapeHtml(next.title)}</strong><span class="log-shortcut-details">${detail}</span></span>
-      ${icon('forward', 20)}
-    </button>`
-    shortcut.querySelector('button').onclick = () => {
-      if (planned)
-        startSession(
-          next,
-          templates.find((item) => item.id === next.templateId),
-        )
-      else repeat(next)
-    }
-  }
   const choices =
     actionGroup('Scheduled', sessions.slice(0, 5), 'planned') +
     actionGroup('Templates', templates, 'template') +

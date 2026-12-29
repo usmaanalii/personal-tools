@@ -80,4 +80,26 @@
   .archive-setup-error {
     @apply text-sm font-semibold text-red-800;
   }
+
+  .archive-library .archive-header p {
+    @apply max-sm:sr-only;
+  }
+
+  .archive-library
+    .archive-toolbar
+    > .archive-control:not(.archive-control-search) {
+    @apply max-sm:w-auto max-sm:flex-1 max-sm:min-w-0;
+  }
+
+  .archive-library .archive-detail {
+    @apply scroll-mt-3;
+  }
+
+  .archive-library .archive-detail h2 {
+    @apply wrap-anywhere;
+  }
+
+  .archive-library .archive-detail-header > div {
+    @apply min-w-0;
+  }
 }
