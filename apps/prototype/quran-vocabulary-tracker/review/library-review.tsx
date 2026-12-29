@@ -10,7 +10,7 @@ import {
   vocabularyBatchLimit,
   type VocabularyLibraryEntry,
 } from '@scratch-pages/api-contracts/quran-vocabulary'
-import { reviewEnabled, type ReviewClient } from './client'
+import type { ReviewClient } from './client'
 import { formatReviewDate } from './review-date'
 
 const Selection = createContext<{
@@ -93,7 +93,7 @@ export function LibraryReview({
     void query.refetch()
   }
 
-  if (!reviewEnabled || edition === 'foundation-1441h') return children
+  if (edition === 'foundation-1441h') return children
 
   function toggle(word: string) {
     setPicked((current) =>

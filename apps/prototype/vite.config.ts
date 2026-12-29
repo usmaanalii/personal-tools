@@ -56,10 +56,6 @@ if (
 }
 
 export default defineConfig({
-  define: {
-    'import.meta.env.PROTOTYPE_PREVIEW':
-      process.env['VERCEL_ENV'] === 'preview',
-  },
   optimizeDeps: { exclude: ['@digitalkhatt/text-component'] },
   base: process.env['VITE_BASE_PATH'] ?? '/personal-tools/',
   resolve: { tsconfigPaths: true },

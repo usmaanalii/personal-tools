@@ -1,6 +1,24 @@
 import { expect, test } from '@playwright/test'
 import { chapters } from '@prototype/src/features/quran/quran-fixtures.test-data'
 
+test('guests can start a review of a page word and see when results disappear', async ({
+  page,
+}) => {
+  await page.goto('quran-vocabulary-tracker/?page=1')
+  await page.getByRole('button', { name: 'Show controls' }).press('Enter')
+  const review = page.getByRole('dialog', { name: 'Review' })
+
+  await page.getByRole('button', { name: 'Review', exact: true }).click()
+  await review.getByRole('checkbox', { name: /1:1:1 / }).check()
+  await review.getByRole('button', { name: 'Start review' }).click()
+
+  await expect(review.getByText('Word 1 of 1')).toBeVisible()
+  await expect(review.getByText('بِسۡمِ')).toBeVisible()
+  await expect(
+    review.getByText('Results disappear when you close Review.'),
+  ).toBeVisible()
+})
+
 test('the selected Adaptive word stays legible over its highlight and keeps arrow navigation after lookup', async ({
   page,
 }) => {

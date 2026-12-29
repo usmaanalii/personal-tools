@@ -81,7 +81,7 @@ export function PagePractice(props: PracticeProps) {
       <p className="m-0 text-sm text-ui-muted">
         {review
           ? 'Answers save to your account. Close to pause.'
-          : 'Practice preview · Results disappear when you leave.'}
+          : 'Results disappear when you close Review.'}
       </p>
 
       {words.isPending && <p role="status">Loading words…</p>}

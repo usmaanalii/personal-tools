@@ -1,9 +1,6 @@
 import { z } from 'zod'
 import { wordReferenceSchema } from '@prototype/src/features/mushaf/mushaf-source'
 
-export const reviewEnabled =
-  import.meta.env.DEV || import.meta.env.PROTOTYPE_PREVIEW
-
 const attempt = z.object({
   word: wordReferenceSchema,
   rating: z.enum(['remembered', 'missed', 'skipped']),
