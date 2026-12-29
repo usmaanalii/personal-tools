@@ -334,3 +334,24 @@ test('keeps independent recall prompts and Study in view and restores keyboard f
   await page.keyboard.press('Escape')
   await expect(cue).toBeFocused()
 })
+
+test('places Previous on the left and Next on the right in match controls', async ({
+  page,
+}) => {
+  await page.goto(
+    'iframe.html?id=quran-questions-recall--occurrences&viewMode=story',
+  )
+  const previous = page.getByRole('button', { name: 'Previous match' })
+  const next = page.getByRole('button', { name: 'Next match' })
+
+  for (const width of [320, 390, 1280]) {
+    await page.setViewportSize({ width, height: 844 })
+
+    const [rightEdge, leftEdge] = await Promise.all([
+      previous.evaluate((button) => button.getBoundingClientRect().right),
+      next.evaluate((button) => button.getBoundingClientRect().left),
+    ])
+
+    expect(rightEdge).toBeLessThan(leftEdge)
+  }
+})

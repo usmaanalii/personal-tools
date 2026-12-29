@@ -54,9 +54,9 @@ export function OccurrenceList({
             <>
               <IconButton
                 icon="previous"
-                label="Next match"
-                disabled={index === hits.length - 1}
-                onClick={() => select(index + 1)}
+                label="Previous match"
+                disabled={!index}
+                onClick={() => select(index - 1)}
               />
 
               <span>
@@ -65,9 +65,9 @@ export function OccurrenceList({
 
               <IconButton
                 icon="next"
-                label="Previous match"
-                disabled={!index}
-                onClick={() => select(index - 1)}
+                label="Next match"
+                disabled={index === hits.length - 1}
+                onClick={() => select(index + 1)}
               />
             </>
           )}

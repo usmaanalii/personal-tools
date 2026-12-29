@@ -4,7 +4,7 @@
 
 ## Occurrences · 28 December 2026
 
-For [#262](https://github.com/usmaanalii/personal-tools/issues/262), the **Occurrences** story follows the hybrid walkthrough. One marked Arabic context opens first. The left arrow advances through the passage. Expanding [all three contexts](../../screenshots/occurrences.png) preserves the [selected match](../../screenshots/occurrence-selected.png).
+For [#262](https://github.com/usmaanalii/personal-tools/issues/262), the **Occurrences** story follows the hybrid walkthrough. One marked Arabic context opens first. After QA, the owner chose Previous on the left and Next on the right for these match controls. The Arabic context keeps its right-to-left reading order. Expanding [all three contexts](../../screenshots/occurrences.png) preserves the [selected match](../../screenshots/occurrence-selected.png).
 
 **Occurrence Recall** keeps the existing phone sheet and desktop side panel. Starting from any of the three aayaat on page 288 [covers all three words](../../screenshots/occurrence-recall.png). The [reveal](../../screenshots/occurrence-reveal.png) explains which two open an aayah. Unlike the two independent prompts on 2:58, these three locations share one rating.
 

@@ -42,7 +42,7 @@ To delete an entry, open it and tap **Remove question**. Tap **Undo removal** be
 ## Find and recall a repeated phrase
 
 1. With QUL 1405H selected, open **Library** → **Paste a ChatGPT answer**. Paste the [sample occurrences answer](test-utils/occurrences.json) and tap **Preview answer**. Check for three matches of قَالَ in Al-Isrāʾ 61–63. The first is word nine in 17:61.
-2. Tap **Save imported answer**, reload **Library** and reopen the question. Tap the left arrow for the next match and the right arrow to go back. From the second match, tap **Show all matches**, then **Return to match 2**. You should see 17:62 again.
+2. Tap **Save imported answer**, reload **Library** and reopen the question. Tap the right arrow for the next match and the left arrow to go back. From the second match, tap **Show all matches**, then **Return to match 2**. You should see 17:62 again.
 3. Tap **17:62 · Page 288 · Word 1**, then **Recall 17:62**. All three positions are covered. Tap **Reveal answer** to check which two aayaat start with قَالَ. **Recalled** records one rating for the question.
 
 If the answer gives only **Examples**, the list may omit other matches. For a repeated word in one aayah, include enough surrounding words to identify each position. If the page fails to load, keep the JSON and tap **Preview answer** again.
