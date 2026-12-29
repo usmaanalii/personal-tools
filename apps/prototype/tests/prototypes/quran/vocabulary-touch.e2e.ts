@@ -40,7 +40,6 @@ test.describe('touch navigation', () => {
     await page.setViewportSize({ width: 844, height: 390 })
     await page.goto('quran-vocabulary-tracker/?page=19')
     const reading = page.getByRole('region', { name: 'Page 19' })
-    await page.getByRole('button', { name: 'Dismiss word lookup hint' }).tap()
     await expect(reading.getByRole('button').first()).toBeVisible()
     const scrollArea = page.getByRole('main')
     const before = await scrollArea.evaluate((element) => element.scrollTop)

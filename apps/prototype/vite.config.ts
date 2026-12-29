@@ -100,7 +100,7 @@ export default defineConfig({
             ? /^assets\/(trial-|supabase-auth-)/
             : route === 'tilawa-lab'
               ? /^assets\/(lab-|tilawa-)/
-              : /^assets\/companion-/
+              : /^assets\/(companion-|surah-name-v[12]-)/
           const files = Object.keys(bundle).filter(
             (file) =>
               entry.test(file) ||

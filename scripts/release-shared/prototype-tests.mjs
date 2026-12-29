@@ -94,6 +94,16 @@ function isSharedTest(path) {
   )
 }
 
+export function isPrototypeTestSpec(path) {
+  if (path.startsWith(`${root}tests/`)) return /\.(?:e2e|test)\.ts$/.test(path)
+
+  return (
+    /\.test\.tsx?$/.test(path) &&
+    (isSharedTest(path) ||
+      routes.some((route) => path.startsWith(`${root}${route}/`)))
+  )
+}
+
 function getFallback(paths, files, tests, routesOnly) {
   if (tests.some((path) => !isSharedTest(path) && !getOwners(path)))
     return 'Unassigned test file.'

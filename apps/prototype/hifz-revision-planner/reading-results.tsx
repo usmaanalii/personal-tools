@@ -1,20 +1,25 @@
-import { useQuery } from '@tanstack/react-query'
+import type { UseMutationResult } from '@tanstack/react-query'
 import { useAccountQueryClient } from '../src/app/use-account-query-client'
-import { loadPracticePassages, getAssignedPassage } from './practice-passages'
+import { getAssignedPassage } from './practice-passages'
+import { type CurrentMark, getPracticeResult, sortMarks } from './practice'
 import {
-  type CurrentMark,
-  getPracticeDeadline,
-  getPracticeResult,
-  sortMarks,
-} from './practice'
-import { type BookPage, describePage, pageKey, entry } from './enrolment'
-import type { CompletionSave } from './recitations'
+  type BookPage,
+  describePage,
+  pageKey,
+  matchesSalah,
+  type SalahChange,
+  type AayahRange,
+} from './enrolment'
+import { PassageExcerpt } from './passage-excerpt'
+import { surahNames } from '../src/features/mushaf/surah-names'
 import { primaryButton, subheading } from './recitation-styles'
-import { getGraduation, getToday } from './schedule'
-import { PassagePreview } from './passage-preview'
+import { getCalendarDate, getGraduation, getToday } from './schedule'
+import { SalahPassage, PracticePassages } from './salah-passage'
 import { formatBookDate } from './book-date'
 import { MarkedAayah } from './marked-aayah'
 import { useState } from 'react'
+
+type SalahSave = UseMutationResult<void, Error, SalahChange>
 
 function MarkedWords({
   page,
@@ -49,97 +54,38 @@ function MarkedWords({
   )
 }
 
-function PracticePassages({
-  children,
-  page,
-  marks = [],
-}: {
-  readonly page: BookPage
-  readonly children: React.ReactNode
-  readonly marks: readonly CurrentMark[] | undefined
-}) {
-  const client = useAccountQueryClient()
-  const { data, isError } = useQuery(
-    {
-      enabled: marks.length > 0,
-      queryKey: ['practice-layout', pageKey(page), marks],
-      queryFn: ({ signal }) => loadPracticePassages(page, marks, signal),
-    },
-    client,
-  )
-
-  if (!marks.length || isError) {
-    return (
-      <>
-        <strong>Practise the whole passage · {getAssignedPassage(page)}</strong>
-
-        {isError && (
-          <span>Couldn’t locate all marks. Context unavailable.</span>
-        )}
-
-        <PassagePreview range={page} marks={marks}>
-          {children}
-        </PassagePreview>
-      </>
-    )
-  }
-
-  if (!data) return null
-
-  return data.map((suggestion) => (
-    <div className="grid gap-1" key={suggestion.reason}>
-      <strong>Practise {getAssignedPassage(suggestion.range)}</strong>
-
-      <span>{suggestion.reason}</span>
-
-      {suggestion.missingPrevious && <span>Previous aayah unavailable.</span>}
-
-      {suggestion.missingNext && <span>Following aayah unavailable.</span>}
-
-      <PassagePreview range={suggestion.range} marks={marks}>
-        {children}
-      </PassagePreview>
-    </div>
-  ))
-}
-
 export function ReadingResults({
   pages,
   save,
+  completed,
 }: {
+  readonly completed: boolean
   readonly pages: readonly BookPage[]
-  readonly save: CompletionSave
+  readonly save: SalahSave
 }) {
   const [history, setHistory] = useState(false)
+  const client = useAccountQueryClient()
   const today = getToday()
   const results = pages
     .flatMap((page) => {
       const final = getGraduation(page)
 
       return page.completions.map((read) => {
-        const practice = getPracticeResult(page, read)
-        const deadline = practice.due
-          ? getPracticeDeadline(page, read)
-          : read.completed_date
-        const incomplete = today > deadline || practice.superseded
-        const active = practice.due && practice.count < 3 && !incomplete
+        const practice = getPracticeResult(read)
         const graduated = read === final?.read ? final.date : undefined
         const recent =
-          active ||
           read.completed_date === today ||
-          graduated === today ||
-          (save.variables?.scheduled_date === read.scheduled_date &&
-            pageKey(save.variables) === pageKey(page))
+          read.completed_date === getCalendarDate(today, -1)
+        const active = practice.suggested && recent
 
         return {
           page,
           read,
           graduated,
           practice,
-          deadline,
-          incomplete,
           active,
           recent,
+          current: recent || graduated === today,
         }
       })
     })
@@ -150,8 +96,8 @@ export function ReadingResults({
         a.page.page - b.page.page ||
         b.read.scheduled_date.localeCompare(a.read.scheduled_date),
     )
-  const current = results.filter((item) => item.recent)
-  const earlier = results.filter((item) => !item.recent)
+  const current = results.filter((item) => item.current)
+  const earlier = results.filter((item) => !item.current)
 
   if (!results.length) return null
 
@@ -160,53 +106,64 @@ export function ReadingResults({
     read,
     graduated,
     practice,
-    deadline,
-    incomplete,
+    active,
     recent,
   }: (typeof results)[number]) {
-    const { score, reason, due, count } = practice
-    const failed =
-      save.isError &&
-      save.variables.scheduled_date === read.scheduled_date &&
-      pageKey(save.variables) === pageKey(page)
-    const action = failed ? 'Retry repetition' : 'Log repetition'
+    const { score, reason, suggested } = practice
+    const saved = read.salah?.filter((item) => item.recited_date === today)
     const label = `${describePage(page)}, started ${page.start_date}, scheduled ${read.scheduled_date}`
-    const controls = (
-      <>
-        <span role="status">
-          {count} of 3 repetitions · By {formatBookDate(deadline)}
-        </span>
 
-        <progress
-          aria-label="Repetitions"
-          className="h-2 w-full accent-book-mark"
-          value={count}
-          max={3}
-        />
+    function controls(range: AayahRange) {
+      const passage = {
+        recited_date: today,
+        from_aayah: range.first_aayah,
+        to_aayah: range.last_aayah,
+      }
+      const source = page.completions.find((item) =>
+        item.salah?.some((value) => matchesSalah(value, passage)),
+      )
+      const failed =
+        save.isError &&
+        pageKey(save.variables.page) === pageKey(page) &&
+        matchesSalah(save.variables.passage, passage)
+      const action = source ? 'Undo' : 'Recited in salah'
+      const title = failed ? 'Retry salah' : action
 
-        {failed && (
-          <p role="alert">
-            Couldn’t confirm this repetition. Retry to check the saved count.
-          </p>
-        )}
+      return (
+        <div className="flex flex-wrap items-center gap-2">
+          <span role="status">
+            {source && `Recited in salah · ${formatBookDate(today)}`}
+          </span>
 
-        <button
-          type="button"
-          disabled={save.isPending}
-          onClick={() =>
-            save.mutate({
-              ...entry.parse(page),
-              ...read,
-              repetitions: count + 1,
-            })
-          }
-          aria-label={`${action} for ${label}`}
-          className={primaryButton}
-        >
-          {action}
-        </button>
-      </>
-    )
+          {failed && (
+            <span role="alert">
+              Couldn’t confirm this change. Please retry.
+            </span>
+          )}
+
+          <button
+            type="button"
+            aria-disabled={save.isPending}
+            onClick={() => {
+              if (save.isPending) return
+
+              save.mutate({
+                page,
+                scheduled: source?.scheduled_date ?? read.scheduled_date,
+                passage: source
+                  ? passage
+                  : { ...passage, recited_date: getToday() },
+                action: source ? 'undo' : 'record',
+              })
+            }}
+            aria-label={`${title} for ${getAssignedPassage(range)}, ${label}`}
+            className={primaryButton}
+          >
+            {title}
+          </button>
+        </div>
+      )
+    }
 
     return (
       <article
@@ -215,13 +172,20 @@ export function ReadingResults({
         className="grid grid-cols-1 justify-items-start gap-2 border-0 border-t border-solid border-book-rule py-4"
       >
         <span className="flex w-full flex-wrap items-baseline justify-between gap-1">
-          <strong className={subheading}>Page {page.page}</strong>
+          <strong className={subheading}>
+            Page {page.page} ·{' '}
+            <bdi lang="ar" dir="rtl">
+              {surahNames[page.first_aayah[0] - 1]}
+            </bdi>
+          </strong>
 
           <span className="text-sm text-book-muted">
             {getAssignedPassage(page)} ·{' '}
             {formatBookDate(read.scheduled_date, 'full')}
           </span>
         </span>
+
+        {active && <PassageExcerpt record={page} client={client} />}
 
         {graduated && (
           <strong>Graduated · {formatBookDate(graduated, 'full')}</strong>
@@ -235,30 +199,35 @@ export function ReadingResults({
           </strong>
         )}
 
-        {due && count === 3 && (
-          <span role="status">3 of 3 repetitions · Practice complete</span>
+        {active && (
+          <PracticePassages
+            page={page}
+            marks={read.marks}
+            saved={saved}
+            controls={controls}
+          />
         )}
 
-        {due && count < 3 && incomplete && (
-          <span>
-            {count} of 3 repetitions · {3 - count} incomplete
-          </span>
-        )}
+        {recent && !suggested && (
+          <details className="w-full">
+            <summary className="cursor-pointer py-3 font-book-slab font-bold">
+              Salah
+            </summary>
 
-        {due && count < 3 && !incomplete && (
-          <>
-            <PracticePassages page={page} marks={read.marks}>
-              {controls}
-            </PracticePassages>
-
-            {controls}
-          </>
+            <SalahPassage
+              page={page}
+              range={page}
+              marks={read.marks ?? []}
+              saved={saved}
+              controls={controls}
+            />
+          </details>
         )}
 
         <MarkedWords
           page={page}
           marks={read.marks ?? []}
-          inline={recent && !due}
+          inline={recent && !suggested}
         />
 
         {score !== null && (
@@ -268,7 +237,7 @@ export function ReadingResults({
             </summary>
 
             <span>
-              {reason} · {due ? 'Score reached 3' : 'No extra practice'}
+              {reason} · {suggested ? 'Score reached 3' : 'No extra practice'}
             </span>
           </details>
         )}
@@ -281,7 +250,7 @@ export function ReadingResults({
       aria-label="Reading results"
       className="mb-3 border-0 border-y border-solid border-book-rule"
     >
-      <details open={current.some((item) => item.active) || save.isSuccess}>
+      <details open={current.some((item) => item.active) || completed}>
         <summary className="cursor-pointer py-4 font-book-slab font-bold">
           <span>Reading results</span>
 

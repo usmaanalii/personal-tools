@@ -26,7 +26,8 @@ describe('Prototype navigation', () => {
     ).toHaveAttribute('href', target)
   })
 
-  it('keeps the page and omits the legacy source in the Quran Questions & Recall sign-in link', async () => {
+  it('offers guest sign-in through the study menu with a return link to the page', async () => {
+    const user = userEvent.setup()
     const base = import.meta.env.BASE_URL
     const path = `${base}quran-questions-recall/?page=1`
     mockPageFontAndGetRegistry()
@@ -38,9 +39,14 @@ describe('Prototype navigation', () => {
     renderAtPath(`${path}&source=qul-1421h`)
     await act(() => vi.dynamicImportSettled())
 
-    const link = await screen.findByRole('link', {
-      name: 'Sign in to save private questions',
-    })
+    await screen.findByRole('region', { name: 'Page 1' })
+    expect(
+      screen.queryByRole('link', { name: /Sign in/ }),
+    ).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Page menu' }))
+
+    const link = screen.getByRole('link', { name: 'Sign in' })
 
     expect(link).toHaveAttribute(
       'href',

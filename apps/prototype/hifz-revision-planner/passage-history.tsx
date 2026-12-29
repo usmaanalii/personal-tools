@@ -12,6 +12,7 @@ import { type BookPage, describePage } from './enrolment'
 import { getPracticeResult, scoreMarks, sortMarks } from './practice'
 import { backButton, meta, subheading } from './recitation-styles'
 import { formatBookDate } from './book-date'
+import { SalahHistory } from './salah-history'
 import { MarkedAayah } from './marked-aayah'
 
 function formatEvents(count: number) {
@@ -20,7 +21,7 @@ function formatEvents(count: number) {
 
 function getSessions(page: BookPage) {
   return page.completions
-    .map((read) => ({ ...read, ...getPracticeResult(page, read) }))
+    .map((read) => ({ ...read, ...getPracticeResult(read) }))
     .sort(
       (a, b) =>
         b.completed_date.localeCompare(a.completed_date) ||
@@ -37,7 +38,7 @@ function SessionDetails({
   readonly edition: BookPage['edition']
   readonly result: ReturnType<typeof scoreMarks> | null
 }) {
-  const { scheduled_date, score, count, due, superseded } = session
+  const { scheduled_date, score } = session
 
   return (
     <article
@@ -81,8 +82,6 @@ function SessionDetails({
             ? 'Session score'
             : `Manual count ${session.mistakes} · Score`}{' '}
           {score}
-          {due && ` · ${count} of 3 repetitions`}
-          {superseded && ' · Superseded'}
         </span>
       )}
     </article>
@@ -187,6 +186,8 @@ export function PassageHistory({ page }: { readonly page: BookPage }) {
           {describePage(page)} · Started{' '}
           {formatBookDate(page.start_date, 'full')}
         </p>
+
+        <SalahHistory page={page} />
 
         <HistoryRows page={page} />
       </DialogContent>

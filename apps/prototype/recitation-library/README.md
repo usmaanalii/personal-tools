@@ -18,17 +18,26 @@ For a self-contained demo, run `pnpm --filter @scratch-pages/ui storybook` and o
 
 ## Find recordings by words or reciter
 
-Word search sends the words you submit to the Quran Reader service. Reference lookup and reciter browsing use the loaded chapter list and your local library. Keep private names and notes out of word searches.
+**+ Add a recording** opens the import sheet. Below it, **Recordings** and **Reciters** switch library views. A checkmark shows the active view. Tap it again to return to the previous list.
 
-1. In the opening field, try **سنة ولا نوم**, **His throne** or **kursi**. Choose **Al-Baqarah 2:255**. The same three samples appear as for **2:255**. The Reader finds “kursi”, but other transliterations may miss a match.
+Choose **Reciters** before typing a private name. **Find a reciter** filters the local library and never sends your input to the Quran Reader service. The opening field also recognises an exact reciter name once the library has loaded. Other word searches go to the Reader, including partial names and misspellings.
+
+When you type, a white outline follows the rounded search field. On a slow connection, placeholder rows appear while the library loads surahs or searches for words. Loading messages remain available to screen readers.
+
+Each result shows up to two lines of Arabic and two of English, followed by the translation credit. For a match late in the aayah, the opening words come first, then an ellipsis and the highlighted phrase with nearby words. If the library can’t locate the phrase in one language, it shows the opening words in that language.
+
+1. In the opening field, try **سنة ولا نوم**, **His throne** or **kursi**. For **kursi**, check the Arabic and English highlights in **Al-Baqarah 2:255** and **Sad 38:34**. The Reader also suggests **An-Naml 27:26** for “throne”. Look for **ٱلْعَرْشِ** there. The library skips unrelated suggestions for **kursi**. Choose **Al-Baqarah 2:255** to see the same three samples as for **2:255**. Other transliterations may miss a match.
 2. Play **Sample A**, open the player and collapse it. Choose **Back to search results** to return to the match and its translation credit. For a longer list, search for **Allah**, choose **Next results**, open a match and go back. You should still be on page two.
 3. A search with no text matches shows a message in the results sheet. A matching aayah with nothing saved opens **0 recordings**. If search fails, choose **Retry search** or enter **2:255** directly.
-4. Choose **Reciters**, then **Sample A**. Expand the player and collapse it. Al-Baqarah should stay open. Each recording counts once per reciter and once in each surah it covers, even with repeated starts.
-5. After importing a synthetic memo with a blank name, expand **Unknown reciter**. Choose **Edit recording**, enter a name and save. Reopen **Reciters**. The same recording should now appear under its new name with the same passages.
+4. Choose **Reciters**, type **Sample A** and tap the arrow. Only Sample A should appear. Expand the player and collapse it. Al-Baqarah should stay open. Each recording counts once per reciter and once in each surah it covers, even with repeated starts. Tap the name to see all reciters again.
+5. Import a synthetic memo at **2:255** with a blank name. Choose **Reciters** and expand **Unknown reciter**. Choose **Edit recording**, enter **Sample Reader With A Very Long Display Name** and save. Only the renamed reciter and their original passages should appear. Try the full name in **Find a reciter**. Sample A, B and C should stay hidden.
+6. Choose **Reciters** again to see all recordings at 2:255. Rename the imported recording from this list. Saving should open the new name on its own.
 
 The [Words story](http://localhost:6006/?path=/story/quran-recitation-library--words) uses a sample excerpt for “kursi”. The [Reciters story](http://localhost:6006/?path=/story/quran-recitation-library--reciters) opens Sample A. Use the app with the Reader configured for other phrases and pagination.
 
-<img src="screenshots/words.png" alt="Storybook word match with Arabic text and an attributed English excerpt" width="270"> <img src="screenshots/reciters.png" alt="Sample A expanded to show its recording in Al-Baqarah" width="270">
+<img src="screenshots/search-loading.png" alt="Rounded focus outline and three placeholder rows while word matches load" width="270"> <img src="screenshots/words.png" alt="Aayah openings and highlighted Arabic and English matches for 2:255 and 38:34" width="270">
+
+<img src="screenshots/reciters.png" alt="Sample A expanded to show its recording in Al-Baqarah" width="270"> <img src="screenshots/renamed.png" alt="The renamed reciter expanded with one recording, separate from the three samples" width="270">
 
 ## Import a Voice Memo
 
@@ -79,6 +88,7 @@ The [approved L2 sheet](design-history/recitation-library/decision.md#l2-approva
 2. Try **257** as the last aayah. **Preview** should explain the reversed range and retain the link. Correct it to **260**. Preview should show Al-Baqarah and **2:258–260**.
 3. **Check recovery** writes, reads and removes a synthetic backup, and requests persistent storage where supported. **Save link** stays disabled until the check succeeds. Save, refresh and choose **260**. The bookmark should still appear.
 4. Choose **Edit link**, change the first aayah to **259**, preview and save after any recovery prompt. **258** should show zero results. Cancelling an edit should leave the saved range unchanged.
+   To rename the reciter, choose **Reciters**, expand **Sample reader** and choose **Edit link**. Change the name, preview and save. The new name should stay expanded with the same link.
 5. For YouTube, paste a permitted watch or short link and enter **65** seconds. **Open source** should open at 1:05. Repeat with a video that disallows embedding. The library opens the source directly and keeps the link editable if playback is unavailable.
 
 <img src="screenshots/preview.png" alt="Preview of Sample reader at 2:258–260 with Save link disabled before recovery" width="270"> <img src="screenshots/saved.png" alt="Saved link with Open source, Edit link and Export links" width="270">

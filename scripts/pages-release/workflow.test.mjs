@@ -12,8 +12,8 @@ import { dirname, join } from 'node:path'
 import test from 'node:test'
 import { load } from 'js-yaml'
 
-function readReleaseWorkflow() {
-  return load(readFileSync('.github/workflows/deploy-pages.yml', 'utf8'))
+function readReleaseWorkflow(file = 'deploy-pages.yml') {
+  return load(readFileSync(`.github/workflows/${file}`, 'utf8'))
 }
 
 test('passes the publication gate when the versioned deletion preflight is available', () => {
@@ -59,7 +59,9 @@ test('passes the publication gate when the versioned deletion preflight is avail
 
 test('configures policy contact details for the main-branch Pages build', () => {
   const { jobs } = readReleaseWorkflow()
-  const artifact = load(readFileSync(jobs.build.uses, 'utf8'))
+  const verification = load(readFileSync(jobs.verification.uses, 'utf8'))
+  const { build } = verification.jobs
+  const artifact = load(readFileSync(build.uses, 'utf8'))
   const pullRequest = load(
     readFileSync('.github/workflows/pr-verification.yml', 'utf8'),
   )
@@ -68,8 +70,12 @@ test('configures policy contact details for the main-branch Pages build', () => 
   )
 
   assert.equal(
-    jobs.build.secrets.prototype_policy_contact,
+    jobs.verification.secrets.prototype_policy_contact,
     `\${{ github.ref == 'refs/heads/main' && (secrets.PROTOTYPE_POLICY_CONTACT || secrets.PLAYGROUND_POLICY_CONTACT) || '' }}`,
+  )
+  assert.equal(
+    build.secrets.prototype_policy_contact,
+    `\${{ secrets.prototype_policy_contact }}`,
   )
   assert.equal(pullRequest.jobs.pages.secrets, undefined)
   assert.deepEqual(
@@ -79,8 +85,9 @@ test('configures policy contact details for the main-branch Pages build', () => 
 })
 
 test('enables hosted Mushaf build and checks only when main has a hosted URL', () => {
-  const { jobs } = readReleaseWorkflow()
-  const artifact = load(readFileSync(jobs.build.uses, 'utf8'))
+  const { jobs } = readReleaseWorkflow('pages-production.yml')
+  const { build: site } = readReleaseWorkflow('pages-verification.yml').jobs
+  const artifact = load(readFileSync(site.uses, 'utf8'))
   const build = artifact.jobs.prototype.steps.find(
     ({ env }) => env?.VITE_MUSHAF_READER_HOSTED_URL,
   )
@@ -389,6 +396,9 @@ function getProductionSelection({
   sha,
   mainSha = sha,
   command = 'select',
+  builtPages,
+  verifiedFunctions,
+  expectedError,
   event,
   verifiedSha,
   failedBackendSha,
@@ -397,6 +407,7 @@ function getProductionSelection({
   const summary = join(cwd, 'summary')
   const baseline = JSON.stringify(verifiedSha ?? null)
   const backendAttempt = JSON.stringify(failedBackendSha ?? null)
+  writeFileSync(summary, '')
 
   const result = spawnSync(
     process.execPath,
@@ -422,7 +433,7 @@ function getProductionSelection({
       http.get(repository + "/actions/workflows/deploy-pages.yml/runs", () =>
         HttpResponse.json({ workflow_runs: [{ id: 1, head_sha: baseline, conclusion: "success" }] })),
       http.get(repository + "/actions/runs/1/jobs", () =>
-        HttpResponse.json({ jobs: [{ name: "playwright", conclusion: "success" }] })),
+        HttpResponse.json({ jobs: [{ name: "verification / playwright", conclusion: "success" }] })),
     );
     server.listen({ onUnhandledFrame: "error" });
     process.argv[2] = "${command}";
@@ -437,6 +448,8 @@ function getProductionSelection({
         GIT_DIR: join(cwd, '.git'),
         GIT_WORK_TREE: cwd,
         GITHUB_EVENT_NAME: event,
+        BUILT_PAGES: builtPages,
+        VERIFIED_FUNCTIONS: JSON.stringify(verifiedFunctions),
         GITHUB_REF: 'refs/heads/main',
         GITHUB_RUN_ATTEMPT: '1',
         GITHUB_RUN_ID: '2',
@@ -448,6 +461,12 @@ function getProductionSelection({
       },
     },
   )
+
+  if (expectedError) {
+    assert.equal(result.status, 1)
+    assert.match(result.stderr, expectedError)
+    return
+  }
 
   assert.equal(result.status, 0, result.stderr)
   const selection = new Map(
@@ -536,6 +555,65 @@ test('production eligibility excludes a push superseded during verification', (t
 
   assert.equal(selection.get('eligible'), 'false')
   assert.match(summary, /superseded/i)
+})
+
+test('after waiting, skips newly published Pages but retains the failed backend release', (t) => {
+  const { cwd, git } = buildSelectionRepository(t)
+  const { slug } = configureReleaseTarget({ cwd, git })
+  const sha = git('rev-parse', 'HEAD')
+  const target = { slug, verifyJwt: true }
+
+  const { selection } = getProductionSelection({
+    cwd,
+    sha,
+    event: 'push',
+    command: 'eligible',
+    verifiedSha: sha,
+    failedBackendSha: sha,
+    builtPages: 'true',
+    verifiedFunctions: [target],
+  })
+
+  assert.equal(selection.get('pages'), 'false')
+  assert.equal(selection.get('backend'), 'true')
+  assert.deepEqual(JSON.parse(selection.get('backend_functions')), [target])
+})
+
+test('under the release lock, rejects Pages publication without a verified artifact', (t) => {
+  const { cwd, git } = buildSelectionRepository(t)
+  const { slug } = configureReleaseTarget({ cwd, git })
+
+  getProductionSelection({
+    cwd,
+    sha: git('rev-parse', 'HEAD'),
+    event: 'push',
+    command: 'eligible',
+    builtPages: 'false',
+    verifiedFunctions: [{ slug, verifyJwt: true }],
+    expectedError: /Pages artifact/,
+  })
+})
+
+test('under the release lock, rejects unverified backend targets and changed JWT settings', (t) => {
+  const { cwd, git } = buildSelectionRepository(t)
+  const { slug } = configureReleaseTarget({ cwd, git })
+  const sha = git('rev-parse', 'HEAD')
+
+  for (const verifiedFunctions of [
+    [],
+    [{ slug: 'another-function', verifyJwt: true }],
+    [{ slug, verifyJwt: false }],
+  ]) {
+    getProductionSelection({
+      cwd,
+      sha,
+      event: 'push',
+      command: 'eligible',
+      builtPages: 'true',
+      verifiedFunctions,
+      expectedError: /Unverified Edge Function/,
+    })
+  }
 })
 
 test('the production selector emits the configured targets from the checked-out commit', (t) => {
@@ -769,7 +847,7 @@ test('the PR selector selects all four tasks when it cannot read the pull reques
 })
 
 test('the Pages check distinguishes unaffected, completed and incomplete quality work', () => {
-  const { jobs } = readReleaseWorkflow()
+  const { jobs } = readReleaseWorkflow('pages-verification.yml')
   const check = Object.values(jobs).find(
     ({ name }) => name === 'Pages quality and routing',
   )
@@ -817,7 +895,7 @@ test('the PR selector selects only database verification for pgTAP changes', (t)
 
 test('required checks reject failed or missing selected database verification', () => {
   const workflows = [
-    ['deploy-pages.yml', ['quality', 'prototype-required']],
+    ['pages-verification.yml', ['quality', 'prototype-required']],
     ['pr-verification.yml', ['pages-required', 'prototype-required']],
     ['e2e.yml', ['required']],
   ]
@@ -863,7 +941,7 @@ test('required checks reject failed or missing selected database verification', 
 })
 
 test('Pages publication rejects failed database verification before calling the release gate', () => {
-  const { jobs } = readReleaseWorkflow()
+  const { jobs } = readReleaseWorkflow('pages-production.yml')
   const command = jobs.gate.steps.find(({ run }) => run).run
   for (const [quality, status] of [
     ['success', 0],

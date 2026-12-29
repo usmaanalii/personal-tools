@@ -1,4 +1,5 @@
 import { vocabularyTypeClassName } from './vocabulary-type'
+import { within } from '@testing-library/dom'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useLayoutEffect, useRef, useState } from 'react'
 import {
@@ -11,6 +12,7 @@ import { ReaderLayout } from './reader-layout'
 import { ReaderNavigation } from './reader-navigation'
 import { PageCoverage } from './page-coverage'
 import { ReaderTools } from './reader-tools'
+import { useReadingControls } from '../src/features/mushaf/reading-controls'
 import { WordDialog } from './word-dialog'
 
 function FocusedReaderExample({
@@ -25,6 +27,7 @@ function FocusedReaderExample({
   readonly printUnavailable?: boolean
 }) {
   const [page, setPage] = useState(19)
+  const reading = useReadingControls('Vocabulary Tracker')
   const [aayah, setAayah] = useState(aayahInitiallyOpen || printUnavailable)
   const [controlsOpen, setControlsOpen] = useState(controlsInitiallyOpen)
   const [showHighlights, setShowHighlights] = useState(true)
@@ -76,6 +79,8 @@ function FocusedReaderExample({
         tools={
           controlsOpen ? (
             <ReaderTools
+              page={page}
+              reading={reading}
               onClose={closeControls}
               aayahView={aayah}
               onChangeLayout={() => {
@@ -187,11 +192,16 @@ export const ReadingSettings: Story = {
   args: { controlsInitiallyOpen: true },
   globals: { viewport: { value: 'portrait' } },
   play: async ({ canvas, canvasElement, userEvent }) => {
-    await userEvent.click(
-      canvas.getByRole('button', { name: 'Reading settings' }),
+    await userEvent.click(canvas.getByRole('button', { name: 'Page menu' }))
+    const dialog = within(canvasElement.ownerDocument.body).getByRole(
+      'dialog',
+      { name: 'Menu' },
     )
-    const dialog = canvasElement.ownerDocument.querySelector('[role="dialog"]')
-    if (!dialog?.textContent?.includes('8 of 24 verified word occurrences')) {
+    await userEvent.click(
+      within(dialog).getByRole('button', { name: /Reading settings/ }),
+    )
+
+    if (!dialog.textContent?.includes('8 of 24 verified word occurrences')) {
       throw new Error('Reading settings did not display page coverage')
     }
   },

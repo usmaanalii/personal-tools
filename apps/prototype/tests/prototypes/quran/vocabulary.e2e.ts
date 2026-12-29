@@ -67,9 +67,7 @@ test('restores the position after closing the controls', async ({ page }) => {
 
   await page.getByRole('button', { name: 'Show controls' }).press('Enter')
 
-  await expect(
-    page.getByRole('button', { name: 'Reading settings' }),
-  ).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Page menu' })).toBeVisible()
   expect((await mushaf.boundingBox())?.width).toBe(before?.width)
 
   await page.getByRole('button', { name: 'Read', exact: true }).click()

@@ -107,7 +107,8 @@ Before updating an active PR, recheck its remote head. If another chat pushed, c
 3. Once the preview is ready, open each affected tool from its homepage and refresh it. Use the PR diff and [test collections](../../.github/workflows/README.md#affected-prototype-tests) to identify the routes, including consumers of shared changes. Copy the actual paths onto the branch URL. For example, the `quran` collection opens at `/quran-translation-grammar/`.
 4. Share verified direct links in the QA handover and the authorised PR description as soon as they work, even while CI runs. Include the short commit, prerequisites, phone and desktop actions, and expected results. Report **Preview ready** separately from **Checks pending**, **Failed** or **Passed**. If an affected journey needs an unavailable backend, mark that check as blocked. Keep private data out of shared URLs.
 5. For feedback, repeat the focused checks and review, then push approved updates to the same branch. Verify the new commit at the same links. Record push time, Vercel readiness and the first successful route check in UTC for the first build and updates. Include queue time.
-6. Before merging, confirm required CI, manual QA, review and merge approval for the current change. After merge, follow the [Pages release](../../.github/workflows/README.md) through publication and live verification.
+6. If the PR depends on a migration, [verify the production schema and migration history](../../.github/workflows/README.md#database-verification) before merging. Pages does not apply migrations. If the migration is missing, get explicit production approval, dry-run the reviewed migration in isolation and verify it after applying it.
+7. Before merging, confirm required CI, manual QA, review and merge approval for the current change. After merge, follow the [Pages release](../../.github/workflows/README.md) through publication and live verification.
 
 #### One-time setup
 

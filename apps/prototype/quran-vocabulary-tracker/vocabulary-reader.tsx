@@ -2,7 +2,7 @@ import { WordLearningControls } from './word-learning-controls'
 import { parseReaderSearch } from './reader-search'
 import { useWordNavigation } from './use-word-navigation'
 import { vocabularyTypeClassName } from './vocabulary-type'
-import { Button, IconButton } from '@scratch-pages/ui'
+import { Button } from '@scratch-pages/ui'
 import { useMemo, useState, useEffect } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useAccountQueryClient } from '../src/app/use-account-query-client'
@@ -22,10 +22,7 @@ import {
 } from '../src/features/mushaf/mushaf-page'
 import { createEditionSource } from '../src/features/mushaf/edition-source'
 import { usePageKeys } from '../src/features/mushaf/use-page-keys'
-import {
-  LayoutSettings,
-  useReadingControls,
-} from '../src/features/mushaf/reading-controls'
+import { useReadingControls } from '../src/features/mushaf/reading-controls'
 import { useReadingEdition } from '../src/app/reading-settings'
 import { acquirePage } from '../src/features/mushaf/mushaf-resources'
 import { WordDialog } from './word-dialog'
@@ -173,13 +170,8 @@ function ReaderContent({
     canReturnToResults,
     rememberResult,
   } = useFindHistory(Boolean(find), ayah, view)
-  const {
-    savedPlace,
-    clearSavedPlace,
-    hintDismissed,
-    storageUnavailable,
-    dismissHint,
-  } = useReadingPreferences(search, canReturnToResults)
+  const { savedPlace, clearSavedPlace, storageUnavailable } =
+    useReadingPreferences(search, canReturnToResults)
   const {
     controlsOpen,
     setControlsOpen,
@@ -198,7 +190,6 @@ function ReaderContent({
   const navigate = rootRoute.useNavigate()
   const {
     heading,
-    lookupReference,
     readingArea,
     rememberScroll,
     selected,
@@ -282,9 +273,8 @@ function ReaderContent({
 
   const readerTools = controlsOpen && !findOpen && (
     <ReaderTools
-      layoutSettings={
-        layout !== 'aayah' && <LayoutSettings controls={reading} page={page} />
-      }
+      reading={reading}
+      page={page}
       panelRef={controls}
       onClose={closeControls}
       readButton={controlsReadButton}
@@ -315,7 +305,7 @@ function ReaderContent({
 
   function toggleControls() {
     if (controlsOpen) {
-      closeControls()
+      setControlsOpen(false)
       return
     }
 
@@ -383,36 +373,7 @@ function ReaderContent({
       <ReaderLayout
         readingArea={readingArea}
         onToggleControls={toggleControls}
-        navigation={
-          <>
-            {!hintDismissed &&
-              !origin &&
-              !lookupReference &&
-              !controlsOpen &&
-              !ayah &&
-              !start && (
-                <aside
-                  aria-label="Word lookup hint"
-                  className={`flex items-center justify-between gap-2 bg-ui-surface px-2 text-sm ${storageUnavailable ? 'shrink-0' : 'absolute inset-x-0 top-[env(safe-area-inset-top)] z-10'}`}
-                >
-                  <p className="m-0">
-                    Tap a word for its meaning or the margin for controls.
-                  </p>
-
-                  <IconButton
-                    icon="close"
-                    label="Dismiss word lookup hint"
-                    onClick={() => {
-                      dismissHint()
-                      controlsToggle.current?.focus({ preventScroll: true })
-                    }}
-                  />
-                </aside>
-              )}
-
-            {pageControls}
-          </>
-        }
+        navigation={pageControls}
         tools={readerTools || wordDetails}
         notice={
           <>

@@ -4,7 +4,9 @@ Open [page 19](https://usmaanalii.github.io/personal-tools/qul-resource-browser/
 
 ## Try the mobile reader
 
-Open **Reading settings** with the gear in the header. Choose **Adaptive**, tap **Done** and pinch to resize the text. Select a word, switch back to **Strict Mushaf** and close the selection. Focus returns to the same word. **Go to → Mushaf edition** changes the QUL source independently of the reading layout.
+Open **Menu → Reading settings**. Choose **Adaptive**, tap **Done** and pinch to resize the text. Tap a word as soon as you lift your fingers. Switch back to **Strict Mushaf** and close the selection. Focus returns to the same word. **Go to → Mushaf edition** changes the QUL source independently of the reading layout.
+
+![QUL page menu with Adaptive selected](screenshots/reading-menu.png)
 
 Tap or click an aayah number to hide both menus. Tap the page background to bring them back. Hold the number for half a second with your finger or mouse to open aayah details. With a keyboard, focus the number and press Enter.
 

@@ -283,7 +283,7 @@ it('shows one dated graduate with its history after reopening and keeps an unfin
   ).toHaveTextContent('Manual count 0')
 })
 
-it('moves a weak final reading out of the calendar but keeps missed readings and practice available', async () => {
+it('moves a weak final reading out of the calendar but keeps missed readings and salah available', async () => {
   setToday('2026-03-13')
   mockFinalSave(new HttpResponse(null, { status: 201 }))
   const { user } = openBook()
@@ -306,7 +306,7 @@ it('moves a weak final reading out of the calendar but keeps missed readings and
   ).toBeEnabled()
   expect(
     screen.getByRole('button', {
-      name: /Log repetition .*scheduled 2026-03-13/,
+      name: /Recited in salah .*scheduled 2026-03-13/,
     }),
   ).toBeEnabled()
 })

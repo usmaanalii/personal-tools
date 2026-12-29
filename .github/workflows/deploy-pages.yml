@@ -13,325 +13,42 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: pages-${{ github.ref }}
-  queue: max
-  cancel-in-progress: false
-
 jobs:
-  selection:
+  verification:
     if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
+    concurrency:
+      group: pages-verification-${{ github.event_name == 'push' && github.run_attempt == 1 && github.ref || github.run_id }}
+      cancel-in-progress: ${{ github.event_name == 'push' && github.run_attempt == 1 }}
     permissions:
       contents: read
-      deployments: read
       actions: read
-    outputs:
-      test_collections: ${{ steps.select.outputs.test_collections }}
-      verify_database: ${{ steps.select.outputs.verify_database }}
-      quality: ${{ steps.select.outputs.quality }}
-      quality_suites: ${{ steps.select.outputs.quality_suites }}
-      e2e: ${{ steps.select.outputs.e2e }}
-      browser: ${{ steps.select.outputs.browser }}
-      verify_pages: ${{ steps.select.outputs.verify_pages }}
-      verify_prototype: ${{ steps.select.outputs.verify_prototype }}
-      verify_functions: ${{ steps.select.outputs.verify_functions }}
-      backend: ${{ steps.select.outputs.backend }}
-      backend_functions: ${{ steps.select.outputs.backend_functions }}
-      pages: ${{ steps.select.outputs.pages }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - uses: ./.github/actions/setup-release-node
-        with:
-          node-version: "24"
-          install-scope: root
-      - name: Test verification selection
-        run: node --test scripts/prototype-e2e/*.test.mjs
-      - id: select
-        run: node scripts/pages-release/ci.mjs select
-        env:
-          GH_TOKEN: ${{ github.token }}
-          FORCE_BACKEND: ${{ inputs.force_backend }}
-
-  database:
-    needs: selection
-    if: needs.selection.outputs.verify_database == 'true'
-    uses: ./.github/workflows/database-tests.yml
-
-  suites:
-    name: Shared integration and Deno checks
-    needs: selection
-    if: needs.selection.outputs.verify_prototype == 'true' || needs.selection.outputs.verify_functions == 'true'
-    uses: ./.github/workflows/integration-tests.yml
+      deployments: read
+    uses: ./.github/workflows/pages-verification.yml
     with:
-      test_collections: ${{ needs.selection.outputs.test_collections }}
-      prototype: ${{ needs.selection.outputs.verify_prototype == 'true' }}
-      functions: ${{ needs.selection.outputs.verify_functions == 'true' }}
-
-  browser:
-    name: Prototype browser journeys
-    strategy:
-      fail-fast: false
-      matrix:
-        project: [desktop, mobile]
-    needs: selection
-    if: needs.selection.outputs.browser == 'true'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: ${{ github.sha }}
-          persist-credentials: false
-      - uses: ./.github/actions/setup-release-node
-        with:
-          node-version: "24"
-          install-scope: prototype-functions
-      - uses: actions/setup-python@v7
-        with:
-          python-version: "3.12"
-      - uses: denoland/setup-deno@v2
-        with:
-          deno-version: "2.9.6"
-      - uses: ./.github/actions/setup-prototype-chromium
-      - name: Production frontend journeys (fixture verses, local Deno dictionary)
-        env:
-          TEST_COLLECTIONS: ${{ needs.selection.outputs.test_collections }}
-        run: node scripts/prototype-e2e/run-collection.mjs playwright --project ${{ matrix.project }}
-      - uses: actions/upload-artifact@v7
-        if: ${{ !cancelled() }}
-        with:
-          name: playwright-report-${{ matrix.project }}
-          path: |
-            apps/prototype/playwright-report/
-            apps/prototype/test-results/
-          retention-days: 7
-
-  build:
-    name: Pages site verification
-    needs: selection
-    if: needs.selection.outputs.quality == 'true'
-    uses: ./.github/workflows/pages-artifact.yml
-    with:
-      build_site: ${{ needs.selection.outputs.verify_pages == 'true' }}
-      upload_site: ${{ needs.selection.outputs.pages == 'true' }}
+      force_backend: ${{ inputs.force_backend == true }}
     secrets:
       prototype_policy_contact: ${{ github.ref == 'refs/heads/main' && (secrets.PROTOTYPE_POLICY_CONTACT || secrets.PLAYGROUND_POLICY_CONTACT) || '' }}
 
-  quality:
-    name: Pages quality and routing
-    outputs:
-      eligible: ${{ steps.production.outputs.eligible }}
-    needs: [selection, database, suites, build]
-    if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - name: Require quality success or confirm Pages was unaffected
-        env:
-          DATABASE_SELECTED: ${{ needs.selection.outputs.verify_database }}
-          DATABASE_RESULT: ${{ needs.database.result }}
-          SELECTION_RESULT: ${{ needs.selection.result }}
-          QUALITY_SELECTED: ${{ needs.selection.outputs.quality }}
-          QUALITY_RESULT: ${{ needs.build.result }}
-          SUITES_SELECTED: ${{ needs.selection.outputs.quality_suites }}
-          SUITES_RESULT: ${{ needs.suites.result }}
-        run: |
-          if [ "$SELECTION_RESULT" != success ]; then
-            echo 'Pages quality selection failed.'
-            exit 1
-          fi
-          case "$DATABASE_SELECTED:$DATABASE_RESULT" in
-            true:success|false:skipped) ;;
-            *) echo 'Database verification did not complete as selected.'; exit 1 ;;
-          esac
-
-          case "$QUALITY_SELECTED:$QUALITY_RESULT" in
-            true:success)
-              case "$SUITES_SELECTED:$SUITES_RESULT" in
-                true:success|false:skipped) echo 'Pages quality passed.' ;;
-                *) echo 'Pages verification suites did not complete as selected.'; exit 1 ;;
-              esac ;;
-            false:skipped) echo 'Pages quality unaffected.' ;;
-            *) echo 'Pages quality did not complete as selected.'; exit 1 ;;
-          esac
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        if: needs.selection.outputs.backend == 'true' || needs.selection.outputs.pages == 'true'
-        with:
-          persist-credentials: false
-          sparse-checkout: |
-            scripts/pages-release
-            scripts/release-shared
-      - id: production
-        if: needs.selection.outputs.backend == 'true' || needs.selection.outputs.pages == 'true'
-        run: node scripts/pages-release/ci.mjs eligible
-        env:
-          GH_TOKEN: ${{ github.token }}
-
-  prototype-required:
-    name: playwright
-    needs: [selection, database, suites, browser]
-    if: ${{ always() && github.event_name == 'push' }}
-    runs-on: ubuntu-latest
-    steps:
-      - name: Require selected Prototype work to succeed
-        env:
-          DATABASE_SELECTED: ${{ needs.selection.outputs.verify_database }}
-          DATABASE_RESULT: ${{ needs.database.result }}
-          SELECTION_RESULT: ${{ needs.selection.result }}
-          E2E_SELECTED: ${{ needs.selection.outputs.e2e }}
-          BROWSER_SELECTED: ${{ needs.selection.outputs.browser }}
-          SUITES_RESULT: ${{ needs.suites.result }}
-          BROWSER_RESULT: ${{ needs.browser.result }}
-        run: |
-          if [ "$SELECTION_RESULT" != success ]; then
-            echo 'Prototype E2E selection failed.'
-            exit 1
-          fi
-          case "$DATABASE_SELECTED:$DATABASE_RESULT" in
-            true:success|false:skipped) ;;
-            *) echo 'Database verification did not complete as selected.'; exit 1 ;;
-          esac
-
-          case "$E2E_SELECTED:$BROWSER_SELECTED:$BROWSER_RESULT:$SUITES_RESULT" in
-            true:true:success:success|true:false:skipped:success) echo 'Prototype verification passed.' ;;
-            false:false:skipped:*) echo 'Prototype E2E unaffected.' ;;
-            *) echo 'Prototype verification did not complete as selected.'; exit 1 ;;
-          esac
-
-  backend:
-    name: Deploy and verify Supabase Edge Functions
-    needs: [selection, quality]
-    if: >-
-      !cancelled() && needs.selection.result == 'success' && needs.quality.result == 'success' &&
-      needs.quality.outputs.eligible == 'true' &&
-      github.ref == 'refs/heads/main' && github.run_attempt == 1 &&
-      needs.selection.outputs.backend == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
-    environment: supabase-production
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/setup-release-node
-        with:
-          node-version: "24"
-          install-scope: functions
-      - name: Generate licensed Quran reader release assets
-        if: contains(fromJSON(needs.selection.outputs.backend_functions).*.slug, 'quran-reader')
-        run: pnpm --filter edge-functions reader:assets
-      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
-        with:
-          version: "3.0.0"
-      - name: Deploy and verify selected Edge Functions
-        run: node scripts/pages-release/ci.mjs backend
-        env:
-          GH_TOKEN: ${{ github.token }}
-          BACKEND_FUNCTIONS: ${{ needs.selection.outputs.backend_functions }}
-          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-          SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
-          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
-
-  gate:
-    name: Require a verified backend before publishing Pages
-    needs: [selection, quality, suites, build, backend]
+  production:
+    needs: verification
     if: >-
       !cancelled() && github.ref == 'refs/heads/main' &&
-      needs.quality.outputs.eligible == 'true' &&
-      needs.selection.outputs.pages == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          persist-credentials: false
-          sparse-checkout: |
-            scripts/pages-release
-            scripts/release-shared
-            scripts/releases
-      - run: |
-          test "$QUALITY_RESULT" = success
-          test "$SUITES_RESULT" = success
-          node scripts/pages-release/ci.mjs gate
-        env:
-          SELECTION_RESULT: ${{ needs.selection.result }}
-          QUALITY_RESULT: ${{ needs.quality.result }}
-          BUILD_RESULT: ${{ needs.build.result }}
-          SUITES_RESULT: ${{ needs.suites.result }}
-          BACKEND_REQUIRED: ${{ needs.selection.outputs.backend }}
-          BACKEND_RESULT: ${{ needs.backend.result }}
-      - name: Verify the production deletion function before publication
-        run: node scripts/releases/account-deletion-production.mjs supabase
-        env:
-          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
-
-  deploy:
-    needs: gate
-    if: ${{ !cancelled() && needs.gate.result == 'success' }}
-    outputs:
-      page_url: ${{ steps.deployment.outputs.page_url }}
+      needs.verification.result == 'success' && needs.verification.outputs.quality == 'success' &&
+      (github.event_name == 'workflow_dispatch' || needs.verification.outputs.playwright == 'success')
+    concurrency:
+      group: pages-${{ github.ref }}
+      queue: max
+      cancel-in-progress: false
     permissions:
       contents: read
+      deployments: read
       pages: write
       id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          persist-credentials: false
-          sparse-checkout: |
-            scripts/pages-release
-            scripts/release-shared
-      - name: Require a fresh run at the current main revision
-        run: node scripts/pages-release/ci.mjs current
-        env:
-          GH_TOKEN: ${{ github.token }}
-      - id: deployment
-        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5
-
-  verify:
-    name: Verify the published Pages site
-    needs: [selection, quality, deploy]
-    if: >-
-      !cancelled() && needs.selection.result == 'success' &&
-      needs.quality.outputs.eligible == 'true' &&
-      needs.selection.outputs.pages == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - name: Require Pages publication to succeed
-        run: |
-          if [ "$DEPLOY_RESULT" != success ]; then
-            printf 'Pages publication was selected but ended with %s.\n' "$DEPLOY_RESULT" >&2
-            exit 1
-          fi
-        env:
-          DEPLOY_RESULT: ${{ needs.deploy.result }}
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          persist-credentials: false
-          sparse-checkout: |
-            .github/actions
-            apps/prototype/digitalkhatt
-            apps/prototype/src
-            apps/prototype/tests
-            packages
-            supabase/functions
-      - uses: ./.github/actions/setup-release-node
-        with:
-          node-version: "24"
-          install-scope: prototype
-      - uses: ./.github/actions/setup-prototype-chromium
-      - name: Verify the public Pages routes
-        run: PLAYWRIGHT_BASE_URL="${PLAYWRIGHT_BASE_URL%/}/" pnpm test:pages
-        env:
-          PLAYWRIGHT_BASE_URL: ${{ needs.deploy.outputs.page_url }}
-          VITE_PROTOTYPE_POLICY_EFFECTIVE_DATE: ${{ (vars.PROTOTYPE_POLICY_EFFECTIVE_DATE || vars.PLAYGROUND_POLICY_EFFECTIVE_DATE) }}
-          VITE_MUSHAF_READER_HOSTED_URL: ${{ vars.MUSHAF_READER_HOSTED_URL }}
+    uses: ./.github/workflows/pages-production.yml
+    with:
+      force_backend: ${{ inputs.force_backend == true }}
+      built_pages: ${{ needs.verification.outputs.pages == 'true' }}
+      verified_functions: ${{ needs.verification.outputs.backend_functions }}
+      quality: ${{ needs.verification.outputs.quality }}
+      build: ${{ needs.verification.outputs.build }}
+      suites: ${{ needs.verification.outputs.suites }}

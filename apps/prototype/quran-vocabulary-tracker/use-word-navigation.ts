@@ -324,7 +324,6 @@ export function useWordNavigation({
 
   return {
     heading,
-    lookupReference,
     readingArea,
     rememberScroll,
     selected,

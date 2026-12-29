@@ -22,6 +22,7 @@ jobs:
       pages: ${{ steps.select.outputs.pages }}
     steps:
       - uses: actions/checkout@v7
+        timeout-minutes: 3
         with:
           ref: ${{ github.sha }}
           fetch-depth: 0
@@ -60,8 +61,10 @@ jobs:
     needs: selection
     if: needs.selection.outputs.prototype == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
+        timeout-minutes: 3
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
@@ -102,6 +105,7 @@ jobs:
     needs: [selection, database, suites, browser]
     if: always()
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - name: Require selected Prototype work to succeed
         env:
@@ -134,6 +138,7 @@ jobs:
     needs: [selection, database, suites, pages]
     if: always()
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - name: Require selected Pages work to succeed
         env:
