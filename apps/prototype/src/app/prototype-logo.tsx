@@ -1,5 +1,6 @@
 import companion from './logos/companion.svg'
 import tilawa from './logos/tilawa.svg'
+import trial from './logos/trial.svg'
 import coverage from './logos/coverage.svg'
 import digitalkhatt from './logos/digitalkhatt.svg'
 import explorer from './logos/explorer.svg'
@@ -14,6 +15,7 @@ import vocabulary from './logos/vocabulary.svg'
 const logos = {
   companion,
   tilawa,
+  trial,
   coverage,
   digitalkhatt,
   explorer,

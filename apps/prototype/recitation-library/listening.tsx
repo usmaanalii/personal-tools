@@ -32,7 +32,7 @@ import {
   type Original,
 } from './memos'
 import { clock, Player, usePlayer } from './player'
-import dusk from './dusk.svg'
+import dusk from '@prototype/src/features/recitation/dusk.svg'
 
 function getMarkerText(seconds: number, cleanup: Original['cleanup']) {
   const position = getPlaybackTime(seconds, cleanup)

@@ -64,7 +64,7 @@ export default defineConfig({
     tailwindcss(),
     studyPassagesPlugin,
     {
-      name: 'tilawa-offline',
+      name: 'recitation-offline',
       apply: 'build',
       enforce: 'post',
       generateBundle(_, bundle) {
@@ -73,17 +73,42 @@ export default defineConfig({
           'utf8',
         )
 
-        for (const route of ['tilawa-lab', 'hifdh-companion']) {
-          const entry =
-            route === 'tilawa-lab'
+        const sizes: { wasm?: number; worker?: number } = {}
+        for (const [name, asset] of Object.entries(bundle)) {
+          if (asset.type !== 'asset') continue
+          const bytes = Buffer.byteLength(asset.source)
+          if (name.startsWith('assets/recognition.worker-'))
+            sizes.worker = bytes
+          if (/^assets\/ort-wasm-simd-threaded-[^/]+\.wasm$/.test(name))
+            sizes.wasm = bytes
+        }
+        if (!sizes.worker || !sizes.wasm)
+          this.error('Missing trial asset sizes')
+        this.emitFile({
+          type: 'asset',
+          fileName: 'recitation-trial/sizes.json',
+          source: JSON.stringify(sizes),
+        })
+
+        for (const route of [
+          'tilawa-lab',
+          'hifdh-companion',
+          'recitation-trial',
+        ]) {
+          const trial = route === 'recitation-trial'
+          const entry = trial
+            ? /^assets\/(trial-|supabase-auth-)/
+            : route === 'tilawa-lab'
               ? /^assets\/(lab-|tilawa-)/
               : /^assets\/companion-/
           const files = Object.keys(bundle).filter(
             (file) =>
               entry.test(file) ||
-              /^assets\/(main-|ort-wasm-simd-threaded\.jsep\.|Geist-Variable-|RobotoSlab-|amiri-arabic-)/.test(
-                file,
-              ),
+              /^assets\/(main-|Geist-Variable-|RobotoSlab-)/.test(file) ||
+              (!trial &&
+                /^assets\/(ort-wasm-simd-threaded\.jsep\.|amiri-arabic-)/.test(
+                  file,
+                )),
           )
           const shell = new Set(files)
 
@@ -99,6 +124,7 @@ export default defineConfig({
           }
 
           const assets = Array.from(shell, (file) => `../${file}`)
+          if (trial) assets.push('../recitation-trial-notices.txt')
           const page = bundle[`${route}/index.html`]
 
           if (page?.type !== 'asset') this.error(`Missing ${route} page`)
@@ -172,6 +198,7 @@ export default defineConfig({
           appRoot,
           'hifz-revision-planner/index.html',
         ),
+        recitationTrial: resolve(appRoot, 'recitation-trial/index.html'),
         recitationLibrary: resolve(appRoot, 'recitation-library/index.html'),
         quranQuestionsRecall: resolve(
           appRoot,
@@ -236,6 +263,7 @@ export default defineConfig({
             'quran/**/*.test.{ts,tsx}',
             'hifz-revision-planner/**/*.test.{ts,tsx}',
             'recitation-library/**/*.test.{ts,tsx}',
+            'recitation-trial/**/*.test.{ts,tsx}',
             'quran-vocabulary-tracker/**/*.test.{ts,tsx}',
             'quran-questions-recall/**/*.test.{ts,tsx}',
           ],

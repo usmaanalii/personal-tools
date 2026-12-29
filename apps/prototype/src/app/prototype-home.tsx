@@ -69,6 +69,12 @@ const destinations = [
 
 const investigations = [
   {
+    path: 'recitation-trial/',
+    logo: 'trial',
+    title: 'Recitation Trial',
+    description: 'Try offline passage suggestions on one Voice Memo.',
+  },
+  {
     path: 'tilawa-lab/',
     logo: 'tilawa',
     title: 'Tilawa Lab',

@@ -1,0 +1,77 @@
+import { env, InferenceSession, Tensor } from 'onnxruntime-web/wasm'
+import { reference } from '@prototype/src/features/recitation/reference'
+import { features, decode, sampleRate } from './acoustic'
+import { createMatcher, windows, type Passage } from './matcher'
+import type { files } from './download'
+import { load } from './assets'
+
+type Input = { files: typeof files; samples: Float32Array }
+export type Update =
+  | { progress: number }
+  | { passages: Passage[] }
+  | { failed: true }
+
+async function run({ samples, files }: Input) {
+  const vocabulary: unknown = JSON.parse(
+    new TextDecoder().decode(await load(files.vocabulary)),
+  )
+  if (
+    !Array.isArray(vocabulary) ||
+    !vocabulary.includes(' ') ||
+    !vocabulary.every((item) => typeof item === 'string')
+  )
+    throw new Error('Invalid vocabulary')
+  const filters = new Float32Array(await load(files.filters))
+  const matcher = createMatcher(
+    reference.packedAyahs.map(([surah, aayah, indices]) => ({
+      surah,
+      aayah,
+      text: indices.map((i) => reference.dict[i]?.[0]).join(' '),
+    })),
+  )
+  env.wasm.numThreads = 1
+  env.wasm.proxy = false
+  env.wasm.wasmBinary = await load(files.wasm)
+  const session = await InferenceSession.create(
+    new Uint8Array(await load(files.model)),
+    { executionProviders: ['wasm'] },
+  )
+  try {
+    const ranges = windows(samples.length / sampleRate)
+    for (const [i, [start, end]] of ranges.entries()) {
+      const chunk = samples.subarray(
+        start * sampleRate,
+        Math.round(end * sampleRate),
+      )
+      if (chunk.some((value) => Math.abs(value) > 0.0001)) {
+        const { data, frames } = features(chunk, filters)
+        const outputs = await session.run({
+          features: new Tensor('float32', data, [1, 80, frames]),
+          lengths: new Tensor('int64', BigInt64Array.of(BigInt(frames)), [1]),
+        })
+        const scores = Object.values(outputs)[0]
+        if (
+          !scores ||
+          !(scores.data instanceof Float32Array) ||
+          scores.dims.at(-1) !== vocabulary.length + 1
+        )
+          throw new Error('Invalid model output')
+        matcher.add(start, decode(scores.data, vocabulary, end - start))
+        for (const tensor of Object.values(outputs)) tensor.dispose()
+      }
+      self.postMessage({
+        progress: Math.round(((i + 1) * 100) / ranges.length),
+      } satisfies Update)
+    }
+    return matcher.results()
+  } finally {
+    await session.release()
+  }
+}
+
+self.onmessage = ({ data }: MessageEvent<Input>) => {
+  void run(data).then(
+    (passages) => self.postMessage({ passages } satisfies Update),
+    () => self.postMessage({ failed: true } satisfies Update),
+  )
+}

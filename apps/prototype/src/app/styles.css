@@ -14,6 +14,7 @@
 @source "../../quran-vocabulary-tracker";
 @source "../../quran-questions-recall";
 @source "../../recitation-library";
+@source "../../recitation-trial";
 @source "../../hifz-revision-planner";
 @source not "../../**/*.stories.*";
 @source not "../../**/*.test.*";
