@@ -16,10 +16,13 @@ function getAllowedOrigins({ user, body }, registered) {
     const url = link?.trim().match(/^\[Preview\]\(([^)]+)\)$/)?.[1]
 
     if (!branchOrigin.test(url)) return []
-    if (status?.includes(`[Ready](${project}/`)) return [url]
+    if (status?.includes(`[Ready](${project}/`))
+      return [
+        { url, deployment: status.match(/(?<!!)\[Ready\]\(([^)]+)\)/)?.[1] },
+      ]
     if (!status?.includes(`[Building](${project}/`)) return []
 
-    return registered.includes(url) ? [url] : []
+    return registered.includes(url) ? [{ url }] : []
   })
 }
 
@@ -41,16 +44,54 @@ async function allPages(github, query, page = 1) {
   return rows.concat(await allPages(github, query, page + 1))
 }
 
-export async function getPreviewOrigins(github, registered = []) {
-  const pulls = await allPages(github, 'pulls?state=open&base=main&')
-  const comments = await Promise.all(
-    pulls
-      .filter(trustedPull)
-      .map(({ number }) => allPages(github, `issues/${number}/comments?`)),
+export async function getChanges(github, number, sha) {
+  if (
+    !Number.isSafeInteger(number) ||
+    number < 1 ||
+    !/^[a-f0-9]{40}$/.test(sha)
   )
-  const origins = comments
-    .flat()
-    .flatMap((comment) => getAllowedOrigins(comment, registered))
+    throw new Error('Invalid PR number or full commit SHA')
+
+  const files = await allPages(github, `pulls/${number}/files?`)
+  const pull = await github(`pulls/${number}`)
+
+  if (
+    !trustedPull(pull) ||
+    pull.state !== 'open' ||
+    pull.base.ref !== 'main' ||
+    pull.head.sha !== sha
+  )
+    throw new Error(
+      'Expected trusted open PR targeting main at the selected commit',
+    )
+
+  if (pull.changed_files !== files.length)
+    throw new Error('Incomplete PR file list')
+
+  return files
+}
+
+export async function getPreviews(github, registered = []) {
+  const pulls = await allPages(github, 'pulls?state=open&base=main&')
+
+  return Promise.all(
+    pulls.filter(trustedPull).map(async ({ number, head }) => {
+      const comments = await allPages(github, `issues/${number}/comments?`)
+      const rows = comments.flatMap((comment) =>
+        getAllowedOrigins(comment, registered),
+      )
+
+      const origins = [...new Set(rows.map((row) => row.url))]
+      const deployments = rows.map((row) => row.deployment).filter(Boolean)
+
+      return { number, sha: head.sha, origins, deployments }
+    }),
+  )
+}
+
+export async function getPreviewOrigins(github, registered = []) {
+  const previews = await getPreviews(github, registered)
+  const origins = previews.flatMap((preview) => preview.origins)
 
   return [...new Set(origins)].sort()
 }

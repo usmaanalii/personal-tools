@@ -26,6 +26,8 @@ The [workflow files](../.github/workflows/) own runner setup, job dependencies, 
 
 The [QA preview sync](../scripts/preview-access/sync.mjs) uses the repository GitHub reader and a scoped QA token to update Reader origins and Auth redirects. [Workflow setup and recovery](../.github/workflows/README.md#supabase-qa-preview-access) covers the trust rules. Run `node --test scripts/preview-access/*.test.mjs` locally without credentials.
 
+[Readiness](../scripts/preview-access/readiness.mjs) checks trusted deployments against [QA inventory](../scripts/preview-access/qa.mjs) and live services. [Vercel usage](../scripts/preview-access/vercel.mjs) runs locally. [Deployment](../scripts/preview-access/deployment.mjs) plans a single pinned SQL migration and requires an owner dispatch to apply it. See [QA checks and deployment](../.github/workflows/README.md#check-a-preview-against-shared-qa).
+
 The two [composite actions](../.github/actions/) keep their shell steps beside the jobs that need them. setup-release-node maps install scope to frozen pnpm filters and cache inputs. setup-prototype-chromium reads the installed Playwright version for browser caching and installation. Incorrect cache keys or scopes can break the build. Keep GitHub's setup and cache actions. A task graph or GitHub SDK would still need the history, path ownership, token restrictions and promotion tests above.
 
 ## Local builds and checks
