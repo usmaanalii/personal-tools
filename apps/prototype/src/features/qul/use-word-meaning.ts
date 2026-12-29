@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { z } from 'zod'
 import type { MushafWordActivation } from '../mushaf/mushaf-page'
 
@@ -11,6 +11,30 @@ export function useWordMeaning(
   const translationRequest = useRef<Promise<Record<string, string>> | null>(
     null,
   )
+
+  const loadMeanings = useCallback(() => {
+    if (translations.current) return Promise.resolve(translations.current)
+
+    translationRequest.current ??= fetch(
+      `${import.meta.env.BASE_URL}qul/english-wbw-translation.json`,
+    )
+      .then((response) => {
+        if (!response.ok) throw new Error('Translation unavailable')
+
+        return response.json()
+      })
+      .then((data: unknown) => {
+        const parsed = z.record(z.string(), z.string()).parse(data)
+        translations.current = parsed
+
+        return parsed
+      })
+      .finally(() => {
+        translationRequest.current = null
+      })
+
+    return translationRequest.current
+  }, [])
 
   // A retry must repeat the request even when the selected word is unchanged.
   // biome-ignore lint/correctness/useExhaustiveDependencies: attempt triggers retry
@@ -29,27 +53,7 @@ export function useWordMeaning(
 
     setMeaning('Loading meaning…')
 
-    if (!translationRequest.current) {
-      translationRequest.current = fetch(
-        `${import.meta.env.BASE_URL}qul/english-wbw-translation.json`,
-      )
-        .then((response) => {
-          if (!response.ok) throw new Error('Translation unavailable')
-
-          return response.json()
-        })
-        .then((data: unknown) => {
-          const parsed = z.record(z.string(), z.string()).parse(data)
-
-          translations.current = parsed
-          return parsed
-        })
-        .finally(() => {
-          translationRequest.current = null
-        })
-    }
-
-    void translationRequest.current
+    void loadMeanings()
       .then((parsed) => {
         if (current)
           setMeaning(parsed[selected.ref]?.trim() || 'Meaning unavailable')
@@ -61,7 +65,7 @@ export function useWordMeaning(
     return () => {
       current = false
     }
-  }, [selected, attempt])
+  }, [selected, attempt, loadMeanings])
 
   const hasTranslation =
     meaning !== 'Meaning unavailable' &&
@@ -69,6 +73,7 @@ export function useWordMeaning(
     meaning !== 'Unable to load meaning'
 
   return {
+    loadMeanings,
     meaning,
     hasTranslation,
     retryMeaning: () => setAttempt((value) => value + 1),

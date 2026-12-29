@@ -77,6 +77,7 @@ export function useVocabularyLearning({
   })
   const {
     data: currentPageStatuses = [],
+    isPending,
     isError: lookupFailed,
     refetch,
   } = useQuery(statusQuery, queryClient)
@@ -197,6 +198,14 @@ export function useVocabularyLearning({
     : currentPageStatuses.map(({ status }) => status)
 
   return {
+    verifying: Boolean(client) && isPending,
+    verifiedWords: client
+      ? new Set(
+          currentPageStatuses
+            .filter(({ status }) => status !== 'unresolved')
+            .map(({ occurrence }) => occurrence),
+        )
+      : undefined,
     coverage: getPageCoverage(coverageStatuses),
     unverified: coverageStatuses.filter((status) => status === 'unresolved')
       .length,

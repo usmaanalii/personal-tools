@@ -44,6 +44,7 @@ import { MushafFallback } from './mushaf-fallback'
 import { OccurrenceReturn } from './library/occurrence-return'
 import { vocabularyLibraryPath } from './paths'
 import { ReaderTools } from './reader-tools'
+import { PagePractice } from './review/page-practice'
 
 import { DeferredReaderFind } from './search/deferred-reader-find'
 import { useFindHistory } from './search/use-find-history'
@@ -54,6 +55,8 @@ import { useReadingPreferences } from './use-reading-preferences'
 type Context = {
   readonly getAccessToken: ReaderAuth['getAccountAccessToken']
 }
+
+const reviewEnabled = import.meta.env.DEV || import.meta.env.PROTOTYPE_PREVIEW
 
 const rootRoute = createRootRouteWithContext<Context>()({
   validateSearch: parseReaderSearch,
@@ -228,7 +231,9 @@ function ReaderContent({
     findOpen,
     onActivate: () => setControlsOpen(false),
   })
-  const { meaning, hasTranslation, retryMeaning } = useWordMeaning(selected)
+  const [reviewOpen, setReviewOpen] = useState(false)
+  const { meaning, hasTranslation, retryMeaning, loadMeanings } =
+    useWordMeaning(selected)
   const libraryReferrer = useMemo(() => {
     if (!origin || !document.referrer) return undefined
 
@@ -282,6 +287,11 @@ function ReaderContent({
 
   const readerTools = controlsOpen && !findOpen && (
     <ReaderTools
+      onReview={
+        reviewEnabled && edition !== 'foundation-1441h'
+          ? () => setReviewOpen(true)
+          : undefined
+      }
       layoutSettings={
         layout !== 'aayah' && <LayoutSettings controls={reading} page={page} />
       }
@@ -567,6 +577,21 @@ function ReaderContent({
           />
         )}
       </ReaderLayout>
+
+      {reviewEnabled && reviewOpen && (
+        <PagePractice
+          key={JSON.stringify([accountId, edition, page])}
+          learning={learning}
+          source={source}
+          page={page}
+          getPageWords={getPageWords}
+          loadMeanings={loadMeanings}
+          onClose={() => {
+            setReviewOpen(false)
+            closeControls()
+          }}
+        />
+      )}
 
       {findView && (
         <DeferredReaderFind

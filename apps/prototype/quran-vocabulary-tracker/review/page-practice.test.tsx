@@ -1,0 +1,319 @@
+import { renderAtPath } from '@prototype/src/app/test-utils/render-at-path'
+import { screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, expect, test } from 'vitest'
+import { http, HttpResponse } from 'msw'
+import { server } from '@prototype/src/test-server'
+import {
+  fontIntegrity,
+  getQulAssetUrl,
+} from '@prototype/src/features/mushaf/mushaf.test-data'
+import {
+  mockVocabularyPage,
+  learnedWordsUrl,
+  readerAuth,
+} from '../test-utils/vocabulary-learning'
+import {
+  mockNativeDialog,
+  resetVocabularyReader,
+} from '../test-utils/vocabulary-reader'
+
+afterEach(resetVocabularyReader)
+
+function mockPassage() {
+  mockVocabularyPage({
+    meanings: { '1:1:1': 'In the name', '1:1:2': 'of Allah', '1:1:3': ' ' },
+  })
+  server.use(
+    http.get(getQulAssetUrl('p1.json'), () =>
+      HttpResponse.json({
+        page: 1,
+        fontIntegrity,
+        lines: [
+          {
+            type: 'ayah',
+            centered: true,
+            tokens: [
+              { glyph: '', ref: '1:1:1', text: 'بِسۡمِ' },
+              { glyph: '', ref: '1:1:2', text: 'ٱللَّهِ' },
+              { glyph: '', ref: '1:1:3', text: 'ٱلرَّحۡمَٰنِ' },
+            ],
+          },
+        ],
+      }),
+    ),
+  )
+}
+
+async function openReview(auth?: typeof readerAuth) {
+  mockNativeDialog()
+  const user = userEvent.setup()
+  renderAtPath('/personal-tools/quran-vocabulary-tracker/?page=1', auth)
+
+  await user.click(await screen.findByRole('button', { name: 'Show controls' }))
+  await user.click(screen.getByRole('button', { name: 'Review' }))
+
+  return {
+    user,
+    review: within(screen.getByRole('dialog', { name: 'Review' })),
+  }
+}
+
+test('enables Start review after choosing an unmarked word without showing its meaning', async () => {
+  mockVocabularyPage({ meanings: { '1:1:1': 'In the name' } })
+  const { user, review } = await openReview()
+  const word = await review.findByRole('checkbox', { name: /1:1:1/ })
+  const start = review.getByRole('button', { name: 'Start review' })
+  expect(start).toBeDisabled()
+
+  await user.click(word)
+
+  expect(start).toBeEnabled()
+  expect(review.getByText('بِسۡمِ')).toBeVisible()
+  expect(review.queryByText('In the name')).not.toBeInTheDocument()
+})
+
+test('reveals the meaning on request, counts a remembered word and returns focus to the reader', async () => {
+  mockVocabularyPage({ meanings: { '1:1:1': 'In the name' } })
+  const { user, review } = await openReview()
+  await user.click(await review.findByRole('checkbox', { name: /1:1:1/ }))
+
+  await user.click(review.getByRole('button', { name: 'Start review' }))
+
+  expect(review.getByText('Word 1 of 1')).toBeVisible()
+  expect(review.getByText('بِسۡمِ')).toBeVisible()
+  expect(review.queryByText('In the name')).not.toBeInTheDocument()
+  expect(review.queryByRole('button', { name: 'I remembered' })).toBeNull()
+
+  await user.click(review.getByRole('button', { name: 'Reveal meaning' }))
+
+  expect(review.getByText('In the name')).toHaveFocus()
+
+  await user.click(review.getByRole('button', { name: 'I remembered' }))
+
+  expect(review.getByText('1 remembered')).toBeVisible()
+  expect(review.getByText('0 missed')).toBeVisible()
+
+  await user.click(review.getByRole('button', { name: 'Back to reading' }))
+
+  expect(screen.getByRole('button', { name: 'Show controls' })).toHaveFocus()
+  expect(window.location.search).toContain('page=1')
+})
+
+test('retries only the missed word, keeping the first miss and skip after a successful retry', async () => {
+  mockPassage()
+  const { user, review } = await openReview()
+  const press = (name: string) =>
+    user.click(review.getByRole('button', { name }))
+  await user.click(await review.findByRole('checkbox', { name: /1:1:1/ }))
+  await user.click(review.getByRole('checkbox', { name: /1:1:2/ }))
+  expect(review.queryByRole('checkbox', { name: /1:1:3/ })).toBeNull()
+
+  await press('Start review')
+  await press('Reveal meaning')
+  await press('Review again')
+
+  expect(review.getByText('Word 2 of 2')).toHaveFocus()
+  expect(review.queryByText('of Allah')).toBeNull()
+
+  await press('Skip')
+  await press('Retry missed words')
+
+  expect(review.getByText('Word 1 of 1')).toBeVisible()
+  expect(review.getByText('بِسۡمِ')).toBeVisible()
+  expect(review.queryByText('In the name')).toBeNull()
+
+  await press('Reveal meaning')
+  await press('I remembered')
+
+  const first = within(review.getByRole('region', { name: 'First attempt' }))
+  expect(first.getByText('1 missed')).toBeVisible()
+  expect(first.getByText('1 skipped')).toBeVisible()
+  expect(review.getByText('1 remembered')).toBeVisible()
+  expect(
+    review.queryByRole('button', { name: 'Retry missed words' }),
+  ).toBeNull()
+})
+
+test('shows the surrounding aayah without English and counts a hint separately from recall', async () => {
+  mockPassage()
+  const { user, review } = await openReview()
+  await user.click(await review.findByRole('checkbox', { name: /1:1:1/ }))
+  await user.click(review.getByRole('button', { name: 'Start review' }))
+  expect(review.queryByText('ٱللَّهِ')).toBeNull()
+
+  await user.click(review.getByRole('button', { name: 'Show the aayah' }))
+
+  expect(review.getByText('ٱللَّهِ')).toBeVisible()
+  expect(review.queryByText('In the name')).toBeNull()
+
+  await user.click(review.getByRole('button', { name: 'Reveal meaning' }))
+  await user.click(review.getByRole('button', { name: 'I remembered' }))
+
+  expect(review.getByText('1 remembered')).toBeVisible()
+  expect(review.getByText('Hints used: 1')).toBeVisible()
+})
+
+test('Mushaf practice starts with the passage and target, without revealing the answer or counting a hint', async () => {
+  mockPassage()
+  const { user, review } = await openReview()
+  await user.click(await review.findByRole('checkbox', { name: /1:1:2/ }))
+  await user.click(review.getByRole('button', { name: 'In the Mushaf' }))
+
+  await user.click(review.getByRole('button', { name: 'Start review' }))
+
+  const page = within(review.getByRole('region', { name: 'Mushaf page 1' }))
+  expect(await page.findByText('بِسۡمِ')).toBeInTheDocument()
+  expect(page.getByText('ٱللَّهِ')).toBeInTheDocument()
+  expect(review.getByText('1:1 · Word 2')).toBeVisible()
+  expect(review.queryByText('of Allah')).toBeNull()
+  expect(review.queryByRole('button', { name: 'Show the aayah' })).toBeNull()
+
+  await user.click(review.getByRole('button', { name: 'Reveal meaning' }))
+  expect(review.getByText('of Allah')).toBeVisible()
+
+  await user.click(review.getByRole('button', { name: 'I remembered' }))
+
+  expect(review.getByText('Hints used: 0')).toBeVisible()
+})
+
+test('offers Known and still-learning words together and excludes unverified occurrences', async () => {
+  mockPassage()
+  server.use(
+    http.get(getQulAssetUrl('english-wbw-translation.json', 'qul'), () =>
+      HttpResponse.json({
+        '1:1:1': 'In the name',
+        '1:1:2': 'of Allah',
+        '1:1:3': 'the Most Gracious',
+      }),
+    ),
+    http.post(`${learnedWordsUrl}/status`, () =>
+      HttpResponse.json({
+        items: [
+          { occurrence: '1:1:1', status: 'known' },
+          { occurrence: '1:1:2', status: 'unknown' },
+          { occurrence: '1:1:3', status: 'unresolved' },
+        ],
+      }),
+    ),
+  )
+
+  const { review } = await openReview(readerAuth)
+
+  expect(
+    await review.findByRole('checkbox', { name: /1:1:1\s*Known/ }),
+  ).toBeEnabled()
+  expect(review.getByRole('checkbox', { name: /1:1:2/ })).toBeEnabled()
+  expect(review.queryByRole('checkbox', { name: /1:1:3/ })).toBeNull()
+})
+
+test('offers a retry when meanings fail and restores the picker when they load', async () => {
+  mockVocabularyPage({ meanings: { '1:1:1': 'In the name' } })
+  server.use(
+    http.get(
+      getQulAssetUrl('english-wbw-translation.json', 'qul'),
+      () => HttpResponse.error(),
+      { once: true },
+    ),
+  )
+
+  const { user, review } = await openReview()
+
+  expect(await review.findByRole('alert')).toHaveTextContent(
+    'Could not load words',
+  )
+
+  await user.click(review.getByRole('button', { name: 'Retry' }))
+
+  expect(await review.findByRole('checkbox', { name: /1:1:1/ })).toBeVisible()
+  expect(review.queryByRole('alert')).toBeNull()
+})
+
+test('explains when the page has no words with a usable meaning', async () => {
+  mockVocabularyPage({ meanings: {} })
+
+  const { review } = await openReview()
+
+  expect(
+    await review.findByText('No words with verified meanings on this page.'),
+  ).toBeVisible()
+  expect(review.queryByRole('button', { name: 'Start review' })).toBeNull()
+})
+
+test('shows a verification failure and waits for the account retry before offering Known words', async () => {
+  mockVocabularyPage({ meanings: { '1:1:1': 'In the name' } })
+  const retry = Promise.withResolvers<void>()
+  server.use(
+    http.post(`${learnedWordsUrl}/status`, () => HttpResponse.error(), {
+      once: true,
+    }),
+    http.post(`${learnedWordsUrl}/status`, async () => {
+      await retry.promise
+
+      return HttpResponse.json({
+        items: [{ occurrence: '1:1:1', status: 'known' }],
+      })
+    }),
+  )
+
+  const { user, review } = await openReview(readerAuth)
+
+  expect(await review.findByRole('alert')).toHaveTextContent(
+    'Could not verify words',
+  )
+
+  await user.click(review.getByRole('button', { name: 'Retry' }))
+
+  expect(review.getByRole('status')).toHaveTextContent('Loading words')
+  expect(review.queryByRole('checkbox')).toBeNull()
+
+  retry.resolve()
+  expect(await review.findByRole('checkbox', { name: /Known/ })).toBeVisible()
+})
+
+test('shows the selection count after deselecting a word and starts with just the remaining word', async () => {
+  mockPassage()
+  const { user, review } = await openReview()
+  const first = await review.findByRole('checkbox', { name: /1:1:1/ })
+  await user.click(first)
+  await user.click(review.getByRole('checkbox', { name: /1:1:2/ }))
+
+  await user.click(first)
+
+  expect(review.getByText('1 selected')).toBeVisible()
+
+  await user.click(review.getByRole('button', { name: 'Start review' }))
+
+  expect(review.getByText('Word 1 of 1')).toBeVisible()
+  expect(review.getByText('ٱللَّهِ')).toBeVisible()
+})
+
+test('provides a visible Back to reading action after the round and clears results on leaving', async () => {
+  mockVocabularyPage({ meanings: { '1:1:1': 'In the name' } })
+  const { user, review } = await openReview()
+  await user.click(await review.findByRole('checkbox', { name: /1:1:1/ }))
+  await user.click(review.getByRole('button', { name: 'Start review' }))
+  await user.click(review.getByRole('button', { name: 'Skip' }))
+
+  await user.click(review.getByText('Back to reading'))
+  await user.click(screen.getByRole('button', { name: 'Show controls' }))
+  await user.click(screen.getByRole('button', { name: 'Review' }))
+
+  expect(
+    await screen.findByRole('checkbox', { name: /1:1:1/ }),
+  ).not.toBeChecked()
+  expect(screen.queryByText('Round complete')).toBeNull()
+})
+
+test('identifies the highlighted Arabic word for screen readers in Mushaf mode', async () => {
+  mockPassage()
+  const { user, review } = await openReview()
+  await user.click(await review.findByRole('checkbox', { name: /1:1:2/ }))
+  await user.click(review.getByRole('button', { name: 'In the Mushaf' }))
+
+  await user.click(review.getByRole('button', { name: 'Start review' }))
+
+  expect(
+    review.getByRole('heading', { name: /Word 1 of 1.*ٱللَّهِ/ }),
+  ).toHaveFocus()
+})

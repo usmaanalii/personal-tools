@@ -10,6 +10,7 @@ interface ViteTypeOptions {
 }
 
 interface ImportMetaEnv {
+  readonly PROTOTYPE_PREVIEW: boolean
   readonly VITE_HANS_WEHR?: string
   readonly STORYBOOK_PROTOTYPE_BASE_URL: string
   readonly STORYBOOK_QUL_ASSETS: string

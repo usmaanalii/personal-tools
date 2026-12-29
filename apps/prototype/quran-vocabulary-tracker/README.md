@@ -42,6 +42,17 @@ If the next or previous word can’t load, the current word stays open. Tap the 
 
 ![The first word of 2:6 highlighted above the English meaning and word navigation](screenshots/meaning.png)
 
+## Practise words on the current page (preview)
+
+Review is available in local development and [Vercel PR previews](../README.md#review-a-prototype-pr) with a QUL edition. The GitHub Pages build leaves it out. Guests can practise without an account. When account learning is connected, you can mix Known words and words you’re still learning. Ratings leave Known status and page coverage unchanged. Closing Review clears the round.
+
+1. Open page 3, tap the margin and choose **Review**. Select `2:8:2`. Choose **Guided recall** and tap **Start review**.
+2. Try to remember the meaning. **Show the aayah** adds context and counts as a hint. **Reveal meaning** shows “the people”.
+3. Choose **Review again**, then **Retry missed words**. Reveal the answer and choose **I remembered**. The first attempt still shows one miss. The retry shows one remembered word. **Skip** leaves a word out of the retry.
+4. Choose **Back to reading**. Page 3 stays open. Start another round with **In the Mushaf** to find the same word highlighted in the printed page.
+
+[Choose words](screenshots/review-picker.png) · [Guided recall](screenshots/review-guided.png) · [Round results](screenshots/review-results.png) · [In the Mushaf](screenshots/review-mushaf.png)
+
 ## Learn a word and check progress
 
 1. Expand **Word details**. If prompted, sign in and tap **Back to the word**.

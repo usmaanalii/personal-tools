@@ -13,7 +13,9 @@ export function ReaderTools({
   aayahView = false,
   highlights,
   coverage,
+  onReview,
 }: {
+  readonly onReview?: (() => void) | undefined
   readonly panelRef?: Ref<HTMLElement>
   readonly readButton?: Ref<HTMLButtonElement>
   readonly onClose: () => void
@@ -81,6 +83,17 @@ export function ReaderTools({
         <Button variant="ghost" size="compact" onClick={onChangeLayout}>
           {aayahView ? 'Page view' : 'Aayah view'}
         </Button>
+
+        {onReview && (
+          <Button
+            variant="ghost"
+            size="compact"
+            aria-haspopup="dialog"
+            onClick={onReview}
+          >
+            Review
+          </Button>
+        )}
       </div>
 
       <nav
