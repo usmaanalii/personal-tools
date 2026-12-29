@@ -95,6 +95,15 @@ Choose **GitHub Actions** as the Pages source. Set the two public Supabase value
 
 Open the Vercel preview on a pull request and choose a tool from the homepage. Share the branch URL with the tool path, such as `/mushaf-reader/?page=19`, to follow updates. Use the deployment URL to review a specific commit. GitHub Pages keeps its `/personal-tools/` prefix.
 
+#### Review a Prototype PR
+
+1. Implement with TDD. Run the focused checks, review the full diff and complete the [pre-push checks](../../docs/development.md#before-committing). Get approval for the branch, push and draft PR under the [Git workflow](../../AGENTS.md#git-workflow).
+2. Push to the PR branch. Vercel builds Prototype while GitHub Actions verifies the change. Check the Vercel commit against the PR head. A branch URL can still show the previous successful build while an update is pending or has failed.
+3. Once the preview is ready, open each affected tool from its homepage and refresh it. Use the PR diff and [test collections](../../.github/workflows/README.md#affected-prototype-tests) to identify the routes, including consumers of shared changes. Copy the actual paths onto the branch URL. For example, the `quran` collection opens at `/quran-translation-grammar/`.
+4. Share the direct links in the QA handover and the authorised PR description. Include the short commit, prerequisites, phone and desktop actions, and expected results. Report **Preview ready** separately from **Checks pending**, **Failed** or **Passed**. Flag features that need the backend. Keep private data out of shared URLs.
+5. For feedback, repeat the focused checks and review, then push approved updates to the same branch. Verify the new commit at the same links. Record push time, Vercel readiness and the first successful route check in UTC for the first build and updates. Include queue time.
+6. Before merging, confirm required CI, manual QA, review and merge approval for the current change. After merge, follow the [Pages release](../../.github/workflows/README.md) through publication and live verification.
+
 #### One-time setup
 
 1. In the intended Vercel team, run `vercel project create personal-tools-preview` to create a project without importing the repository. Keep the [Next.js project](../../.github/workflows/VERCEL_RELEASES.md) and its credentials separate. Set **Root Directory** to `apps/prototype`, include files outside that directory for workspace packages and data, and use Node 24 with Vite's `dist` output.
