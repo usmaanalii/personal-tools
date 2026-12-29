@@ -22,6 +22,24 @@ function getWords(text: string) {
   return [...text.matchAll(/\S+(?:\s+\p{M}+(?=\s|$))*/gu)]
 }
 
+function getArabicThroneWord(arabic: string) {
+  return getWords(arabic)
+    .map(([word]) => getSearchWord(word))
+    .find((word) => /^(?:كرسيه|العرش|ب?عرش(?:ها?|ك)?)$/u.test(word))
+}
+
+function getVisibleResults(state: Results['state'], term: string) {
+  if (state.status !== 'ready' || term !== 'kursi') return state
+
+  const results = state.results.filter(({ arabic }) =>
+    getArabicThroneWord(arabic),
+  )
+
+  if (results.length === state.results.length) return state
+
+  return { ...state, results, matchingAyahs: undefined }
+}
+
 function getThronePhrase(translation: string) {
   if (/\bkursi\b/iu.test(translation)) return 'kursi'
   if (/\bhis\s+throne\b/iu.test(translation)) return 'his throne'
@@ -110,6 +128,7 @@ export function WordResults({
     page: null,
   })
   const [state, setState] = useState<Results['state']>({ status: 'loading' })
+  const term = getSearchWord(query)
 
   function search(page: string | null) {
     setState({ status: 'loading' })
@@ -134,9 +153,12 @@ export function WordResults({
 
   function renderResult(result: SearchResult) {
     // The Reader can match “kursi” without returning a range in either language.
-    const term = getSearchWord(query)
-    const kursi = term === 'kursi' || term === 'his throne'
-    const translationQuery = kursi ? getThronePhrase(result.translation) : query
+    const throne =
+      term === 'kursi' || term === 'his throne' || term === 'throne'
+    const arabicWord = throne ? getArabicThroneWord(result.arabic) : undefined
+    const translationQuery = throne
+      ? getThronePhrase(result.translation)
+      : query
 
     return (
       <button
@@ -161,7 +183,7 @@ export function WordResults({
         >
           {renderExcerpt(
             result.arabic,
-            kursi ? 'كرسيه' : query,
+            arabicWord ?? query,
             result.arabicMatches,
           )}
         </span>{' '}
@@ -179,7 +201,7 @@ export function WordResults({
     <SearchResults
       renderResult={renderResult}
       loadingPlaceholder={<WordResultsSkeleton />}
-      state={state}
+      state={getVisibleResults(state, term)}
       onSelect={onSelect}
       onNextPage={search}
       onRetry={() => search(request.page)}

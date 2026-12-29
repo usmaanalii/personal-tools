@@ -49,6 +49,7 @@ function buildPage(
   verse: number,
   nextCursor: string | null = null,
   text: Partial<SearchResult> = {},
+  ...more: SearchResult[]
 ) {
   return HttpResponse.json({
     status: 'ready',
@@ -64,6 +65,7 @@ function buildPage(
         translationName: 'Sample translation',
         ...text,
       },
+      ...more,
     ],
   })
 }
@@ -188,12 +190,18 @@ it('highlights both forms of kursi at 38:34 and keeps the opening and nearby wor
   ).toEqual(['كُرْسِيِّهِۦ', 'his throne.'])
 })
 
-it('highlights throne alone when a kursi result uses a different English phrase', async () => {
-  const translation = 'The Lord of all things is the Lord of the mighty throne.'
+it('shows the Arabic and English words for throne in context at 27:26 for kursi', async () => {
+  const arabic = 'ٱللَّهُ لَآ إِلَـٰهَ إِلَّا هُوَ رَبُّ ٱلْعَرْشِ ٱلْعَظِيمِ'
+  const translation = 'He is the Lord of the mighty throne.’'
 
   server.use(
     http.get(searchEndpoint, () =>
-      buildPage(26, null, { chapter: 27, chapterName: 'An-Naml', translation }),
+      buildPage(26, null, {
+        chapter: 27,
+        chapterName: 'An-Naml',
+        arabic,
+        translation,
+      }),
     ),
   )
 
@@ -203,8 +211,76 @@ it('highlights throne alone when a kursi result uses a different English phrase'
 
   const match = await screen.findByRole('button', { name: /27:26/ })
 
-  expect(match).toHaveTextContent('The Lord … the mighty throne.')
-  expect(within(match).getByRole('mark')).toHaveTextContent('throne.')
+  expect(match).toHaveTextContent('ٱللَّهُ لَآ … هُوَ رَبُّ ٱلْعَرْشِ ٱلْعَظِيمِ')
+  expect(match).toHaveTextContent('He is … the mighty throne.’')
+  expect(
+    within(match)
+      .getAllByRole('mark')
+      .map((mark) => mark.textContent),
+  ).toEqual(['ٱلْعَرْشِ', 'throne.’'])
+})
+
+it.each([
+  { verse: 23, word: 'عَرْشٌ' },
+  { verse: 38, word: 'بِعَرْشِهَا' },
+  { verse: 41, word: 'عَرْشَهَا' },
+  { verse: 42, word: 'عَرْشُكِ' },
+])(
+  'highlights the whole Arabic word for throne at 27:$verse',
+  async ({ verse, word }) => {
+    server.use(
+      http.get(searchEndpoint, () =>
+        buildPage(verse, null, {
+          chapter: 27,
+          chapterName: 'An-Naml',
+          arabic: word,
+          translation: 'throne',
+        }),
+      ),
+    )
+
+    const { user, input } = await openLibrary()
+
+    await user.type(input, 'throne{Enter}')
+
+    const match = await screen.findByRole('button', { name: /An-Naml/ })
+
+    expect(
+      within(match)
+        .getAllByRole('mark')
+        .map((mark) => mark.textContent),
+    ).toEqual([word, 'throne'])
+  },
+)
+
+it('omits unrelated suggestions for kursi while keeping the Arabic match and next page', async () => {
+  server.use(
+    http.get(searchEndpoint, () =>
+      buildPage(
+        255,
+        'more',
+        { arabic: 'وَسِعَ كُرْسِيُّهُ ٱلسَّمَـٰوَٰتِ وَٱلْأَرْضَ' },
+        {
+          chapter: 3,
+          verse: 2,
+          chapterName: "Ali 'Imran",
+          arabic: 'ٱللَّهُ لَآ إِلَـٰهَ إِلَّا هُوَ ٱلْحَىُّ ٱلْقَيُّومُ',
+          translation: 'God: there is no god but Him, the Ever Living.',
+          translationName: 'Sample translation',
+        },
+      ),
+    ),
+  )
+
+  const { user, input } = await openLibrary()
+
+  await user.type(input, 'Kursi{Enter}')
+
+  const match = await screen.findByRole('button', { name: /2:255/ })
+
+  expect(within(match).getByText('كُرْسِيُّهُ')).toBeVisible()
+  expect(screen.queryByRole('button', { name: /3:2/ })).toBeNull()
+  expect(screen.getByRole('button', { name: 'Next results' })).toBeVisible()
 })
 
 it('marks the search results busy while waiting and clears the busy state on arrival', async () => {
@@ -298,37 +374,40 @@ it('retries a failed Arabic search and opens a match with zero recordings', asyn
   expect(screen.getByRole('heading', { name: '0 recordings' })).toBeVisible()
 })
 
-it('clears the no-match message on edit and shows Sample A for a direct reference', async () => {
-  server.use(
-    http.get(
-      searchEndpoint,
-      () =>
-        HttpResponse.json({
-          status: 'ready',
-          coverage: 'complete',
-          matchingAyahs: 0,
-          items: [],
-          nextCursor: null,
-        }),
-      { once: true },
-    ),
-  )
+it.each(['zzzzz', 'kursi'])(
+  'clears the no-match message for %s on edit and shows Sample A at 2:255',
+  async (query) => {
+    server.use(
+      http.get(
+        searchEndpoint,
+        () =>
+          HttpResponse.json({
+            status: 'ready',
+            coverage: 'complete',
+            matchingAyahs: 0,
+            items: [],
+            nextCursor: null,
+          }),
+        { once: true },
+      ),
+    )
 
-  const { user, input } = await openLibrary()
+    const { user, input } = await openLibrary()
 
-  await user.type(input, 'zzzzz{Enter}')
+    await user.type(input, `${query}{Enter}`)
 
-  expect(await screen.findByText('No matching ayat.')).toBeVisible()
+    expect(await screen.findByText('No matching ayat.')).toBeVisible()
 
-  const search = screen.getByRole('textbox', { name: /Search by reference/ })
-  await user.clear(search)
+    const search = screen.getByRole('textbox', { name: /Search by reference/ })
+    await user.clear(search)
 
-  expect(screen.queryByText('No matching ayat.')).toBeNull()
+    expect(screen.queryByText('No matching ayat.')).toBeNull()
 
-  await user.type(search, '2:255{Enter}')
+    await user.type(search, '2:255{Enter}')
 
-  expect(screen.getByRole('button', { name: 'Play Sample A' })).toBeVisible()
-})
+    expect(screen.getByRole('button', { name: 'Play Sample A' })).toBeVisible()
+  },
+)
 
 function trackWordSearch() {
   const searched = vi.fn(() => HttpResponse.error())
