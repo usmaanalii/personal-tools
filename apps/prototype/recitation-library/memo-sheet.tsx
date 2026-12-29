@@ -45,9 +45,11 @@ export function MemoSheet(props: Props) {
         className={
           props.original
             ? 'min-h-11 border-0 bg-transparent text-base text-inherit underline'
-            : action
+            : `${action} inline-flex items-center justify-center gap-1.5 max-sm:px-3`
         }
       >
+        {!props.original && <Icon name="add" />}
+
         {title}
       </DialogTrigger>
 
