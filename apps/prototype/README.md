@@ -95,12 +95,25 @@ Choose **GitHub Actions** as the Pages source. Set the two public Supabase value
 
 Open the Vercel preview on a pull request and choose a tool from the homepage. Share the branch URL with the tool path, such as `/mushaf-reader/?page=19`, to follow updates. Use the deployment URL to review a specific commit. GitHub Pages keeps its `/personal-tools/` prefix.
 
+#### Review a Prototype PR
+
+Aim for a reviewable preview within two minutes of a push. Sign in to Vercel on each review device. Use one branch per PR and keep its name unchanged so the same link works on your phone and desktop.
+
+1. Implement with TDD. Run the focused checks, review the full diff and complete the [pre-push checks](../../docs/development.md#before-committing). Get approval for the branch, push and draft PR under the [Git workflow](../../AGENTS.md#git-workflow).
+2. Push to the PR branch. A push before the draft opens can be skipped if Vercel has no PR number yet. Check the PR for a deployment and use the next approved push to trigger one if needed. Vercel builds Prototype while GitHub Actions verifies the change. Check the Vercel commit against the PR head. A branch URL can still show the previous successful build while an update is pending or has failed.
+3. Once the preview is ready, open each affected tool from its homepage and refresh it. Use the PR diff and [test collections](../../.github/workflows/README.md#affected-prototype-tests) to identify the routes, including consumers of shared changes. Copy the actual paths onto the branch URL. For example, the `quran` collection opens at `/quran-translation-grammar/`.
+4. Share the direct links in the QA handover and the authorised PR description. Include the short commit, prerequisites, phone and desktop actions, and expected results. Report **Preview ready** separately from **Checks pending**, **Failed** or **Passed**. Flag features that need the backend. Keep private data out of shared URLs.
+5. For feedback, repeat the focused checks and review, then push approved updates to the same branch. Verify the new commit at the same links. Record push time, Vercel readiness and the first successful route check in UTC for the first build and updates. Include queue time.
+6. Before merging, confirm required CI, manual QA, review and merge approval for the current change. After merge, follow the [Pages release](../../.github/workflows/README.md) through publication and live verification.
+
 #### One-time setup
 
 1. In the intended Vercel team, run `vercel project create personal-tools-preview` to create a project without importing the repository. Keep the [Next.js project](../../.github/workflows/VERCEL_RELEASES.md) and its credentials separate. Set **Root Directory** to `apps/prototype`, include files outside that directory for workspace packages and data, and use Node 24 with Vite's `dist` output.
 2. Set `ENABLE_EXPERIMENTAL_COREPACK=1` for Preview so the build uses the workspace pnpm version. Keep Vercel Authentication enabled. Leave production Supabase settings out of this project.
-3. In **Settings → Build and Deployment → Ignored Build Step**, choose [Only build previews for pull requests](https://vercel.com/changelog/pull-request-only-preset-now-available-for-preview-builds). This preset still allows production builds. Check that [vercel.json](vercel.json) is on `main` before connecting Git. It disables automatic Git deployments from `main` and builds the app at `/`.
+3. In **Settings → Build and Deployment → Ignored Build Step**, use `test -z "$VERCEL_GIT_PULL_REQUEST_ID"` to skip builds without a [PR number](https://vercel.com/docs/environment-variables/system-environment-variables). Check that [vercel.json](vercel.json) is on `main` before connecting Git. It disables automatic Git deployments from `main` and builds the app at `/`.
 4. Connect `usmaanalii/personal-tools` under **Settings → Git**. Keep `main` as the production branch. To stop automatic previews, disconnect this project's Git integration.
+
+Use Git for the first deployment. A [first CLI deployment](https://vercel.com/docs/projects/deploy-from-cli) can target Production. In the build log, check the actual Node version. The range in [package.json](package.json) allowed Node 26 on the first preview despite the project's Node 24 setting.
 
 Check a Prototype PR after a push. Confirm the deployment is a Preview for the expected commit, open Mushaf Reader on page 19 and refresh. The same page should reopen. After another push, check that the branch URL serves the new commit.
 
