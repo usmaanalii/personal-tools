@@ -1,9 +1,9 @@
-import { screen, within } from '@testing-library/react'
+import { act, screen, within } from '@testing-library/react'
 import { reviewRpc as rpc } from '../test-utils/review-rpc'
 import { z } from 'zod'
 import { fontIntegrity } from '@prototype/src/features/mushaf/mushaf.test-data'
 import userEvent from '@testing-library/user-event'
-import { afterEach, expect, test } from 'vitest'
+import { afterEach, expect, test, vi } from 'vitest'
 import { http, HttpResponse } from 'msw'
 import { server } from '@prototype/src/test-server'
 import { renderLibrary } from '../library/test-utils/render-library'
@@ -324,6 +324,9 @@ test('keeps Mark as known available while adding to review and focuses the confi
     '/quran-vocabulary-tracker/?page=1&view=word&word=1%3A1%3A1',
     readerAuth,
   )
+
+  await act(() => vi.dynamicImportSettled())
+
   const actions = within(
     await screen.findByRole('group', { name: 'Word actions' }),
   )
