@@ -18,10 +18,6 @@ export function parseReaderSearch(search: Record<string, unknown>) {
 
   return {
     find: search['find'] === 1 ? 1 : undefined,
-    layout:
-      search['layout'] === 'aayah' || search['layout'] === 'mushaf'
-        ? search['layout']
-        : undefined,
     origin: search['origin'] === 1 ? 1 : undefined,
     ayah,
     page: typeof value === 'number' && validPage(value) ? value : 1,

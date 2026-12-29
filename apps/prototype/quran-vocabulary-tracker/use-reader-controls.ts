@@ -6,8 +6,8 @@ export function useReaderControls(findOpen: boolean) {
   const controls = useRef<HTMLElement>(null)
   const pageNavigation = useRef<HTMLElement>(null)
   const controlsToggle = useRef<HTMLButtonElement>(null)
-  const focusRevealedControls = useRef<'read' | 'find' | undefined>(undefined)
-  const controlsReadButton = useRef<HTMLButtonElement>(null)
+  const focusRevealedControls = useRef<'close' | 'find' | undefined>(undefined)
+  const controlsCloseButton = useRef<HTMLButtonElement>(null)
   const controlsFindButton = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
@@ -16,8 +16,8 @@ export function useReaderControls(findOpen: boolean) {
 
     focusRevealedControls.current = undefined
     const element =
-      target === 'read'
-        ? controlsReadButton.current
+      target === 'close'
+        ? controlsCloseButton.current
         : controlsFindButton.current
     element?.focus({ preventScroll: true })
   }, [controlsOpen, findOpen])
@@ -53,7 +53,7 @@ export function useReaderControls(findOpen: boolean) {
     controls,
     pageNavigation,
     controlsToggle,
-    controlsReadButton,
+    controlsCloseButton,
     controlsFindButton,
     focusRevealedControls,
   }

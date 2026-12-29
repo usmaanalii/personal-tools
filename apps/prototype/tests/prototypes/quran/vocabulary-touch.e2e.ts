@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { mockQuranContent } from './content-fixture'
 
 test.describe('touch navigation', () => {
   test.use({
@@ -7,18 +8,96 @@ test.describe('touch navigation', () => {
     viewport: { width: 390, height: 844 },
   })
 
-  test('opens the reading controls beside a word at the left page edge', async ({
+  test('opens word navigation on a single tap of a printed number and returns to the marker', async ({
     page,
   }) => {
-    await page.goto('quran-vocabulary-tracker/?page=19')
-    await expect(page.getByRole('region', { name: 'Page 19' })).toBeVisible()
+    await mockQuranContent(page)
+    await page.goto('quran-vocabulary-tracker/?page=1')
+    const marker = page.getByRole('button', { name: 'Aayah 1:1', exact: true })
 
-    await page.touchscreen.tap(3, 422)
+    await marker.tap()
 
+    const dialog = page.getByRole('dialog', { name: 'Aayah 1:1' })
     await expect(
-      page.getByRole('region', { name: 'Reading controls' }),
+      dialog.getByRole('button', { name: 'Next word' }),
     ).toBeInViewport()
+
+    await dialog.getByRole('button', { name: 'Close aayah details' }).tap()
+
+    await expect(marker).toBeFocused()
   })
+
+  test('opens the enlarged aayah number after a pinch and restores focus on close', async ({
+    page,
+  }) => {
+    await mockQuranContent(page)
+    await page.goto('quran-vocabulary-tracker/?page=1')
+    await page.getByRole('button', { name: 'Show controls' }).press('Enter')
+    await page.getByRole('button', { name: 'Page menu' }).tap()
+    await page.getByRole('button', { name: /Reading settings/ }).tap()
+    await page.getByRole('button', { name: 'Adaptive', exact: true }).tap()
+    await page.getByRole('button', { name: 'Back to reading' }).tap()
+
+    const marker = page.getByRole('button', { name: 'Aayah 1:1', exact: true })
+    const bounds = await marker.boundingBox()
+
+    if (!bounds) throw new Error('Missing first aayah number')
+
+    const x = bounds.x + bounds.width / 2
+    const y = bounds.y + bounds.height / 2
+    const height = () =>
+      marker.evaluate((element) => element.getBoundingClientRect().height)
+    const touch = await page.context().newCDPSession(page)
+
+    await touch.send('Input.dispatchTouchEvent', {
+      type: 'touchStart',
+      touchPoints: [
+        { x, y },
+        { x: x + 65, y },
+      ],
+    })
+    await touch.send('Input.dispatchTouchEvent', {
+      type: 'touchMove',
+      touchPoints: [
+        { x, y },
+        { x: x + 100, y },
+      ],
+    })
+    await touch.send('Input.dispatchTouchEvent', {
+      type: 'touchEnd',
+      touchPoints: [],
+    })
+
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await expect.poll(height).toBeGreaterThan(bounds.height)
+    await marker.tap()
+
+    const dialog = page.getByRole('dialog', { name: 'Aayah 1:1' })
+    await dialog.getByRole('button', { name: 'Next word' }).tap()
+    await expect(dialog.getByRole('status')).toContainText('of Allah')
+
+    await dialog.getByRole('button', { name: 'Close aayah details' }).tap()
+
+    await expect(marker).toBeFocused()
+    await expect.poll(height).toBeGreaterThan(bounds.height)
+  })
+
+  for (const number of [3, 19]) {
+    test(`opens the reading controls from the left margin of page ${number}`, async ({
+      page,
+    }) => {
+      await page.goto(`quran-vocabulary-tracker/?page=${number}`)
+      await expect(
+        page.getByRole('region', { name: `Page ${number}` }),
+      ).toBeVisible()
+
+      await page.touchscreen.tap(3, 422)
+
+      await expect(
+        page.getByRole('region', { name: 'Reading controls' }),
+      ).toBeInViewport()
+    })
+  }
 
   test('opens the reading controls from the page margin on touch', async ({
     page,

@@ -11,7 +11,7 @@ import {
   type Chapter,
   type VersePage,
 } from '../src/features/quran/quran-api'
-import { getVersePage } from './reading-location'
+import { getVersePageNumber } from '../src/features/quran/reading-location'
 
 export type RetryGrammar = (
   word: QuranWord,
@@ -94,7 +94,7 @@ export function useReader(chapters: readonly [Chapter, ...Chapter[]]) {
     )
   }
   const openChapter = (id: number, verse = 1) => {
-    goToPage(id, getVersePage(verse))
+    goToPage(id, getVersePageNumber(verse))
     setActiveVerse(null)
   }
   const retryGrammar: RetryGrammar = async (word, signal) => {

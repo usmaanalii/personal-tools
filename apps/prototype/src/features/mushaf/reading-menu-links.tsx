@@ -9,7 +9,7 @@ export function ReadingMenuLinks({
   children,
   ...settings
 }: {
-  readonly reading: ReadingControls | 'aayah'
+  readonly reading: ReadingControls
   readonly page?: number
   readonly children?: ReactNode
 }) {
@@ -20,16 +20,14 @@ export function ReadingMenuLinks({
       <Button
         variant="ghost"
         icon="settings"
-        data-reading-menu={
-          reading === 'aayah' ? 'Vocabulary Tracker' : reading.reader
-        }
+        data-reading-menu={reading.reader}
         className="min-w-0 flex-wrap justify-start! gap-y-0! px-2! text-start font-semibold! text-inherit!"
         aria-expanded={expanded}
         onClick={() => setExpanded(!expanded)}
       >
         <span className="min-w-min flex-1">Reading settings</span>{' '}
         <span className="ms-auto text-sm font-normal text-ui-muted">
-          {reading === 'aayah' ? 'Aayah view' : layoutNames[reading.layout]}
+          {layoutNames[reading.layout]}
         </span>
       </Button>
 
@@ -38,9 +36,7 @@ export function ReadingMenuLinks({
           aria-label="Reading settings"
           className="grid min-w-0 gap-3 pb-2"
         >
-          {reading !== 'aayah' && (
-            <LayoutSettings controls={reading} {...settings} />
-          )}
+          <LayoutSettings controls={reading} {...settings} />
 
           {children}
 

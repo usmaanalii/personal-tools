@@ -18,17 +18,15 @@ import { WordDialog } from './word-dialog'
 function FocusedReaderExample({
   controlsInitiallyOpen = false,
   showGloss = true,
-  aayahInitiallyOpen = false,
   printUnavailable = false,
 }: {
   readonly controlsInitiallyOpen?: boolean
   readonly showGloss?: boolean
-  readonly aayahInitiallyOpen?: boolean
   readonly printUnavailable?: boolean
 }) {
   const [page, setPage] = useState(19)
   const reading = useReadingControls('Vocabulary Tracker')
-  const [aayah, setAayah] = useState(aayahInitiallyOpen || printUnavailable)
+  const [aayah, setAayah] = useState(printUnavailable)
   const [controlsOpen, setControlsOpen] = useState(controlsInitiallyOpen)
   const [showHighlights, setShowHighlights] = useState(true)
   const [word, setWord] = useState<MushafWordActivation>()
@@ -82,11 +80,6 @@ function FocusedReaderExample({
               page={page}
               reading={reading}
               onClose={closeControls}
-              aayahView={aayah}
-              onChangeLayout={() => {
-                setAayah((open) => !open)
-                closeControls()
-              }}
               highlights={{
                 enabled: showHighlights,
                 toggle: () => setShowHighlights((enabled) => !enabled),
@@ -177,7 +170,9 @@ export const Reading: Story = {
     const show = canvas.getByRole('button', { name: 'Show controls' })
 
     await userEvent.click(show)
-    await userEvent.click(canvas.getByRole('button', { name: 'Read' }))
+    await userEvent.click(
+      canvas.getByRole('button', { name: 'Close reading controls' }),
+    )
     if (show !== document.activeElement)
       throw new Error('Focus did not return to Show controls')
   },
@@ -227,15 +222,6 @@ export const UnavailableLookup: Story = {
     word.scrollIntoView({ block: 'nearest' })
     await userEvent.click(word)
     await canvas.findByText('Meaning unavailable')
-  },
-}
-
-export const AayahWords: Story = {
-  args: { aayahInitiallyOpen: true },
-  globals: { viewport: { value: 'portrait' } },
-  play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole('button', { name: 'ٱلۡمَصِيرُ' }))
-    await canvas.findByText('the destination')
   },
 }
 

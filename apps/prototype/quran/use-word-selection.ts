@@ -8,7 +8,7 @@ import {
   type Ayah,
   type VersePage,
 } from '../src/features/quran/quran-api'
-import { getVersePage } from './reading-location'
+import { getVersePageNumber } from '../src/features/quran/reading-location'
 
 type Direction = -1 | 1
 type Transition =
@@ -53,7 +53,7 @@ export function useWordSelection({
     }
     const verseNumber = word.verse + direction
     if (verseNumber < 1 || verseNumber > verseCount) return
-    const destinationPage = getVersePage(verseNumber)
+    const destinationPage = getVersePageNumber(verseNumber)
     const destinationWord = (pageVerses: readonly Ayah[]) =>
       pageVerses
         .find((verse) => verse.number === verseNumber)

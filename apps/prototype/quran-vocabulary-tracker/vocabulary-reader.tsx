@@ -19,6 +19,7 @@ import {
   RouterProvider,
 } from '@tanstack/react-router'
 import {
+  type MushafAyahActivation,
   MushafPage,
   type WordReference,
 } from '../src/features/mushaf/mushaf-page'
@@ -28,6 +29,7 @@ import { useReadingControls } from '../src/features/mushaf/reading-controls'
 import { useReadingEdition } from '../src/app/reading-settings'
 import { acquirePage } from '../src/features/mushaf/mushaf-resources'
 import { WordDialog } from './word-dialog'
+import { AayahDialog } from './aayah-dialog'
 import { usePrototypeSession } from '../src/app/prototype-layout'
 import { prototypeShellClassName } from '../src/app/prototype-shell'
 import type { ReaderAuth } from '../src/app/reader-account'
@@ -57,7 +59,7 @@ type Context = {
 
 const rootRoute = createRootRouteWithContext<Context>()({
   validateSearch: parseReaderSearch,
-  search: { middlewares: [retainSearchParams(['origin', 'layout'])] },
+  search: { middlewares: [retainSearchParams(['origin'])] },
   component: Reader,
 })
 
@@ -154,7 +156,7 @@ function ReaderContent({
       : undefined
   const { getAccessToken } = rootRoute.useRouteContext()
   const search = rootRoute.useSearch()
-  const { page, view, word, origin, start, ayah, layout, find } = search
+  const { page, view, word, origin, start, find } = search
   const reading = useReadingControls('Vocabulary Tracker')
   const learningClient = useMemo(
     () =>
@@ -172,7 +174,7 @@ function ReaderContent({
     findOpen,
     canReturnToResults,
     rememberResult,
-  } = useFindHistory(Boolean(find), ayah, view)
+  } = useFindHistory(Boolean(find), search.ayah, view)
   const { savedPlace, clearSavedPlace, storageUnavailable } =
     useReadingPreferences(search, canReturnToResults)
   const {
@@ -182,13 +184,14 @@ function ReaderContent({
     controls,
     pageNavigation,
     controlsToggle,
-    controlsReadButton,
+    controlsCloseButton,
     controlsFindButton,
     focusRevealedControls,
   } = useReaderControls(findOpen)
   const [showKnownHighlights, setShowKnownHighlights] = useState(true)
   const [pageAttempt, setPageAttempt] = useState(0)
   const [fallbackPage, setFallbackPage] = useState<number>()
+  const textOnly = fallbackPage === page
   const edition = source.edition
   const navigate = rootRoute.useNavigate()
   const {
@@ -218,11 +221,13 @@ function ReaderContent({
     search,
     source,
     pageAttempt,
+    textOnly,
     controlsOpen,
     findOpen,
     onActivate: () => setControlsOpen(false),
   })
   const [reviewOpen, setReviewOpen] = useState(false)
+  const [marker, setMarker] = useState<MushafAyahActivation>()
   const { meaning, hasTranslation, retryMeaning, loadMeanings } =
     useWordMeaning(selected)
   const libraryReferrer = useMemo(() => {
@@ -237,12 +242,13 @@ function ReaderContent({
 
     return undefined
   }, [origin])
+  const ayah = marker?.ayah ?? search.ayah
   const highlightedWord = selected?.ref ?? start
   const highlightedWords = highlightedWord ? [highlightedWord] : undefined
   const learning = useVocabularyLearning({
     client: learningClient,
     accountId,
-    layout,
+    layout: textOnly ? 'text' : 'mushaf',
     page,
     getPageWords,
     selectedRef: selected?.ref,
@@ -272,10 +278,6 @@ function ReaderContent({
     changePage(nextPage)
   })
 
-  function changeLayout(layout: 'mushaf' | 'aayah') {
-    void navigate({ search: { page, view, word, ayah, start, origin, layout } })
-  }
-
   const readerTools = controlsOpen && !findOpen && (
     <ReaderTools
       reading={reading}
@@ -287,12 +289,7 @@ function ReaderContent({
       }
       panelRef={controls}
       onClose={closeControls}
-      readButton={controlsReadButton}
-      aayahView={layout === 'aayah'}
-      onChangeLayout={() => {
-        closeControls()
-        changeLayout(layout === 'aayah' ? 'mushaf' : 'aayah')
-      }}
+      closeButton={controlsCloseButton}
       highlights={
         learningClient
           ? {
@@ -340,7 +337,7 @@ function ReaderContent({
           !controlsOpen &&
           event.detail === 0 &&
           event.currentTarget === document.activeElement
-            ? 'read'
+            ? 'close'
             : undefined
         toggleControls()
       }}
@@ -408,7 +405,7 @@ function ReaderContent({
               </p>
             )}
 
-            {layout === 'aayah' && page === fallbackPage && (
+            {textOnly && (
               <MushafFallback
                 retry={async () => {
                   const resource = acquirePage(page, source, true)
@@ -421,7 +418,6 @@ function ReaderContent({
                 onRestore={() => {
                   heading.current?.focus({ preventScroll: true })
                   setFallbackPage(undefined)
-                  changeLayout('mushaf')
                 }}
               />
             )}
@@ -448,10 +444,10 @@ function ReaderContent({
               </Button>
             )}
 
-            {ayah && !controlsOpen && (
+            {search.ayah && !controlsOpen && (
               <div className="flex flex-wrap items-center justify-center gap-2 border-b border-ui-border bg-ui-surface px-3 py-1 text-center text-sm text-ui-foreground">
                 <p role="status" className="m-0">
-                  Search result: {ayah}
+                  Search result: {search.ayah}
                 </p>
 
                 {canReturnToResults && (
@@ -483,7 +479,7 @@ function ReaderContent({
           Quran Vocabulary Tracker
         </h1>
 
-        {layout === 'aayah' ? (
+        {textOnly ? (
           <AayahPage
             key={page}
             page={page}
@@ -515,10 +511,9 @@ function ReaderContent({
                   onClick={() => {
                     heading.current?.focus({ preventScroll: true })
                     setFallbackPage(page)
-                    changeLayout('aayah')
                   }}
                 >
-                  Read in Aayah view
+                  Read plain text
                 </Button>
 
                 <Button
@@ -548,11 +543,17 @@ function ReaderContent({
               setControlsOpen(false)
               if (nextPage !== undefined) changePage(nextPage)
             }}
+            onAyahActivate={setMarker}
+            onAyahTap={setMarker}
             onWordActivate={activateWord}
             onWordElement={registerWord}
           />
         )}
       </ReaderLayout>
+
+      {marker && (
+        <AayahDialog marker={marker} onClose={() => setMarker(undefined)} />
+      )}
 
       {reviewEnabled && reviewOpen && (
         <PagePractice
@@ -590,7 +591,7 @@ function ReaderContent({
             if (find) {
               void navigate({
                 replace: true,
-                search: { page, view, word, origin, start, ayah, layout },
+                search: { page, view, word, origin, start, ayah: search.ayah },
               })
             }
           }}

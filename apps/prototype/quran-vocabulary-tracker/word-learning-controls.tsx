@@ -54,13 +54,12 @@ function LearningSignIn({
   readonly word: WordReference
   readonly expiredAction: Learning['expiredAction']
 }) {
-  const { page, layout, ayah, origin } = location
+  const { page, ayah, origin } = location
   const search = new URLSearchParams({
     page: String(page),
     view: 'word',
     word,
   })
-  if (layout) search.set('layout', layout)
   if (ayah) search.set('ayah', ayah)
   if (origin) search.set('origin', String(origin))
 
