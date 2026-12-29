@@ -38,10 +38,20 @@ export async function readInventory(run = runQa) {
     from supabase_migrations.schema_migrations`
   const read = (args) =>
     inWorkspace((dir) => run([...args, remote, '--workdir', dir]))
-  const [{ rows }, functions] = await Promise.all([
+  const [result, functions] = await Promise.all([
     read(['db', 'query', '--read-only', query]),
     read(['functions', 'list']),
   ])
+  const rows = Array.isArray(result) ? result : result?.rows
+
+  if (
+    !Array.isArray(rows) ||
+    rows.length !== 1 ||
+    !Array.isArray(rows[0]?.versions) ||
+    !rows[0].versions.every((version) => typeof version === 'string') ||
+    typeof rows[0].catalogue !== 'boolean'
+  )
+    throw new Error('Invalid QA inventory')
 
   return {
     versions: rows[0].versions,
