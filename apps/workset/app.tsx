@@ -4,6 +4,7 @@ import nunitoLicense from '@fontsource-variable/nunito/LICENSE?raw'
 import { Button, Icon } from '@scratch-pages/ui'
 import { useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { createRoot } from 'react-dom/client'
+import type { OwnerAccess } from './owner.ts'
 import { validateBackup } from './backup.ts'
 import {
   createSync,
@@ -88,11 +89,11 @@ function loadCsv(csv: Csv) {
 
 // One archive per tab. IndexedDB updates, network reconciliation and hash
 // navigation publish immutable snapshots to the same React subscription.
-async function openWorkset() {
+async function openWorkset(owner?: OwnerAccess) {
   let database: IDBDatabase | undefined
   let saved = createState()
   try {
-    const opened = await openArchive()
+    const opened = await openArchive(owner?.id)
     saved = await readArchive(opened)
     database = opened
   } catch {
@@ -103,7 +104,9 @@ async function openWorkset() {
     Object.hasOwn(archive, 'csv') ? archive.csv : embeddedCsv
   let parsed: ReturnType<typeof loadCsv> = null
   try {
-    embeddedCsv = seedArchive()
+    embeddedCsv = owner?.seed
+      ? { name: 'gym-hero-export.csv', text: owner.seed }
+      : seedArchive()
     parsed = loadCsv(csvFor(saved))
   } catch {
     notify(
@@ -170,12 +173,13 @@ async function openWorkset() {
   }
 
   const sync =
-    database && document.querySelector('meta[name="workset-sync"]')
+    database && (owner || document.querySelector('meta[name="workset-sync"]'))
       ? connect(
           database,
           adopt,
           (status) => publish({ status }),
           () => snapshot.status,
+          owner,
         )
       : undefined
   async function persist(update: Change) {
@@ -257,6 +261,7 @@ async function openWorkset() {
   return {
     database,
     sync,
+    owner,
     archiveActions,
     archiveView,
     persist,
@@ -306,6 +311,7 @@ function connect(
   adopt: (archive: ArchiveState) => void,
   status: (state: SyncStatus) => void,
   current: () => SyncStatus,
+  owner?: OwnerAccess,
 ) {
   const canDownload = () =>
     !document.querySelector(
@@ -316,6 +322,7 @@ function connect(
   })
   let retry: number | undefined
   const client = createSync({
+    request: owner?.request,
     read: () => readArchive(database),
     async commit(update) {
       const next = await updateArchive(database, update)
@@ -697,6 +704,20 @@ function DataPage({
         </div>
       </header>
 
+      {app.owner && (
+        <Button
+          className="button secondary mb-4"
+          variant="outline"
+          onClick={() =>
+            void app.owner
+              ?.signOut()
+              .catch(() => notify('Could not sign out. Try again.'))
+          }
+        >
+          Sign out on this device
+        </Button>
+      )}
+
       {app.sync && <SyncPanel client={app.sync} status={status} />}
 
       <div className="data-grid">
@@ -994,22 +1015,30 @@ root.render(
     Opening Workset…
   </main>,
 )
-openWorkset()
-  .then((app) => {
-    root.render(<App app={app} />)
-    void app.sync?.sync()
-  })
-  .catch(() => {
-    root.render(
-      <main className="starting" role="alert">
-        Workset could not open.
-        <Button
-          variant="outline"
-          className="button secondary"
-          onClick={() => location.reload()}
-        >
-          Retry
-        </Button>
-      </main>,
-    )
-  })
+async function startApp() {
+  const owner =
+    import.meta.env.MODE === 'workset-preview'
+      ? await (await import('./sign-in.tsx')).authorize(
+          root,
+          <Glyph name="mark" />,
+        )
+      : undefined
+  if (owner === null) return
+  const app = await openWorkset(owner)
+  root.render(<App app={app} />)
+  void app.sync?.sync()
+}
+startApp().catch(() => {
+  root.render(
+    <main className="starting" role="alert">
+      Workset could not open.
+      <Button
+        variant="outline"
+        className="button secondary"
+        onClick={() => location.reload()}
+      >
+        Retry
+      </Button>
+    </main>,
+  )
+})

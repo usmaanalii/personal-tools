@@ -15,7 +15,26 @@ export type SyncStatus =
 export type SyncChoice = 'local' | 'remote'
 type ConflictState = { revision: number; snapshot: ArchiveState }
 type Resolution = ConflictState & { choice: SyncChoice }
+export type SyncRequest = (
+  payload: { revision: number; data: ArchiveRecords } | undefined,
+  signal: AbortSignal,
+) => Promise<Response>
+
+const siteRequest: SyncRequest = (payload, signal) =>
+  fetch(new URL('/api/workset', location.origin), {
+    method: payload ? 'PUT' : 'GET',
+    credentials: 'same-origin',
+    cache: 'no-store',
+    signal,
+    headers: {
+      Accept: 'application/json',
+      ...(payload && { 'Content-Type': 'application/json' }),
+    },
+    ...(payload && { body: JSON.stringify(payload) }),
+  })
+
 type SyncOptions = {
+  request?: SyncRequest | undefined
   read: () => Promise<ArchiveState>
   commit: (
     update: (state: ArchiveState) => ArchiveState,
@@ -177,6 +196,7 @@ const reply = z.object({
 })
 
 export function createSync({
+  request = siteRequest,
   read,
   commit,
   status,
@@ -186,25 +206,15 @@ export function createSync({
   let queued = false
   let conflict: ConflictState | undefined
 
-  async function exchange(
-    method: 'GET' | 'PUT',
-    payload?: { revision: number; data: ArchiveRecords },
-  ) {
+  async function exchange(payload?: {
+    revision: number
+    data: ArchiveRecords
+  }) {
     const controller = new AbortController()
     const timer = setTimeout(() => controller.abort(), 30000)
     try {
-      const response = await fetch(new URL('/api/workset', location.origin), {
-        method,
-        credentials: 'same-origin',
-        cache: 'no-store',
-        signal: controller.signal,
-        headers: {
-          Accept: 'application/json',
-          ...(payload && { 'Content-Type': 'application/json' }),
-        },
-        ...(payload && { body: JSON.stringify(payload) }),
-      })
-      if (method === 'PUT' && response.status === 409) throw new StaleWrite()
+      const response = await request(payload, controller.signal)
+      if (payload && response.status === 409) throw new StaleWrite()
       if (!response.ok) throw new Error('Sync unavailable.')
       return reply.parse(await response.json())
     } finally {
@@ -217,7 +227,7 @@ export function createSync({
     retry = true,
   ): Promise<void> {
     status('syncing')
-    const body = await exchange('GET')
+    const body = await exchange()
     const { revision } = body
     if (revision === 0 && body.data !== null)
       throw new Error('Invalid empty archive.')
@@ -276,7 +286,7 @@ export function createSync({
         snapshot = next
       }
       if (upload) {
-        const { revision: savedRevision } = await exchange('PUT', {
+        const { revision: savedRevision } = await exchange({
           revision,
           data,
         })

@@ -37,10 +37,18 @@ node apps/workset/sites-build.js /private/workset.html /path/to/site/dist/server
 
 Omit the CSV option for a blank standalone file. Keep personal builds outside the repository. Standalone and local builds save to IndexedDB in that browser. Drafts stay in local storage. Export a JSON backup to move data between installations. Restoring replaces the saved archive, clears the draft and affects all synced devices on the hosted version.
 
+## Vercel preview
+
+The Personal Tools preview builds Workset alongside Prototype when both `VITE_WORKSET_SUPABASE_URL` and `VITE_WORKSET_SUPABASE_PUBLISHABLE_KEY` are configured. These are public client settings, scoped to the Git branch in Vercel. Prototype uses a different QA database. Keep its environment variables unchanged. Workset uses Supabase Auth with email and password and checks the [archive owner](../../docs/database/README.md#workset) on the server before opening local storage. Use your existing Personal Tools account password. The Vercel account only identifies which email was provisioned.
+
+Push to `codex/workset-workout-log` to update the branch preview. Open `/workset/` and sign in on each device. Use the same branch URL each time so the browser retains any unfinished draft. Check **Import & backup** for sync status and **Sign out on this device**. Signing out ends the session. Local records and the unfinished draft remain on the device, so use a trusted browser.
+
+To test the build with an isolated database, set the two variables in the shell and run `corepack pnpm --filter workset build:vercel`. Serve `apps/prototype/dist` on localhost and open `/workset/`. The HTML and JavaScript contain no workout export. Opening the preview needs a connection for the initial ownership and source check. Once open, the logger saves changes locally during outages and retries sync on reconnect.
+
 ## Hosted storage
 
 The [database guide](../../docs/database/README.md#workset) describes the migration and pgTAP suite. The owner-only Site serves the bundled page and a same-origin GET/PUT endpoint at `/api/workset`. The Worker requires the platform identity header, checks write origins and uses server-only bindings `WORKSET_SUPABASE_URL`, `WORKSET_SUPABASE_KEY` (publishable) and `WORKSET_SYNC_SECRET`. Only the SHA-256 digest of the random deployment secret belongs in the singleton settings row. Never put a service-role key or sync secret in client code.
 
-Use the existing Site checkout with its own project ID in `.openai/hosting.json`, omit static hosting and publish the built Worker through Sites private deployment. A Personal Tools Git push does not deploy that Site. The static archive remains embedded for fast startup. Supabase holds the historical rows separately. The read RPC returns new workouts and settings including imported setup corrections, profile edits and plans. Replacing the CSV changes the archive used by the app and leaves the original historical rows intact.
+Use the existing Site checkout with its own project ID in `.openai/hosting.json`, omit static hosting and publish the built Worker through Sites private deployment. A Personal Tools Git push does not deploy that Site. The Site embeds the original archive for fast startup. Supabase holds the historical rows separately. The read RPC returns new workouts and settings including imported setup corrections, profile edits and plans. Replacing the CSV changes the archive used by the app and leaves the original historical rows intact.
 
 While the app is open it saves locally first and retries on reconnection. Sync uses a revision check and merges independent changes. **Import & backup** shows status, retry and conflict choices. Export first before choosing one complete copy. Refreshing a page while fully offline requires a cached or downloaded build.

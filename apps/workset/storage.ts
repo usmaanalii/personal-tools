@@ -51,9 +51,12 @@ function withDefaults(value: unknown): ArchiveState {
   }
 }
 
-export function openArchive() {
+export function openArchive(ownerId?: string) {
   return new Promise<IDBDatabase>((resolve, reject) => {
-    const request = indexedDB.open(DB_NAME, 1)
+    const request = indexedDB.open(
+      ownerId ? DB_NAME + ':' + ownerId : DB_NAME,
+      1,
+    )
     request.onupgradeneeded = () => request.result.createObjectStore(STORE)
     request.onsuccess = () => {
       const db = request.result

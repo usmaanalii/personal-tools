@@ -2,6 +2,8 @@
 
 Run the Quran reading and study tools locally or add a route to the static site. Each route has its own HTML entry so direct links and refresh work on GitHub Pages.
 
+The Vercel preview build also mounts [Workset](../workset/README.md#vercel-preview) at `/workset/` when its two branch-specific settings are present. This standalone app has a separate Supabase login. The Pages build stays unchanged.
+
 ## Mobile guides
 
 | Walkthrough                                                                                                                                               | Try it on your phone                                 | Developer reference                                                                            |
