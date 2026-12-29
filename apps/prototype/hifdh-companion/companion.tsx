@@ -310,7 +310,7 @@ export default function Companion() {
 
         {error && <p role="alert">{error}</p>}
 
-        {phase === 'review' && <SessionReview hints={hints} />}
+        {phase === 'review' && <SessionReview hints={hints} engine={engine} />}
 
         {reading && (
           <ReadingPage
@@ -396,6 +396,8 @@ export default function Companion() {
 
                 {phase === 'listening' && verse && (
                   <Practice
+                    engine={engine}
+                    microphone={microphone}
                     verse={verse}
                     assisted={new Set(hints)}
                     label={`aayah ${verse.split(':')[1]}`}

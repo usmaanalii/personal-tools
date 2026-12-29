@@ -40,6 +40,9 @@ it('limits assistance to a page or a set passage', async () => {
 })
 
 const sdk = vi.hoisted(() => ({
+  stopPractice: vi.fn(),
+  practiceTrack: vi.fn<() => { enabled: boolean } | undefined>(),
+  release: vi.fn(),
   getAudioTracks: vi.fn<() => { enabled: boolean }[]>(),
   subscribe: vi.fn<(receive: (event: PositionEvent) => void) => () => void>(),
   listen: vi.fn(),
@@ -52,12 +55,30 @@ vi.mock('@tilawa/core/web', () => ({
     listen: sdk.listen,
   }),
   prepareMicrophone: () => ({
-    release: vi.fn(),
-    stream: Promise.resolve({ getAudioTracks: sdk.getAudioTracks }),
+    release: sdk.release,
+    stream: Promise.resolve({
+      getAudioTracks: sdk.getAudioTracks,
+      clone: () => {
+        const copy = {
+          enabled: sdk.getAudioTracks()[0]?.enabled ?? false,
+          stop: sdk.stopPractice,
+        }
+        sdk.practiceTrack.mockReturnValue(copy)
+
+        return { getTracks: () => [copy] }
+      },
+    }),
   }),
 }))
 
 async function preparePassage() {
+  vi.stubGlobal(
+    'AudioContext',
+    class {
+      async resume() {}
+      async close() {}
+    },
+  )
   mockPageFontAndGetRegistry()
   onTestFinished(() => {
     vi.unstubAllGlobals()
@@ -66,6 +87,7 @@ async function preparePassage() {
   })
 
   sdk.subscribe.mockReturnValue(() => {})
+  sdk.listen.mockResolvedValue({})
   const track = { enabled: true }
   sdk.getAudioTracks.mockReturnValue([track])
   server.use(
@@ -350,7 +372,7 @@ it('groups timed and manual hints by aayah and marks the assisted words after Fi
   ])
 })
 
-it('mutes live practice on the latest assisted aayah and resumes at the next word after a fresh delay', async () => {
+it('resumes the original hint timer after three spoken repetitions of the latest assisted aayah', async () => {
   await startReciting()
   const [track] = sdk.getAudioTracks()
   click('Hint')
@@ -361,14 +383,28 @@ it('mutes live practice on the latest assisted aayah and resumes at the next wor
 
   click('Practise aayah 2')
   expect(track?.enabled).toBe(false)
-  expect(screen.getByText('Microphone muted · Hints paused')).toBeVisible()
+  expect(sdk.practiceTrack()?.enabled).toBe(true)
+  expect(screen.getByText('Listening · Hints paused')).toBeVisible()
   expect(
     within(screen.getByRole('dialog')).getByRole('mark'),
   ).toHaveTextContent('ٱللَّهُ')
   hear(2, 2)
   advance(15000)
-  click('Resume recitation')
+  expect(screen.getByText('1 of 3 · Read aloud')).toBeVisible()
+  hear(1, 2)
+  hear(2, 2)
+  hear(2, 2)
+  advance(900)
+  expect(screen.getByText('2 of 3 · Fill the gaps')).toBeVisible()
+  hear(1, 2)
+  hear(2, 2)
+  advance(900)
+  hear(1, 2)
+  hear(2, 2)
+  advance(900)
 
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  expect(sdk.stopPractice).toHaveBeenCalled()
   expect(track?.enabled).toBe(true)
   advance(4999)
   expect(screen.queryByText('ٱلصَّمَدُ')).not.toBeInTheDocument()
@@ -379,6 +415,81 @@ it('mutes live practice on the latest assisted aayah and resumes at the next wor
     'ٱللَّهُ',
     'ٱلصَّمَدُ',
   ])
+})
+
+it('follows all three repetitions by voice and returns to the same review with the microphone released', async () => {
+  await startReciting()
+  click('Hint')
+  click('Finish')
+  sdk.release.mockClear()
+
+  click('Practise aayah 1')
+  const exercise = within(screen.getByRole('dialog'))
+  hear(1)
+  expect(exercise.getByRole('mark')).toHaveAttribute('aria-current', 'true')
+  hear(2)
+  hear(3)
+  hear(4)
+  advance(900)
+  expect(exercise.getByText('2 of 3 · Fill the gaps')).toBeVisible()
+  expect(exercise.queryByText('قُلْ')).not.toBeInTheDocument()
+
+  hear(4)
+  hear(1, 2)
+  expect(exercise.getByText('2 of 3 · Fill the gaps')).toBeVisible()
+  hear(1)
+  expect(exercise.getByRole('mark')).toHaveTextContent('قُلْ')
+  hear(2)
+  hear(3)
+  hear(4)
+  expect(exercise.getByText('أَحَدٌ')).toHaveAttribute('aria-current', 'true')
+  advance(900)
+  expect(exercise.getByText('3 of 3 · Recite from memory')).toBeVisible()
+  hear(1)
+  expect(exercise.getByRole('mark')).toHaveTextContent('قُلْ')
+  expect(exercise.queryByText('هُوَ')).not.toBeInTheDocument()
+  hear(2)
+  hear(3)
+  hear(4)
+  advance(1500)
+
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  expect(screen.getByText('1 word revealed across 1 aayah')).toBeVisible()
+  expect(sdk.release).toHaveBeenCalledOnce()
+})
+
+it('scrolls the active practice word into view as the reciter moves through the aayah', async () => {
+  await startReciting()
+  click('Hint')
+  click('Practise aayah 1')
+  const scroll = vi.spyOn(Element.prototype, 'scrollIntoView')
+  onTestFinished(() => scroll.mockRestore())
+
+  hear(1)
+  hear(2)
+
+  const exercise = within(screen.getByRole('dialog'))
+  expect(scroll.mock.contexts.at(-1)).toBe(exercise.getByText('هُوَ'))
+})
+
+it('offers manual repetition when the review microphone fails and ignores late position events', async () => {
+  await startReciting()
+  click('Hint')
+  click('Finish')
+  sdk.listen.mockRejectedValueOnce(new Error('Microphone unavailable'))
+
+  await act(async () => click('Practise aayah 1'))
+
+  expect(screen.getByRole('alert')).toHaveTextContent('Use Next repetition')
+  hear(1)
+  hear(2)
+  hear(3)
+  hear(4)
+  expect(screen.getByText('1 of 3 · Read aloud')).toBeVisible()
+  click('Next repetition')
+  expect(screen.getByText('2 of 3 · Fill the gaps')).toBeVisible()
+  click('Back to review')
+  expect(screen.getByRole('heading', { name: 'Session review' })).toBeVisible()
 })
 
 it('practises the selected review aayah with gaps then from memory and returns to both hints', async () => {

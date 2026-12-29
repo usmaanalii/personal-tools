@@ -1,4 +1,12 @@
-import { useRef, useState } from 'react'
+import {
+  type RefObject,
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+} from 'react'
+import type { Tilawa } from '@tilawa/core'
+import { prepareMicrophone } from '@tilawa/core/web'
 import {
   DialogRoot,
   DialogTrigger,
@@ -18,11 +26,16 @@ type Passage = {
   readonly assisted: ReadonlySet<WordReference>
 }
 
+function followWord(element: HTMLElement | null) {
+  element?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+}
+
 export function Aayah({
   verse,
   assisted,
-  gaps,
-}: Passage & { readonly gaps?: boolean }) {
+  round = 0,
+  current = 0,
+}: Passage & { readonly round?: number; readonly current?: number }) {
   const [chapter, aayah] = verse.split(':')
   const surah = Number(chapter)
   const number = Number(aayah)
@@ -43,8 +56,12 @@ export function Aayah({
         const key = `${ref}-${id}`
 
         if (!text) throw new Error('Missing practice word')
-        if (!assisted.has(ref)) return <span key={key}>{text} </span>
-        if (gaps)
+        const marked = assisted.has(ref)
+        const active = current === word
+        const underline =
+          'aria-current:shadow-[inset_0_-2px_var(--color-green-700)]'
+
+        if (word > current && (round === 2 || (round === 1 && marked)))
           return (
             <span key={key}>
               <span
@@ -56,11 +73,21 @@ export function Aayah({
             </span>
           )
 
+        const Word = marked ? 'mark' : 'span'
+
         return (
           <span key={key}>
-            <mark className="rounded bg-amber-100 text-stone-950">
+            <Word
+              ref={active ? followWord : undefined}
+              aria-current={active || undefined}
+              className={
+                marked
+                  ? `rounded bg-amber-100 text-stone-950 ${underline}`
+                  : underline
+              }
+            >
               {text}
-            </mark>{' '}
+            </Word>{' '}
           </span>
         )
       })}
@@ -74,30 +101,137 @@ const rounds = [
   '3 of 3 · Recite from memory',
 ]
 
+const firstRound = { round: 0, current: 0, shown: false, complete: false }
+
+function preparePractice(stream: MediaStream) {
+  const context = new AudioContext()
+  void context.resume().catch(() => {})
+  const copy = stream.clone()
+
+  return {
+    context,
+    stream: Promise.resolve(copy),
+    release() {
+      copy.getTracks().forEach((track) => {
+        track.stop()
+      })
+      void context.close().catch(() => {})
+    },
+  }
+}
+
 export function Practice({
   label,
+  engine,
+  microphone,
   onPractice,
   ...passage
 }: Passage & {
   readonly label: string
+  readonly engine?: Tilawa | undefined
+  readonly microphone?: RefObject<MediaStream | null>
   readonly onPractice?: (open: boolean) => void
 }) {
   const [chapter, number] = passage.verse.split(':')
-  const [round, setRound] = useState(0)
-  const [shown, setShown] = useState(false)
+  const [open, setOpen] = useState(false)
+  const [unavailable, setUnavailable] = useState(false)
+  const [{ round, current, shown, complete }, setProgress] =
+    useState(firstRound)
+  const stop = useRef(() => {})
   const reveal = useRef<HTMLButtonElement>(null)
 
+  useEffect(() => () => stop.current(), [])
+
+  function changeOpen(next: boolean) {
+    stop.current()
+    setOpen(next)
+
+    if (!next) return onPractice?.(false)
+
+    setProgress(firstRound)
+    setUnavailable(false)
+    if (!engine) return
+
+    const stream = microphone?.current
+    try {
+      const prepared = stream ? preparePractice(stream) : prepareMicrophone()
+      stop.current = () => prepared.release()
+      listen(engine, prepared)
+    } catch {
+      stop.current()
+      setUnavailable(true)
+    }
+
+    onPractice?.(true)
+  }
+
+  function listen(
+    engine: Tilawa,
+    prepared: ReturnType<typeof prepareMicrophone>,
+  ) {
+    const surah = Number(chapter)
+    const ayah = Number(number)
+    const length = getAayahs(surah)[ayah - 1]?.[2].length
+    const session = engine.startMemorization({
+      surah,
+      fromAyah: ayah,
+      toAyah: ayah,
+    })
+    const unsubscribe = session.subscribe((event) => {
+      if (stop.current !== dispose) return
+      if (event.type !== 'position' || event.state !== 'locked' || event.hold)
+        return
+
+      const match = event.observed[0]
+      if (!match || match.word.surah !== surah || match.word.ayah !== ayah)
+        return
+
+      const word = match.word.word
+      setProgress((previous) => {
+        if (previous.complete) return previous
+        if (
+          word > previous.current + 1 &&
+          (match.span.start.word !== 1 || word === length)
+        )
+          return previous
+        return { ...previous, current: word, complete: word === length }
+      })
+    })
+
+    function dispose() {
+      stop.current = () => {}
+      unsubscribe()
+      session.dispose()
+      prepared.release()
+    }
+
+    function onError() {
+      if (stop.current !== dispose) return
+
+      dispose()
+      setUnavailable(true)
+    }
+
+    stop.current = dispose
+    void engine.listen(session, { prepared, onError }).catch(onError)
+  }
+
+  const finishRound = useEffectEvent(() => {
+    if (round === rounds.length - 1) return changeOpen(false)
+
+    setProgress({ ...firstRound, round: round + 1 })
+  })
+
+  useEffect(() => {
+    if (!open || !complete) return
+
+    const timer = window.setTimeout(() => finishRound(), 900)
+
+    return () => window.clearTimeout(timer)
+  }, [complete, open])
+
   return (
-    <DialogRoot
-      onOpenChange={(open) => {
-        onPractice?.(open)
-
-        if (!open) return
-
-        setRound(0)
-        setShown(false)
-      }}
-    >
+    <DialogRoot open={open} onOpenChange={changeOpen}>
       <DialogTrigger
         aria-label={`Practise ${label}`}
         className="min-h-11 rounded-lg border border-green-900 bg-transparent px-3 text-base text-green-950"
@@ -110,22 +244,33 @@ export function Practice({
           {chapters[Number(chapter) - 1]} · Aayah {number}
         </DialogTitle>
 
-        {onPractice && (
-          <span className="text-sm">Microphone muted · Hints paused</span>
+        {unavailable && (
+          <p role="alert">
+            Voice tracking unavailable. Use Next repetition to continue
+            manually.
+          </p>
+        )}
+
+        {engine && !unavailable && (
+          <span className="text-sm">
+            {onPractice ? 'Listening · Hints paused' : 'Listening'}
+          </span>
         )}
 
         <div role="status" className="font-medium text-green-900">
-          {rounds[round]}
+          {complete && round === rounds.length - 1
+            ? 'Practice complete'
+            : rounds[round]}
         </div>
 
         <div
           key={round}
           className="max-h-[40dvh] overflow-auto pb-3 text-center"
         >
-          {round === 2 && !shown ? (
+          {round === 2 && !shown && !current ? (
             <p>Recite the whole aayah, then check your recall.</p>
           ) : (
-            <Aayah {...passage} gaps={round === 1 && !shown} />
+            <Aayah {...passage} current={current} round={shown ? 0 : round} />
           )}
         </div>
 
@@ -134,7 +279,12 @@ export function Practice({
             ref={reveal}
             type="button"
             className="border border-ui-border bg-transparent text-green-950"
-            onClick={() => setShown(!shown)}
+            onClick={() =>
+              setProgress((previous) => ({
+                ...previous,
+                shown: !previous.shown,
+              }))
+            }
           >
             {shown ? 'Hide aayah' : 'Show aayah'}
           </button>
@@ -146,8 +296,7 @@ export function Practice({
             className="border-0 bg-green-900 text-white"
             onClick={() => {
               reveal.current?.focus()
-              setShown(false)
-              setRound(round + 1)
+              setProgress({ ...firstRound, round: round + 1 })
             }}
           >
             Next repetition

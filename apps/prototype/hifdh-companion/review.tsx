@@ -1,10 +1,13 @@
+import type { Tilawa } from '@tilawa/core'
 import type { WordReference } from '../src/features/mushaf/mushaf-source'
 import { chapters } from '../src/features/recitation/reference'
 import { Aayah, Practice } from './practice'
 
 export function SessionReview({
   hints,
+  engine,
 }: {
+  readonly engine?: Tilawa | undefined
   readonly hints: readonly WordReference[]
 }) {
   const groups = Object.groupBy(hints, (ref) =>
@@ -53,6 +56,7 @@ export function SessionReview({
               </div>
 
               <Practice
+                engine={engine}
                 verse={verse}
                 assisted={assisted}
                 label={`${prefix}aayah ${number}`}

@@ -30,22 +30,25 @@ The default Mushaf is QUL 1405H. If you have a saved edition, Companion uses you
 
 ## Practise during recitation
 
-1. After a hint, tap the page to show the controls and choose **Practise** for the most recent assisted aayah. You can also keep reciting and practise later. Opening practice mutes the microphone and pauses automatic hints.
-2. Read the aayah aloud. The words you needed appear in amber. Tap **Next repetition** and fill the gaps from memory.
-3. Tap **Next repetition** again and recite the whole aayah from memory. Use **Show aayah** to check your recall. You decide when to advance each time.
-4. Tap **Resume recitation** at any point. Your place and hints stay intact. Listening resumes with a fresh hint interval.
+1. After a hint, tap the page and choose **Practise**. The microphone now follows the most recent assisted aayah. Your place on the page and automatic hints pause.
+2. Read the whole aayah aloud. The green underline follows your voice. The words you needed appear in amber. When Tilawa recognises the end, wait for **2 of 3**.
+3. Recite the aayah again. The assisted words start hidden and fill in as you recite. Wait for **3 of 3** and recite from memory. The words appear as Tilawa recognises them.
+4. After the third repetition, the page returns automatically with your original hints and a fresh hint interval. Tap **Resume recitation** to leave early.
+
+If tracking loses your place, use **Show aayah** to check the text or **Next repetition** to advance manually. An automatic advance means the tracker reached the end of the aayah. It does not certify pronunciation.
 
 <img src="screenshots/practice.png" width="250" alt="First repetition with the assisted word highlighted">
 <img src="screenshots/gaps.png" width="250" alt="Second repetition with a gap for the first word">
-<img src="screenshots/memory.png" width="250" alt="Third repetition with the aayah hidden">
+<img src="screenshots/memory.png" width="250" alt="Third repetition revealing the opening words as you recite">
 
 ## Review assisted words
 
 1. Tap the page if the controls are hidden, then tap **Finish** to stop the microphone. Each aayah shows the words you revealed automatically or manually. Revealing the same word twice counts once.
-2. Tap **Practise** beside any assisted aayah for the same three repetitions. The microphone stays off. Tap **Back to review** to return to the list with your original highlights.
+2. Tap **Practise** beside any assisted aayah. Allow microphone access if prompted. Recite all three repetitions to return automatically or tap **Back to review** to leave early. The microphone stops and your original highlights remain.
 3. Tap **Recite again** to start the same passage from a blank page, or **Done** to choose another passage. Both clear the review.
 
 <img src="screenshots/review.png" width="250" alt="Aayah 2 with one highlighted word and the Practise button">
+<img src="screenshots/review-practice.png" width="250" alt="Voice tracking while practising an aayah from review">
 
 The Companion processes audio on this device and keeps no recordings or review history. [Tilawa Lab](../tilawa-lab/README.md) remains available under Technology investigations for recording, playback and experimental checks.
 
