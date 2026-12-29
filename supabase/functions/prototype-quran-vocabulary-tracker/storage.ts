@@ -14,6 +14,11 @@ type StorageConfig = {
   readonly serviceRoleKey: string
 }
 
+const reviewState = z.object({
+  items: z.array(
+    z.object({ word: VocabularyOccurrenceSchema, difficult: z.boolean() }),
+  ),
+})
 const learnedRow = z.object({
   occurrence: VocabularyOccurrenceSchema,
   learned_at: z.iso.datetime({ offset: true }),
@@ -74,6 +79,7 @@ export function createLearningStorage(
     library_search: reader,
     library_page: reader,
     known_keys: reader,
+    review_state: reader,
     learn_word: writer,
     remove_word: writer,
     undo_remove_word: writer,
@@ -144,6 +150,11 @@ export function createLearningStorage(
         })),
         totalLearned: page.total_learned,
       }
+    },
+    async getPracticeWords() {
+      const { items } = reviewState.parse(await rpc('review_state', {}))
+
+      return items.filter(({ difficult }) => difficult)
     },
     async knownKeys(candidates: readonly string[]) {
       return z

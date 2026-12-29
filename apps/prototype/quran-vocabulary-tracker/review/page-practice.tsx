@@ -69,6 +69,7 @@ export function PagePractice(props: PracticeProps) {
           client={review}
           initial={start.data}
           finish={props.onClose}
+          onSaved={props.learning.refresh}
           onEnd={start.reset}
           backLabel="Back to reading"
         />
@@ -144,6 +145,7 @@ export function ReviewDialog({
     <dialog
       ref={dialog}
       aria-label="Review"
+      onKeyDown={(event) => event.stopPropagation()}
       onCancel={onClose}
       className="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none border-0 bg-ui-background p-0 text-ui-foreground [--theme-background:#fcfdf9] [--theme-foreground:#152821] [--theme-primary:#713c56] [--theme-primary-hover:#593044] [--theme-on-primary:white]"
     >

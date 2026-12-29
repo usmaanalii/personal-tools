@@ -86,6 +86,14 @@ For a protected preview, configure the [learning service](#local-and-hosted-setu
 
 The account owns one active round. Starting another returns the active one. A rating locks that round and updates its next position and the occurrence’s schedule in one transaction. Duplicate submissions return the saved progress. A separate retry keeps the first results and leaves scheduling alone. The first round fixes the account’s time zone for calendar dates across devices. Server time determines the review day.
 
+### Practice reminders in the reader
+
+Deploy the Learning function before enabling the updated preview client. The existing review migration supplies the data. The signed-in QUL preview opts in with `includePractice: true` on the learned-word status request. Other callers keep the previous response and skip the extra lookup.
+
+The function reads Known keys and review state in parallel using the caller’s session. It joins difficult occurrences against the private spelling index. An exact miss takes precedence over an earlier due date for another occurrence. Otherwise, the earliest due miss with the same identity supplies a link in word details. Root matches alone do not qualify. Only the tested occurrence gets a marker.
+
+The reader refreshes status after a saved answer and when the window regains focus. It never infers mastery from a local rating. If the review lookup fails, `practice: "unavailable"` lets the reader retry while retaining Known coverage. The review RPC currently reads the account’s full review list once per requested batch. Measure that cost before a wider rollout.
+
 The two private tables store references, ratings, hints, dates and round metadata. The reader resolves Arabic and meanings from the QUL edition. Row policies restrict access to the signed-in owner and account deletion cascades to both tables. Changing Known status does not remove a review or change its schedule. Run `supabase test db supabase/tests/database/quran-vocabulary` against a clean local project to exercise the schedule, ownership and recovery rules.
 
 ## Migrating learning records

@@ -1,0 +1,208 @@
+name: Pages / Verify revision
+
+on:
+  workflow_call:
+    inputs:
+      force_backend:
+        type: boolean
+        required: true
+    secrets:
+      prototype_policy_contact:
+        required: false
+    outputs:
+      pages:
+        value: ${{ jobs.selection.outputs.pages }}
+      backend_functions:
+        value: ${{ jobs.selection.outputs.backend_functions }}
+      quality:
+        value: ${{ jobs.quality.outputs.outcome }}
+      playwright:
+        value: ${{ jobs.prototype-required.outputs.outcome }}
+      build:
+        value: ${{ jobs.quality.outputs.build }}
+      suites:
+        value: ${{ jobs.quality.outputs.suites }}
+
+permissions:
+  contents: read
+
+jobs:
+  selection:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      deployments: read
+      actions: read
+    outputs:
+      test_collections: ${{ steps.select.outputs.test_collections }}
+      verify_database: ${{ steps.select.outputs.verify_database }}
+      quality: ${{ steps.select.outputs.quality }}
+      quality_suites: ${{ steps.select.outputs.quality_suites }}
+      e2e: ${{ steps.select.outputs.e2e }}
+      browser: ${{ steps.select.outputs.browser }}
+      verify_pages: ${{ steps.select.outputs.verify_pages }}
+      verify_prototype: ${{ steps.select.outputs.verify_prototype }}
+      verify_functions: ${{ steps.select.outputs.verify_functions }}
+      backend_functions: ${{ steps.select.outputs.backend_functions }}
+      pages: ${{ steps.select.outputs.pages }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        timeout-minutes: 3
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: "24"
+          package-manager-cache: false
+      - name: Test verification selection and preview access
+        run: node --test scripts/prototype-e2e/*.test.mjs scripts/preview-access/*.test.mjs
+      - id: select
+        run: node scripts/pages-release/ci.mjs select
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FORCE_BACKEND: ${{ inputs.force_backend }}
+
+  database:
+    needs: selection
+    if: needs.selection.outputs.verify_database == 'true'
+    uses: ./.github/workflows/database-tests.yml
+
+  suites:
+    name: Shared integration and Deno checks
+    needs: selection
+    if: needs.selection.outputs.verify_prototype == 'true' || needs.selection.outputs.verify_functions == 'true'
+    uses: ./.github/workflows/integration-tests.yml
+    with:
+      test_collections: ${{ needs.selection.outputs.test_collections }}
+      prototype: ${{ needs.selection.outputs.verify_prototype == 'true' }}
+      functions: ${{ needs.selection.outputs.verify_functions == 'true' }}
+
+  browser:
+    name: Prototype browser journeys
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [desktop, mobile]
+    needs: selection
+    if: needs.selection.outputs.browser == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        timeout-minutes: 3
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: ./.github/actions/setup-release-node
+        with:
+          node-version: "24"
+          install-scope: prototype-functions
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: "2.9.6"
+      - uses: ./.github/actions/setup-prototype-chromium
+      - name: Production frontend journeys (fixture verses, local Deno dictionary)
+        env:
+          TEST_COLLECTIONS: ${{ needs.selection.outputs.test_collections }}
+        run: node scripts/prototype-e2e/run-collection.mjs playwright --project ${{ matrix.project }}
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: playwright-report-${{ matrix.project }}
+          path: |
+            apps/prototype/playwright-report/
+            apps/prototype/test-results/
+          retention-days: 7
+
+  build:
+    name: Pages site verification
+    needs: selection
+    if: needs.selection.outputs.quality == 'true'
+    uses: ./.github/workflows/pages-artifact.yml
+    with:
+      build_site: ${{ needs.selection.outputs.verify_pages == 'true' }}
+      upload_site: ${{ needs.selection.outputs.pages == 'true' }}
+    secrets:
+      prototype_policy_contact: ${{ secrets.prototype_policy_contact }}
+
+  quality:
+    name: Pages quality and routing
+    outputs:
+      outcome: ${{ steps.check.outcome }}
+      build: ${{ needs.build.result }}
+      suites: ${{ needs.suites.result }}
+    needs: [selection, database, suites, build]
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Require quality success or confirm Pages was unaffected
+        id: check
+        env:
+          DATABASE_SELECTED: ${{ needs.selection.outputs.verify_database }}
+          DATABASE_RESULT: ${{ needs.database.result }}
+          SELECTION_RESULT: ${{ needs.selection.result }}
+          QUALITY_SELECTED: ${{ needs.selection.outputs.quality }}
+          QUALITY_RESULT: ${{ needs.build.result }}
+          SUITES_SELECTED: ${{ needs.selection.outputs.quality_suites }}
+          SUITES_RESULT: ${{ needs.suites.result }}
+        run: |
+          if [ "$SELECTION_RESULT" != success ]; then
+            echo 'Pages quality selection failed.'
+            exit 1
+          fi
+          case "$DATABASE_SELECTED:$DATABASE_RESULT" in
+            true:success|false:skipped) ;;
+            *) echo 'Database verification did not complete as selected.'; exit 1 ;;
+          esac
+
+          case "$QUALITY_SELECTED:$QUALITY_RESULT" in
+            true:success)
+              case "$SUITES_SELECTED:$SUITES_RESULT" in
+                true:success|false:skipped) echo 'Pages quality passed.' ;;
+                *) echo 'Pages verification suites did not complete as selected.'; exit 1 ;;
+              esac ;;
+            false:skipped) echo 'Pages quality unaffected.' ;;
+            *) echo 'Pages quality did not complete as selected.'; exit 1 ;;
+          esac
+
+  prototype-required:
+    name: playwright
+    outputs:
+      outcome: ${{ steps.check.outcome }}
+    needs: [selection, database, suites, browser]
+    if: ${{ !cancelled() && github.event_name == 'push' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Require selected Prototype work to succeed
+        id: check
+        env:
+          DATABASE_SELECTED: ${{ needs.selection.outputs.verify_database }}
+          DATABASE_RESULT: ${{ needs.database.result }}
+          SELECTION_RESULT: ${{ needs.selection.result }}
+          E2E_SELECTED: ${{ needs.selection.outputs.e2e }}
+          BROWSER_SELECTED: ${{ needs.selection.outputs.browser }}
+          SUITES_RESULT: ${{ needs.suites.result }}
+          BROWSER_RESULT: ${{ needs.browser.result }}
+        run: |
+          if [ "$SELECTION_RESULT" != success ]; then
+            echo 'Prototype E2E selection failed.'
+            exit 1
+          fi
+          case "$DATABASE_SELECTED:$DATABASE_RESULT" in
+            true:success|false:skipped) ;;
+            *) echo 'Database verification did not complete as selected.'; exit 1 ;;
+          esac
+
+          case "$E2E_SELECTED:$BROWSER_SELECTED:$BROWSER_RESULT:$SUITES_RESULT" in
+            true:true:success:success|true:false:skipped:success) echo 'Prototype verification passed.' ;;
+            false:false:skipped:*) echo 'Prototype E2E unaffected.' ;;
+            *) echo 'Prototype verification did not complete as selected.'; exit 1 ;;
+          esac

@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { createReadSignal, waitForSource } from '../_shared/read-deadline.ts'
 import { buildProblemResponse } from '../../../packages/api-contracts/src/error.ts'
 import {
-  VocabularyBatchRequestSchema,
+  VocabularyStatusRequestSchema,
   VocabularyLearnedWordSchema,
   VocabularyLibraryPageSchema,
   VocabularyLibraryQuerySchema,
@@ -112,7 +112,7 @@ export function createVocabularyLearningEndpoint(config: Configuration) {
     request: Request,
     learning: ReturnType<typeof createLearningOperations>,
   ) {
-    const input = VocabularyBatchRequestSchema.safeParse(
+    const input = VocabularyStatusRequestSchema.safeParse(
       await readVocabularyJson(request),
     )
 
@@ -120,7 +120,10 @@ export function createVocabularyLearningEndpoint(config: Configuration) {
       return problem('INVALID_REQUEST', 'Send a valid occurrence batch.')
     }
 
-    const items = await learning.status(input.data.occurrences)
+    const items = await learning.status(
+      input.data.occurrences,
+      input.data.includePractice,
+    )
 
     return json(VocabularyStatusResponseSchema.parse({ items }), 200)
   }

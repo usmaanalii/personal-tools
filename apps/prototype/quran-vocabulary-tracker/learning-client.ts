@@ -103,7 +103,11 @@ export function createLearningClient(
         await request({ method: 'GET', path: `?${params}`, signal }),
       )
     },
-    async getPageStatus(occurrences: readonly string[], signal: AbortSignal) {
+    async getPageStatus(
+      occurrences: readonly string[],
+      signal: AbortSignal,
+      includePractice = false,
+    ) {
       signal.throwIfAborted()
       const batches = Array.from(
         { length: Math.ceil(occurrences.length / vocabularyBatchLimit) },
@@ -120,19 +124,20 @@ export function createLearningClient(
             await request({
               method: 'POST',
               path: '/status',
-              body: { occurrences: batch },
+              body: {
+                occurrences: batch,
+                ...(includePractice && { includePractice }),
+              },
               signal,
             }),
           )
 
-          const statuses = new Map(
-            items.map(({ occurrence, status }) => [occurrence, status]),
-          )
+          const statuses = new Map(items.map((item) => [item.occurrence, item]))
 
-          return batch.map((occurrence): (typeof items)[number] => ({
-            occurrence,
-            status: statuses.get(occurrence) ?? 'unresolved',
-          }))
+          return batch.map(
+            (occurrence): (typeof items)[number] =>
+              statuses.get(occurrence) ?? { occurrence, status: 'unresolved' },
+          )
         }),
       )
 

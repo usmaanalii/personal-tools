@@ -18,6 +18,8 @@ const workspaceInputs = [
   '.npmrc',
   '.nvmrc',
   '.github/workflows/deploy-pages.yml',
+  '.github/workflows/pages-verification.yml',
+  '.github/workflows/pages-production.yml',
   '.github/actions/setup-release-node/action.yml',
 ]
 const sharedBackendInputs = [

@@ -21,6 +21,18 @@ function getOverride(key: string) {
   }
 }
 
+function getSavedZoom(key: string | undefined) {
+  if (!key) return 100
+
+  try {
+    const value = Number(localStorage.getItem(key))
+
+    return value >= minimumZoom && value <= maximumZoom ? getZoom(value) : 100
+  } catch {
+    return 100
+  }
+}
+
 export function useReadingControls(
   reader:
     | 'Mushaf Reader'
@@ -36,7 +48,9 @@ export function useReadingControls(
   const [temporary, setTemporary] = useState(false)
   const [unavailable, setUnavailable] = useState(false)
   const layout = unavailable ? 'strict' : (override ?? defaults.layout)
-  const [zoom, setTextSize] = useState(100)
+  const zoomKey =
+    reader === 'Quran Questions & Recall' ? `${key}:zoom` : undefined
+  const [zoom, setTextSize] = useState(() => getSavedZoom(zoomKey))
 
   function changeLayout(value: ReadingLayout | undefined) {
     setUnavailable(false)
@@ -52,7 +66,16 @@ export function useReadingControls(
   }
 
   function setZoom(value: number) {
-    setTextSize(getZoom(value))
+    const size = getZoom(value)
+    setTextSize(size)
+
+    if (!zoomKey) return
+
+    try {
+      localStorage.setItem(zoomKey, String(size))
+    } catch {
+      setTemporary(true)
+    }
   }
 
   return {

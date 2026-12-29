@@ -12,6 +12,7 @@ import { WordFacts } from './word-facts'
 type WordDialogProps = {
   readonly selected: Pick<MushafWordActivation, 'ref' | 'text'> | null
   readonly meaning: string
+  readonly wordLabel?: ReactNode
   readonly learning?: ReactNode
   readonly learningLookupFailed?: boolean
   readonly learningUnverified?: boolean
@@ -31,6 +32,7 @@ type WordDialogProps = {
 export function WordDialog({
   selected,
   meaning,
+  wordLabel,
   learning,
   learningLookupFailed,
   learningUnverified,
@@ -174,15 +176,17 @@ export function WordDialog({
           selected && (
             <>
               <div className="flex flex-wrap items-end justify-between gap-2">
-                <p className="m-0 rounded-sm bg-[#d9ed9e] px-2 py-1 text-xs font-semibold text-[#152821]">
-                  <span>
-                    Surah {surah}, aayah {aayah}
-                  </span>
+                {wordLabel ?? (
+                  <p className="m-0 rounded-sm bg-[#d9ed9e] px-2 py-1 text-xs font-semibold text-[#152821]">
+                    <span>
+                      Surah {surah}, aayah {aayah}
+                    </span>
 
-                  {' · '}
+                    {' · '}
 
-                  <span>Word {position}</span>
-                </p>
+                    <span>Word {position}</span>
+                  </p>
+                )}
 
                 <p
                   lang="ar"

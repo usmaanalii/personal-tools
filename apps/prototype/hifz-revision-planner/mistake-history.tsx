@@ -21,13 +21,13 @@ import {
 export function MistakeHistory({
   page,
   reviews,
-  repetitions,
+  recited,
   onPractice,
   returnTarget,
 }: {
   readonly page: number
   readonly reviews: readonly SavedReview[]
-  readonly repetitions: number
+  readonly recited: boolean
   readonly returnTarget: React.Ref<HTMLButtonElement>
   readonly onPractice: (trigger: HTMLButtonElement) => void
 }) {
@@ -77,11 +77,11 @@ export function MistakeHistory({
         ({ date, marks }) => date === today && getEventTotal(marks) >= 3,
       ) && (
         <section className={detail} aria-label="Practice for this page">
-          <h3 className={subheading}>
-            {repetitions === 3 ? 'Practice complete' : 'Practice due'}
-          </h3>
+          <h3 className={subheading}>Salah</h3>
 
-          <p className={paragraph}>{repetitions} of 3 repetitions complete</p>
+          {recited && (
+            <p className={paragraph}>Recited in salah · {formatDate(today)}</p>
+          )}
 
           <button
             ref={returnTarget}
@@ -99,56 +99,36 @@ export function MistakeHistory({
 
 export function Practice({
   page,
-  repetitions,
-  log,
+  recited,
+  toggle,
   recommended,
 }: {
   readonly page: RecitationPageNumber
-  readonly repetitions: number
+  readonly recited: boolean
   readonly recommended: boolean
-  readonly log: () => void
+  readonly toggle: () => void
 }) {
   const range = getSampleRange(page, recommended)
 
   return (
     <>
       <p className={meta}>
-        Page {page} · Due {formatDate(today)}
+        Page {page} · {formatDate(today)}
       </p>
 
       <section className={detail} aria-label="Assigned passage practice">
         <h3 className={subheading}>
-          {recommended
-            ? getAssignedPassage(range)
-            : 'Repeat the assigned passage'}
+          {recommended ? getAssignedPassage(range) : 'Whole passage'}
         </h3>
 
         <PassagePreview range={range} />
 
-        <p className={paragraph}>Finish before the next scheduled read.</p>
-
-        <div className="my-4 flex flex-wrap gap-[0.65rem]" aria-hidden="true">
-          {[1, 2, 3].map((number) => (
-            <span
-              key={number}
-              className="grid size-11 place-items-center rounded-full border-2 border-solid border-book-mark font-book-mono text-[1.1rem]/none font-bold text-book-mark"
-            >
-              {number <= repetitions ? '✓' : number}
-            </span>
-          ))}
-        </div>
-
         <p className={paragraph} role="status">
-          {repetitions} of 3 complete
+          {recited && `Recited in salah · ${formatDate(today)}`}
         </p>
 
-        <button
-          type="button"
-          className={primaryButton}
-          aria-disabled={repetitions === 3}
-          onClick={log}
-        >
-          <Icon name="add" /> Log repetition
+        <button type="button" className={primaryButton} onClick={toggle}>
+          {recited ? 'Undo' : 'Recited in salah'}
         </button>
       </section>
     </>

@@ -254,18 +254,23 @@ test('selects the Reader function for backend, asset and release tooling changes
   }
 })
 
-test('selects both releases when the shared runtime setup changes', async () => {
-  const result = await selectRelease(
-    {},
-    {
-      latest: async () => verified,
-      changedSince: async () => [
-        '.github/actions/setup-release-node/action.yml',
-      ],
-    },
-  )
+test('selects both releases when the runtime setup or Pages orchestration changes', async () => {
+  for (const path of [
+    '.github/actions/setup-release-node/action.yml',
+    '.github/workflows/deploy-pages.yml',
+    '.github/workflows/pages-verification.yml',
+    '.github/workflows/pages-production.yml',
+  ]) {
+    const result = await selectRelease(
+      {},
+      {
+        latest: async () => verified,
+        changedSince: async () => [path],
+      },
+    )
 
-  assert.deepEqual(result, { functions: [reader], pages: true })
+    assert.deepEqual(result, { functions: [reader], pages: true }, path)
+  }
 })
 
 test('selects a newly configured function when its runtime changes', async () => {

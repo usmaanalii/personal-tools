@@ -42,13 +42,15 @@ async function openAdaptive(
   )
 
   await page.goto(`./quran-questions-recall/?page=${number}`)
-  await page
-    .getByRole('link', { name: 'Sign in to save private questions' })
-    .click()
+  await page.getByRole('button', { name: 'Page menu' }).click()
+  await page.getByRole('link', { name: 'Sign in' }).click()
   await page.getByRole('button', { name: 'Sign in with Google' }).click()
   await page.getByRole('button', { name: 'Log mistakes' }).waitFor()
   await openReadingSettings(page)
   await page.getByRole('button', { name: 'Adaptive' }).click()
+  await expect(page.getByRole('button', { name: 'Done' })).toBeInViewport({
+    ratio: 1,
+  })
   await page.getByRole('button', { name: 'Done' }).click()
   await expect(
     page
@@ -168,6 +170,7 @@ test('Adaptive carries from the reader to missing-word recall and conceals the a
     passage.getByRole('button', { name: question.answer }),
   ).toBeVisible()
 
+  await page.getByRole('button', { name: 'Page menu' }).click()
   await page.getByRole('link', { name: 'Recall', exact: true }).click()
   await page.getByRole('button', { name: 'Start missing-word recall' }).click()
 
@@ -251,9 +254,7 @@ test('guests can switch to Adaptive from the menu and return focus without addin
   page,
 }) => {
   await page.goto('./quran-questions-recall/?page=1')
-  await page
-    .getByRole('link', { name: 'Sign in to save private questions' })
-    .waitFor()
+  await page.getByRole('region', { name: 'Page 1' }).waitFor()
 
   await openReadingSettings(page)
   await page.getByRole('button', { name: 'Adaptive' }).click()

@@ -80,6 +80,18 @@ Use **Due today** for scheduled practice. Each successful scheduled recall incre
 
 [Add a word](screenshots/review-add.png) · [Choose from Vocabulary](screenshots/review-selection.png) · [Resume a round](screenshots/review-resume.png) · [See the next dates](screenshots/review-schedule.png)
 
+## Find words that need practice (preview)
+
+Use a signed-in test account with a QUL edition and pages 1–3 available. Start with no active round and no other misses for **ٱلَّذِينَ**. The first step saves a rating.
+
+1. On page 3, choose **Review** and select only `2:6:2`, **ٱلَّذِينَ**. Reveal its meaning, choose **Review again**, then **Back to reading**.
+2. Look for the amber outline on the second word of aayah 6. The printed lines stay in place. If you already knew this word, its Known underline and page coverage stay the same. With a screen reader, focus the word and listen for **Needs practice** after the Arabic.
+3. Open **ٱلَّذِينَ** in aayah 14 on the same page. That occurrence has no amber outline. Choose **Go to missed word** beside the Arabic to open the occurrence in aayah 6.
+4. Check that **Needs practice** appears beside the word without a date or numbered reference. Choose **Practise now**. Press Escape to pause and return to the word. Finishing early keeps the reminder. When the word appears under **Due today**, recall it successfully in a fresh round and choose **Back to word**. The outline and related reminder disappear.
+5. Open page 3 on another device with the same account to check the result. A different account should see only its own reminders.
+
+[Missed occurrence](screenshots/review-marker.png) · [Needs practice and Practise now](screenshots/review-word.png) · [Go to missed word in Adaptive](screenshots/review-related.png)
+
 ## Learn a word and check progress
 
 1. Tap a word. If prompted, sign in and tap **Back to the word**.

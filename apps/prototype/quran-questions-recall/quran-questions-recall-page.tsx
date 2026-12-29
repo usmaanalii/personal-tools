@@ -15,7 +15,8 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import { getSignInHref } from '../src/app/account-location'
 import { usePrototypeSession } from '../src/app/prototype-layout'
 import { prototypeShellClassName } from '../src/app/prototype-shell'
-import { MushafPage, validPage } from '../src/features/mushaf/mushaf-page'
+import { validPage } from '../src/features/mushaf/mushaf-page'
+import { StudyPage } from './mushaf/study-page'
 import {
   type ReadingControls,
   useReadingControls,
@@ -52,50 +53,38 @@ export default function QuranQuestionsRecallPage({
 }) {
   const session = usePrototypeSession()
   const reading = useReadingControls('Quran Questions & Recall')
-  const page = getStudyPage()
+  const [page, setPage] = useState(getStudyPage)
   const edition = useReadingEdition()
   const [initialSource] = useState(() => createEditionSource(edition))
   const accountStatus = session
     ? 'Quran Questions & Recall is unavailable.'
     : 'Loading account…'
-  const accessNotice =
-    session?.status === 'guest' ? (
-      <a href={getSignInHref(new URL(window.location.href))}>
-        Sign in to save private questions
-      </a>
-    ) : (
-      <p role="status">{accountStatus}</p>
-    )
 
   return (
     <main
-      className={`${prototypeShellClassName} mx-auto grid max-w-xl gap-4 px-4 py-4 font-ui-body text-ui-foreground`}
+      className={`${prototypeShellClassName} font-ui-body text-ui-foreground [body:has(&)]:[--theme-background:#fdf7eb] [body:has(&)]:[--theme-surface:var(--theme-background)] [body:has(&)]:[--theme-foreground:#191410] [body:has(&)]:[--theme-primary:#893615] [body:has(&)]:[--theme-primary-hover:#66270e] [body:has(&)]:[--theme-focus:var(--theme-primary)] [body:has(&)]:[--theme-border:#cdbba7] [body:has(&)]:[--theme-muted:#66564b]`}
     >
-      <PrototypeTitleRow links={<ReadingMenuLinks reading={reading} />}>
-        <h1 className="m-0 flex items-center gap-2 font-ui-heading text-2xl font-bold">
-          <PrototypeLogo name="library" className="size-9 shrink-0" />
-          Quran Questions & Recall
-        </h1>
-      </PrototypeTitleRow>
-
       {session?.status === 'authenticated' && getAccessToken ? (
-        <AccountStudy
-          reading={reading}
-          key={session.identity.id}
-          accountId={session.identity.id}
-          getAccessToken={getAccessToken}
-          page={page}
-          initialSource={initialSource}
-        />
+        <div className="mx-auto grid max-w-xl grid-cols-1 gap-4 px-4 pb-4">
+          <AccountStudy
+            reading={reading}
+            key={session.identity.id}
+            accountId={session.identity.id}
+            getAccessToken={getAccessToken}
+            page={page}
+            initialSource={initialSource}
+          />
+        </div>
       ) : (
         <>
-          <MushafPage
+          <StudyPage
+            onPageChange={setPage}
             number={page}
             assetBaseUrl={assetBaseUrl}
             reading={reading}
           />
 
-          {accessNotice}
+          {session?.status !== 'guest' && <p role="status">{accountStatus}</p>}
         </>
       )}
     </main>
@@ -258,31 +247,43 @@ function AccountStudy({
   }
 
   const navigation = (
-    <nav aria-label="Quran Questions & Recall" className="flex flex-wrap gap-3">
-      <a
-        href={`${studyPath}?page=${shownPage}`}
-        aria-current={!recall && !library && !directView ? 'page' : undefined}
-        className="min-h-11 py-2 text-ui-primary underline"
-      >
-        Reader
-      </a>
+    <>
+      <PrototypeTitleRow links={<ReadingMenuLinks reading={reading} />}>
+        <h1 className="m-0 flex items-center gap-2 pt-4 font-ui-heading text-2xl font-bold">
+          <PrototypeLogo name="library" className="size-9 shrink-0" />
+          Quran Questions & Recall
+        </h1>
+      </PrototypeTitleRow>
 
-      <a
-        href={`${studyPath}?view=library`}
-        aria-current={library && !directView ? 'page' : undefined}
-        className="min-h-11 py-2 text-ui-primary underline"
+      <nav
+        aria-label="Quran Questions & Recall"
+        className="flex flex-wrap gap-3"
       >
-        Library
-      </a>
+        <a
+          href={`${studyPath}?page=${shownPage}`}
+          aria-current={!recall && !library && !directView ? 'page' : undefined}
+          className="min-h-11 py-2 text-ui-primary underline"
+        >
+          Reader
+        </a>
 
-      <a
-        href={`${studyPath}?view=recall`}
-        aria-current={recall ? 'page' : undefined}
-        className="min-h-11 py-2 text-ui-primary underline"
-      >
-        Recall
-      </a>
-    </nav>
+        <a
+          href={`${studyPath}?view=library&page=${shownPage}`}
+          aria-current={library && !directView ? 'page' : undefined}
+          className="min-h-11 py-2 text-ui-primary underline"
+        >
+          Library
+        </a>
+
+        <a
+          href={`${studyPath}?view=recall&page=${shownPage}`}
+          aria-current={recall ? 'page' : undefined}
+          className="min-h-11 py-2 text-ui-primary underline"
+        >
+          Recall
+        </a>
+      </nav>
+    </>
   )
 
   if (recall) {
@@ -310,7 +311,7 @@ function AccountStudy({
 
   return (
     <>
-      {navigation}
+      {(library || directView) && navigation}
 
       {!library && libraryReturn && (
         <Button
@@ -341,6 +342,7 @@ function AccountStudy({
       )}
 
       <StudyReader
+        notes={notesHeading}
         reading={reading}
         questions={questions}
         accountId={accountId}
@@ -348,6 +350,15 @@ function AccountStudy({
         mushaf={mushaf}
         editor={editor}
       />
+
+      {!directView && !library && (
+        <a
+          className="min-h-11 py-2 text-ui-primary underline"
+          href={`${studyPath}?page=${shownPage}`}
+        >
+          Reader
+        </a>
+      )}
 
       {library && !directView && (
         <Button
