@@ -24,7 +24,7 @@ On page 3, tap **إِنَّ** after resizing. The Arabic stays visible against t
 
 Press **←** for the next page or **→** for the previous page. When a word or aayah number has focus, the arrows move between words and numbers on that page. Press **Tab** to leave the text and use the arrows to turn pages again. In **Page number**, the arrows move the cursor.
 
-![Menu, Review and Close above page 3 in the preview, with page navigation below](screenshots/controls.png)
+![Menu, Review and Close above page 3, with page navigation below](screenshots/controls.png)
 
 If the printed page fails to load, choose **Read plain text**. Tap **Retry page** to restore the printed page when it becomes available.
 
@@ -56,9 +56,9 @@ If the next or previous word can’t load, the current word stays open. Tap the 
 
 ![The first word of 2:6 highlighted above the English meaning and word navigation](screenshots/meaning.png)
 
-## Practise words on the current page (preview)
+## Practise words on the current page
 
-Review is available in local development and [Vercel PR previews](../README.md#review-a-prototype-pr) with a QUL edition. The GitHub Pages build leaves it out. Guests can practise until they close Review. With account learning connected, closing pauses the round. Ratings leave Known status and page coverage unchanged.
+Choose a QUL edition in **Reading settings** to review words. Guests lose their results when they close Review. With account learning connected, closing pauses the round. Ratings leave Known status and page coverage unchanged.
 
 1. Open page 3, tap the margin and choose **Review**. Select `2:8:2`. Choose **Guided recall** and tap **Start review**.
 2. Read **ٱلنَّاسِ** above the reference and try to remember its meaning. **Show the aayah** adds context and counts as a hint. **Reveal meaning** shows “the people”.
@@ -67,9 +67,9 @@ Review is available in local development and [Vercel PR previews](../README.md#r
 
 [Choose words](screenshots/review-picker.png) · [Guided recall](screenshots/review-guided.png) · [Round results](screenshots/review-results.png) · [In the Mushaf](screenshots/review-mushaf.png)
 
-## Review words with your account (preview)
+## Review words with your account
 
-Sign in on a [configured test backend](../../../docs/architecture/quran-vocabulary-identities.md#account-reviews). Use a test account with at least one Known word. This exercise saves results.
+Sign in and mark at least one word as Known. This exercise saves results to your account. For [PR previews](../README.md#review-a-prototype-pr), use a test account on the [QA backend](../../../docs/architecture/quran-vocabulary-identities.md#account-reviews).
 
 1. Open a word you’re learning and choose **Add to review** beside **Mark as known**. A progress indicator appears inside the button while the account saves your choice. Check that **In review** appears and you can still mark the word Known.
 2. Open **Vocabulary** and choose **Choose for review**. Expand **In review** and tick that word. Tick a Known word in the list below. Search or load more words and check that the count stays at two. You can also start with **Suggested** for up to five words.
@@ -80,7 +80,7 @@ Use **Due today** for scheduled practice. Each successful scheduled recall incre
 
 [Add a word](screenshots/review-add.png) · [Choose from Vocabulary](screenshots/review-selection.png) · [Resume a round](screenshots/review-resume.png) · [See the next dates](screenshots/review-schedule.png)
 
-## Find words that need practice (preview)
+## Find words that need practice
 
 Use a signed-in test account with a QUL edition and pages 1–3 available. Start with no active round and no other misses for **ٱلَّذِينَ**. The first step saves a rating.
 

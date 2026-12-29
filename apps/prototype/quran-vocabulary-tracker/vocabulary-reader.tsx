@@ -1,6 +1,5 @@
 import { WordLearningControls } from './word-learning-controls'
 import { PracticeLabel, WordPractice } from './review/word-practice'
-import { reviewEnabled } from './review/client'
 import { parseReaderSearch } from './reader-search'
 import { useWordNavigation } from './use-word-navigation'
 import { vocabularyTypeClassName } from './vocabulary-type'
@@ -245,7 +244,7 @@ function ReaderContent({
   const ayah = marker?.ayah ?? search.ayah
   const highlightedWord = selected?.ref ?? start
   const highlightedWords = highlightedWord ? [highlightedWord] : undefined
-  const includePractice = reviewEnabled && edition !== 'foundation-1441h'
+  const includePractice = edition !== 'foundation-1441h'
   const learning = useVocabularyLearning({
     includePractice,
     client: learningClient,
@@ -565,7 +564,7 @@ function ReaderContent({
         <AayahDialog marker={marker} onClose={() => setMarker(undefined)} />
       )}
 
-      {reviewEnabled && reviewOpen && (
+      {includePractice && reviewOpen && (
         <PagePractice
           review={learningClient?.review}
           key={JSON.stringify([accountId, edition, page])}
