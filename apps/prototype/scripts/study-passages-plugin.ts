@@ -1,5 +1,4 @@
 import type { Plugin } from 'vite'
-import { normalizePassageText } from '../src/features/study/study-search-text'
 import { readMushaf } from './vocabulary/mushaf-alignment'
 
 const moduleId = 'virtual:study-passages'
@@ -19,7 +18,7 @@ export const studyPassagesPlugin = {
         words.get(`${ref}:${index + 1}`),
       ).join(' ')
 
-      return [ref, normalizePassageText(text)]
+      return [ref, text]
     })
 
     return `export default ${JSON.stringify(passages)}`

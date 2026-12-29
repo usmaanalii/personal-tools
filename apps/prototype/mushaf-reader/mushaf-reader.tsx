@@ -8,13 +8,13 @@ import {
 import { createEditionSource } from '../src/features/mushaf/edition-source'
 import { usePageKeys } from '../src/features/mushaf/use-page-keys'
 import { useReadingEdition } from '../src/app/reading-settings'
-import {
-  ReadingSheet,
-  ReadingToolbar,
-  useReadingControls,
-} from '../src/features/mushaf/reading-controls'
+import { useReadingControls } from '../src/features/mushaf/reading-controls'
+import { ReadingMenuLinks } from '../src/features/mushaf/reading-menu-links'
 import { prototypeShellClassName } from '../src/app/prototype-shell'
-import { PrototypeToolbarSlot } from '../src/app/prototype-layout'
+import {
+  PrototypePageMenu,
+  PrototypeToolbarSlot,
+} from '../src/app/prototype-layout'
 import { PrototypeLogo } from '../src/app/prototype-logo'
 
 function readLocation(lastPage: number) {
@@ -180,7 +180,19 @@ export default function MushafReader() {
           }}
           className="fixed top-[env(safe-area-inset-top)] right-[env(safe-area-inset-right)] left-[env(safe-area-inset-left)] z-20 mx-auto max-h-[calc(100dvh-env(safe-area-inset-top)-env(safe-area-inset-bottom))] min-w-0 max-w-xl overflow-y-auto rounded-b-ui-card border border-ui-border bg-ui-surface p-0 shadow-ui-card"
         >
-          <PrototypeToolbarSlot location={location.url} />
+          <div className="flex min-h-14 flex-wrap items-center justify-between gap-2 border-b border-ui-border px-3 [&>div]:contents">
+            <PrototypeToolbarSlot location={location.url} />
+
+            <a
+              className="inline-flex min-h-11 items-center gap-1 rounded-ui-control px-1 text-sm font-bold text-ui-primary no-underline hover:bg-ui-background focus-visible:outline-3 focus-visible:outline-ui-focus"
+              href={`${import.meta.env.BASE_URL}quran-questions-recall/?page=${number}`}
+            >
+              <span className="hidden min-[23rem]:inline-flex">
+                <Icon name="library" />
+              </span>
+              Study this page
+            </a>
+          </div>
 
           <div className="flex flex-wrap items-center gap-1 ps-2 pe-1 pt-1 min-[23rem]:ps-4">
             <h1
@@ -192,17 +204,9 @@ export default function MushafReader() {
               Mushaf Reader
             </h1>
 
-            <a
-              className="inline-flex min-h-11 items-center gap-1 rounded-ui-control px-1 text-sm font-bold text-ui-primary no-underline hover:bg-ui-background focus-visible:outline-3 focus-visible:outline-ui-focus"
-              href={`${import.meta.env.BASE_URL}quran-questions-recall/?page=${number}`}
-            >
-              <span className="hidden min-[23rem]:inline-flex">
-                <Icon name="library" />
-              </span>
-              Study this page
-            </a>
-
-            <ReadingSheet controls={reading} page={number} />
+            <PrototypePageMenu>
+              <ReadingMenuLinks reading={reading} page={number} />
+            </PrototypePageMenu>
 
             <IconButton
               icon="close"
@@ -261,8 +265,6 @@ export default function MushafReader() {
               />
             </nav>
           )}
-
-          <ReadingToolbar controls={reading} />
         </fieldset>
       )}
 

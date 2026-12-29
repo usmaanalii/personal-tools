@@ -245,7 +245,7 @@ export function useStudyMushaf(
     leaveLibrary()
   }
 
-  function changeCapturePage(number: number) {
+  function changePage(number: number, purpose: 'reading' | 'capture') {
     if (
       !validPage(number) ||
       number > (alternate?.source.pageCount ?? pageCount) ||
@@ -255,16 +255,20 @@ export function useStudyMushaf(
 
     cancelPageRequest()
     setVisiblePage(undefined)
-    if (alternate) {
-      setAlternate({
-        ...alternate,
-        number,
-        aayah: undefined,
-        word: null,
-        wordMismatch: false,
-        original: false,
-      })
-    } else {
+    const next = alternate && {
+      ...alternate,
+      number,
+      aayah: undefined,
+      word: null,
+      wordMismatch: false,
+      original: purpose === 'reading',
+    }
+
+    setAlternate(next)
+
+    if (purpose === 'reading') setOriginalSource(next)
+
+    if (!alternate || purpose === 'reading') {
       setSelected(null)
       setSelectedAyah(undefined)
       setPage(number)
@@ -353,7 +357,7 @@ export function useStudyMushaf(
     selectedAyah,
     originStatus,
     cancelQuestionPage,
-    changeCapturePage,
+    changePage,
     openOriginalPage,
     openPassage,
     focusOriginalWord,

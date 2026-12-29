@@ -1,5 +1,6 @@
 import { Button, Input } from '@scratch-pages/ui'
-import { useState } from 'react'
+import { useRef, useState, type RefObject } from 'react'
+import { StudyPage } from './study-page'
 import type { ReadingControls } from '@prototype/src/features/mushaf/reading-controls'
 import type { StudyQuestion } from '@prototype/src/features/study/study-question-client'
 import { getAayahReference } from '@prototype/src/features/study/study-mushaf-location'
@@ -13,6 +14,7 @@ import { StudyMistakes, type MistakeDraft } from '../study-mistakes'
 import type { useStudyMushaf } from './use-study-mushaf'
 
 export function StudyReader({
+  notes,
   reading,
   questions,
   accountId,
@@ -21,6 +23,7 @@ export function StudyReader({
   editor,
 }: {
   readonly accountId: string
+  readonly notes: RefObject<HTMLHeadingElement | null>
   readonly reading: ReadingControls
   readonly questions: readonly StudyQuestion[] | undefined
   readonly visible: boolean
@@ -28,6 +31,7 @@ export function StudyReader({
   readonly editor: ReturnType<typeof useQuestionDraft>
 }) {
   const [logging, setLogging] = useState(false)
+  const mistakes = useRef<HTMLHeadingElement>(null)
   const { pageHeading } = mushaf
   const [mistake, setMistake] = useState<MistakeDraft>()
   const [mistakeReturn, setMistakeReturn] = useState<{
@@ -43,7 +47,7 @@ export function StudyReader({
     activeWord,
     alternate,
     originStatus,
-    changeCapturePage,
+    changePage,
     openOriginalPage,
     focusOriginalWord,
   } = mushaf
@@ -95,7 +99,48 @@ export function StudyReader({
   }
 
   return (
-    <div>
+    <div className="relative flex flex-col gap-3">
+      <ProtectedPage
+        renderPage={(props) => (
+          <div
+            className={
+              mistakeReturn ? '-mx-4 [&>div]:h-[calc(100dvh-4rem)]' : '-mx-4'
+            }
+          >
+            <StudyPage
+              {...props}
+              reading={reading}
+              tools={{ notes, mistakes }}
+              onPageChange={(number) =>
+                changePage(number, addingLocation ? 'capture' : 'reading')
+              }
+            />
+          </div>
+        )}
+        reading={reading}
+        key={
+          protectedRefs.length
+            ? JSON.stringify([shownPage, shownEdition, protectedRefs])
+            : shownEdition
+        }
+        questions={questions}
+        onRate={rate}
+        number={shownPage}
+        source={alternate?.source}
+        onPageReady={mushaf.onPageReady}
+        arrowKeyNavigation
+        highlightedWords={activeWord ? [activeWord] : []}
+        highlightedAyah={mushaf.highlightedAyah}
+        onWordElement={(reference, element) =>
+          focusOriginalWord(
+            reference,
+            element,
+            mistakeReturn && pageHeading.current,
+          )
+        }
+        onWordActivate={captureWord}
+      />
+
       {alternate && !alternate.original && (
         <Button
           icon="back"
@@ -114,11 +159,7 @@ export function StudyReader({
         </p>
       )}
 
-      <h2
-        ref={pageHeading}
-        tabIndex={-1}
-        className="scroll-mt-4 font-ui-heading text-lg font-semibold"
-      >
+      <h2 ref={pageHeading} tabIndex={-1} className="sr-only top-0 m-0!">
         Page {shownPage}
       </h2>
 
@@ -127,8 +168,9 @@ export function StudyReader({
           className="mb-3 flex flex-wrap items-end gap-2"
           onSubmit={(event) => {
             event.preventDefault()
-            changeCapturePage(
+            changePage(
               Number(new FormData(event.currentTarget).get('capturePage')),
+              'capture',
             )
           }}
         >
@@ -186,6 +228,10 @@ export function StudyReader({
         </Button>
       )}
 
+      <h2 ref={mistakes} tabIndex={-1} className="m-0 font-ui-heading text-xl">
+        Mistake history
+      </h2>
+
       <div className="flex flex-wrap items-center gap-2">
         <Button
           variant="outline"
@@ -228,27 +274,6 @@ export function StudyReader({
       {logging && !mistake && (
         <p role="status">Select a word to record a mistake.</p>
       )}
-
-      <ProtectedPage
-        reading={reading}
-        key={JSON.stringify([shownPage, shownEdition, protectedRefs])}
-        questions={questions}
-        onRate={rate}
-        number={shownPage}
-        source={alternate?.source}
-        onPageReady={mushaf.onPageReady}
-        arrowKeyNavigation
-        highlightedWords={activeWord ? [activeWord] : []}
-        highlightedAyah={mushaf.highlightedAyah}
-        onWordElement={(reference, element) =>
-          focusOriginalWord(
-            reference,
-            element,
-            mistakeReturn && pageHeading.current,
-          )
-        }
-        onWordActivate={captureWord}
-      />
 
       <StudyMistakes
         accountId={accountId}

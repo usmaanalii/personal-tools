@@ -19,6 +19,7 @@ import {
 } from '@scratch-pages/ui'
 import {
   createContext,
+  type ComponentProps,
   type ReactNode,
   useContext,
   useMemo,
@@ -124,8 +125,14 @@ function LibraryLink() {
 
 export function PrototypePageMenu({
   children = <PrototypeToolbarSlot />,
+  title = 'Menu',
+  onCloseAutoFocus,
 }: {
   readonly children?: ReactNode
+  readonly title?: string
+  readonly onCloseAutoFocus?: ComponentProps<
+    typeof DialogContent
+  >['onCloseAutoFocus']
 }) {
   const trigger = useRef<HTMLButtonElement>(null)
   const [open, setOpen] = useState(false)
@@ -172,11 +179,12 @@ export function PrototypePageMenu({
 
       <DialogContent
         overlayClassName="!bg-black/40"
+        onCloseAutoFocus={onCloseAutoFocus}
         style={getMenuPosition(anchor)}
         className="max-sm:!top-auto !m-0 max-sm:!w-full sm:!w-72 max-sm:!rounded-b-none border-solid px-4 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))] [body:has(.recitation-book)_&]:!bg-book-paper [body:has(.recitation-book)_&]:!font-book-slab [body:has(.recitation-book)_&]:!text-book-ink [body:has(.vocabulary-type)_&]:!font-[Geist,system-ui,sans-serif] [body:has(.vocabulary-type)_&]:!bg-ui-background"
       >
         <div className="flex items-center justify-between gap-2">
-          <DialogTitle className="m-0 text-lg">Menu</DialogTitle>
+          <DialogTitle className="m-0 text-lg">{title}</DialogTitle>
 
           <DialogClose asChild>
             <IconButton icon="close" label="Close" className="text-inherit" />

@@ -62,8 +62,9 @@ function plan(overrides = {}) {
   }
 }
 
-test('stops after planning when Supabase selects extra SQL, seed data, roles or a different project', async (t) => {
+test('stops after planning when Supabase selects different or extra SQL, seed data, roles or a different project', async (t) => {
   for (const change of [
+    { migrations: ['20261229075206_other.sql'] },
     { migrations: ['other.sql', ...plan().migrations] },
     { seeds: ['seed.sql'] },
     { roles: ['admin.sql'] },

@@ -20,10 +20,8 @@ import {
   validPage,
 } from '../src/features/mushaf/mushaf-page'
 import { ReadingPage } from '../src/features/mushaf/reading-page'
-import {
-  ReadingSheet,
-  useReadingControls,
-} from '../src/features/mushaf/reading-controls'
+import { useReadingControls } from '../src/features/mushaf/reading-controls'
+import { ReadingMenuLinks } from '../src/features/mushaf/reading-menu-links'
 import { editionLabels } from '../src/features/mushaf/mushaf-source'
 import { Catalogue } from './catalogue'
 import { Details, type DetailTool } from './details'
@@ -228,7 +226,9 @@ export default function QuranComContentExplorer() {
         hidden={!controlsOpen}
         className="fixed inset-x-0 top-0 z-10 mx-auto max-w-2xl bg-ui-surface px-3 py-1 shadow-ui-card lg:left-auto lg:w-[26rem] max-sm:[&_button[aria-haspopup=dialog]_span]:hidden"
       >
-        <PrototypeTitleRow>
+        <PrototypeTitleRow
+          links={<ReadingMenuLinks reading={reading} page={page} />}
+        >
           <h1 className="m-0 flex min-w-0 items-center gap-1.5 text-sm font-semibold sm:gap-2">
             <PrototypeLogo
               name="explorer"
@@ -251,8 +251,6 @@ export default function QuranComContentExplorer() {
           >
             {tab === 'API' ? 'Back to page' : 'Browse all APIs'}
           </Button>
-
-          <ReadingSheet controls={reading} page={page} />
         </PrototypeTitleRow>
       </header>
 

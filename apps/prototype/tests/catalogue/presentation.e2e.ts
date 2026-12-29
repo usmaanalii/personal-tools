@@ -1,5 +1,22 @@
 import { expect, test } from '../infrastructure/accessibility'
 
+test('Vocabulary page coverage uses the same ink as the reading drawer on a white card', async ({
+  page,
+}) => {
+  await page.goto(
+    'iframe.html?id=prototypes-quran-vocabulary-tracker-focused-reader--reading-settings&viewMode=story',
+  )
+  const menu = page.getByRole('dialog', { name: 'Menu' })
+  const coverage = menu.getByRole('region', {
+    name: 'Known words on this page',
+  })
+
+  const ink = await menu.evaluate((element) => getComputedStyle(element).color)
+
+  await expect(coverage).toHaveCSS('color', ink)
+  await expect(coverage).toHaveCSS('background-color', 'rgb(255, 255, 255)')
+})
+
 for (const story of ['controlled-highlights', 'foundation-and-qul']) {
   test(`gives each opening word a touch target of at least 24px in ${story}`, async ({
     page,

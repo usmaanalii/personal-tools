@@ -29,8 +29,8 @@ Use **Back** or **Forward** to revisit a page. If the focused control disappears
 ## Resize a page
 
 1. On page 19, tap the blank margin. **Strict Mushaf** keeps the page at its fitted size. Pinching leaves the printed lines and word positions unchanged.
-2. Choose **Adaptive** under **Reading layout**. Pinch the page or increase **Text size** to 130%. DigitalKhatt wraps the words to fit the screen. The page number and word references stay the same. Tap a word to check its reference.
-3. In Adaptive, open the settings gear to adjust the slider or **Reset** the text size to 100%. Tap **Done**. Switching back to Adaptive restores your text size until you reload.
+2. Open **Menu → Reading settings** and choose **Adaptive**. Tap **Done**, then **×** to close the controls. Pinch the page and tap a word as soon as you lift your fingers. The lines wrap to fit the screen, and the word keeps its reference on page 19.
+3. Return to **Menu → Reading settings**. Set **Text size** to 130% or tap **Reset** to return to 100%. Tap **Done**. Switching back to Adaptive restores your text size until you reload.
 4. The layout choice stays with this reader on this device. Choose **Use profile setting** to follow your account again. Guests start in Strict Mushaf. If Adaptive fails to load, the printed page appears and your saved choice stays unchanged.
 
 | Reading settings                                                                                    | Adaptive at 130%                                                 |

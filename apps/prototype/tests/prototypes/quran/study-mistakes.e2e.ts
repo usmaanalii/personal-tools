@@ -16,10 +16,15 @@ test('shows the original page and highlighted word, then restores the dated entr
   )
 
   await page.goto('./quran-questions-recall/?page=1')
-  await page
-    .getByRole('link', { name: 'Sign in to save private questions' })
-    .click()
+  await page.getByRole('button', { name: 'Page menu' }).click()
+  await page.getByRole('link', { name: 'Sign in' }).click()
   await page.getByRole('button', { name: 'Sign in with Google' }).click()
+  await page.getByRole('button', { name: 'Log mistakes' }).waitFor()
+  await page.getByRole('button', { name: 'Page menu' }).click()
+  await page.getByRole('button', { name: 'Mistake history' }).click()
+  await expect(
+    page.getByRole('heading', { name: 'Mistake history' }),
+  ).toBeFocused()
   await page.getByRole('button', { name: 'Log mistakes' }).click()
 
   const word = page.getByRole('button', { name: /ٱلرَّحِيمِ/ }).last()
@@ -52,14 +57,18 @@ test('shows the original page and highlighted word, then restores the dated entr
   await expect(word).toBeFocused()
   await expect(word).toHaveAttribute('aria-pressed', 'true')
   await expect(word).toBeInViewport({ ratio: 1 })
-  await expect(page.getByRole('heading', { name: 'Page 1' })).toBeInViewport({
+  await expect(
+    page.getByRole('button', { name: 'Page 1, jump to page' }),
+  ).toBeInViewport({
     ratio: 1,
   })
   await expect(page.getByRole('region', { name: 'Page 1' })).toBeInViewport({
     ratio: 1,
   })
 
-  await page.getByRole('button', { name: 'Return to mistake history' }).click()
+  const back = page.getByRole('button', { name: 'Return to mistake history' })
+  await expect(back).toBeInViewport({ ratio: 1 })
+  await back.click()
 
   await expect(entry).toBeFocused()
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(position)

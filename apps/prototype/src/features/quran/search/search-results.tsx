@@ -1,5 +1,5 @@
 import { verseArabicClassName } from '../arabic-presentation'
-import { Fragment, useRef } from 'react'
+import { Fragment, useRef, type ReactNode } from 'react'
 import { Button, IconButton } from '@scratch-pages/ui'
 import type {
   SearchResponse,
@@ -62,7 +62,11 @@ export function SearchResults({
   getVerseHref,
   getResultPage,
   onRetryPartial,
+  loadingPlaceholder,
+  renderResult,
 }: {
+  loadingPlaceholder?: ReactNode
+  renderResult?: (result: SearchResult) => ReactNode
   state: ResultsState
   onSelect: (chapter: number, verse: number, trigger: HTMLButtonElement) => void
   onRetry: () => void
@@ -75,6 +79,7 @@ export function SearchResults({
 }) {
   const results = useRef<HTMLElement>(null)
   const status = getStatus(state)
+  const loading = state.status === 'loading'
   const nextPage = state.status === 'ready' ? state.nextPage : null
 
   function retrySearch(retry: () => void) {
@@ -87,11 +92,19 @@ export function SearchResults({
       ref={results}
       tabIndex={-1}
       aria-label="Search results"
+      aria-busy={loadingPlaceholder ? loading : undefined}
       className="mt-4 space-y-3 focus-visible:outline-3 focus-visible:outline-solid focus-visible:outline-ui-focus"
     >
-      <p role="status" className={status ? undefined : 'sr-only'}>
+      <p
+        role="status"
+        className={
+          !status || (loading && loadingPlaceholder) ? 'sr-only' : undefined
+        }
+      >
         {status}
       </p>
+
+      {loading && loadingPlaceholder}
 
       {state.status === 'ready' && state.coverage === 'limited' && (
         <div
@@ -145,6 +158,13 @@ export function SearchResults({
 
       {state.status === 'ready' &&
         state.results.map((result) => {
+          if (renderResult)
+            return (
+              <Fragment key={`${result.chapter}:${result.verse}`}>
+                {renderResult(result)}
+              </Fragment>
+            )
+
           const content = (
             <>
               <span

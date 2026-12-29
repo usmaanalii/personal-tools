@@ -22,10 +22,8 @@ import { prototypeShellClassName } from '../src/app/prototype-shell'
 import { PrototypeLogo } from '../src/app/prototype-logo'
 import type { MushafWordActivation } from '../src/features/mushaf/mushaf-page'
 import { ReadingPage } from '../src/features/mushaf/reading-page'
-import {
-  ReadingSheet,
-  useReadingControls,
-} from '../src/features/mushaf/reading-controls'
+import { useReadingControls } from '../src/features/mushaf/reading-controls'
+import { ReadingMenuLinks } from '../src/features/mushaf/reading-menu-links'
 import { useWordMeaning } from '../src/features/qul/use-word-meaning'
 import { Sheet, useSheetSwipe } from './sheet'
 import { Sources } from './sources'
@@ -125,9 +123,9 @@ function Reader() {
           />
         </div>
 
-        <ReadingSheet controls={reading} page={page} />
-
-        <PrototypePageMenu />
+        <PrototypePageMenu>
+          <ReadingMenuLinks reading={reading} page={page} />
+        </PrototypePageMenu>
       </header>
 
       <ReadingPage

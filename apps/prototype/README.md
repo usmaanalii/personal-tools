@@ -4,6 +4,8 @@ Run the Quran reading and study tools locally or add a route to the static site.
 
 ## Mobile guides
 
+To save the whole collection on iPhone, open [Prototype home](https://usmaanalii.github.io/personal-tools/) in Safari and choose **Share → Add to Home Screen**. Look for the green and gold icon beside **Prototypes**. To save just one tool with its own icon, open that tool first.
+
 | Walkthrough                                                                                                                                               | Try it on your phone                                 | Developer reference                                                                            |
 | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
 | <img src="src/app/logos/translation.svg" width="22" height="22" alt="" align="absmiddle"> [Quran Translation & Grammar](quran/README.md)                  | Find a verse, read its translation and study a word. | [Reader](../../docs/prototype/reader.md)                                                       |
@@ -99,12 +101,15 @@ Open the Vercel preview on a pull request and choose a tool from the homepage. S
 
 Use a draft PR by default when a Prototype change needs manual QA, including changes to layout, interactions or a user journey that depends on the backend. Check for an existing PR for this work first. Keep one branch per PR so the same link works on your phone and desktop. Aim for a reviewable preview within two minutes of a push. Sign in to Vercel on each review device.
 
+Before updating an active PR, recheck its remote head. If another chat pushed, check whether the change is already present and test any remaining work against the new head.
+
 1. Implement with TDD. Run the focused checks, review the full diff and complete the [pre-push checks](../../docs/development.md#before-committing). Show the changes and request approval to commit, push to the named branch and open a draft PR. Follow the [Git workflow](../../AGENTS.md#git-workflow) for updates too.
 2. Push the approved branch and open the draft PR. Vercel can start a protected Prototype build on the first push, before the PR opens. GitHub Actions verifies the PR separately. Check the Vercel commit against the PR head. A branch URL can still show the previous successful build while an update is pending or has failed. Supabase QA access requires a trusted open PR and a Ready preview.
 3. Once the preview is ready, open each affected tool from its homepage and refresh it. Use the PR diff and [test collections](../../.github/workflows/README.md#affected-prototype-tests) to identify the routes, including consumers of shared changes. Copy the actual paths onto the branch URL. For example, the `quran` collection opens at `/quran-translation-grammar/`.
 4. Share verified direct links in the QA handover and the authorised PR description as soon as they work, even while CI runs. Include the short commit, prerequisites, phone and desktop actions, and expected results. Report **Preview ready** separately from **Checks pending**, **Failed** or **Passed**. If an affected journey needs an unavailable backend, mark that check as blocked. Keep private data out of shared URLs.
 5. For feedback, repeat the focused checks and review, then push approved updates to the same branch. Verify the new commit at the same links. Record push time, Vercel readiness and the first successful route check in UTC for the first build and updates. Include queue time.
-6. Before merging, confirm required CI, manual QA, review and merge approval for the current change. After merge, follow the [Pages release](../../.github/workflows/README.md) through publication and live verification.
+6. If the PR depends on a migration, [verify the production schema and migration history](../../.github/workflows/README.md#database-verification) before merging. Pages does not apply migrations. If the migration is missing, get explicit production approval, dry-run the reviewed migration in isolation and verify it after applying it.
+7. Before merging, confirm required CI, manual QA, review and merge approval for the current change. After merge, follow the [Pages release](../../.github/workflows/README.md) through publication and live verification.
 
 #### One-time setup
 
@@ -132,6 +137,8 @@ Before reporting backend readiness, open `/quran-word-root-coverage/` on the bra
 Google sign-in uses the **Personal Tools QA** web client in testing mode. Use the approved Google test account in the same browser where you opened the preview. The [QA Google client](https://console.cloud.google.com/auth/clients?project=personal-tools-qa) redirects only to `https://bponobzvbmaxxawybiac.supabase.co/auth/v1/callback`. Supabase then returns you to the PR. Keep the client secret in the QA Google provider settings. Never register individual PRs with Google.
 
 On the first visit to a registered branch, the preview tries Google once without prompting. It uses the existing Google session and prior consent in that browser. A brief redirect is normal. If Google needs an account choice or consent, continue as a guest or choose **Sign in**. Use the same browser and branch link for updates. Signing out leaves you signed out. Opening `/sign-in/` first keeps that branch manual in the current browser.
+
+To verify automatic Google sign-in, use a browser with prior Google consent and no previous visit to that branch. If Profile opens with an existing app session, report session reuse only.
 
 To verify, open `/mushaf-reader/?page=19` on a newly registered branch. With prior consent, check that page 19 returns and **Profile** opens without a prompt. Refresh, sign out and revisit the branch. Expect guest access and no repeat attempt. In a browser without consent, check that page 19 remains usable and manual sign-in works. Confirm that Pages and deployment-specific URLs never start automatic sign-in.
 

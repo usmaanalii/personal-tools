@@ -26,8 +26,9 @@ export const Words: Story = {
                 chapter: 2,
                 chapterName: 'Al-Baqarah',
                 verse: 255,
-                arabic: 'وَسِعَ كُرْسِيُّهُ السَّمَاوَاتِ وَالْأَرْضَ',
-                translation: 'His Kursi encompasses the heavens and the earth.',
+                arabic: 'إِلَّا بِمَا شَآءَ ۚ وَسِعَ كُرْسِيُّهُ ٱلسَّمَـٰوَٰتِ وَٱلْأَرْضَ ۖ وَلَا يَـُٔودُهُۥ',
+                translation:
+                  'His throne encompasses the heavens and the earth.',
                 translationName: 'Illustrative excerpt for Storybook',
               },
             ]

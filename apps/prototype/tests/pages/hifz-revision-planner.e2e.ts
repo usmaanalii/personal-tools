@@ -1,8 +1,37 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 
-async function openPracticePassage(page: Page) {
+test('the planner menu and an open passage share the Adaptive text size in both directions', async ({
+  page,
+}) => {
   await page.goto('./hifz-revision-planner/')
+  const menu = page.getByRole('button', { name: 'Page menu' })
+  const settings = page.getByRole('button', { name: /Reading settings/ })
+  const done = page.getByRole('button', { name: 'Done', exact: true })
+  const size = page.getByRole('slider', { name: 'Text size' })
+
+  await menu.click()
+  await expect(settings).toHaveAccessibleName('Reading settings Strict Mushaf')
+  await settings.click()
+  await page.getByRole('button', { name: 'Adaptive', exact: true }).click()
+  await page.getByRole('button', { name: 'Increase text size' }).click()
+  await done.click()
+  await openPracticePassage(page)
+
+  await expect(page.locator('dk-text canvas').first()).toBeVisible()
+  await settings.click()
+  await expect(size).toHaveValue('110')
+
+  await page.getByRole('button', { name: 'Reset', exact: true }).click()
+  await done.click()
+  await page.getByRole('button', { name: 'Close preview' }).click()
+  await menu.click()
+  await settings.click()
+
+  await expect(size).toHaveValue('100')
+})
+
+async function openPracticePassage(page: Page) {
   await page
     .getByRole('button', { name: 'Page 291, 24 December: Due today' })
     .click()
@@ -21,6 +50,7 @@ async function openPracticePassage(page: Page) {
 }
 
 async function openAdaptivePassage(page: Page) {
+  await page.goto('./hifz-revision-planner/')
   await openPracticePassage(page)
   await page.getByRole('button', { name: 'Reading settings' }).click()
   await page.getByRole('button', { name: 'Adaptive', exact: true }).click()
@@ -159,6 +189,7 @@ test('continuous Adaptive shading starts after aayah 88 and covers the interveni
 test('opens the highlighted partial passage from practice without signing in', async ({
   page,
 }) => {
+  await page.goto('./hifz-revision-planner/')
   await openPracticePassage(page)
 
   const preview = page.getByRole('dialog')

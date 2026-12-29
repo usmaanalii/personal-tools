@@ -3,7 +3,9 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import { AccountBook } from './account-book'
 import type { BookAccount } from './enrolment'
 import { MistakeHistory, Practice } from './mistake-history'
-import { PassagePreview } from './passage-preview'
+import { PassagePreview, PreviewReading } from './passage-preview'
+import { useReadingControls } from '../src/features/mushaf/reading-controls'
+import { ReadingMenuLinks } from '../src/features/mushaf/reading-menu-links'
 import { getAssignedPassage } from './practice-passages'
 import { ReviewMarks, type SavedReview } from './review-marks'
 import { LedgerProgression } from './ledger-progression'
@@ -84,6 +86,8 @@ export function RecitationBook({
   readonly accountId?: string | undefined
   readonly getToken?: BookAccount['getToken'] | undefined
 }) {
+  const reading = useReadingControls('Hifz Revision Planner')
+
   return (
     <main className="recitation-book relative box-border min-h-dvh [body:has(:is(#root,#storybook-root)>&)]:m-0 ps-[max(clamp(1.75rem,6vw,4rem),calc((100%-53rem)/2))] pe-[max(clamp(0.65rem,3vw,2rem),calc((100%-55rem)/2))] bg-book-paper bg-[image:linear-gradient(var(--color-book-square)_1px,transparent_1px),linear-gradient(90deg,var(--color-book-square)_1px,transparent_1px)] bg-size-[0.75rem_0.75rem] before:pointer-events-none before:absolute before:inset-y-0 before:left-[max(clamp(0.55rem,2.5vw,1.6rem),calc((100%-56rem)/2))] before:border-0 before:border-s-4 before:border-double before:border-book-margin pt-[1.4rem] pb-8 font-[system-ui,sans-serif] leading-normal text-book-ink **:box-border selection:bg-book-wash selection:text-book-mark book-focus:outline-3 book-focus:outline-solid book-focus:outline-offset-2 book-focus:outline-book-mark">
       <div className="flex items-start justify-between gap-2 font-book-slab">
@@ -97,10 +101,18 @@ export function RecitationBook({
           Hifz Revision Planner
         </h1>
 
-        <PrototypePageMenu />
+        <PrototypePageMenu>
+          <ReadingMenuLinks reading={reading} />
+        </PrototypePageMenu>
       </div>
 
-      <BookContent accountId={accountId} getToken={getToken} sample={sample} />
+      <PreviewReading value={reading}>
+        <BookContent
+          accountId={accountId}
+          getToken={getToken}
+          sample={sample}
+        />
+      </PreviewReading>
     </main>
   )
 }
@@ -133,9 +145,7 @@ function SampleBook({
   const [flow, setFlow] = useState<Flow | undefined>(() =>
     getOpeningFlow(initialView),
   )
-  const [repetitions, setRepetitions] = useState<
-    Readonly<Record<number, number>>
-  >(initialView === 'Practice' ? { 291: 1 } : {})
+  const [salah, setSalah] = useState<readonly number[]>([])
   const focusNewRow = useRef(false)
   const primary = useRef<HTMLDivElement>(null)
   const [destination, setDestination] = useState<(typeof destinations)[number]>(
@@ -153,7 +163,7 @@ function SampleBook({
   const nextPage = enrolled.length === 0 ? 291 : 292
   const canAddPage = !enrolled.some(({ page }) => page === nextPage)
   const nextPassage = adding && getSampleRange(adding.page)
-  const practiceCount = repetitions[selected] ?? 0
+  const recited = salah.includes(selected)
   const origin = useRef<HTMLButtonElement>(null)
   const practiceTrigger = useRef<HTMLButtonElement>(null)
   const heading = useRef<HTMLHeadingElement>(null)
@@ -297,7 +307,7 @@ function SampleBook({
           <MistakeHistory
             page={selected}
             reviews={selectedReviews}
-            repetitions={practiceCount}
+            recited={recited}
             returnTarget={practiceTrigger}
             onPractice={(trigger) => {
               origin.current = trigger
@@ -385,13 +395,14 @@ function SampleBook({
 
           <Practice
             page={entry.page}
-            repetitions={practiceCount}
+            recited={recited}
             recommended={matchesPracticeExample}
-            log={() =>
-              setRepetitions((current) => ({
-                ...current,
-                [selected]: Math.min((current[selected] ?? 0) + 1, 3),
-              }))
+            toggle={() =>
+              setSalah(
+                recited
+                  ? salah.filter((page) => page !== selected)
+                  : [...salah, selected],
+              )
             }
           />
         </>

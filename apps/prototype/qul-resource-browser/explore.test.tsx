@@ -42,7 +42,7 @@ function openExplorer() {
   return userEvent.setup()
 }
 
-it('shows the signed-in Adaptive preference even when the QUL page is unavailable', async () => {
+it('shows the signed-in Adaptive preference in the menu even when the QUL page is unavailable', async () => {
   const user = userEvent.setup()
   mockPageFontAndGetRegistry()
 
@@ -66,7 +66,12 @@ it('shows the signed-in Adaptive preference even when the QUL page is unavailabl
   })
 
   await screen.findByText(/Page 1 could not be loaded/)
-  await user.click(screen.getByRole('button', { name: 'Reading settings' }))
+  expect(screen.queryByRole('button', { name: /Reading settings/ })).toBeNull()
+
+  await user.click(screen.getByRole('button', { name: 'Page menu' }))
+  await user.click(
+    screen.getByRole('button', { name: 'Reading settings Adaptive' }),
+  )
 
   expect(screen.getByText('Using profile setting (Adaptive)')).toBeVisible()
   expect(
