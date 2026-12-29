@@ -3,7 +3,7 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import { AccountBook } from './account-book'
 import type { BookAccount } from './enrolment'
 import { MistakeHistory, Practice } from './mistake-history'
-import { PagePreview, PassagePreview, PreviewReading } from './passage-preview'
+import { PassagePreview, PreviewReading } from './passage-preview'
 import { useReadingControls } from '../src/features/mushaf/reading-controls'
 import { ReadingMenuLinks } from '../src/features/mushaf/reading-menu-links'
 import { getAssignedPassage } from './practice-passages'
@@ -19,7 +19,6 @@ import {
   getSampleRange,
   type RecitationPageNumber,
   samplePages,
-  sampleMarkedPage,
   today,
   weekStart,
 } from './recitation-fixture'
@@ -265,31 +264,6 @@ function SampleBook({
                   setFlow({ kind: 'review', page: entry.page, date })
                 }}
               />
-            )}
-
-            {pages.length > 0 && (
-              <details className={detail}>
-                <summary className="min-h-11 cursor-pointer font-book-slab font-bold">
-                  Sample previews
-                </summary>
-
-                <div className="flex flex-wrap items-center justify-between gap-x-3">
-                  <strong>Past mistakes</strong>
-
-                  <PagePreview record={sampleMarkedPage} />
-                </div>
-
-                <p className={paragraph}>
-                  Solid underlines show mistakes, dotted ones show peeks and
-                  dashed ones show tashkeel.
-                </p>
-
-                <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-                  <strong>Partial passage · 17:89–96</strong>
-
-                  <PassagePreview range={getSampleRange(291, true)} />
-                </div>
-              </details>
             )}
 
             {canAddPage && (

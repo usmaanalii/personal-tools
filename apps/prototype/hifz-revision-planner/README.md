@@ -25,19 +25,17 @@
 
 ![Sample weekly calendar showing page 291 with an overdue reading and one due today](screenshots/week.png)
 
-## Try both previews without saving a reading
+## Preview a recommended passage
 
 Use **Menu → Reading settings** to choose a layout before opening a preview. The shortcut inside each preview changes the same settings. If you pinch to resize the text, the next preview opens at that size.
 
 ![Planner menu with Adaptive selected](screenshots/reading-menu.png)
 
-1. Open the planner in a private tab and stay signed out. Under **Today**, expand **Sample previews** below the calendar.
-2. Tap **Page 291**. The full page shows three example marks. Look for a solid underline in aayah 87, a dotted one in 90 and a dashed one in 93.
-3. Close the preview and tap **Preview passage** beside **Partial passage**. Shading starts at aayah 89 and ends at 96.
+1. Stay signed out and reload the planner to start with a fresh sample book. Under **Today**, tap the circle for page **291** on 24 December.
+2. Enter `1` beside each aayah from `17:90` through `17:95`. Tap **Confirm review**, then return to **Today**.
+3. Open **Mistake history** → **Practice page 291** → **Preview passage**. The recommended passage starts at aayah 89 and ends at 96.
 4. Open **Reading settings**, choose **Adaptive** and tap **Done**. The pink shading runs across the lines, including the aayah markers. The end of aayah 88 stays clear.
-5. Pinch over the text on a touchscreen or Mac trackpad. The words wrap as the text size changes, and the shading follows the same passage. Scroll to the end of aayah 96, then close the private tab.
-
-![Sample previews for past mistakes and a partial passage in the signed-out book.](screenshots/sample-previews.png)
+5. Pinch over the text on a touchscreen or Mac trackpad. The words wrap as the text size changes, and the shading follows the same passage. Tap **Close preview** to return to practice.
 
 ![Reading settings showing Adaptive, text size and the Done button.](screenshots/reading-settings.png)
 

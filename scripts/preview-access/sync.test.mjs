@@ -2,7 +2,12 @@ import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import test from 'node:test'
-import { getPreviewOrigins, syncAccess } from './sync.mjs'
+import {
+  getPreviewOrigins,
+  getPreviews,
+  syncAccess,
+  getChanges,
+} from './sync.mjs'
 
 const origin =
   'https://personal-tools-preview-git-test-supabase-ef0958-usyyys-projects.vercel.app'
@@ -23,18 +28,111 @@ test('exits unsuccessfully when the workflow has no QA credential', () => {
 function preview(url, status = 'Ready') {
   return {
     user: { id: 35613825 },
-    body: `| [personal-tools-preview](${project}) | ![${status}](icon) [${status}](${project}/abc) | [Preview](${url}) | time |`,
+    body: `| [personal-tools-preview](${project}) | ![${status}](https://vercel.com/static/status/ready.svg) [${status}](${project}/abc) | [Preview](${url}) | time |`,
   }
 }
 
 function pull(number) {
   return {
     number,
-    head: { repo: { full_name: 'usmaanalii/personal-tools' } },
+    head: {
+      sha: String(number).repeat(40),
+      repo: { full_name: 'usmaanalii/personal-tools' },
+    },
     user: { type: 'User' },
     author_association: 'OWNER',
   }
 }
+
+test('reports the ready branch and head for each trusted PR including ones still waiting', async () => {
+  const ready = pull(1)
+  const waiting = pull(2)
+  const pages = new Map([
+    ['pulls?state=open&base=main&per_page=100&page=1', [ready, waiting]],
+    ['issues/1/comments?per_page=100&page=1', [preview(origin)]],
+    ['issues/2/comments?per_page=100&page=1', [preview(stale, 'Building')]],
+  ])
+
+  const previews = await getPreviews(async (path) => pages.get(path))
+
+  assert.deepEqual(previews, [
+    {
+      number: 1,
+      sha: ready.head.sha,
+      origins: [origin],
+      deployments: [`${project}/abc`],
+    },
+    { number: 2, sha: waiting.head.sha, origins: [], deployments: [] },
+  ])
+})
+
+function openPull() {
+  return { ...pull(1), state: 'open', base: { ref: 'main' }, changed_files: 1 }
+}
+
+test('returns the files for a trusted open PR at the requested commit', async () => {
+  const pr = openPull()
+  const files = [
+    {
+      filename: 'supabase/migrations/20261229075206_example.sql',
+      status: 'added',
+    },
+  ]
+  const pages = new Map([
+    ['pulls/1', pr],
+    ['pulls/1/files?per_page=100&page=1', files],
+  ])
+
+  const changes = await getChanges(
+    async (path) => pages.get(path),
+    pr.number,
+    pr.head.sha,
+  )
+
+  assert.deepEqual(changes, files)
+})
+
+test('refuses a moved head, closed PR, changed base or untrusted author', async () => {
+  const pr = openPull()
+
+  for (const changed of [
+    { head: pull(2).head },
+    { state: 'closed' },
+    { base: { ref: 'develop' } },
+    { author_association: 'NONE' },
+    { head: { ...pr.head, repo: { full_name: 'other/fork' } } },
+  ]) {
+    const github = async (path) =>
+      path === 'pulls/1' ? { ...pr, ...changed } : [{}]
+
+    await assert.rejects(
+      getChanges(github, pr.number, pr.head.sha),
+      /Expected trusted open PR/,
+    )
+  }
+})
+
+test('rejects an incomplete PR file list', async () => {
+  const pr = openPull()
+  const github = async (path) => (path === 'pulls/1' ? pr : [])
+
+  await assert.rejects(
+    getChanges(github, pr.number, pr.head.sha),
+    /Incomplete PR/,
+  )
+})
+
+test('rejects ambiguous pull numbers and abbreviated commits before contacting GitHub', async (t) => {
+  const github = t.mock.fn()
+  const pr = openPull()
+
+  await assert.rejects(
+    getChanges(github, '../issues', pr.head.sha),
+    /Invalid PR/,
+  )
+  await assert.rejects(getChanges(github, 1, 'abc1234'), /Invalid PR/)
+  assert.equal(github.mock.callCount(), 0)
+})
 
 test('returns each ready Vercel branch once across open PRs targeting main', async () => {
   const second =
@@ -95,7 +193,7 @@ const local = 'http://localhost:5173/'
 const stale =
   'https://personal-tools-preview-git-old-usyyys-projects.vercel.app'
 
-function qaApi(t, redirects, secrets = []) {
+function qaApi(t, redirects, { secrets = [], fail = [] } = {}) {
   return t.mock.fn(async (url, options) => {
     assert.equal(options.headers.Authorization, 'Bearer qa-test')
     assert.equal(options.redirect, 'error')
@@ -106,6 +204,10 @@ function qaApi(t, redirects, secrets = []) {
 
     if (url === `${qa}/secrets` && options.method === 'GET')
       return Response.json(secrets)
+
+    if (fail.includes(options.method)) {
+      return new Response('private', { status: 403 })
+    }
 
     return new Response(null, { status: 204 })
   })
@@ -135,14 +237,21 @@ test('replaces stale QA access with the ready origin and exact callback while ke
   ])
 })
 
-test('leaves both settings unchanged on a repeat run', async (t) => {
-  const request = qaApi(t, origin + callback, [
-    {
-      name: 'QF_ALLOWED_ORIGINS',
-      value: '6e83ea0fdd27eb76882da382bf9c34bb7bec035bfed167369906710325372e80',
-    },
-  ])
+function qaWithReaderOrigin(t, { redirects = origin + callback, fail } = {}) {
+  return qaApi(t, redirects, {
+    fail,
+    secrets: [
+      {
+        name: 'QF_ALLOWED_ORIGINS',
+        value:
+          '6e83ea0fdd27eb76882da382bf9c34bb7bec035bfed167369906710325372e80',
+      },
+    ],
+  })
+}
 
+test('leaves both settings unchanged on a repeat run', async (t) => {
+  const request = qaWithReaderOrigin(t)
   const github = async (path) =>
     path.startsWith('pulls?') ? [pull(1)] : [preview(origin)]
 
@@ -151,17 +260,81 @@ test('leaves both settings unchanged on a repeat run', async (t) => {
   assert.deepEqual(writes(request), [])
 })
 
+test('keeps existing access during a rebuild without admitting a first build', async (t) => {
+  const request = qaWithReaderOrigin(t)
+  const firstBuild =
+    'https://personal-tools-preview-git-new-usyyys-projects.vercel.app'
+  const pages = new Map([
+    ['pulls?state=open&base=main&per_page=100&page=1', [pull(1), pull(2)]],
+    ['issues/1/comments?per_page=100&page=1', [preview(origin, 'Building')]],
+    [
+      'issues/2/comments?per_page=100&page=1',
+      [preview(firstBuild, 'Building')],
+    ],
+  ])
+
+  await syncAccess(async (path) => pages.get(path), 'qa-test', request)
+
+  assert.deepEqual(writes(request), [])
+})
+
+test('removes a building preview’s callback when the Reader allows a different origin', async (t) => {
+  const request = qaWithReaderOrigin(t, { redirects: stale + callback })
+  const github = async (path) =>
+    path.startsWith('pulls?') ? [pull(1)] : [preview(stale, 'Building')]
+
+  await syncAccess(github, 'qa-test', request)
+
+  assert.deepEqual(writes(request), [
+    ['PATCH', `${qa}/config/auth`, { uri_allow_list: '' }],
+    ['POST', `${qa}/secrets`, [{ name: 'QF_ALLOWED_ORIGINS', value: ',' }]],
+  ])
+})
+
 test('reports a failed QA update without including the response body', async (t) => {
-  const request = qaApi(t, '')
-  request.mock.mockImplementationOnce(
-    async () => new Response('private', { status: 403 }),
-    2,
-  )
+  const request = qaApi(t, '', { fail: ['POST'] })
 
   await assert.rejects(
     syncAccess(async () => [], 'qa-test', request),
     {
       message: 'QA POST secrets failed (HTTP 403)',
+    },
+  )
+})
+
+test('requests Reader removal and reports the Auth error when callback removal fails', async (t) => {
+  const request = qaWithReaderOrigin(t, { fail: ['PATCH'] })
+
+  await assert.rejects(
+    syncAccess(async () => [], 'qa-test', request),
+    {
+      message: 'QA PATCH config/auth failed (HTTP 403)',
+    },
+  )
+
+  assert.deepEqual(writes(request), [
+    ['PATCH', `${qa}/config/auth`, { uri_allow_list: '' }],
+    ['POST', `${qa}/secrets`, [{ name: 'QF_ALLOWED_ORIGINS', value: ',' }]],
+  ])
+})
+
+test('reports both rejected QA writes without their response bodies', async (t) => {
+  const request = qaWithReaderOrigin(t, { fail: ['PATCH', 'POST'] })
+
+  await assert.rejects(
+    syncAccess(async () => [], 'qa-test', request),
+    (error) => {
+      assert.ok(error instanceof AggregateError)
+      assert.deepEqual(
+        error.errors.map((cause) => cause.message),
+        [
+          'QA PATCH config/auth failed (HTTP 403)',
+          'QA POST secrets failed (HTTP 403)',
+        ],
+      )
+      assert.doesNotMatch(error.message, /private/)
+
+      return true
     },
   )
 })
