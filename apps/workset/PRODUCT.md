@@ -20,4 +20,4 @@ The lifter uses a phone between sets and a larger screen to visualise history. A
 
 ## Capabilities and Constraints
 
-Keep original workout rows, notes and units. Use exercise families for browsing and exact variations for logging. Associate each machine with one gym. Keep different machines separate during comparisons. Preserve personal records outside the repository. Allow local backup and restore.
+Keep original workout rows, notes and units. Separate movements from selectable rep targets. Preserve actual rest and planned rest for each set. Associate each machine with one gym. Keep different machines separate during comparisons. Preserve personal records outside the repository. Allow local backup and restore.
