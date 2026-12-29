@@ -134,7 +134,10 @@ Contract edits select both apps and function checks. The integration job runs [c
 
 ## Combined Pages artifact and Storybook
 
-Select **GitHub Actions** as the Pages source. Only [deploy-pages.yml](deploy-pages.yml) publishes. Every push to `main` enters the queue. A new PR commit cancels older verification for that PR only.
+Select **GitHub Actions** as the Pages source. [deploy-pages.yml](deploy-pages.yml) coordinates two jobs in the same run.
+
+- A new push to `main` can replace an older push’s [verification](pages-verification.yml) while it is still testing or building. Manual recovery runs have independent verification. Each PR still cancels only its own older checks.
+- [Production](pages-production.yml) waits for **Pages quality and routing** and, on pushes, **playwright**. One queue covers the release decision, backend deployment, Pages publication and hosted checks. New pushes can verify while this work finishes. Never cancel an active production job to clear the queue.
 
 Changes limited to Prototype Vitest or Playwright specs keep their verification checks and skip publication when the last deployment is current. Other files under `tests/` can ship with the site. For example, the Recitation Library story imports `rumble.m4a`.
 
@@ -157,7 +160,8 @@ Both Storybook modes write to `packages/ui/storybook-static/`. Rebuild standalon
 1. [Pages assembly](pages-artifact.yml) downloads Prototype and the embedded catalogue by artifact ID from the same run. A separate job builds and verifies the standalone catalogue in parallel. Both jobs must pass before publication. If an input expired, rerun all jobs.
 2. Keep `install-scope: pages` for root OpenAPI dependencies. Build only the approved reference with the frozen viewer under `dist/api-docs/`. Compare it with the published JSON using checksum-pinned oasdiff. An error blocks both releases. For an owner-approved retirement record the exact exception and approval in [approved-breaking-changes.txt](../../scripts/api-docs/approved-breaking-changes.txt).
 3. Test static entries and refresh without SPA fallback, including nested Storybook assets. Upload the checked directory intact. Verify required backend changes and the deletion preflight before publication. A failure before publication leaves the previous site live.
-4. A single production queue covers selection through publication. Check current `main` before each production write. Superseded runs can skip publication before writes begin. A later change can leave a partial backend release. Inspect both summaries before recovery.
+4. **Recheck production releases** compares the same revision with both deployment histories again after entering the queue, even for a planned skip. A newer successful deployment can remove work. A newly required Pages artifact, function or JWT setting outside the verified plan blocks the release. Inspect the summaries and request a fresh approved dispatch on current `main`.
+5. A superseded push skips production at the recheck. Each write also checks current `main` and the run attempt. A later push can interrupt a partially completed backend release. Inspect the function versions before recovery.
 
 ### Verify or recover Pages
 
@@ -171,7 +175,7 @@ For a smoke-only retry confirm the same revision is live, then rerun just **Veri
 
 ## Edge Function releases
 
-Pages and Supabase have separate deployment histories. Only a fully verified backend advances its baseline. Missing history, a failed latest attempt or an unavailable comparison selects all eligible functions. A frontend-only change can reuse a verified backend. Changes to `deploy-pages.yml` select both releases. The Reader asset build also depends on the functions manifest and workspace lockfile.
+Pages and Supabase have separate deployment histories. Only a fully verified backend advances its baseline. Missing history, a failed latest attempt or an unavailable comparison selects all eligible functions. A frontend-only change can reuse a verified backend. Changes to `deploy-pages.yml`, `pages-verification.yml` or `pages-production.yml` select both releases. The Reader asset build also depends on the functions manifest and workspace lockfile.
 
 Before enabling the workflow on `main`, configure the GitHub Actions environment `supabase-production` and restrict it to `main`. Confirm the existing `github-pages` environment permits `main`. Check that older Pages runs have finished before cutover.
 

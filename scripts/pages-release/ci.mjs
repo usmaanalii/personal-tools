@@ -1,5 +1,6 @@
 import { execFileSync, spawnSync } from 'node:child_process'
 import { appendFileSync } from 'node:fs'
+import { isDeepStrictEqual } from 'node:util'
 import {
   changedPaths,
   reportComparison,
@@ -68,7 +69,7 @@ async function isEligibleForProduction() {
 }
 
 async function selectProduction() {
-  if (!(await isEligibleForProduction())) return { functions: [], pages: false }
+  if (!(await isEligibleForProduction())) return null
 
   return selectRelease(
     {
@@ -95,15 +96,57 @@ async function selectProduction() {
   )
 }
 
-async function select() {
+function reportRelease({ functions, pages }) {
+  appendFileSync(
+    env.GITHUB_OUTPUT,
+    `backend=${functions.length > 0}\nbackend_functions=${JSON.stringify(functions)}\npages=${pages}\n`,
+  )
+
+  const targets = functions.map(({ slug }) => slug).join(', ')
+  const summary = `Edge Functions selected: ${targets || 'none'}. Pages selected: ${pages}.`
+  console.log(summary)
+
+  if (env.GITHUB_STEP_SUMMARY) {
+    appendFileSync(env.GITHUB_STEP_SUMMARY, `${summary}\n`)
+  }
+}
+
+async function recheckRelease() {
   const result = await selectProduction()
+
+  if (!result) {
+    appendFileSync(env.GITHUB_OUTPUT, 'eligible=false\n')
+    return
+  }
+
+  if (result.pages && env.BUILT_PAGES !== 'true') {
+    throw new Error('Missing verified Pages artifact. Start a fresh release.')
+  }
+
+  const verified = JSON.parse(env.VERIFIED_FUNCTIONS)
+  const unverified = result.functions.find(
+    (target) => !verified.some((item) => isDeepStrictEqual(item, target)),
+  )
+
+  if (unverified) {
+    throw new Error(
+      `Unverified Edge Function ${unverified.slug}. Start a fresh release.`,
+    )
+  }
+
+  reportRelease(result)
+  appendFileSync(env.GITHUB_OUTPUT, 'eligible=true\n')
+}
+
+async function select() {
+  const result = (await selectProduction()) ?? { functions: [], pages: false }
   const push = revision.event === 'push'
   const base = push
     ? ((await verifiedBase(
         github,
         env.GITHUB_RUN_ID,
         'deploy-pages.yml',
-        'playwright',
+        'verification / playwright',
       )) ?? (await verifiedBase(github, env.GITHUB_RUN_ID, 'e2e.yml')))
     : null
   const paths = push ? changedPaths({ base, revision: revision.sha }) : null
@@ -117,7 +160,7 @@ async function select() {
     quality && (release || browser || tasks.has('functions'))
   appendFileSync(
     env.GITHUB_OUTPUT,
-    `quality=${quality}\nquality_suites=${qualitySuites}\nbrowser=${browser}\ne2e=${e2e}\nbackend=${backendRequired}\nbackend_functions=${JSON.stringify(result.functions)}\npages=${result.pages}\n`,
+    `quality=${quality}\nquality_suites=${qualitySuites}\nbrowser=${browser}\ne2e=${e2e}\n`,
   )
   for (const task of ['pages', 'prototype', 'functions', 'database']) {
     const selectedByRelease =
@@ -141,12 +184,7 @@ async function select() {
     reportPrototypeTests(paths, env.GITHUB_STEP_SUMMARY, env.GITHUB_OUTPUT)
   }
 
-  const selectedFunctions = result.functions.map(({ slug }) => slug).join(', ')
-  const selectionSummary = `Edge Functions selected: ${selectedFunctions || 'none'}. Pages selected: ${result.pages}.`
-  console.log(selectionSummary)
-  if (env.GITHUB_STEP_SUMMARY) {
-    appendFileSync(env.GITHUB_STEP_SUMMARY, `${selectionSummary}\n`)
-  }
+  reportRelease(result)
 }
 
 async function backend() {
@@ -240,10 +278,7 @@ try {
       await select()
       break
     case 'eligible':
-      appendFileSync(
-        env.GITHUB_OUTPUT,
-        `eligible=${await isEligibleForProduction()}\n`,
-      )
+      await recheckRelease()
       break
     case 'backend':
       await backend()

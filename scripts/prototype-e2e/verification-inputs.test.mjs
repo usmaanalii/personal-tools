@@ -40,6 +40,22 @@ const all = [
   'ruff',
   'qa_workflows',
 ]
+test('Pages orchestration selects Prototype, functions, Pages and database checks', () => {
+  for (const path of [
+    '.github/workflows/deploy-pages.yml',
+    '.github/workflows/pages-verification.yml',
+    '.github/workflows/pages-production.yml',
+  ]) {
+    const { tasks } = verificationPlan([path])
+
+    assert.deepEqual(
+      tasks,
+      new Set(['prototype', 'functions', 'pages', 'database']),
+      path,
+    )
+  }
+})
+
 for (const [scenario, paths, expected] of [
   [
     'Next source',
