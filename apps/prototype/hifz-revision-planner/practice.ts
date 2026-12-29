@@ -2,7 +2,6 @@ import { z } from 'zod'
 import { wordReferenceSchema } from '../src/features/mushaf/mushaf-source'
 import { categories } from './recognition'
 import type { BookPage } from './enrolment'
-import { buildPageSchedule, getCalendarDate } from './schedule'
 
 export const weights = { Green: 1.25, Yellow: 1.5, Red: 2 }
 export const grouping = z.enum(['Start event', 'Join previous'])
@@ -64,34 +63,10 @@ export function scoreMarks(marks: readonly CurrentMark[]) {
   }
 }
 
-export function getPracticeResult(
-  page: BookPage,
-  read: BookPage['completions'][number],
-) {
+export function getPracticeResult(read: BookPage['completions'][number]) {
   const { score, reason } = read.marks?.length
     ? scoreMarks(read.marks)
     : { score: read.mistakes, reason: 'Manual count' }
-  const count = read.repetitions ?? 0
-  const due = score !== null && score >= 3
-  const superseded =
-    due &&
-    count < 3 &&
-    page.completions.some((other) => other.scheduled_date > read.scheduled_date)
 
-  return { score, reason, count, due, superseded }
-}
-
-export function getPracticeDeadline(
-  page: BookPage,
-  read: BookPage['completions'][number],
-) {
-  const next = buildPageSchedule(page).find(
-    (day) => day.activity === 'Recite' && day.date > read.scheduled_date,
-  )
-  const limit = getCalendarDate(read.completed_date, 2)
-
-  if (!next || next.date > limit) return limit
-  if (next.date <= read.completed_date) return read.completed_date
-
-  return getCalendarDate(next.date, -1)
+  return { score, reason, suggested: score !== null && score >= 3 }
 }

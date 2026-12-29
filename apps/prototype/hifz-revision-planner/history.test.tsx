@@ -1,6 +1,8 @@
 import { screen, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { expect, it } from 'vitest'
+import pageThree from '../public/qul/p3.json'
+import { getQulAssetUrl } from '../src/features/mushaf/mushaf.test-data'
 import { server } from '../src/test-server'
 import {
   account,
@@ -11,7 +13,77 @@ import {
 } from './test-utils/book'
 import { buildBookPage } from './test-utils/book-page'
 
-it('shows three events across two same-day sessions and the superseded practice for the earlier reading', async () => {
+it('compares the recited aayaat across pages using the first review after salah', async () => {
+  const today = '2026-12-23'
+  const page = buildBookPage({
+    page: 3,
+    first_aayah: [2, 4],
+    last_aayah: [2, 15],
+    completions: [
+      {
+        scheduled_date: today,
+        completed_date: today,
+        mistakes: 0,
+        recorded_at: '2026-12-23T10:00:00Z',
+      },
+      {
+        scheduled_date: '2026-12-22',
+        completed_date: '2026-12-22',
+        mistakes: 2,
+        recorded_at: '2026-12-22T13:00:00Z',
+        marks: [
+          { ref: '2:6:1', kind: 'Mistake' },
+          { ref: '2:8:1', kind: 'Peek' },
+        ],
+      },
+      {
+        scheduled_date: '2026-12-21',
+        completed_date: '2026-12-22',
+        mistakes: 3,
+        recorded_at: '2026-12-22T08:00:00Z',
+        marks: [
+          { ref: '2:5:1', kind: 'Mistake', history: 'Red' },
+          { ref: '2:5:2', kind: 'Peek' },
+          { ref: '2:7:1', kind: 'Mistake' },
+          { ref: '2:9:1', kind: 'Mistake' },
+        ],
+        salah: [
+          {
+            from_aayah: [2, 5],
+            to_aayah: [2, 7],
+            recited_date: '2026-12-22',
+            recorded_at: '2026-12-22T11:00:00Z',
+          },
+        ],
+      },
+    ],
+  })
+
+  setToday(today)
+  server.use(
+    http.get(endpoint, () => bookResponse([page])),
+    http.get(getQulAssetUrl('p3.json', 'qul'), () =>
+      HttpResponse.json(pageThree),
+    ),
+  )
+
+  const { user } = openBook()
+  await user.click(await screen.findByText('This week'))
+  await user.click(
+    await screen.findByRole('button', { name: 'Mistake history' }),
+  )
+  const history = within(screen.getByRole('dialog'))
+
+  await user.click(history.getByText('After salah'))
+
+  expect(history.getByText('2:5–7 · Recited in salah · 22 Dec')).toBeVisible()
+  expect(
+    history.getByText('22 Dec · 2 mistakes → 22 Dec · 1 mistake'),
+  ).toBeVisible()
+  expect(history.getByText('Fewer mistakes on 1 of 1 follow-up')).toBeVisible()
+})
+
+it('shows three events across two same-day sessions and preserves the earlier score', async () => {
   const today = '2026-12-22'
   const page = buildBookPage({
     completions: [
@@ -57,9 +129,7 @@ it('shows three events across two same-day sessions and the superseded practice 
     aayah.getByRole('article', { name: 'Scheduled 2026-12-21' }),
   )
   expect(earlier.getByText('2 events · Score 3')).toBeVisible()
-  expect(
-    earlier.getByText('Session score 4 · 1 of 3 repetitions · Superseded'),
-  ).toBeVisible()
+  expect(earlier.getByText('Session score 4')).toBeVisible()
   expect(earlier.getByText('2:2:1 · Peek · Tarteel history: Red')).toBeVisible()
   expect(await earlier.findByText('ذَٰلِكَ', { selector: 'mark' })).toBeVisible()
   expect(earlier.getByText('2:2:2 · Tashkeel')).toBeVisible()
@@ -70,7 +140,7 @@ it('shows three events across two same-day sessions and the superseded practice 
   expect(aayah.getByText('Tuesday 22 December 2026')).toBeVisible()
 })
 
-it('keeps count-only readings and completed repetitions under Unassigned', async () => {
+it('keeps count-only readings under Unassigned without inferring salah', async () => {
   const today = '2026-12-22'
   const page = buildBookPage({
     completions: [
@@ -102,13 +172,183 @@ it('keeps count-only readings and completed repetitions under Unassigned', async
   const history = within(screen.getByRole('dialog'))
   const manual = history.getByRole('region', { name: 'Unassigned' })
   expect(manual).toHaveTextContent('Monday 21 December 2026')
-  expect(manual).toHaveTextContent(
-    'Manual count 4 · Score 4 · 3 of 3 repetitions',
-  )
-  expect(manual).not.toHaveTextContent('Superseded')
+  expect(manual).toHaveTextContent('Manual count 4 · Score 4')
+  expect(manual).not.toHaveTextContent(/Superseded|repetitions/)
+  expect(history.queryByText('After salah')).toBeNull()
   expect(history.getByRole('region', { name: '2:2' })).toHaveTextContent(
     '1 event · 1 session',
   )
+})
+
+it('counts each comparable follow-up once and separates pending, partial and unknown totals', async () => {
+  function buildReview(
+    day: number,
+    {
+      mistakes,
+      recitedDays = [],
+    }: {
+      mistakes: number | null
+      recitedDays?: readonly number[]
+    },
+  ) {
+    const date = `2026-12-${day}`
+
+    return {
+      scheduled_date: date,
+      completed_date: date,
+      mistakes,
+      recorded_at: `${date}T09:00:00Z`,
+      salah: recitedDays.map((recited) => ({
+        from_aayah: page.first_aayah,
+        to_aayah: page.last_aayah,
+        recited_date: `2026-12-${recited}`,
+        recorded_at: `2026-12-${recited}T11:00:00Z`,
+      })),
+    }
+  }
+
+  const page = buildBookPage()
+  const partial = buildReview(27, { mistakes: 2, recitedDays: [27] })
+  const records = buildBookPage({
+    completions: [
+      buildReview(21, { mistakes: 3, recitedDays: [21, 22] }),
+      buildReview(23, { mistakes: 0, recitedDays: [23] }),
+      buildReview(24, { mistakes: 0, recitedDays: [24] }),
+      buildReview(25, { mistakes: 2, recitedDays: [25] }),
+      buildReview(26, { mistakes: null }),
+      {
+        ...partial,
+        salah: partial.salah.map((value) => ({ ...value, from_aayah: [2, 2] })),
+      },
+      buildReview(28, { mistakes: 0, recitedDays: [28] }),
+    ],
+  })
+
+  setToday('2026-12-28')
+  server.use(http.get(endpoint, () => bookResponse([records])))
+  const { user } = openBook()
+  await user.click(await screen.findByText('This week'))
+  await user.click(
+    await screen.findByRole('button', { name: 'Mistake history' }),
+  )
+  const history = within(screen.getByRole('dialog'))
+
+  await user.click(history.getByText('After salah'))
+
+  expect(history.getByText('Fewer mistakes on 1 of 3 follow-ups')).toBeVisible()
+  expect(history.getByText('1 unchanged · 1 more')).toBeVisible()
+  expect(
+    history.getByText('21 Dec · 3 mistakes → 23 Dec · 0 mistakes'),
+  ).toBeVisible()
+  expect(
+    history.getByText('2:1–5 · Recited in salah · 21 Dec, 22 Dec'),
+  ).toBeVisible()
+  expect(
+    history.getByText('1 waiting · 2 without comparable counts'),
+  ).toBeVisible()
+  expect(history.getAllByText('No comparable count')).toHaveLength(2)
+  expect(history.getByText('Waiting for next reading')).toBeVisible()
+})
+
+it.each([
+  { kind: 'timestamped', recorded_at: '2026-12-22T09:00:00+12:00' },
+  { kind: 'date-only', recorded_at: null },
+])(
+  'compares the $kind morning review with the next reading when logging from yesterday’s result',
+  async ({ recorded_at }) => {
+    const page = buildBookPage()
+    const record = buildBookPage({
+      completions: [
+        {
+          scheduled_date: '2026-12-21',
+          completed_date: '2026-12-21',
+          mistakes: 5,
+          salah: [
+            {
+              from_aayah: page.first_aayah,
+              to_aayah: page.last_aayah,
+              recited_date: '2026-12-22',
+              recorded_at: '2026-12-22T10:00:00+12:00',
+            },
+          ],
+        },
+        {
+          scheduled_date: '2026-12-22',
+          completed_date: '2026-12-22',
+          mistakes: 2,
+          recorded_at,
+        },
+        {
+          scheduled_date: '2026-12-23',
+          completed_date: '2026-12-23',
+          mistakes: 1,
+          recorded_at: '2026-12-23T09:00:00+12:00',
+        },
+      ],
+    })
+
+    setToday('2026-12-23')
+    server.use(http.get(endpoint, () => bookResponse([record])))
+    const { user } = openBook()
+    await user.click(await screen.findByText('This week'))
+    await user.click(
+      await screen.findByRole('button', { name: 'Mistake history' }),
+    )
+    const history = within(screen.getByRole('dialog'))
+
+    await user.click(history.getByText('After salah'))
+
+    expect(
+      history.getByText('22 Dec · 2 mistakes → 23 Dec · 1 mistake'),
+    ).toBeVisible()
+  },
+)
+
+it('omits a comparison when two legacy reviews on the same day have no recorded order', async () => {
+  const today = '2026-12-23'
+  const page = buildBookPage()
+  const record = buildBookPage({
+    completions: [
+      {
+        scheduled_date: '2026-12-21',
+        completed_date: '2026-12-22',
+        mistakes: 1,
+      },
+      {
+        scheduled_date: '2026-12-22',
+        completed_date: '2026-12-22',
+        mistakes: 3,
+        salah: [
+          {
+            from_aayah: page.first_aayah,
+            to_aayah: page.last_aayah,
+            recited_date: '2026-12-22',
+            recorded_at: '2026-12-22T14:00:00Z',
+          },
+        ],
+      },
+      {
+        scheduled_date: today,
+        completed_date: today,
+        mistakes: 0,
+        recorded_at: '2026-12-23T10:00:00Z',
+      },
+    ],
+  })
+
+  setToday(today)
+  server.use(http.get(endpoint, () => bookResponse([record])))
+  const { user } = openBook()
+  await user.click(await screen.findByText('This week'))
+  await user.click(
+    await screen.findByRole('button', { name: 'Mistake history' }),
+  )
+  const history = within(screen.getByRole('dialog'))
+
+  await user.click(history.getByText('After salah'))
+
+  expect(history.getByText('No comparable count')).toBeVisible()
+  expect(history.queryByText(/Fewer mistakes/)).toBeNull()
 })
 
 it('closes private details and shows empty history after switching learners on the same passage', async () => {

@@ -41,13 +41,13 @@ Use **Menu → Reading settings** to choose a layout before opening a preview. T
 
 ![The Adaptive preview leaves aayah 88 clear and shades the passage from aayah 89 across the lines.](screenshots/adaptive-passage.png)
 
-## Practise a difficult page
+## Try a salah entry in the sample book
 
-1. In the sample book, select **291** and tap **Mistake history**. Three or more mistakes in today’s review trigger **Practice due**.
-2. Tap **Practice page 291**. Use **Preview passage** to check the aayaat. Close the preview, recite the passage and tap **Log repetition** each time.
-3. After three repetitions, return to **Mistake history** to see **Practice complete**.
+1. Follow **Preview a recommended passage** above. Close the preview and tap **Recited in salah** to try a sample entry.
+2. Check for **Recited in salah · 24 December**. Tap **Undo** to remove it. Neither action changes the scheduled readings.
+3. Reload to clear the sample book.
 
-![Mistake history showing three mistakes on aayah 17:87 and the practice button](screenshots/practice.png)
+![Sample page 291 showing the recited range, date and Undo](screenshots/practice.png)
 
 ## Schedule your own passage
 
@@ -64,10 +64,25 @@ Tap **Reading settings** beside the close button and choose **Adaptive** to resi
 
 1. In **New page**, enter page `291`. Set **First aayah** to `17:89` and **Last aayah** to `17:97`. Tap **Preview passage**. A soft rose band follows the selected aayaat across their printed lines.
 2. With the default reading preference, tap **Next page** to follow the passage onto page 292. Tap **Previous page** to go back. If the page fails to load, use the reference above it or tap **Retry**.
-3. Tap **Close preview** or press Escape. You return to the preview button with your edits intact. Opening the preview doesn’t start the page or log a repetition.
+3. Tap **Close preview** or press Escape. You return to the preview button with your edits intact. Opening the preview leaves your book unchanged.
 4. In **Reading results**, tap **Preview passage** beside a recommendation to see just that range highlighted. The preview uses your current reading preference. If the edition can’t show the passage, the original reference stays visible.
 
 ![The Mushaf highlights 17:89–96 on page 291 and leaves the preceding aayaat unmarked](screenshots/preview.png)
+
+### Check a passage that crosses pages without saving
+
+Use QUL 1405H with the printed layout. The page number identifies one assignment. The aayaat determine where its preview starts and ends.
+
+1. Open **New page**. Enter the page and both references from one row below. Tap **Preview passage**.
+2. Check page 291. Tap **Next page** on the left and check page 292. Only the listed aayaat should be shaded. Tap **Previous page** to return.
+3. Close the preview. The entered references should still be there. Tap **← Today** to discard the form and repeat with the other row. Leave **Start today** untouched.
+
+| Page | First aayah | Last aayah | Shaded on 291                        | Shaded on 292                      |
+| ---- | ----------- | ---------- | ------------------------------------ | ---------------------------------- |
+| 291  | `17:89`     | `17:97`    | [89–96](screenshots/preview.png)     | [97 only](screenshots/291-end.png) |
+| 292  | `17:96`     | `17:103`   | [96 only](screenshots/292-start.png) | [97–103](screenshots/292-end.png)  |
+
+A scheduled passage appears once in **To recite**, under the page number you entered. The excerpt uses the beginning and end of the entire assignment. When reviewing a screenshot of the core page, use **Add a word manually** for mistakes on the other page.
 
 ## Complete a scheduled reading
 
@@ -119,7 +134,7 @@ If the book can’t open, tap **Retry**. The calendar stays hidden when the save
 1. In **Today**, complete a reading in **1–9**. If your account follows a ten-day cycle, the passage stays in 1–9 until the next cycle starts. The pattern repeats as needed. Without a cycle, the passage graduates as soon as you complete the final reading.
 2. Open **All pages** when the new cycle starts. All eligible passages appear under **Graduated** with their start and graduation dates. Tap **Mistake history** to check the actual reading dates.
 3. With a ten-day cycle, check **Next revision** on each graduated page. Open **This week** from **Today** to see the schedule. Each page repeats every ten days from its previous due date. Reading late leaves the next date unchanged.
-4. Return to **Today**. Finish any missed readings under **To recite** and log any remaining practice under **Reading results**.
+4. Return to **Today**. Finish any missed readings under **To recite** and check suggestions under **Reading results**.
 
 ![Page 2 under Graduated, started on 1 January 2026 and finished on 13 March, with a link to mistake history](screenshots/graduated.png)
 
@@ -150,20 +165,34 @@ The image stays on your device. Confirming, cancelling, leaving Today or choosin
 1. Sign in and select a page number under **This week**. Check the passage and start date below the calendar, then tap **Mistake history**. An empty history means you haven’t confirmed a reading for that passage yet.
 2. Compare events with sessions. Two events in one session happened during one reading. Two sessions mean you marked the same aayah in separate readings, even if you finished both on the same day.
 3. Find the completion date, then check the scheduled date. Each numbered event lists its words and categories. Tarteel history can raise the score of a marked word. A background highlight alone adds no event. Manual counts appear under **Unassigned**.
-4. Check the score for the aayah and the whole session. **Superseded** means you completed a later scheduled reading before finishing all three repetitions. The history keeps the repetitions you finished.
+4. Check the score for the aayah and the whole session. If you recorded a recitation in salah, open **After salah** to compare readings.
 5. Tap **Close mistake history** or press Escape to return to the same place in **Today**.
 
-## Log extra practice
+## Record what you recited in salah
 
-1. Open **Reading results**. Active practice appears first. Open **Marked words** to expand an excerpt, **Score breakdown** for the calculation or **Earlier readings** for older results. A score of 3 or more gives you three repetitions. If you entered only a count, practise the whole assignment.
-2. For marked words, check the quarters and aayaat listed under **Practise**. For example, marks at `17:90:1`, `17:92:8` and `17:95:5` on page 291 suggest **17:89–96** when the assignment covers the full page.
-3. Tap **Preview passage** and read each suggested range once, then tap **Log repetition** in the preview or results. You can do all three today or spread them over the time shown. If saving fails, tap **Retry repetition**.
-4. Reopen the book to check your total. The next scheduled reading stays on time. Any repetitions left when you complete it or pass the deadline appear as incomplete.
+1. Open **Reading results** after a review. Scores of 3 or more show a suggestion. For other readings, expand **Salah**. You can log a passage on the day you complete the reading or the following day, even if the review was overdue.
+2. Check **Preview passage**. For example, marks at `17:90:1`, `17:92:8` and `17:95:5` on the full page 291 suggest **17:89–96**. A manual count suggests the full assignment. Expand **Change passage** to edit the endpoints within your assignment or choose **Whole passage**.
+3. After reciting it in prayer, tap **Recited in salah** in the preview or result. Check today’s date. Once covers all prayers that day for the same range. To correct today’s entry, tap **Undo**, adjust the range and record it again. If the connection fails, tap **Retry salah**.
+4. Review **Marked words** or **Score breakdown** as needed. Completing the reading finishes it. Skipping a suggestion has no effect on the calendar, graduation or ten-day cycle.
 
-![Reading results for page 291 showing 17:89–96, the three marked aayaat, one saved repetition and the deadline](screenshots/repetitions.png)
+![Page 292 with a suggested passage starting on the previous page and the Recited in salah action](screenshots/salah.png)
+
+## Compare later readings
+
+1. Open **This week**, select the passage and open **Mistake history** → **After salah**. **Waiting for next reading** means you have yet to complete another review.
+2. Check the dates and mistake counts for the exact aayaat you recited. The comparison uses the latest review before logging and the first review afterwards. In this example, mistakes on 17:96–98 fell from three to one even though both reviews had three mistakes overall.
+3. Compare the totals for fewer, unchanged and more mistakes. Logging the same passage twice between reviews counts as one comparison. These figures describe what happened afterwards and cannot establish the cause.
+
+A manual count covers the whole assignment. Smaller portions need located marks or a recorded zero. **No comparable count** means a count, location or review order was uncertain. The book keeps the original readings and excludes that pair from the totals.
+
+![After salah shows three mistakes falling to one across the page break](screenshots/salah-history.png)
+
+## How the book suggests a passage
 
 ![Arabic excerpts for three marked words with different underlines for mistakes and peeks](screenshots/marked.png)
 
 The book divides the printed lines of Quran text in the saved edition into quarters, using each line’s midpoint. It skips headings and opening decorations. Two neighbouring quarters form a half. Three show the actual span. All four cover the full assignment.
 
-Each range includes the aayah before and after a mistake where the assignment allows it, even across pages. Overlapping ranges merge. The book flags missing context and suggests the whole assignment if it can’t locate every mark. History can raise a current mark’s score. A historical highlight alone adds no practice.
+Each range includes the aayah before and after a mistake where the assignment allows it, even across pages. Overlapping ranges merge. The book flags missing context and suggests the whole assignment if it can’t locate every mark. History can raise a current mark’s score. A historical highlight alone has no effect on the score.
+
+The [salah migration](../../../supabase/migrations/20261229143527_prototype_hifz_salah.sql) must be present before the signed-in planner loads. It links private entries to the original reading. Deleting the account removes those entries. Earlier repetition counts stay separate.

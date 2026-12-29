@@ -26,12 +26,23 @@ export const entry = z.object({
 
 export type Entry = z.infer<typeof entry>
 
+const salah = z.object({
+  recited_date: z.iso.date(),
+  from_aayah: aayah,
+  to_aayah: aayah,
+  recorded_at: z.iso.datetime({ offset: true }),
+})
+
+export type Salah = z.infer<typeof salah>
+
 export const completion = z.object({
   scheduled_date: z.iso.date(),
   completed_date: z.iso.date(),
   mistakes: z.int32().nonnegative().nullable(),
   marks: currentMark.array().optional(),
   repetitions: z.int().min(0).max(3).optional(),
+  recorded_at: z.iso.datetime({ offset: true }).nullish(),
+  salah: salah.array().optional(),
 })
 
 const bookPage = entry.extend({
@@ -63,32 +74,12 @@ async function requestPages(
       ? 'prototype_hifz_completions'
       : 'prototype_hifz_pages'
   const url = new URL(`/rest/v1/${table}`, config.supabaseUrl)
-  const repetitions =
-    record && 'repetitions' in record && typeof record.repetitions === 'number'
-      ? record.repetitions
-      : undefined
-
-  if (record && 'scheduled_date' in record && repetitions !== undefined) {
-    const identity = {
-      ...entry.parse(record),
-      user_id: accountId,
-      scheduled_date: record.scheduled_date,
-    }
-
-    for (const [key, value] of Object.entries(identity)) {
-      const filter = Array.isArray(value) ? `{${value.join(',')}}` : value
-
-      url.searchParams.set(key, `eq.${filter}`)
-    }
-
-    url.searchParams.set('repetitions', `eq.${repetitions - 1}`)
-  }
 
   if ('offset' in options) {
     url.searchParams.set('user_id', `eq.${accountId}`)
     url.searchParams.set(
       'select',
-      `${Object.keys(entry.shape).join(',')},completions:prototype_hifz_completions(${Object.keys(completion.shape).join(',')})`,
+      `${Object.keys(entry.shape).join(',')},completions:prototype_hifz_completions(scheduled_date,completed_date,mistakes,marks,repetitions,recorded_at,salah:prototype_hifz__salah(${Object.keys(salah.shape).join(',')}))`,
     )
     url.searchParams.set(
       'order',
@@ -102,18 +93,75 @@ async function requestPages(
   const body = record ? JSON.stringify({ ...record, user_id: accountId }) : null
   const response = await fetch(url, {
     signal: 'signal' in options ? options.signal : null,
-    method: repetitions === undefined ? method : 'PATCH',
+    method,
     headers: {
       authorization: `Bearer ${await getToken(accountId)}`,
       apikey: config.supabasePublishableKey,
       Prefer: record ? 'resolution=ignore-duplicates' : 'count=exact',
       'Content-Type': 'application/json',
     },
-    body: repetitions === undefined ? body : JSON.stringify({ repetitions }),
+    body,
   })
   if (!response.ok) throw new Error('Book request failed')
 
   return response
+}
+
+export type SalahChange = {
+  readonly page: BookPage
+  readonly scheduled: string
+  readonly passage: Omit<Salah, 'recorded_at'>
+  readonly action: 'record' | 'undo'
+}
+
+export function matchesSalah(
+  saved: SalahChange['passage'],
+  passage: SalahChange['passage'],
+) {
+  return (
+    saved.recited_date === passage.recited_date &&
+    saved.from_aayah.join(':') === passage.from_aayah.join(':') &&
+    saved.to_aayah.join(':') === passage.to_aayah.join(':')
+  )
+}
+
+export async function saveSalah(
+  { accountId, getToken }: BookAccount,
+  { page, scheduled, passage, action }: SalahChange,
+) {
+  const config = getSupabaseConfig()
+
+  if (!config) throw new Error('Missing Supabase configuration')
+
+  const url = new URL('/rest/v1/prototype_hifz__salah', config.supabaseUrl)
+  const record = {
+    user_id: accountId,
+    ...entry.parse(page),
+    scheduled_date: scheduled,
+    ...passage,
+  }
+  const undo = action === 'undo'
+
+  if (undo) {
+    for (const [key, value] of Object.entries(record)) {
+      const filter = Array.isArray(value) ? `{${value.join(',')}}` : value
+
+      url.searchParams.set(key, `eq.${filter}`)
+    }
+  }
+
+  const response = await fetch(url, {
+    method: undo ? 'DELETE' : 'POST',
+    headers: {
+      authorization: `Bearer ${await getToken(accountId)}`,
+      apikey: config.supabasePublishableKey,
+      Prefer: 'resolution=ignore-duplicates',
+      'Content-Type': 'application/json',
+    },
+    body: undo ? null : JSON.stringify(record),
+  })
+
+  if (!response.ok) throw new Error('Could not save salah')
 }
 
 export async function loadCycleStart(

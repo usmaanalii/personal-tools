@@ -145,9 +145,7 @@ function SampleBook({
   const [flow, setFlow] = useState<Flow | undefined>(() =>
     getOpeningFlow(initialView),
   )
-  const [repetitions, setRepetitions] = useState<
-    Readonly<Record<number, number>>
-  >(initialView === 'Practice' ? { 291: 1 } : {})
+  const [salah, setSalah] = useState<readonly number[]>([])
   const focusNewRow = useRef(false)
   const primary = useRef<HTMLDivElement>(null)
   const [destination, setDestination] = useState<(typeof destinations)[number]>(
@@ -165,7 +163,7 @@ function SampleBook({
   const nextPage = enrolled.length === 0 ? 291 : 292
   const canAddPage = !enrolled.some(({ page }) => page === nextPage)
   const nextPassage = adding && getSampleRange(adding.page)
-  const practiceCount = repetitions[selected] ?? 0
+  const recited = salah.includes(selected)
   const origin = useRef<HTMLButtonElement>(null)
   const practiceTrigger = useRef<HTMLButtonElement>(null)
   const heading = useRef<HTMLHeadingElement>(null)
@@ -309,7 +307,7 @@ function SampleBook({
           <MistakeHistory
             page={selected}
             reviews={selectedReviews}
-            repetitions={practiceCount}
+            recited={recited}
             returnTarget={practiceTrigger}
             onPractice={(trigger) => {
               origin.current = trigger
@@ -397,13 +395,14 @@ function SampleBook({
 
           <Practice
             page={entry.page}
-            repetitions={practiceCount}
+            recited={recited}
             recommended={matchesPracticeExample}
-            log={() =>
-              setRepetitions((current) => ({
-                ...current,
-                [selected]: Math.min((current[selected] ?? 0) + 1, 3),
-              }))
+            toggle={() =>
+              setSalah(
+                recited
+                  ? salah.filter((page) => page !== selected)
+                  : [...salah, selected],
+              )
             }
           />
         </>
