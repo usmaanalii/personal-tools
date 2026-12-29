@@ -14,7 +14,7 @@ The [workflow files](../.github/workflows/) own runner setup, job dependencies, 
 | Verification · release-shared/github.mjs                                              | Workflow selectors and Vercel runner supply repository and token                                                                                         | Scoped GitHub JSON for history and deployment checks. Keep the timeout, redirect refusal and repository check to protect credentials.                                                                                     |
 | Verification · release-shared/verification-history.mjs and workflow-comparison.mjs    | Prototype and Pages use verifiedBase. Lint and Next use workflowComparison with the event base or successful history.                                    | Baseline and changed paths for checks. Publication uses separate deployment history.                                                                                                                                      |
 | Verification · release-shared/verification-inputs.mjs                                 | Selectors and release policies pass changed paths                                                                                                        | Task set, fallback reason and API, runtime and documentation classifications. Missing owners increase work. Incorrect owners can skip checks.                                                                             |
-| Lint · release-shared/lint-ci.mjs                                                     | lint.yml                                                                                                                                                 | `biome` and `ruff` flags select lint jobs.                                                                                                                                                                                |
+| Lint · release-shared/lint-ci.mjs                                                     | lint.yml                                                                                                                                                 | `biome`, `ruff` and `qa_workflows` select the checks in the lint job.                                                                                                                                                     |
 | Prototype · prototype-e2e/ci.mjs and selection.mjs                                    | e2e.yml, event and previous runs                                                                                                                         | `e2e` and `verify_{prototype,functions,database}` control verification.                                                                                                                                                   |
 | PR checks · prototype-e2e/pr-ci.mjs                                                   | pr-verification.yml, merge parents and event base                                                                                                        | `prototype`, `functions`, `pages` and `database` flags. Shell summaries in PR, E2E, Next and Pages workflows check selected job results and expected skips.                                                               |
 | Pages · pages-release/ci.mjs, policy.mjs, github.mjs and functions.mjs                | deploy-pages.yml uses select, eligible, current and gate. Git trees, environment attempts, current main, Python tomllib, Supabase config and job results | `quality`, `quality_suites`, `browser`, `e2e`, `verify_*`, `backend`, `backend_functions` (slug and verifyJwt), `pages`, `eligible` and gate exit status. Preserve supersession, manual force and selected-backend rules. |
@@ -29,6 +29,21 @@ The [QA preview sync](../scripts/preview-access/sync.mjs) uses the repository Gi
 [Readiness](../scripts/preview-access/readiness.mjs) checks trusted deployments against [QA inventory](../scripts/preview-access/qa.mjs) and live services. [Vercel usage](../scripts/preview-access/vercel.mjs) runs locally. [Deployment](../scripts/preview-access/deployment.mjs) plans a single pinned SQL migration and requires an owner dispatch to apply it. See [QA checks and deployment](../.github/workflows/README.md#check-a-preview-against-shared-qa).
 
 The two [composite actions](../.github/actions/) keep their shell steps beside the jobs that need them. setup-release-node maps install scope to frozen pnpm filters and cache inputs. setup-prototype-chromium reads the installed Playwright version for browser caching and installation. Incorrect cache keys or scopes can break the build. Keep GitHub's setup and cache actions. A task graph or GitHub SDK would still need the history, path ownership, token restrictions and promotion tests above.
+
+### Measure a completed Pages run
+
+Use `gh run list -w deploy-pages.yml -b main -s completed -L 20` from the repository. Set `RUN_ID` to a run ID and read its times in seconds from workflow creation.
+
+```sh
+gh run view "$RUN_ID" --json headSha,event,attempt,conclusion,createdAt,updatedAt,jobs --jq '
+  (.createdAt | fromdateiso8601) as $start |
+  {headSha, event, attempt, conclusion, elapsed: ((.updatedAt | fromdateiso8601) - $start),
+   jobs: [.jobs[] | select(.conclusion != "skipped") |
+     {name, conclusion, start: ((.startedAt | fromdateiso8601) - $start),
+      finish: ((.completedAt | fromdateiso8601) - $start)}]}'
+```
+
+Use the start of `selection` for the initial wait. Subtract each job's start from its finish for its duration. Jobs overlap. Use the finish of `deploy` for publication and the finish of **Verify the published Pages site** for end-to-end time. Include a release in the median only when the workflow and both jobs succeeded. Report the sample size and flag manual runs and retries. Compare `elapsed` separately for successful skips with similar changes. Count failed and cancelled runs separately.
 
 ## Local builds and checks
 
