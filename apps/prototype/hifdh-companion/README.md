@@ -1,6 +1,6 @@
 # Hifdh Companion
 
-Recite from memory with a blank Mushaf. The next word appears in amber after a quiet interval. A hint can also mean you paused for breath or the tracker lost your place. It does not establish that you made a mistake.
+Recite from memory with the aayaat hidden. The next word appears in amber after a quiet interval. A hint can also mean you paused for breath or the tracker lost your place. It does not establish that you made a mistake.
 
 The default Mushaf is QUL 1405H. If you have a saved edition, Companion uses your choice under **Profile → Reading**.
 
@@ -22,8 +22,10 @@ The default Mushaf is QUL 1405H. If you have a saved edition, Companion uses you
 4. Skip from the first aayah to the third. The page should hold at the gap. Return to the missing words, or pause for the configured delay to see one word. Each further quiet interval reveals one more word. Background noise can delay hints.
 5. Tap the page and choose **Hint** for immediate help, even with automatic hints off. Opening the delay settings pauses the timer. Returning from a hidden tab starts a fresh interval.
 
+To recite across surahs, choose **Page** and enter **604**. When you start, the decorated surah names and unnumbered basmalahs appear in their printed positions. Recite Al-Ikhlas, then the basmalah and Al-Falaq. The tracker waits at the end of Al-Ikhlas until it recognises the opening of Al-Falaq. If you need a hint here, it reveals the first word of Al-Falaq. In Al-Fatihah, the basmalah is aayah 1 and appears word by word.
+
 <img src="screenshots/settings.png" width="250" alt="Delay controls and automatic hints switch">
-<img src="screenshots/following.png" width="250" alt="Full-page recitation with the controls hidden">
+<img src="screenshots/following.png" width="250" alt="Page 604 with Al-Ikhlas and the first aayah of Al-Falaq revealed, and the heading and basmalah of An-Nas visible">
 <img src="screenshots/rewound.png" width="250" alt="The first two aayaat remain visible after repeating the first">
 <img src="screenshots/skip.png" width="250" alt="The page holds at the end of aayah 1 after skipping aayah 2">
 <img src="screenshots/hint.png" width="250" alt="The first word of aayah 2 appears after silence, with the controls open">
@@ -51,7 +53,9 @@ If tracking loses your place, use **Show aayah** to check the text or **Next rep
 1. Tap the page to show the controls, then **Finish** to stop the microphone. The Mushaf opens at the first page where you used a hint. Amber underlines and shading mark the words you revealed automatically or manually. Each word counts once.
 2. If several pages have marks, swipe right for the next marked page or left for the previous one. You can also use the arrows. Pages without hints are skipped.
 3. Tap a highlighted word to practise the whole aayah. Allow microphone access if prompted. Complete all three repetitions or tap **Back to review** to leave early. The microphone stops and you return to the same page with the marks intact.
-4. Tap **Recite again** to start the same passage from a blank page, or **Done** to choose another passage. Both clear the review and keep your settings.
+4. Tap **Recite again** to start the same passage with the aayaat hidden, or **Done** to choose another passage. Both clear the review and keep your settings.
+
+On a phone in landscape, swipe up or down on the Mushaf or in either margin to scroll through the review. **Recite again** and **Done** are below the page.
 
 <img src="screenshots/review.png" width="250" alt="Page 604 with the first words of Al-Ikhlas 1 and 2 highlighted for practice">
 <img src="screenshots/review-practice.png" width="250" alt="Voice tracking while practising an aayah from review">

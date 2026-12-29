@@ -60,6 +60,7 @@ vi.mock('@tilawa/core/web', () => ({
   createTilawa: async () => ({
     dispose: vi.fn(),
     startMemorization: () => ({ subscribe: sdk.subscribe, dispose: vi.fn() }),
+    startFreeRecitation: () => ({ subscribe: sdk.subscribe, dispose: vi.fn() }),
     listen: sdk.listen,
   }),
   prepareMicrophone: () => ({
@@ -102,7 +103,7 @@ function servePages(...pages: number[]) {
   }
 }
 
-async function preparePassage() {
+async function preparePassage(mode: 'passage' | 'page' = 'passage') {
   vi.stubGlobal(
     'AudioContext',
     class {
@@ -124,6 +125,13 @@ async function preparePassage() {
 
   const user = userEvent.setup()
   render(<Companion />)
+
+  if (mode === 'page') {
+    await user.click(screen.getByRole('button', { name: /Al-Ikhlas/ }))
+    await user.click(screen.getByRole('button', { name: 'Page' }))
+    await user.click(screen.getByRole('button', { name: 'Done' }))
+  }
+
   await user.click(screen.getByRole('button', { name: 'Prepare offline' }))
   const start = await screen.findByRole('button', { name: 'Start reciting' })
 
@@ -146,6 +154,19 @@ function advance(ms: number) {
     vi.advanceTimersByTime(ms)
   })
 }
+
+it('shows the three surah headings and basmalahs on page 604 while keeping the aayaat hidden', async () => {
+  const start = await preparePassage('page')
+
+  await act(async () => fireEvent.click(start))
+
+  for (const name of ['سُورَةُ الإخلاص', 'سُورَةُ الفلق', 'سُورَةُ الناس']) {
+    expect(screen.getByRole('heading', { name })).toBeVisible()
+  }
+
+  expect(screen.getAllByText(/^بِسْمِ/)).toHaveLength(3)
+  expect(screen.queryByText('قُلۡ')).not.toBeInTheDocument()
+})
 
 it('starts with controls hidden and toggles both bars without interrupting a timed hint', async () => {
   const start = await preparePassage()

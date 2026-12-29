@@ -77,6 +77,7 @@ export type MushafPageProps = {
   readonly recall?:
     | {
         readonly visible: ReadonlySet<WordReference>
+        readonly showSurahOpenings?: boolean
         readonly current?: WordReference | undefined
         readonly hint?: WordReference | undefined
       }
@@ -651,7 +652,7 @@ function MushafLineContent({
   readonly onWordActivate: MushafPageProps['onWordActivate']
   readonly onWordElement: MushafPageProps['onWordElement']
 }) {
-  if (recall && line.type !== 'ayah') return null
+  if (recall && !recall.showSurahOpenings && line.type !== 'ayah') return null
 
   if (line.type === 'surah_name') {
     return <SurahHeading line={line} edition={edition} />

@@ -41,7 +41,7 @@ export function SessionReview({
   }
 
   return (
-    <section className="flex min-h-0 flex-1 flex-col">
+    <section className="min-h-0 flex-col [@media(min-height:36rem)]:flex [@media(min-height:36rem)]:flex-1">
       {hints.length === 0 ? (
         <p className="text-center">No hints used this session.</p>
       ) : (
@@ -77,7 +77,7 @@ export function SessionReview({
         </div>
       )}
 
-      <div className="flex min-h-0 flex-1 items-center-safe justify-center overflow-y-auto [container-type:size] [--mushaf-available-height:100cqh] [&>.mushaf-sheet]:max-w-(--mushaf-width-limit) [&>.mushaf-sheet]:min-w-[min(100%,20rem)]">
+      <div className="flex min-h-0 flex-1 items-center-safe justify-center overflow-y-auto [--mushaf-available-height:100cqh] [@media(min-height:36rem)]:[container-type:size] [@media(min-height:36rem)]:[&>.mushaf-sheet]:max-w-(--mushaf-width-limit) [&>.mushaf-sheet]:min-w-[min(100%,20rem)]">
         <MushafPage
           number={page}
           onPageSwipe={multiple ? swipe : undefined}

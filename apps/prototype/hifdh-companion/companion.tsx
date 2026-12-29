@@ -276,6 +276,7 @@ export default function Companion() {
     onPageReady: (page) => setLoaded(page.number),
     recall: {
       ...progress,
+      showSurahOpenings: reading,
       visible: new Set(plan.words.slice(0, progress.through + 1)),
     },
   }
@@ -285,10 +286,11 @@ export default function Companion() {
       className={`${prototypeShellClassName} min-h-dvh bg-ui-surface font-ui-body text-ui-foreground **:focus-visible:outline-3 **:focus-visible:outline-offset-2 **:focus-visible:outline-ui-focus [&_button]:min-h-11 [&_button]:cursor-pointer [&_button]:rounded-lg [&_button]:font-semibold [&_button]:disabled:opacity-60`}
     >
       <div
+        data-review={phase === 'review'}
         className={
           reading
             ? 'flex min-h-dvh flex-col portrait:h-dvh [@media(min-height:36rem)]:h-dvh'
-            : 'mx-auto flex h-dvh max-w-xl flex-col px-3 pb-[max(12px,env(safe-area-inset-bottom))]'
+            : 'mx-auto flex h-dvh max-w-xl flex-col px-3 pb-[max(12px,env(safe-area-inset-bottom))] [@media(height<36rem)]:data-[review=true]:h-auto'
         }
       >
         <header
