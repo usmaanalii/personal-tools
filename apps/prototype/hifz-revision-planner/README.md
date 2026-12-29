@@ -30,11 +30,14 @@
 1. Open the planner in a private tab and stay signed out. Under **Today**, expand **Sample previews** below the calendar.
 2. Tap **Page 291**. The full page shows three example marks. Look for a solid underline in aayah 87, a dotted one in 90 and a dashed one in 93.
 3. Close the preview and tap **Preview passage** beside **Partial passage**. Shading starts at aayah 89 and ends at 96.
-4. Open **Reading settings** to try **Adaptive**. Tap **Done** to return to the passage. Close the private tab when finished.
+4. Open **Reading settings**, choose **Adaptive** and tap **Done**. The pink shading runs across the lines, including the aayah markers. The end of aayah 88 stays clear.
+5. Pinch over the text on a touchscreen or Mac trackpad. The words wrap as the text size changes, and the shading follows the same passage. Scroll to the end of aayah 96, then close the private tab.
 
 ![Sample previews for past mistakes and a partial passage in the signed-out book.](screenshots/sample-previews.png)
 
 ![Reading settings showing Adaptive, text size and the Done button.](screenshots/reading-settings.png)
+
+![The Adaptive preview leaves aayah 88 clear and shades the passage from aayah 89 across the lines.](screenshots/adaptive-passage.png)
 
 ## Practise a difficult page
 

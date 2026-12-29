@@ -235,19 +235,15 @@ function PreviewPages({ range, marks = [], children }: PreviewProps) {
 
               const mark = marks.find((item) => item.ref === ref)
 
-              if (fullPage && !mark)
-                return <span className="sr-only">{text}</span>
-
-              if (!mark)
-                return (
-                  <span className="block h-full rounded-sm bg-book-mark/10">
-                    <span className="sr-only">{text}</span>
-                  </span>
-                )
+              if (!mark) return <span className="sr-only">{text}</span>
 
               return (
                 <mark
-                  className="block h-full rounded-sm bg-book-mark/10!"
+                  className={
+                    fullPage
+                      ? 'block h-full rounded-sm bg-book-mark/10!'
+                      : 'block h-full'
+                  }
                   data-highlighted="true"
                   data-mistake={mark.kind}
                 >

@@ -86,8 +86,13 @@
 }
 
 .book-preview .mushaf-sheet {
+  isolation: isolate;
   background-color: var(--color-book-paper);
   color: var(--color-book-ink);
+}
+
+.book-preview [data-passage-line] {
+  background-color: var(--color-book-wash);
 }
 
 .book-preview [data-highlighted="true"] {

@@ -1,6 +1,31 @@
 import { expect, test } from '@playwright/test'
 import { expectNextOnLeft } from '../reading-navigation'
 
+test('a large trackpad pinch stops at the Adaptive zoom limits', async ({
+  page,
+}) => {
+  await page.goto('./digitalkhatt/?page=3')
+  await page.getByRole('button', { name: 'Adaptive', exact: true }).click()
+
+  const pane = page.getByRole('region', { name: 'Adaptive' })
+  const change = (scale: number) =>
+    pane.evaluate((element, scale) => {
+      element.dispatchEvent(
+        Object.assign(new Event('gesturechange'), { scale }),
+      )
+    }, scale)
+
+  await pane.dispatchEvent('gesturestart')
+  await change(3)
+
+  await expect(page.getByText('200%', { exact: true })).toBeVisible()
+
+  await change(0.4)
+  await pane.dispatchEvent('gestureend')
+
+  await expect(page.getByText('75%', { exact: true })).toBeVisible()
+})
+
 test('the missing word cover tracks each line size during a pinch', async ({
   page,
 }) => {

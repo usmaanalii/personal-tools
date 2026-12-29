@@ -83,6 +83,51 @@ export default function AdaptiveText({
   )
 }
 
+function PassageHighlight({
+  targets,
+  tokens,
+  words,
+}: {
+  readonly targets: ReturnType<typeof getWordTargets>
+  readonly tokens: readonly MushafToken[]
+  readonly words: readonly WordReference[]
+}) {
+  const selected = targets.filter(({ ref, tokenIndex }) => {
+    const word = ref ?? tokens[tokenIndex - 1]?.ref
+
+    return word && words.includes(word)
+  })
+
+  const starts = selected.filter(
+    ({ canvas }, index) => canvas !== selected[index - 1]?.canvas,
+  )
+  const end = selected.at(-1)?.style
+
+  if (!end) return null
+
+  return starts.map(({ key, style }, index) => {
+    const { top, height } = style
+    const right = index === 0 ? Math.max(0, style.right) : 0
+    const next = starts[index + 1]?.style
+
+    return (
+      <span
+        key={key}
+        aria-hidden="true"
+        data-passage-line=""
+        className="pointer-events-none absolute -z-1"
+        style={{
+          top,
+          right,
+          left: next ? 0 : undefined,
+          width: next ? undefined : end.right + end.width - right,
+          height: next ? next.top - top : height,
+        }}
+      />
+    )
+  })
+}
+
 function AdaptivePassage({
   concealedWords,
   renderAdaptiveWord,
@@ -170,6 +215,14 @@ function AdaptivePassage({
         touched.current = undefined
       }}
     >
+      {renderAdaptiveWord && !!highlightedWords?.length && (
+        <PassageHighlight
+          targets={targets}
+          tokens={tokens}
+          words={highlightedWords}
+        />
+      )}
+
       {createElement(
         'dk-text',
         {
