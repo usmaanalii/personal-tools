@@ -61,12 +61,13 @@ To delete an entry, open it and tap **Remove question**. Tap **Undo removal** be
 
 1. Sign in and open **Library** → **Paste a ChatGPT answer**. Paste the [sample sequence](test-utils/sequence.json) into **Capture JSON** and tap **Preview answer**. The first cue is رَبُّكَ نَسِيّٗا at the end of Maryam 64.
 2. Tap **Save imported answer**, reload **Library** and reopen the question. Say the opening of 65, then tap **Reveal opening**. In QUL 1405H the cue is on page 309 and the opening is on page 310.
-3. Tap **19:65 · Page 310 · Word 1**, then **Recall 19:65**. Both openings start covered. Reveal the first, tap **Try again** to cover it and reveal it again. The opening of 66 stays covered.
+3. Tap the underlined **19:65** in the step heading, then **Recall 19:65**. Both openings start covered. Reveal the first, tap **Try again** to cover it and reveal it again. The opening of 66 stays covered.
 4. Tap **Next step**. Read تَعۡلَمُ لَهُۥ سَمِيّٗا and recall the opening of 66. Tap **Reveal opening** to check وَيَقُولُ ٱلۡإِنسَٰنُ أَءِذَا. **Recalled** rates the sequence once and returns focus to the starting cue.
 
 If a passage fails to load, tap **Retry verification**. If the preview flags a step, correct the reference or words in the draft and preview again.
 
-![The first ending and its page link in Study](screenshots/sequence-study.png)
+![The underlined 19:64 opens the cue in the Mushaf](screenshots/sequence-study.png)
+![After reveal, 19:65 also opens in the Mushaf](screenshots/sequence-study-revealed.png)
 ![Both openings covered before recall](screenshots/sequence-covered.png)
 ![The opening of 65 revealed while 66 stays covered](screenshots/sequence-revealed.png)
 ![The opening of 66 and the rating for both steps](screenshots/sequence-final.png)

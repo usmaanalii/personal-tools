@@ -406,7 +406,7 @@ it('reveals exactly two words for the third aayah of Al-Fatihah', async () => {
   expect(screen.getByText('ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ')).toBeVisible()
 })
 
-it('links only the current step to its masked opening in the newly selected edition', async () => {
+it('shows each reference once and links the revealed opening to its masked words in the selected edition', async () => {
   mockPageFontAndGetRegistry()
   await saveSequence()
   server.use(
@@ -422,19 +422,27 @@ it('links only the current step to its masked opening in the newly selected edit
   const { user } = renderQuranQuestionsRecallPage(library, 'qul-1421h')
 
   await user.click(await screen.findByRole('link', { name: entry.question }))
-  const panel = within(await screen.findByRole('region', { name: 'Sequence' }))
+  const sequence = await screen.findByRole('region', { name: 'Sequence' })
+  const panel = within(sequence)
+  const cue = await panel.findByRole('button', {
+    name: 'Open passage 19:64 · Page 309 · Word 17',
+  })
 
-  await user.click(await panel.findByRole('button', { name: 'Reveal opening' }))
+  expect(cue).toHaveTextContent(/^19:64$/)
+  expect(panel.queryByRole('button', { name: /Open passage 19:65/ })).toBeNull()
 
+  await user.click(panel.getByRole('button', { name: 'Reveal opening' }))
+  const opening = panel.getByRole('button', {
+    name: 'Open passage 19:65 · Page 310 · Word 1',
+  })
+
+  expect(opening).toHaveTextContent(/^19:65$/)
+  expect(sequence.textContent?.match(/19:6[45]/gu)).toEqual(['19:64', '19:65'])
   expect(
     screen.queryByRole('button', { name: /Open passage 19:66/ }),
   ).toBeNull()
 
-  await user.click(
-    panel.getByRole('button', {
-      name: 'Open passage 19:65 · Page 310 · Word 1',
-    }),
-  )
+  await user.click(opening)
 
   expect(
     await screen.findByRole('button', { name: 'Recall 19:65' }),

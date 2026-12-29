@@ -64,7 +64,6 @@ function SequenceAttempt({
     )
 
   const { steps } = verified
-  const step = steps[index]
   const complete = revealed && index === steps.length - 1
 
   return (
@@ -73,19 +72,12 @@ function SequenceAttempt({
         steps={steps}
         index={index}
         revealed={revealed}
+        renderLocation={renderLocation}
         onChange={(position, show) => {
           setIndex(position)
           setRevealed(show)
         }}
       />
-
-      {renderLocation && step && (
-        <div className="flex flex-wrap gap-2">
-          {renderLocation(step.ending.passage)}
-
-          {revealed && renderLocation(step.opening.passage)}
-        </div>
-      )}
 
       {complete && children}
 
@@ -108,6 +100,7 @@ export function SequenceControls({
   revealed,
   blocked,
   cueBlocked,
+  renderLocation,
   onChange,
 }: {
   readonly steps: Awaited<ReturnType<typeof verifySequence>>['steps']
@@ -115,6 +108,7 @@ export function SequenceControls({
   readonly revealed: boolean
   readonly blocked?: boolean
   readonly cueBlocked?: boolean
+  readonly renderLocation?: SequenceStudyProps['renderLocation']
   readonly onChange: (position: number, show: boolean) => void
 }) {
   const step = steps[index]
@@ -127,11 +121,23 @@ export function SequenceControls({
 
   if (!step) return null
 
+  const destination = renderLocation ? (
+    <bdi className="inline-block min-w-11 px-2 text-center font-medium">
+      {step.to}
+    </bdi>
+  ) : (
+    step.to
+  )
+
   return (
     <div className="grid gap-2">
       <div aria-live="polite" className="grid gap-1">
-        <p className="m-0 text-sm">
-          Step {index + 1} of {steps.length} · {step.from} → {step.to}
+        <p className="m-0 text-sm" dir="ltr">
+          Step {index + 1} of {steps.length} ·{' '}
+          {renderLocation?.(step.ending.passage) ?? step.from} →{' '}
+          {revealed && renderLocation
+            ? renderLocation(step.opening.passage)
+            : destination}
         </p>
 
         {cueBlocked ? (
@@ -144,7 +150,7 @@ export function SequenceControls({
 
         {revealed && !blocked && step.ending.page !== step.opening.page && (
           <bdi dir="ltr" className="text-sm">
-            {step.to} · Page {step.opening.page}
+            {!renderLocation && `${step.to} · `}Page {step.opening.page}
           </bdi>
         )}
 

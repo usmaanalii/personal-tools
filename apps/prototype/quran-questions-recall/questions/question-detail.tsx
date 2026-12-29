@@ -139,6 +139,7 @@ export function QuestionDetail({
           return (
             <PassageLink
               passage={passage}
+              inline={Boolean(detail.capture_details?.sequence)}
               opening={originStatus === 'loading'}
               openPassage={openPassage}
             />

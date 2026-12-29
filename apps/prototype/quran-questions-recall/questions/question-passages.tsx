@@ -14,21 +14,29 @@ import {
 
 export function PassageLink({
   passage,
+  inline = false,
   opening,
   openPassage,
 }: Pick<ComponentProps<typeof QuestionPassages>, 'opening' | 'openPassage'> & {
   readonly passage: StudyPassage
+  readonly inline?: boolean
 }) {
   return (
     <Button
-      variant="outline"
+      variant={inline ? 'ghost' : 'outline'}
+      size={inline ? 'compact' : 'default'}
+      className={
+        inline
+          ? 'min-w-11 font-medium! text-ui-primary! underline underline-offset-4'
+          : ''
+      }
       aria-label={`Open passage ${formatPassage(passage)}${passage.location ? ` · ${describeStudyLocation(passage.location)}` : ''}`}
       disabled={opening}
       onClick={() => openPassage(passage)}
     >
       <bdi>{formatPassage(passage)}</bdi>
 
-      {passage.location && (
+      {!inline && passage.location && (
         <span> · {describeStudyLocation(passage.location)}</span>
       )}
     </Button>
