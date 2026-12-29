@@ -6,6 +6,7 @@ import { SessionReview } from './review'
 function HintExample() {
   const [seconds, change] = useState(5)
   const [enabled, setEnabled] = useState(true)
+  const [autoPractice, setAutoPractice] = useState(false)
   const [open, setOpen] = useState(false)
   const [review, setReview] = useState(false)
 
@@ -23,6 +24,8 @@ function HintExample() {
       <div className="flex gap-2">
         {!review && (
           <Delay
+            autoPractice={autoPractice}
+            togglePractice={() => setAutoPractice(!autoPractice)}
             seconds={seconds}
             change={change}
             open={open}

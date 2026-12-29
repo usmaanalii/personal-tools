@@ -297,6 +297,99 @@ function click(name: string) {
   fireEvent.click(screen.getByRole('button', { name }))
 }
 
+it('automatically practises a hinted aayah after its last spoken word and returns to the next aayah', async () => {
+  const start = await preparePassage()
+  click('Automatic hints, 5s')
+  const practice = screen.getByRole('switch', { name: 'Practise after hints' })
+  expect(practice).not.toBeChecked()
+  fireEvent.click(practice)
+  click('Done')
+
+  await act(async () => fireEvent.click(start))
+  advance(5000)
+  hear(1)
+  hear(2)
+  hear(3)
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+
+  hear(4)
+  advance(900)
+
+  expect(screen.getByRole('dialog')).toHaveAccessibleName('Al-Ikhlas · Aayah 1')
+  expect(screen.getByRole('mark')).toHaveTextContent('قُلْ')
+
+  for (const round of [
+    '1 of 3 · Read aloud',
+    '2 of 3 · Fill the gaps',
+    '3 of 3 · Recite from memory',
+  ]) {
+    expect(screen.getByText(round)).toBeVisible()
+    hear(1)
+    hear(2)
+    hear(3)
+    hear(4)
+    advance(900)
+  }
+
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  expect(
+    screen.getByRole('button', { name: 'Show page controls' }),
+  ).toBeVisible()
+  advance(4999)
+  expect(screen.getAllByText('ٱللَّهُ')).toHaveLength(1)
+  advance(1)
+  expect(screen.getAllByText('ٱللَّهُ')).toHaveLength(2)
+})
+
+it('waits for the spoken final word after a manual hint with timed hints off', async () => {
+  await startReciting()
+  click('Automatic hints, 5s')
+  fireEvent.click(screen.getByRole('switch', { name: 'Automatic hints' }))
+  fireEvent.click(screen.getByRole('switch', { name: 'Practise after hints' }))
+  click('Done')
+  hear(1)
+  hear(2)
+  hear(3)
+
+  click('Hint')
+  advance(10000)
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  hear(4)
+  advance(900)
+
+  expect(screen.getByRole('dialog')).toHaveAccessibleName('Al-Ikhlas · Aayah 1')
+  expect(screen.getByRole('mark')).toHaveTextContent('أَحَدٌ')
+  click('Resume recitation')
+  advance(5000)
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+})
+
+it('stays on the page for an unassisted aayah and cancels pending practice when switched off', async () => {
+  await startReciting()
+  click('Automatic hints, 5s')
+  fireEvent.click(screen.getByRole('switch', { name: 'Practise after hints' }))
+  click('Done')
+
+  hear(1)
+  hear(2)
+  hear(3)
+  hear(4)
+  advance(1000)
+
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+
+  click('Hint')
+  click('Automatic hints, 5s')
+  fireEvent.click(screen.getByRole('switch', { name: 'Practise after hints' }))
+  click('Done')
+  hear(2, 2)
+  advance(1000)
+
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  expect(screen.getByText('ٱلصَّمَدُ')).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Practise aayah 2' })).toBeVisible()
+})
+
 it('pauses hints while editing and applies the new delay on closing settings', async () => {
   await startReciting()
 

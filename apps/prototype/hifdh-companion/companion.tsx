@@ -81,7 +81,9 @@ export default function Companion() {
     source,
     valid,
   } = useSelection(active || !!busy)
-  const [{ progress, hints }, setSession] = useState<{
+  const [autoPractice, setAutoPractice] = useState(false)
+  const [{ progress, hints, pending }, setSession] = useState<{
+    readonly pending?: 'waiting' | 'ready' | undefined
     readonly progress: ReadingPosition
     readonly hints: readonly WordReference[]
   }>({ progress: initialProgress, hints: [] })
@@ -115,6 +117,8 @@ export default function Companion() {
   }, [])
 
   function togglePractice(open: boolean) {
+    if (open) setSession((previous) => ({ ...previous, pending: undefined }))
+
     microphone.current?.getAudioTracks().forEach((track) => {
       track.enabled = !open
     })
@@ -149,10 +153,25 @@ export default function Companion() {
           return
 
         lastSpeech.current = Date.now()
-        setSession((previous) => ({
-          ...previous,
-          progress: getReadingPosition(plan, previous.progress, event),
-        }))
+        setSession((previous) => {
+          if (previous.pending === 'ready') return previous
+
+          const progress = getReadingPosition(plan, previous.progress, event)
+          const hint = previous.hints.at(-1)
+          if (!previous.pending || !hint || !progress.current || progress.hint)
+            return { ...previous, progress }
+
+          const prefix = hint.slice(0, hint.lastIndexOf(':') + 1)
+          const finished =
+            progress.current.startsWith(prefix) &&
+            !plan.words[progress.through + 1]?.startsWith(prefix)
+
+          return {
+            ...previous,
+            progress,
+            pending: finished ? 'ready' : 'waiting',
+          }
+        })
       })
 
       stop.current = () => {
@@ -208,11 +227,16 @@ export default function Companion() {
 
       const otherHints = previous.hints.filter((ref) => ref !== next.hint)
 
-      return { progress: next, hints: [...otherHints, next.hint] }
+      return {
+        progress: next,
+        hints: [...otherHints, next.hint],
+        pending: autoPractice ? 'waiting' : undefined,
+      }
     })
-  }, [progress.through, progress.hint, plan])
+  }, [progress.through, progress.hint, plan, autoPractice])
 
   const canHint =
+    pending !== 'ready' &&
     !practising &&
     !error &&
     phase === 'listening' &&
@@ -396,6 +420,9 @@ export default function Companion() {
 
                 {phase === 'listening' && verse && (
                   <Practice
+                    autoStart={
+                      pending === 'ready' && !editing && !hidden && !error
+                    }
                     engine={engine}
                     microphone={microphone}
                     verse={verse}
@@ -406,6 +433,14 @@ export default function Companion() {
                 )}
 
                 <Delay
+                  autoPractice={autoPractice}
+                  togglePractice={() => {
+                    setAutoPractice(!autoPractice)
+                    setSession((previous) => ({
+                      ...previous,
+                      pending: undefined,
+                    }))
+                  }}
                   enabled={enabled}
                   toggle={() => setEnabled(!enabled)}
                   seconds={seconds}

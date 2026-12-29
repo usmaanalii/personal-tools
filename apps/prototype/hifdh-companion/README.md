@@ -30,14 +30,19 @@ The default Mushaf is QUL 1405H. If you have a saved edition, Companion uses you
 
 ## Practise during recitation
 
-1. After a hint, tap the page and choose **Practise**. The microphone now follows the most recent assisted aayah. Your place on the page and automatic hints pause.
+For a shorter session, leave **Practise after hints** off (the default). You can still tap the page after a hint and choose **Practise**, or save practice for review.
+
+For hands-free practice, tap **5s** (or **Off**), turn on **Practise after hints** and tap **Done**. This choice lasts until you reload. You can turn it off mid-session to cancel an upcoming exercise.
+
+1. After a timed hint or a tap on **Hint**, finish reciting the aayah. Practice opens when Tilawa recognises the final word. Your place on the page and automatic hints pause. Aayaat you recite without hints continue uninterrupted.
 2. Read the whole aayah aloud. The green underline follows your voice. The words you needed appear in amber. When Tilawa recognises the end, wait for **2 of 3**.
 3. Recite the aayah again. The assisted words start hidden and fill in as you recite. Wait for **3 of 3** and recite from memory. The words appear as Tilawa recognises them.
-4. After the third repetition, the page returns automatically with your original hints and a fresh hint interval. Tap **Resume recitation** to leave early.
+4. After the third repetition, the page returns automatically with your original hints and a fresh hint interval. Continue with the next aayah. Tap **Resume recitation** to leave early.
 
 If tracking loses your place, use **Show aayah** to check the text or **Next repetition** to advance manually. An automatic advance means the tracker reached the end of the aayah. It does not certify pronunciation.
 
-<img src="screenshots/practice.png" width="250" alt="First repetition with the assisted word highlighted">
+<img src="screenshots/auto-practice.png" width="250" alt="Practise after hints enabled alongside a five-second delay">
+<img src="screenshots/auto-round.png" width="250" alt="First repetition with the assisted word highlighted">
 <img src="screenshots/gaps.png" width="250" alt="Second repetition with a gap for the first word">
 <img src="screenshots/memory.png" width="250" alt="Third repetition revealing the opening words as you recite">
 

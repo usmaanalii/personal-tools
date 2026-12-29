@@ -121,6 +121,7 @@ function preparePractice(stream: MediaStream) {
 }
 
 export function Practice({
+  autoStart,
   label,
   engine,
   microphone,
@@ -128,6 +129,7 @@ export function Practice({
   ...passage
 }: Passage & {
   readonly label: string
+  readonly autoStart?: boolean
   readonly engine?: Tilawa | undefined
   readonly microphone?: RefObject<MediaStream | null>
   readonly onPractice?: (open: boolean) => void
@@ -221,6 +223,16 @@ export function Practice({
 
     setProgress({ ...firstRound, round: round + 1 })
   })
+
+  const startPractice = useEffectEvent(() => changeOpen(true))
+
+  useEffect(() => {
+    if (!autoStart || open) return
+
+    const timer = window.setTimeout(() => startPractice(), 900)
+
+    return () => window.clearTimeout(timer)
+  }, [autoStart, open])
 
   useEffect(() => {
     if (!open || !complete) return
