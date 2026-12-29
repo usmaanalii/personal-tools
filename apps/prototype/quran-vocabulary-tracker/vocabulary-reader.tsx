@@ -1,4 +1,6 @@
 import { WordLearningControls } from './word-learning-controls'
+import { AddToReview } from './review/add-to-review'
+import { reviewEnabled } from './review/client'
 import { parseReaderSearch } from './reader-search'
 import { useWordNavigation } from './use-word-navigation'
 import { vocabularyTypeClassName } from './vocabulary-type'
@@ -55,8 +57,6 @@ import { useReadingPreferences } from './use-reading-preferences'
 type Context = {
   readonly getAccessToken: ReaderAuth['getAccountAccessToken']
 }
-
-const reviewEnabled = import.meta.env.DEV || import.meta.env.PROTOTYPE_PREVIEW
 
 const rootRoute = createRootRouteWithContext<Context>()({
   validateSearch: parseReaderSearch,
@@ -368,13 +368,28 @@ function ReaderContent({
       learningRemovalChanged={learning.removalChanged}
       onRetryLearning={learning.refresh}
       learning={
-        <WordLearningControls
-          learning={learning}
-          guest={session?.status === 'guest'}
-          enabled={learningEnabled}
-          word={selected.ref}
-          location={search}
-        />
+        <>
+          <WordLearningControls
+            learning={learning}
+            guest={session?.status === 'guest'}
+            enabled={learningEnabled}
+            word={selected.ref}
+            location={search}
+          />
+
+          {reviewEnabled &&
+            edition !== 'foundation-1441h' &&
+            learningClient &&
+            hasTranslation &&
+            !learning.lookupFailed &&
+            learning.verifiedWords?.has(selected.ref) && (
+              <AddToReview
+                key={JSON.stringify([accountId, selected.ref])}
+                client={learningClient.review}
+                word={selected.ref}
+              />
+            )}
+        </>
       }
       navigationError={navigationError}
       onFind={() => setFindView('search')}
@@ -580,6 +595,7 @@ function ReaderContent({
 
       {reviewEnabled && reviewOpen && (
         <PagePractice
+          review={learningClient?.review}
           key={JSON.stringify([accountId, edition, page])}
           learning={learning}
           source={source}

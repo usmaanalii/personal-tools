@@ -8,6 +8,7 @@ import { Button, Input } from '@scratch-pages/ui'
 import { type ReactNode, useId, useRef } from 'react'
 import { surahNames } from '../../src/features/mushaf/surah-names'
 import { StudyQuestions } from '../../src/features/study/study-questions'
+import { ReviewPick } from '../review/library-review'
 import { LibraryLoading } from './library-feedback'
 import { getLibraryOrigin } from './library-origin'
 import { useReadingEdition } from '../../src/app/reading-settings'
@@ -443,6 +444,8 @@ function EntryList({
                   {origin.verse}, page {origin.page}
                 </bdi>
               </a>
+
+              <ReviewPick entry={entry} />
 
               <StudyQuestions occurrence={entry.occurrence} />
 

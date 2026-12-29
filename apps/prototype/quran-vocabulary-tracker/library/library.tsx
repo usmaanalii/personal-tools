@@ -1,4 +1,5 @@
 import { LibraryResults } from './library-results'
+import { LibraryReview } from '../review/library-review'
 import {
   infiniteQueryOptions,
   keepPreviousData,
@@ -322,22 +323,24 @@ function AccountLibrary({
         />
       )}
 
-      <LibraryResults
-        page={page}
-        items={activePage?.items}
-        loading={!activePage && !retrievalFailed}
-        searchControls={searchControls}
-        pending={pending}
-        onRemove={remove}
-      >
-        <LibraryFeedback
-          status={changeStatus}
-          error={changeError}
+      <LibraryReview client={client.review}>
+        <LibraryResults
+          page={page}
+          items={activePage?.items}
+          loading={!activePage && !retrievalFailed}
+          searchControls={searchControls}
           pending={pending}
-          onUndo={removal ? undo : undefined}
-          undoRef={undoButton}
-        />
-      </LibraryResults>
+          onRemove={remove}
+        >
+          <LibraryFeedback
+            status={changeStatus}
+            error={changeError}
+            pending={pending}
+            onUndo={removal ? undo : undefined}
+            undoRef={undoButton}
+          />
+        </LibraryResults>
+      </LibraryReview>
 
       {activePage?.nextCursor && (
         <LibraryPagination

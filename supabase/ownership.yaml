@@ -77,11 +77,20 @@ owners:
   quran_vocabulary:
     kind: active
     source: apps/prototype/quran-vocabulary-tracker
-    purpose: Track learnt words and search the vocabulary library.
+    purpose: Track learnt words, search the vocabulary library and schedule account reviews.
     edge: prototype-quran-vocabulary-tracker
     release: pages
-    tables: [public.prototype_quran_vocabulary__known_words]
+    tables:
+      - public.prototype_quran_vocabulary__known_words
+      - quran_vocabulary_private.prototype_quran_vocabulary__reviews
+      - quran_vocabulary_private.prototype_quran_vocabulary__rounds
     routines:
+      - public.prototype_quran_vocabulary__add_review_word(text)
+      - public.prototype_quran_vocabulary__end_review(uuid)
+      - public.prototype_quran_vocabulary__rate_review(uuid, text, text, boolean)
+      - public.prototype_quran_vocabulary__review_state()
+      - public.prototype_quran_vocabulary__start_review(uuid, text[], text, text, uuid)
+      - quran_vocabulary_private.prototype_quran_vocabulary__round_json(quran_vocabulary_private.prototype_quran_vocabulary__rounds)
       - public.prototype_quran_vocabulary__known_keys(text[])
       - public.prototype_quran_vocabulary__learn_word(uuid, text, integer, text)
       - public.prototype_quran_vocabulary__library_page(integer, text)

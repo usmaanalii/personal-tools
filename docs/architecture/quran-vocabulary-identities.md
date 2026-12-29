@@ -80,6 +80,14 @@ To enable or disable hosted vocabulary learning, set the
 build time. After publication, open a word in the hosted reader and check
 that the learning controls match the setting.
 
+## Account reviews
+
+For a protected preview, configure the [learning service](#local-and-hosted-setup) and [private library catalogue](#publish-the-private-library-catalogue) in the same test project. Apply migrations through [the review migration](../../supabase/migrations/20261229095619_prototype_quran_vocabulary_reviews.sql). Allow the preview origin for learning and [sign-in callbacks](../prototype/accounts.md). Keep `quran_vocabulary_private` outside the exposed API schemas. The browser uses the learner’s session to call the five public review functions through PostgREST. It needs no service key.
+
+The account owns one active round. Starting another returns the active one. A rating locks that round and updates its next position and the occurrence’s schedule in one transaction. Duplicate submissions return the saved progress. A separate retry keeps the first results and leaves scheduling alone. The first round fixes the account’s time zone for calendar dates across devices. Server time determines the review day.
+
+The two private tables store references, ratings, hints, dates and round metadata. The reader resolves Arabic and meanings from the QUL edition. Row policies restrict access to the signed-in owner and account deletion cascades to both tables. Changing Known status does not remove a review or change its schedule. Run `supabase test db supabase/tests/database/quran-vocabulary` against a clean local project to exercise the schedule, ownership and recovery rules.
+
 ## Migrating learning records
 
 Build a reviewable mapping from the old index to the new index using canonical occurrences. Keep the original ownership, timestamp and origin on the source records until the new mapping has been validated. Apply the accepted mapping transactionally per owner and retain the old version for rollback. Record the source and destination versions and index checksums so a retry can detect an already applied migration.

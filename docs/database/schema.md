@@ -638,12 +638,22 @@ Direct grants to roles other than the object owner, including defaults for PUBLI
 | <code>Routine</code> | <code>public.hifz_valid_aayah(reference integer[])</code> | <code>authenticated</code> | <code>postgres</code> | <code>EXECUTE</code> | No |
 | <code>Routine</code> | <code>public.hifz_valid_aayah(reference integer[])</code> | <code>service_role</code> | <code>postgres</code> | <code>EXECUTE</code> | No |
 | <code>Routine</code> | <code>public.prototype_quran_questions_recall__append_qaf_images(turn_id uuid, images jsonb)</code> | <code>authenticated</code> | <code>postgres</code> | <code>EXECUTE</code> | No |
+| <code>Routine</code> | <code>public.prototype_quran_vocabulary__add_review_word(word text)</code> | <code>authenticated</code> | <code>postgres</code> | <code>EXECUTE</code> | No |
+| <code>Routine</code> | <code>public.prototype_quran_vocabulary__add_review_word(word text)</code> | <code>service_role</code> | <code>postgres</code> | <code>EXECUTE</code> | No |
+| <code>Routine</code> | <code>public.prototype_quran_vocabulary__end_review(round_id uuid)</code> | <code>authenticated</code> | <code>postgres</code> | <code>EXECUTE</code> | No |
+| <code>Routine</code> | <code>public.prototype_quran_vocabulary__end_review(round_id uuid)</code> | <code>service_role</code> | <code>postgres</code> | <code>EXECUTE</code> | No |
 | <code>Routine</code> | <code>public.prototype_quran_vocabulary__known_keys(candidates text[])</code> | <code>authenticated</code> | <code>postgres</code> | <code>EXECUTE</code> | No |
 | <code>Routine</code> | <code>public.prototype_quran_vocabulary__known_keys(candidates text[])</code> | <code>service_role</code> | <code>postgres</code> | <code>EXECUTE</code> | No |
 | <code>Routine</code> | <code>public.prototype_quran_vocabulary__learn_word(owner_id uuid, word_key text, word_version integer, word_occurrence text)</code> | <code>service_role</code> | <code>postgres</code> | <code>EXECUTE</code> | No |
 | <code>Routine</code> | <code>public.prototype_quran_vocabulary__library_page(page_limit integer, after_key text)</code> | <code>authenticated</code> | <code>postgres</code> | <code>EXECUTE</code> | No |
 | <code>Routine</code> | <code>public.prototype_quran_vocabulary__library_search(search jsonb)</code> | <code>authenticated</code> | <code>postgres</code> | <code>EXECUTE</code> | No |
+| <code>Routine</code> | <code>public.prototype_quran_vocabulary__rate_review(round_id uuid, word text, rating text, hinted boolean)</code> | <code>authenticated</code> | <code>postgres</code> | <code>EXECUTE</code> | No |
+| <code>Routine</code> | <code>public.prototype_quran_vocabulary__rate_review(round_id uuid, word text, rating text, hinted boolean)</code> | <code>service_role</code> | <code>postgres</code> | <code>EXECUTE</code> | No |
 | <code>Routine</code> | <code>public.prototype_quran_vocabulary__remove_word(owner_id uuid, word_key text)</code> | <code>service_role</code> | <code>postgres</code> | <code>EXECUTE</code> | No |
+| <code>Routine</code> | <code>public.prototype_quran_vocabulary__review_state()</code> | <code>authenticated</code> | <code>postgres</code> | <code>EXECUTE</code> | No |
+| <code>Routine</code> | <code>public.prototype_quran_vocabulary__review_state()</code> | <code>service_role</code> | <code>postgres</code> | <code>EXECUTE</code> | No |
+| <code>Routine</code> | <code>public.prototype_quran_vocabulary__start_review(round_id uuid, selection text[], practice_mode text, time_zone text, retry_of uuid)</code> | <code>authenticated</code> | <code>postgres</code> | <code>EXECUTE</code> | No |
+| <code>Routine</code> | <code>public.prototype_quran_vocabulary__start_review(round_id uuid, selection text[], practice_mode text, time_zone text, retry_of uuid)</code> | <code>service_role</code> | <code>postgres</code> | <code>EXECUTE</code> | No |
 | <code>Routine</code> | <code>public.prototype_quran_vocabulary__undo_remove_word(owner_id uuid, word_key text, expected_removal_id uuid)</code> | <code>service_role</code> | <code>postgres</code> | <code>EXECUTE</code> | No |
 | <code>Routine</code> | <code>public.quran_mushaf_publish_edition(expected_revision integer, next_checkpoint text, next_pages jsonb, next_unpublished jsonb)</code> | <code>service_role</code> | <code>postgres</code> | <code>EXECUTE</code> | No |
 | <code>Routine</code> | <code>public.quran_mushaf_read_page(page_number integer)</code> | <code>service_role</code> | <code>postgres</code> | <code>EXECUTE</code> | No |

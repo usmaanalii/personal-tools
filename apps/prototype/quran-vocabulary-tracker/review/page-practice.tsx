@@ -1,48 +1,28 @@
 import { Button, IconButton } from '@scratch-pages/ui'
-import { useQuery } from '@tanstack/react-query'
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useQuery, useMutation } from '@tanstack/react-query'
+import type { ReviewClient } from './client'
+import { AccountRound } from './account-round'
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { useAccountQueryClient } from '@prototype/src/app/use-account-query-client'
-import type { useWordMeaning } from '@prototype/src/features/qul/use-word-meaning'
-import type { useWordNavigation } from '../use-word-navigation'
+import {
+  loadPracticeWords,
+  PracticePassage,
+  type Word,
+  type WordSource,
+} from './practice-words'
 import type { useVocabularyLearning } from '../use-vocabulary-learning'
 import { PracticeRound } from './practice-round'
-import {
-  MushafPage,
-  type MushafPageProps,
-} from '@prototype/src/features/mushaf/mushaf-page'
+import type { MushafPageProps } from '@prototype/src/features/mushaf/mushaf-page'
 
-type PracticeProps = {
+type PracticeProps = WordSource & {
+  readonly review?: ReviewClient | undefined
   readonly learning: Pick<
     ReturnType<typeof useVocabularyLearning>,
     'knownWords' | 'verifiedWords' | 'lookupFailed' | 'refresh' | 'verifying'
   >
   readonly source: MushafPageProps['source']
-  readonly page: number
-  readonly getPageWords: ReturnType<typeof useWordNavigation>['getPageWords']
-  readonly loadMeanings: ReturnType<typeof useWordMeaning>['loadMeanings']
   readonly onClose: () => void
 }
-
-async function loadPracticeWords({
-  page,
-  getPageWords,
-  loadMeanings,
-}: PracticeProps) {
-  const [tokens, meanings] = await Promise.all([
-    getPageWords(page),
-    loadMeanings(),
-  ])
-
-  if (!tokens.length) throw new Error('Page unavailable')
-
-  return tokens.flatMap(({ ref, text }) => {
-    if (!ref) return []
-
-    return [{ ref, text, meaning: meanings[ref]?.trim() }]
-  })
-}
-
-export type Word = Awaited<ReturnType<typeof loadPracticeWords>>[number]
 
 type Selection = {
   readonly words: readonly Word[]
@@ -50,9 +30,23 @@ type Selection = {
 }
 
 export function PagePractice(props: PracticeProps) {
-  const dialog = useRef<HTMLDialogElement>(null)
   const [selection, setSelection] = useState<Selection>()
   const client = useAccountQueryClient()
+  const review = props.review
+  const start = useMutation(
+    {
+      mutationFn: async (choice: Selection) => {
+        if (!review) throw new Error('Account unavailable')
+
+        return review.start(
+          choice.words.map((word) => word.ref),
+          choice.inMushaf ? 'mushaf' : 'guided',
+        )
+      },
+      networkMode: 'always',
+    },
+    client,
+  )
   const words = useQuery(
     {
       queryKey: ['practice', props.page],
@@ -62,6 +56,83 @@ export function PagePractice(props: PracticeProps) {
     client,
   )
 
+  function renderPassage(word: Word) {
+    return (
+      <PracticePassage page={props.page} source={props.source} word={word} />
+    )
+  }
+
+  if (review && start.data)
+    return (
+      <ReviewDialog title="Vocabulary review" onClose={props.onClose}>
+        <AccountRound
+          client={review}
+          initial={start.data}
+          finish={props.onClose}
+          onEnd={start.reset}
+          backLabel="Back to reading"
+        />
+      </ReviewDialog>
+    )
+
+  return (
+    <ReviewDialog title={`Review · Page ${props.page}`} onClose={props.onClose}>
+      <p className="m-0 text-sm text-ui-muted">
+        {review
+          ? 'Answers save to your account. Close to pause.'
+          : 'Practice preview · Results disappear when you leave.'}
+      </p>
+
+      {words.isPending && <p role="status">Loading words…</p>}
+
+      {start.isError && (
+        <p role="alert">
+          Could not start your review. Check your connection and selection, then
+          try again.
+        </p>
+      )}
+
+      {words.isError && (
+        <>
+          <p role="alert">Could not load words for this page.</p>
+
+          <Button icon="retry" onClick={() => void words.refetch()}>
+            Retry
+          </Button>
+        </>
+      )}
+
+      {selection && words.data && (
+        <PracticeRound
+          onFinish={props.onClose}
+          selection={selection.words}
+          words={words.data}
+          renderPassage={selection.inMushaf ? renderPassage : undefined}
+        />
+      )}
+
+      {!selection && words.data && (
+        <Picker
+          learning={props.learning}
+          words={words.data}
+          pending={start.isPending}
+          onStart={review ? start.mutate : setSelection}
+        />
+      )}
+    </ReviewDialog>
+  )
+}
+
+export function ReviewDialog({
+  title,
+  onClose,
+  children,
+}: {
+  readonly title: string
+  readonly onClose: () => void
+  readonly children: ReactNode
+}) {
+  const dialog = useRef<HTMLDialogElement>(null)
   useLayoutEffect(() => {
     const element = dialog.current
     element?.showModal()
@@ -69,83 +140,34 @@ export function PagePractice(props: PracticeProps) {
     return () => element?.close()
   }, [])
 
-  function renderPassage(word: Word) {
-    return (
-      <section
-        aria-label={`Mushaf page ${props.page}`}
-        className="grid justify-items-center [--mushaf-available-height:max(21rem,calc(100dvh-23rem))]"
-      >
-        <MushafPage
-          number={props.page}
-          source={props.source}
-          highlightedWords={[word.ref]}
-        />
-      </section>
-    )
-  }
-
-  function finish() {
-    dialog.current?.close()
-    props.onClose()
-  }
-
   return (
     <dialog
       ref={dialog}
       aria-label="Review"
-      onCancel={finish}
+      onCancel={onClose}
       className="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none border-0 bg-ui-background p-0 text-ui-foreground [--theme-background:#fcfdf9] [--theme-foreground:#152821] [--theme-primary:#713c56] [--theme-primary-hover:#593044] [--theme-on-primary:white]"
     >
       <div className="mx-auto box-border flex h-full max-w-lg flex-col gap-3 px-5 py-3">
         <header className="flex items-center justify-between border-b border-ui-border pb-2">
-          <strong>Review · Page {props.page}</strong>
+          <strong>{title}</strong>
 
-          <IconButton icon="close" label="Close review" onClick={finish} />
+          <IconButton icon="close" label="Close review" onClick={onClose} />
         </header>
 
-        <p className="m-0 text-sm text-ui-muted">
-          Practice preview · Results disappear when you leave.
-        </p>
-
-        {words.isPending && <p role="status">Loading words…</p>}
-
-        {words.isError && (
-          <>
-            <p role="alert">Could not load words for this page.</p>
-
-            <Button icon="retry" onClick={() => void words.refetch()}>
-              Retry
-            </Button>
-          </>
-        )}
-
-        {selection && words.data && (
-          <PracticeRound
-            onFinish={finish}
-            selection={selection.words}
-            words={words.data}
-            renderPassage={selection.inMushaf ? renderPassage : undefined}
-          />
-        )}
-
-        {!selection && words.data && (
-          <Picker
-            learning={props.learning}
-            words={words.data}
-            onStart={setSelection}
-          />
-        )}
+        {children}
       </div>
     </dialog>
   )
 }
 
 function Picker({
+  pending,
   words,
   learning,
   onStart,
 }: {
   readonly learning: PracticeProps['learning']
+  readonly pending: boolean
   readonly words: readonly Word[]
   readonly onStart: (selection: Selection) => void
 }) {
@@ -192,25 +214,7 @@ function Picker({
         </output>
       </div>
 
-      <div className="grid grid-cols-2 gap-1 rounded-ui-control bg-ui-surface p-1">
-        <Button
-          variant="ghost"
-          size="compact"
-          aria-pressed={!inMushaf}
-          onClick={() => setInMushaf(false)}
-        >
-          Guided recall
-        </Button>
-
-        <Button
-          variant="ghost"
-          size="compact"
-          aria-pressed={inMushaf}
-          onClick={() => setInMushaf(true)}
-        >
-          In the Mushaf
-        </Button>
-      </div>
+      <ReviewMode inMushaf={inMushaf} setInMushaf={setInMushaf} />
 
       <div className="min-h-32 flex-1 overflow-y-auto">
         {eligible.map((word) => (
@@ -245,11 +249,41 @@ function Picker({
       </div>
 
       <Button
-        disabled={!selection.length}
+        disabled={!selection.length || pending}
         onClick={() => onStart({ words: selection, inMushaf })}
       >
         Start review
       </Button>
     </>
+  )
+}
+
+export function ReviewMode({
+  inMushaf,
+  setInMushaf,
+}: {
+  readonly inMushaf: boolean
+  readonly setInMushaf: (value: boolean) => void
+}) {
+  return (
+    <div className="grid grid-cols-2 gap-1 rounded-ui-control bg-ui-surface p-1">
+      <Button
+        variant="ghost"
+        size="compact"
+        aria-pressed={!inMushaf}
+        onClick={() => setInMushaf(false)}
+      >
+        Guided recall
+      </Button>
+
+      <Button
+        variant="ghost"
+        size="compact"
+        aria-pressed={inMushaf}
+        onClick={() => setInMushaf(true)}
+      >
+        In the Mushaf
+      </Button>
+    </div>
   )
 }

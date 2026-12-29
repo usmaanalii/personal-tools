@@ -44,7 +44,7 @@ If the next or previous word can’t load, the current word stays open. Tap the 
 
 ## Practise words on the current page (preview)
 
-Review is available in local development and [Vercel PR previews](../README.md#review-a-prototype-pr) with a QUL edition. The GitHub Pages build leaves it out. Guests can practise without an account. When account learning is connected, you can mix Known words and words you’re still learning. Ratings leave Known status and page coverage unchanged. Closing Review clears the round.
+Review is available in local development and [Vercel PR previews](../README.md#review-a-prototype-pr) with a QUL edition. The GitHub Pages build leaves it out. Guests can practise until they close Review. With account learning connected, closing pauses the round. Ratings leave Known status and page coverage unchanged.
 
 1. Open page 3, tap the margin and choose **Review**. Select `2:8:2`. Choose **Guided recall** and tap **Start review**.
 2. Try to remember the meaning. **Show the aayah** adds context and counts as a hint. **Reveal meaning** shows “the people”.
@@ -52,6 +52,19 @@ Review is available in local development and [Vercel PR previews](../README.md#r
 4. Choose **Back to reading**. Page 3 stays open. Start another round with **In the Mushaf** to find the same word highlighted in the printed page.
 
 [Choose words](screenshots/review-picker.png) · [Guided recall](screenshots/review-guided.png) · [Round results](screenshots/review-results.png) · [In the Mushaf](screenshots/review-mushaf.png)
+
+## Review words with your account (preview)
+
+Sign in on a [configured test backend](../../../docs/architecture/quran-vocabulary-identities.md#account-reviews). Use a test account with at least one Known word. This exercise saves results.
+
+1. Open a word you’re learning and choose **Add to review**. Check that **In review** appears and you can still mark the word Known.
+2. Open **Vocabulary** and choose **Choose for review**. Expand **In review** and tick that word. Tick a Known word in the list below. Search or load more words and check that the count stays at two. You can also start with **Suggested** for up to five words.
+3. Choose **Start review**, reveal the first meaning and choose **Review again**. Close the second card. Sign in to the same account on another device, open **Vocabulary** and choose **Choose for review** → **Resume review**. The second meaning should still be hidden.
+4. Reveal the meaning and choose **I remembered**. Check both results and their due dates. After a retry, the first miss should still appear under **Needs practice**. If a save fails, use **Retry save** to send the same answer again.
+
+Use **Due today** for scheduled practice. Each successful scheduled recall increases the gap from 1 day to 3, 7, 14 and then 30 days. A miss resets the gap to one day. An early success leaves the date alone. **End round** keeps your saved answers and leaves the rest unrated.
+
+[Add a word](screenshots/review-add.png) · [Choose from Vocabulary](screenshots/review-selection.png) · [Resume a round](screenshots/review-resume.png) · [See the next dates](screenshots/review-schedule.png)
 
 ## Learn a word and check progress
 

@@ -1,18 +1,18 @@
 import { Button } from '@scratch-pages/ui'
 import { type ReactNode, useState } from 'react'
 import { getAayahReference } from '@prototype/src/features/study/study-mushaf-location'
-import type { Word } from './page-practice'
+import type { Word } from './practice-words'
 import { type Attempt, useReviewRound } from './use-review-round'
 
 function focusTitle(element: HTMLElement | null) {
   element?.focus()
 }
 
-function Results({
+export function Results({
   attempts,
   title,
 }: {
-  readonly attempts: readonly Attempt<Word>[]
+  readonly attempts: readonly Pick<Attempt<Word>, 'rating' | 'hinted'>[]
   readonly title: string
 }) {
   return (
@@ -101,7 +101,8 @@ export function PracticeRound({
   )
 }
 
-function Card({
+export function Card({
+  locked = false,
   word,
   aayah,
   position,
@@ -110,6 +111,7 @@ function Card({
   passage,
 }: {
   readonly passage: ReactNode
+  readonly locked?: boolean
   readonly word: Word
   readonly aayah: readonly Word[]
   readonly position: number
@@ -134,6 +136,7 @@ function Card({
         <Button
           variant="ghost"
           size="compact"
+          disabled={locked}
           onClick={() => rate('skipped', hinted)}
         >
           Skip
@@ -198,11 +201,19 @@ function Card({
           </h2>
 
           <div className="grid grid-cols-1 gap-2 min-[23rem]:grid-cols-2">
-            <Button variant="outline" onClick={() => rate('missed', hinted)}>
+            <Button
+              disabled={locked}
+              variant="outline"
+              onClick={() => rate('missed', hinted)}
+            >
               Review again
             </Button>
 
-            <Button icon="check" onClick={() => rate('remembered', hinted)}>
+            <Button
+              disabled={locked}
+              icon="check"
+              onClick={() => rate('remembered', hinted)}
+            >
               I remembered
             </Button>
           </div>
@@ -213,7 +224,9 @@ function Card({
             What does this word mean?
           </p>
 
-          <Button onClick={() => setRevealed(true)}>Reveal meaning</Button>
+          <Button disabled={locked} onClick={() => setRevealed(true)}>
+            Reveal meaning
+          </Button>
         </>
       )}
     </>

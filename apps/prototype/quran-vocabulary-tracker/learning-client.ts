@@ -11,6 +11,7 @@ import {
 } from '@scratch-pages/api-contracts/quran-vocabulary'
 import { ProblemDetailsSchema } from '@scratch-pages/api-contracts/error'
 import type { SupabaseConfig } from '../src/app/supabase-config'
+import { createReviewClient } from './review/client'
 
 export class VocabularyRemovalChangedError extends Error {}
 export class VocabularySessionExpiredError extends Error {}
@@ -38,7 +39,9 @@ export function createLearningClient(
     signal?.throwIfAborted()
     const response = await fetch(
       new URL(
-        `/functions/v1/${vocabularyLearningFunction}${vocabularyLearnedWordsPath}${path}`,
+        path.startsWith('/rest/v1/rpc/')
+          ? path
+          : `/functions/v1/${vocabularyLearningFunction}${vocabularyLearnedWordsPath}${path}`,
         config.supabaseUrl,
       ),
       {
@@ -79,6 +82,14 @@ export function createLearningClient(
   }
 
   return {
+    review: createReviewClient((name, body, signal) =>
+      request({
+        method: 'POST',
+        path: `/rest/v1/rpc/prototype_quran_vocabulary__${name}`,
+        body,
+        ...(signal && { signal }),
+      }),
+    ),
     async getLibraryPage(query: VocabularyLibraryQuery, signal: AbortSignal) {
       const { sort = 'recent', ...filters } =
         VocabularyLibraryQuerySchema.parse(query)
