@@ -11,7 +11,7 @@ import {
   saveLinks,
   type Link,
 } from './links'
-import { Icon } from '@scratch-pages/ui'
+import { Icon, Skeleton } from '@scratch-pages/ui'
 import { PrototypePageMenu } from '@prototype/src/app/prototype-layout'
 import { PrototypeLogo } from '@prototype/src/app/prototype-logo'
 import { prototypeShellClassName } from '@prototype/src/app/prototype-shell'
@@ -46,6 +46,14 @@ function countLabel(count: number) {
   return count === 1 ? '1 recording' : `${count} recordings`
 }
 
+function getReciterLabel(name: string) {
+  return name || 'Unknown reciter'
+}
+
+const searchField =
+  'h-12 min-w-0 flex-1 border-0 bg-transparent px-2 text-base text-white placeholder:text-white'
+const viewButton =
+  'flex min-h-11 items-center justify-center gap-1.5 rounded-full border border-solid border-[#502256]/20 bg-white px-2 text-inherit aria-pressed:border-[#502256] aria-pressed:bg-[#ead8ef] aria-pressed:font-semibold'
 const row =
   'flex w-full items-center gap-3 border-0 border-b border-solid border-[#482050]/15 bg-transparent py-3 text-left text-inherit'
 const disc =
@@ -53,6 +61,60 @@ const disc =
 
 export default function RecitationLibrary() {
   const { state, retry } = useChapters()
+
+  if (state.status === 'loading')
+    return (
+      <main
+        className={`${prototypeShellClassName} min-h-dvh bg-[#29152f] font-ui-body text-white`}
+      >
+        <div className="mx-auto flex min-h-dvh max-w-xl flex-col">
+          <header
+            style={{ backgroundImage: `url("${dusk}")` }}
+            className="bg-cover bg-bottom px-4 pt-3 pb-28 text-center"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <PrototypeLogo name="listening" className="size-11" />
+
+              <h1 className="m-0 text-base font-semibold">
+                Recitation Library
+              </h1>
+
+              <PrototypePageMenu />
+            </div>
+
+            <Skeleton className="mx-auto mt-5 h-10 w-3/5 bg-white/25!" />
+
+            <Skeleton className="mx-auto mt-2 mb-4 h-5 w-1/2 bg-white/25!" />
+
+            <Skeleton className="mx-auto h-12 max-w-xs rounded-full! bg-white/25!" />
+          </header>
+
+          <p role="status" className="sr-only">
+            Loading surahs…
+          </p>
+
+          <section
+            aria-label="Surahs"
+            aria-busy="true"
+            className="-mt-5 flex-1 rounded-t-3xl bg-[#f7edfa] px-4 pt-5 sm:px-7"
+          >
+            <Skeleton className="mb-5 h-6 w-24 bg-[#502256]/15!" />
+
+            {[1, 2, 3, 4, 5].map((index) => (
+              <div key={index} className={row}>
+                <Skeleton className="size-11 rounded-full! bg-[#502256]/15!" />
+
+                <div className="flex-1 space-y-2">
+                  <Skeleton className="h-4 w-1/2 bg-[#502256]/15!" />
+
+                  <Skeleton className="h-3 w-1/3 bg-[#502256]/10!" />
+                </div>
+              </div>
+            ))}
+          </section>
+        </div>
+      </main>
+    )
 
   if (state.status !== 'ready')
     return (
@@ -68,21 +130,15 @@ export default function RecitationLibrary() {
             <PrototypePageMenu />
           </div>
 
-          {state.status === 'loading' ? (
-            <p role="status">Loading surahs…</p>
-          ) : (
-            <>
-              <p role="alert">{state.message}</p>
+          <p role="alert">{state.message}</p>
 
-              <button
-                type="button"
-                className="min-h-11 cursor-pointer rounded-full border-0 bg-[#f7edfa] px-5 text-base text-[#36173f]"
-                onClick={retry}
-              >
-                Try again
-              </button>
-            </>
-          )}
+          <button
+            type="button"
+            className="min-h-11 cursor-pointer rounded-full border-0 bg-[#f7edfa] px-5 text-base text-[#36173f]"
+            onClick={retry}
+          >
+            Try again
+          </button>
         </div>
       </main>
     )
@@ -123,6 +179,7 @@ export function Listening({
   const [invalid, setInvalid] = useState(Boolean(initialRef && !initial))
   const [view, setView] = useState<'library' | 'dates' | 'reciters'>('library')
   const [reciter, setReciter] = useState<string>()
+  const [reciterFilter, setReciterFilter] = useState('')
   const browse = view !== 'library'
   const [words, setWords] = useState('')
   const [query, setQuery] = useState('')
@@ -194,14 +251,29 @@ export function Listening({
     return item.source
   }
 
-  const reciters =
-    view === 'reciters' ? [...new Set(recordings.map(getReciter))].sort() : []
+  const findingReciter = view === 'reciters'
+  const reciters = [...new Set(recordings.map(getReciter))].sort()
+  const visibleReciters = reciters.filter((name) => {
+    if (reciter !== undefined) return name === reciter
+
+    return getReciterLabel(name)
+      .toLowerCase()
+      .includes(reciterFilter.trim().toLowerCase())
+  })
+
   const listTitle = words ? 'Word matches' : 'Surahs'
   const heading = results ? countLabel(results.length) : listTitle
   const first = Math.max(
     1,
     Math.min((selected ?? 1) - 2, (chapter?.verses ?? 6) - 5),
   )
+
+  function openReciter(name: string) {
+    setInvalid(false)
+    setReciterFilter('')
+    setReciter(name)
+    setView('reciters')
+  }
 
   function select(surah: number, aayah: number) {
     setView('library')
@@ -217,6 +289,15 @@ export function Listening({
       original,
       ...items.filter((item) => item.memo.id !== original.memo.id),
     ])
+
+    const previous = originals.find((item) => item.memo.id === original.memo.id)
+
+    if (
+      findingReciter ||
+      (previous && previous.memo.reciter !== original.memo.reciter)
+    )
+      return openReciter(original.memo.reciter)
+
     const first = original.passages[0]
 
     if (first) select(first.surah, first.first)
@@ -228,6 +309,12 @@ export function Listening({
     await saveLinks(links, next)
     setLinks(next)
     setStorageError('')
+
+    const previous = links.find((item) => item.id === link.id)
+
+    if (findingReciter || (previous && previous.reciter !== link.reciter))
+      return openReciter(link.reciter)
+
     select(link.surah, link.first)
   }
 
@@ -257,7 +344,7 @@ export function Listening({
           style={{ backgroundImage: `url("${dusk}")` }}
           className={`bg-cover bg-bottom px-4 pt-3 text-center text-white ${expanded ? 'pb-10 bg-[#321932]/80 bg-blend-multiply' : 'pb-28'}`}
         >
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             {chapter || words ? (
               <button
                 type="button"
@@ -292,7 +379,11 @@ export function Listening({
           </div>
 
           <h1
-            className={expanded ? 'sr-only' : 'mt-5 mb-1 font-serif text-4xl'}
+            className={
+              expanded
+                ? 'sr-only'
+                : 'mt-5 mb-1 wrap-anywhere font-serif text-4xl'
+            }
           >
             {chapter?.name ?? 'My recitations'}
           </h1>
@@ -304,14 +395,33 @@ export function Listening({
           </div>
 
           <form
-            key={chapter?.id}
+            key={findingReciter ? 'reciters' : chapter?.id}
             className="mx-auto flex max-w-xs items-center rounded-full border border-solid border-white/80 bg-[#311535]/80 px-3"
             onSubmit={(event) => {
               event.preventDefault()
+
+              const onlyReciter =
+                visibleReciters.length === 1 ? visibleReciters[0] : undefined
+
+              if (findingReciter && onlyReciter !== undefined)
+                return openReciter(onlyReciter)
+
+              if (findingReciter) return
+
               const text = String(
                 new FormData(event.currentTarget).get('number'),
               ).trim()
               const ref = parseSelection(chapters, text, chapter?.id)
+              const exactName = reciters.find(
+                (name) =>
+                  getReciterLabel(name).toLowerCase() === text.toLowerCase(),
+              )
+
+              if (!ref && exactName !== undefined) {
+                setQuery('')
+
+                return openReciter(exactName)
+              }
 
               if (!chapter && !text.includes(':') && /\p{L}/u.test(text)) {
                 setInvalid(false)
@@ -336,25 +446,39 @@ export function Listening({
               English.
             </span>
 
-            <input
-              ref={chapter && !selected ? focus : undefined}
-              name="number"
-              value={chapter ? undefined : query}
-              onChange={(event) => {
-                if (chapter) return
+            {findingReciter ? (
+              <input
+                value={reciterFilter}
+                onChange={(event) => {
+                  setReciter(undefined)
+                  setReciterFilter(event.target.value)
+                }}
+                dir="auto"
+                aria-label="Find a reciter"
+                placeholder="Find a reciter"
+                className={searchField}
+              />
+            ) : (
+              <input
+                ref={chapter && !selected ? focus : undefined}
+                name="number"
+                value={chapter ? undefined : query}
+                onChange={(event) => {
+                  if (chapter) return
 
-                setWords('')
-                setQuery(event.target.value)
-              }}
-              dir="auto"
-              aria-describedby={chapter ? undefined : hint}
-              aria-label={chapter ? 'Jump to aayah' : 'Search by reference'}
-              inputMode={chapter ? 'numeric' : 'text'}
-              placeholder={
-                chapter ? `Aayah 1–${chapter.verses}` : '2:255 or Quran words'
-              }
-              className="h-12 min-w-0 flex-1 border-0 bg-transparent px-2 text-base text-white placeholder:text-white"
-            />
+                  setWords('')
+                  setQuery(event.target.value)
+                }}
+                dir="auto"
+                aria-describedby={chapter ? undefined : hint}
+                aria-label={chapter ? 'Jump to aayah' : 'Search by reference'}
+                inputMode={chapter ? 'numeric' : 'text'}
+                placeholder={
+                  chapter ? `Aayah 1–${chapter.verses}` : '2:255 or Quran words'
+                }
+                className={searchField}
+              />
+            )}
 
             <button
               aria-label="Go"
@@ -472,70 +596,80 @@ export function Listening({
 
           {storageError && <p aria-live="polite">{storageError}</p>}
 
-          {links.length > 0 ? (
-            <button
-              className="min-h-11 border-0 bg-transparent text-inherit underline"
-              type="button"
-              onClick={() => exportLinks(links)}
-            >
-              Export links
-            </button>
-          ) : (
-            <details>
-              <summary className="min-h-11 cursor-pointer leading-11">
-                Restore links
-              </summary>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            {links.length > 0 ? (
+              <button
+                className="min-h-11 border-0 bg-transparent text-inherit underline"
+                type="button"
+                onClick={() => exportLinks(links)}
+              >
+                Export links
+              </button>
+            ) : (
+              <details>
+                <summary className="min-h-11 cursor-pointer leading-11">
+                  Restore links
+                </summary>
 
-              <p>{storageNote}</p>
+                <p>{storageNote}</p>
 
-              <label>
-                Restore links
-                <input
-                  className="block min-h-11 max-w-full text-base"
-                  type="file"
-                  accept=".json"
-                  onChange={(event) => {
-                    const file = event.target.files?.[0]
-                    event.target.value = ''
+                <label>
+                  Restore links
+                  <input
+                    className="block min-h-11 max-w-full text-base"
+                    type="file"
+                    accept=".json"
+                    onChange={(event) => {
+                      const file = event.target.files?.[0]
+                      event.target.value = ''
 
-                    if (file) void restore(file)
-                  }}
-                />
-              </label>
-            </details>
-          )}
+                      if (file) void restore(file)
+                    }}
+                  />
+                </label>
+              </details>
+            )}
 
-          <div className="flex flex-wrap items-center gap-2">
             <MemoSheet
               chapters={chapters}
               surah={chapter?.id ?? 1}
               aayah={selected ?? 1}
               onSave={saved}
             />
+          </div>
 
+          <fieldset
+            aria-label="Library views"
+            className="m-0 mt-3 grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,8.5rem),1fr))] gap-2 border-0 p-0"
+          >
             <button
               type="button"
               aria-pressed={view === 'dates'}
-              className="min-h-11 rounded-full border-0 bg-white px-4 text-inherit aria-pressed:bg-[#502256] aria-pressed:text-white"
+              className={viewButton}
               onClick={() => {
                 setView(view === 'dates' ? 'library' : 'dates')
                 setFilter('')
               }}
             >
+              {view === 'dates' && <Icon name="check" />}
               Recordings
             </button>
 
             <button
               type="button"
               aria-pressed={view === 'reciters'}
-              className="min-h-11 rounded-full border-0 bg-white px-4 text-inherit aria-pressed:bg-[#502256] aria-pressed:text-white"
-              onClick={() =>
+              className={viewButton}
+              onClick={() => {
+                setReciter(undefined)
+                setReciterFilter('')
+                setInvalid(false)
                 setView(view === 'reciters' ? 'library' : 'reciters')
-              }
+              }}
             >
+              {findingReciter && <Icon name="check" />}
               Reciters
             </button>
-          </div>
+          </fieldset>
 
           {view === 'dates' && (
             <label className="mt-3 block">
@@ -580,8 +714,12 @@ export function Listening({
               </button>
             ))}
 
-          {view === 'reciters' &&
-            reciters.map((name) => {
+          {findingReciter && !visibleReciters.length && (
+            <p role="status">No matching reciters.</p>
+          )}
+
+          {findingReciter &&
+            visibleReciters.map((name) => {
               const items = recordings.filter(
                 (item) => getReciter(item) === name,
               )
@@ -593,10 +731,15 @@ export function Listening({
                     type="button"
                     className={row}
                     aria-expanded={open}
-                    onClick={() => setReciter(open ? undefined : name)}
+                    ref={open ? focus : undefined}
+                    onClick={() => {
+                      if (open) return setReciter(undefined)
+
+                      openReciter(name)
+                    }}
                   >
                     <strong className="min-w-0 flex-1 wrap-anywhere" dir="auto">
-                      {name || 'Unknown reciter'}
+                      {getReciterLabel(name)}
                     </strong>{' '}
                     <span className="text-sm">{countLabel(items.length)}</span>
                     <span className={open ? 'rotate-90' : ''}>

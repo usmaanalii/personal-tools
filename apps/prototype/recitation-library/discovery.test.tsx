@@ -1,11 +1,38 @@
-import { screen } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { afterEach, expect, it, vi, onTestFinished } from 'vitest'
 import { renderAtPath } from '@prototype/src/app/test-utils/render-at-path'
-import { server, searchEndpoint } from '@prototype/src/test-server'
+import {
+  server,
+  searchEndpoint,
+  chapterCatalogueEndpoint,
+} from '@prototype/src/test-server'
+import { chapters } from '@prototype/src/features/quran/quran-fixtures.test-data'
+import type { SearchResult } from '@scratch-pages/api-contracts/quran-search'
 
 afterEach(() => window.history.replaceState(null, '', '/'))
+
+it('marks the surah list busy until the chapter choices appear', async () => {
+  const response = Promise.withResolvers<Response>()
+  onTestFinished(() => response.resolve(HttpResponse.error()))
+
+  server.use(http.get(chapterCatalogueEndpoint, () => response.promise))
+
+  renderAtPath(`${import.meta.env.BASE_URL}recitation-library/`)
+
+  expect(
+    await screen.findByRole('region', { name: 'Surahs', busy: true }),
+  ).toBeVisible()
+  expect(screen.getByRole('status')).toHaveTextContent('Loading surahs')
+
+  response.resolve(HttpResponse.json({ items: chapters }))
+
+  expect(
+    await screen.findByRole('button', { name: /Al-Baqarah/ }),
+  ).toBeVisible()
+  expect(screen.queryByRole('region', { busy: true })).toBeNull()
+})
 
 async function openLibrary() {
   const user = userEvent.setup()
@@ -18,7 +45,11 @@ async function openLibrary() {
   return { user, input }
 }
 
-function buildPage(verse: number, nextCursor: string | null = null) {
+function buildPage(
+  verse: number,
+  nextCursor: string | null = null,
+  text: Partial<SearchResult> = {},
+) {
   return HttpResponse.json({
     status: 'ready',
     coverage: 'complete',
@@ -31,10 +62,118 @@ function buildPage(verse: number, nextCursor: string | null = null) {
         arabic: 'الله',
         translation: 'His throne',
         translationName: 'Sample translation',
+        ...text,
       },
     ],
   })
 }
+
+it('shows the matching Arabic phrase with its original marks and surrounding words between ellipses', async () => {
+  const phrase = 'سِنَةٌ وَلَا نَوْمٌ'
+  const arabic = `اللَّهُ لَا إِلَٰهَ إِلَّا هُوَ الْحَيُّ الْقَيُّومُ لَا تَأْخُذُهُ ${phrase} لَهُ مَا فِي السَّمَاوَاتِ وَمَا فِي الْأَرْضِ`
+  server.use(http.get(searchEndpoint, () => buildPage(255, null, { arabic })))
+  const { user, input } = await openLibrary()
+
+  await user.type(input, 'سنة ولا نوم{Enter}')
+
+  const match = await screen.findByRole('button', { name: /2:255/ })
+
+  expect(match).toHaveTextContent(`… لَا تَأْخُذُهُ ${phrase} لَهُ مَا فِي …`)
+  expect(screen.getByRole('mark')).toHaveTextContent(phrase)
+  expect(match).toHaveTextContent('Sample translation')
+})
+
+it('centres the Arabic excerpt on the occurrence identified by the Reader', async () => {
+  const arabic = 'اللَّهُ لَا إِلَٰهَ إِلَّا هُوَ الْحَيُّ الْقَيُّومُ لَا تَأْخُذُهُ سِنَةٌ'
+  const start = arabic.lastIndexOf('لَا')
+  const arabicMatches = [{ start, end: start + 'لَا'.length }]
+  server.use(
+    http.get(searchEndpoint, () =>
+      buildPage(255, null, { arabic, arabicMatches }),
+    ),
+  )
+
+  const { user, input } = await openLibrary()
+
+  await user.type(input, 'لا{Enter}')
+
+  const match = await screen.findByRole('button', { name: /2:255/ })
+
+  expect(match).toHaveTextContent('… الْحَيُّ الْقَيُّومُ لَا تَأْخُذُهُ سِنَةٌ')
+  expect(screen.getByRole('mark')).toHaveTextContent('لَا')
+})
+
+it('includes only a short opening in the button name when the translation has no literal match', async () => {
+  const translation =
+    'No sleep or slumber overtakes Him. The rest continues here.'
+
+  server.use(
+    http.get(searchEndpoint, () => buildPage(255, null, { translation })),
+  )
+
+  const { user, input } = await openLibrary()
+
+  await user.type(input, 'الله{Enter}')
+
+  const match = await screen.findByRole('button', { name: /2:255/ })
+
+  expect(match).toHaveAccessibleName(
+    /No sleep or slumber overtakes Him\.\s… Sample translation/,
+  )
+})
+
+it('shows the English match late in a translation with context and credit', async () => {
+  const translation =
+    'The earlier words are outside the excerpt. Here is His throne, with more words after the match.'
+
+  server.use(
+    http.get(searchEndpoint, () => buildPage(255, null, { translation })),
+  )
+
+  const { user, input } = await openLibrary()
+
+  await user.type(input, 'his throne{Enter}')
+
+  const match = await screen.findByRole('button', { name: /2:255/ })
+
+  expect(match).toHaveTextContent('… Here is His throne, with more words …')
+  expect(screen.getByRole('mark')).toHaveTextContent('His throne')
+  expect(match).toHaveTextContent('Sample translation')
+})
+
+it('pairs His throne at 2:255 with the matching Arabic words and keeps the pause with its context', async () => {
+  const arabic = 'إِلَّا بِمَا شَآءَ ۚ وَسِعَ كُرْسِيُّهُ ٱلسَّمَـٰوَٰتِ وَٱلْأَرْضَ ۖ وَلَا يَـُٔودُهُۥ'
+  server.use(http.get(searchEndpoint, () => buildPage(255, null, { arabic })))
+  const { user, input } = await openLibrary()
+
+  await user.type(input, 'His throne{Enter}')
+
+  const match = await screen.findByRole('button', { name: /2:255/ })
+
+  expect(match).toHaveTextContent('… شَآءَ ۚ وَسِعَ كُرْسِيُّهُ ٱلسَّمَـٰوَٰتِ وَٱلْأَرْضَ ۖ وَلَا …')
+})
+
+it('marks the search results busy while waiting and clears the busy state on arrival', async () => {
+  const response = Promise.withResolvers<Response>()
+  onTestFinished(() => response.resolve(HttpResponse.error()))
+
+  server.use(http.get(searchEndpoint, () => response.promise))
+  const { user, input } = await openLibrary()
+
+  await user.type(input, 'His throne{Enter}')
+
+  const results = screen.getByRole('region', {
+    name: 'Search results',
+    busy: true,
+  })
+
+  expect(results).toHaveTextContent('Searching')
+
+  response.resolve(buildPage(255))
+
+  expect(await screen.findByRole('button', { name: /2:255/ })).toBeVisible()
+  expect(results).toHaveAttribute('aria-busy', 'false')
+})
 
 it('opens three recordings from an attributed second page and returns focus to that match', async () => {
   server.use(
@@ -137,7 +276,65 @@ it('clears the no-match message on edit and shows Sample A for a direct referenc
   expect(screen.getByRole('button', { name: 'Play Sample A' })).toBeVisible()
 })
 
-it('expands a reciter by surah and keeps that list open after closing the player', async () => {
+function trackWordSearch() {
+  const searched = vi.fn(() => HttpResponse.error())
+  server.use(http.get(searchEndpoint, searched))
+
+  return searched
+}
+
+it('keeps Add a recording outside the library views and only marks the current view as pressed', async () => {
+  const { user } = await openLibrary()
+  const views = within(screen.getByRole('group', { name: 'Library views' }))
+  const add = screen.getByRole('button', { name: 'Add a recording' })
+
+  await user.click(views.getByRole('button', { name: 'Reciters' }))
+
+  expect(views.getByRole('button', { pressed: true })).toHaveAccessibleName(
+    'Reciters',
+  )
+  expect(views.queryByRole('button', { name: 'Add a recording' })).toBeNull()
+  expect(add).toHaveAttribute('aria-haspopup', 'dialog')
+
+  await user.click(views.getByRole('button', { name: 'Recordings' }))
+
+  expect(views.getByRole('button', { pressed: true })).toHaveAccessibleName(
+    'Recordings',
+  )
+})
+
+it('opens an exact reciter name from the opening field without sending it to Quran search', async () => {
+  const searched = trackWordSearch()
+  const { user, input } = await openLibrary()
+
+  await user.type(input, 'sample a{Enter}')
+
+  expect(screen.getByRole('button', { name: 'Play Sample A' })).toBeVisible()
+  expect(screen.queryByRole('button', { name: /Sample [BC]/ })).toBeNull()
+  expect(searched).not.toHaveBeenCalled()
+})
+
+it('filters reciters by the whole phrase locally and opens only the submitted name from an aayah', async () => {
+  const searched = trackWordSearch()
+  const { user, input } = await openLibrary()
+
+  await user.type(input, '2:255{Enter}')
+  await user.click(screen.getByRole('button', { name: 'Reciters' }))
+  const find = screen.getByRole('textbox', { name: 'Find a reciter' })
+  await user.type(find, 'sample reader{Enter}')
+
+  expect(screen.getByText('No matching reciters.')).toBeVisible()
+  expect(screen.queryByRole('button', { name: /Sample [ABC]/ })).toBeNull()
+
+  await user.clear(find)
+  await user.type(find, 'sample b{Enter}')
+
+  expect(screen.getByRole('button', { name: 'Play Sample B' })).toBeVisible()
+  expect(screen.queryByRole('button', { name: /Sample [AC]/ })).toBeNull()
+  expect(searched).not.toHaveBeenCalled()
+})
+
+it('shows only the selected reciter through player dismissal and restores the other names on collapse', async () => {
   const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue()
   onTestFinished(() => play.mockRestore())
 
@@ -151,6 +348,9 @@ it('expands a reciter by surah and keeps that list open after closing the player
     screen.getByRole('heading', { name: 'Al-Baqarah · 1 recording' }),
   ).toBeVisible()
   expect(screen.queryByRole('button', { name: 'Play Sample B' })).toBeNull()
+  expect(
+    screen.queryByRole('button', { name: 'Sample B 1 recording' }),
+  ).toBeNull()
 
   await user.click(screen.getByRole('button', { name: 'Play Sample A' }))
   await user.click(screen.getByRole('button', { name: /Open player/ }))
@@ -158,13 +358,22 @@ it('expands a reciter by surah and keeps that list open after closing the player
 
   expect(reciter).toHaveAttribute('aria-expanded', 'true')
   expect(screen.getByRole('button', { name: 'Play Sample A' })).toBeVisible()
+
+  await user.click(reciter)
+
+  expect(
+    screen.getByRole('button', { name: 'Sample B 1 recording' }),
+  ).toBeVisible()
 })
 
-it('describes the supported languages and focuses the recordings heading when opening the kursi match', async () => {
+it('describes the supported languages, highlights the kursi match in both scripts and focuses the recordings heading on selection', async () => {
   server.use(
     http.get(searchEndpoint, ({ request }) =>
       new URL(request.url).searchParams.get('query') === 'kursi'
-        ? buildPage(255)
+        ? buildPage(255, null, {
+            arabic: 'بِمَا شَآءَ ۚ وَسِعَ كُرْسِيُّهُ ٱلسَّمَـٰوَٰتِ وَٱلْأَرْضَ',
+            translation: 'His throne extends over the heavens and the earth.',
+          })
         : HttpResponse.error(),
     ),
   )
@@ -174,7 +383,14 @@ it('describes the supported languages and focuses the recordings heading when op
   expect(input).toHaveAccessibleDescription(/Arabic or English/)
 
   await user.type(input, 'kursi{Enter}')
-  await user.click(await screen.findByRole('button', { name: /2:255/ }))
+  const result = await screen.findByRole('button', { name: /2:255/ })
+
+  expect(screen.getAllByRole('mark').map((mark) => mark.textContent)).toEqual([
+    'كُرْسِيُّهُ',
+    'His throne',
+  ])
+
+  await user.click(result)
 
   expect(screen.getByRole('heading', { name: '3 recordings' })).toHaveFocus()
 })
