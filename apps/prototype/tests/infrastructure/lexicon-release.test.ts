@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { globSync } from 'node:fs'
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { access, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, it } from 'vitest'
@@ -88,6 +88,15 @@ const itWithDictionaries = createReaderBundleTest(
     })
   },
 )
+
+itWithDictionaries.beforeAll(async ({ output }) => {
+  const reader = join(output, 'functions/quran-reader')
+
+  await Promise.all([
+    access(join(reader, 'lane-data/coverage.json')),
+    access(join(reader, 'mufradat-data/coverage.json')),
+  ])
+}, 60_000)
 
 itWithDictionaries(
   'reports dictionary overlap for every source word separately from occurrence-verified words',
