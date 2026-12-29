@@ -60,7 +60,9 @@ This file owns rules shared by the personal-tools workspace. App-specific additi
 
 Apply these conventions when creating, triaging or starting work on issues. Keep the vocabulary small; add labels only when they support a useful filter.
 
-- When starting work on a repository issue, name the Codex chat `#<number> — <exact issue title>` as soon as the issue is identified. Use a supported session-title tool if available. If it is unavailable, suggest the title once and continue. When asked to rename a chat, preserve the GitHub issue title.
+- When starting work on a repository issue, read its title and labels, then name the current Codex chat `[<feature>] #<number> — <exact issue title>`. Preserve any name the user explicitly chose. Use a supported session-title tool if available. If it is unavailable, suggest the title once and continue.
+  - Use only `feature:*` labels for the prefix. Drop `feature:`, replace hyphens with spaces and capitalise each word, preserving acronyms such as QUL. Join multiple names in label order with a plus sign, as in `[Quran Reader + Word Analysis]`.
+  - With no feature label, keep `#<number> — <exact issue title>`. Renaming a chat must leave the GitHub issue title unchanged.
 - Do not include model or reasoning-effort recommendations in issues or handoffs, or gate issue work on model selection.
 - Choose exactly one work type: `type:feature` (new capability), `type:refactor` (restructure or standardise existing functionality), `type:design` (design exploration, specification or application), `type:bug` (correct a defect), or `type:maintenance` (routine upkeep).
 - Apply one or more relevant areas: `area:quran`, `area:design-system`, `area:prototype`, and `area:next-app`. Use the shared area alone for repository-wide design-system work; add app areas when they identify concrete consumers affected by the issue.
