@@ -1,0 +1,158 @@
+# Study and recall from the Mushaf
+
+**Approved direction · Hybrid, 27 December 2026.** The reader should be able to finish a page without opening a tool. Selecting a word replaces the navigation row with actions for that word. One match fits beside the page. A list of matches gets its own screen.
+
+Use the [delivery order and decisions](https://github.com/usmaanalii/personal-tools/issues/257#hybrid-redesign-order) and the [redesign tickets](https://github.com/usmaanalii/personal-tools/milestone/4) for scope. Start with D1–D3. The [earlier Recall in Place decision](https://usmaanalii.github.io/personal-tools/storybook/iframe.html?id=design-history-study-library-experience--docs&viewMode=docs) explains the existing behaviour. The boards below show the intended design. Each section calls out where the later walkthrough changed an interaction.
+
+**The generated Arabic, aayah numbers and dates contain illustrative examples and errors.** Use the selected edition for every word, glyph, position and reference. Never transcribe a board into a fixture. The boards document design intent. They do not establish what has shipped.
+
+## D1 Reader and navigation
+
+[#276](https://github.com/usmaanalii/personal-tools/issues/276) · [Read, select and discover](https://github.com/usmaanalii/personal-tools/blob/main/apps/prototype/quran-questions-recall/design-history/hybrid-study/evidence/reader.jpg) · [Study menu](https://github.com/usmaanalii/personal-tools/blob/main/apps/prototype/quran-questions-recall/design-history/hybrid-study/evidence/library.jpg)
+
+Open page 121. Search, a centred page number and the menu share a compact bottom row. Use warm ivory, near-black Arabic and burnt sienna controls. A large heading or permanent sign-in message would displace the text. Put sign-in and reading settings within reach through the menu. Hide the logo with the controls.
+
+Toggle controls twice, jump to a page and return. The text stays still. Next page sits on the left, Previous on the right. Swipe right to advance where swiping is supported. Keep Strict Mushaf line breaks and the reader’s chosen Adaptive size. After zooming, a tap still selects the intended word. Apply the palette only to this prototype.
+
+{{evidence: reader}}
+
+## D2 Word actions and study
+
+[#277](https://github.com/usmaanalii/personal-tools/issues/277) · [Selection and preview](https://github.com/usmaanalii/personal-tools/blob/main/apps/prototype/quran-questions-recall/design-history/hybrid-study/evidence/reader.jpg) · [Corrections and practice](https://github.com/usmaanalii/personal-tools/blob/main/apps/prototype/quran-questions-recall/design-history/hybrid-study/evidence/answers.jpg)
+
+Select a word. Apricot tint and an underline mark the exact span. Find similar, Ask, more actions and close replace the resting row. Find similar opens one match, sized to its contents. Ask carries the selected passage into D6. Close returns focus to the word. Keep the selected line visible above a compact sheet on phones or beside a panel on desktop.
+
+**Mushaf walkthrough.** On page 9, a marked aayah or count opens the prompts for 2:58. Choose Study to see one short answer. Reveal the memory aid, explanation, sources or original separately. Return to the same line. A page remains readable during [loading](https://usmaanalii.github.io/personal-tools/storybook/iframe.html?id=quran-questions-recall--loading&viewMode=story) and with [no questions](https://usmaanalii.github.io/personal-tools/storybook/iframe.html?id=quran-questions-recall--empty&viewMode=story). A [failed lookup](https://usmaanalii.github.io/personal-tools/storybook/iframe.html?id=quran-questions-recall--failure&viewMode=story) offers retry. Do not present a failed search as an empty result.
+
+**Hybrid walkthrough.** Study, explore, practise and reveal each of these question types.
+
+| Type                                                                                                                                             | Study                                                                                             | Recall                                                                                                        |
+| ------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Comparison · [#259](https://github.com/usmaanalii/personal-tools/issues/259) and [#260](https://github.com/usmaanalii/personal-tools/issues/260) | Enter at 2:58 or 7:161. Pair the excerpts and show the changed order.                             | Cover the relevant words in both passages. A detour to the other passage keeps the same prompt.               |
+| Explanation · [#261](https://github.com/usmaanalii/personal-tools/issues/261)                                                                    | Show the selected expression and a concise explanation. Offer linguistic detail separately.       | Ask for the meaning without giving away the comparison on the same aayah.                                     |
+| Occurrences · [#262](https://github.com/usmaanalii/personal-tools/issues/262)                                                                    | Step through a phrase in 17:61–63 or expand all matches. Keep scope and partial coverage visible. | Cover each verified occurrence. Previous match is on the left and Next match on the right, unlike page turns. |
+| Sequence · [#263](https://github.com/usmaanalii/personal-tools/issues/263)                                                                       | Show an ordered passage with the transition in context.                                           | Cue the ending, reveal only the next opening and leave later openings covered.                                |
+
+Compare the existing [reading comparison](https://usmaanalii.github.io/personal-tools/storybook/iframe.html?id=quran-questions-recall--reading-comparison&viewMode=story), [occurrences](https://usmaanalii.github.io/personal-tools/storybook/iframe.html?id=quran-questions-recall--occurrences&viewMode=story) and [occurrence recall](https://usmaanalii.github.io/personal-tools/storybook/iframe.html?id=quran-questions-recall--occurrence-recall&viewMode=story) stories. These are starting points for the redesign.
+
+{{evidence: answers}}
+
+**Long answers and corrections.** Start with the essential distinction. For a seven-part comparison, show one difference at a time on a phone and make the full RTL table available. Keep a correction beside the affected explanation, retain earlier wording and connect each follow-up to its parent. Distinguish structured tables, diagrams and timelines from original images with descriptions. A quiz about two passages that share a phrase should ask about order, not simply which contains it.
+
+The longer exploration also tried a contents list, previous and next sections, continuous reading with resume, zoomable attachments and a generated quiz. These are discovery examples. Check the ticket before adding a new control. Keep disputed aids out of practice until reviewed.
+
+## D3 Direct recall
+
+[#278](https://github.com/usmaanalii/personal-tools/issues/278) · [Setup, prompt and completion](https://github.com/usmaanalii/personal-tools/blob/main/apps/prototype/quran-questions-recall/design-history/hybrid-study/evidence/recall.jpg) · [One at a time](https://usmaanalii.github.io/personal-tools/storybook/iframe.html?id=quran-questions-recall--one-at-a-time&viewMode=story)
+
+**Direct recall.** From a marked aayah choose a prompt or Practise both. Skip the group picker on direct entry. A dedicated Recall session can still choose the group and method. Show progress and Reveal first. Offer Try again and Recalled after reveal. A failed save keeps the decision available for retry. On interruption, restore confirmed progress without an extra rating.
+
+**One at a time.** Try both orders with a comparison and an explanation on 2:58. Cover both from the first frame, including accessible text. Distinguish the active target from muted blanks. Reveal one, switch and cover it again. Keep shared words and quotations protected while they could disclose a sibling answer. Resize the passage and change reading mode. Covers must follow the right words. Rate one prompt, then return to the original line with the other still pending.
+
+{{evidence: recall}}
+
+## D4 Search and comparison
+
+[#279](https://github.com/usmaanalii/personal-tools/issues/279) · [All matches and Compare](https://github.com/usmaanalii/personal-tools/blob/main/apps/prototype/quran-questions-recall/design-history/hybrid-study/evidence/search.jpg) · [Single match](https://github.com/usmaanalii/personal-tools/blob/main/apps/prototype/quran-questions-recall/design-history/hybrid-study/evidence/reader.jpg)
+
+From one match, open All matches. Lead with the Arabic excerpt and make the reference secondary. Underline the active occurrence even when the same word repeats. Search for قال within Al-Isrāʾ through An-Nās. Expand to the whole Qur’an and reverse the change without losing the query. Keep filters available on demand. Show Reset while filters are active.
+
+Compare two labelled passages. Hide and reveal differences. Open the exact word in the Mushaf, then go back to the same result and scroll position. A partial list, no matches and a failed lookup need different messages. A retry keeps the phrase.
+
+{{evidence: search}}
+
+## D5 Page notes and Library
+
+[#280](https://github.com/usmaanalii/personal-tools/issues/280) · [Study menu, results and saved question](https://github.com/usmaanalii/personal-tools/blob/main/apps/prototype/quran-questions-recall/design-history/hybrid-study/evidence/library.jpg)
+
+Page notes shows this page. Library searches all saved questions. Try a reference, a remembered word and an unlinked question. Use flat rows with a passage, reference and question. Keep filters and import accessible without expanding forms in the list. Distinguish an empty library, an empty search and a failed load.
+
+Open a question. Keep its current answer prominent. Expand Study tools to compare, memorise or practise transitions. Group management actions separately. Preserve follow-ups, corrections and undo removal. Back restores the selected row, filters and scroll. Returning to the reader restores its passage. Changing accounts must never show someone else’s entries.
+
+{{evidence: library}}
+
+## D6 Question editor
+
+[#281](https://github.com/usmaanalii/personal-tools/issues/281) · [New question](https://github.com/usmaanalii/personal-tools/blob/main/apps/prototype/quran-questions-recall/design-history/hybrid-study/evidence/search.jpg) · [Edit, add location and retry](https://github.com/usmaanalii/personal-tools/blob/main/apps/prototype/quran-questions-recall/design-history/hybrid-study/evidence/editor.jpg)
+
+Ask starts with the Arabic context, question, optional answer and Save. Leave source, image, topics and notes collapsed with their existing values intact. Library also supports an unlinked question. From 20:118, add 20:119, choose Word or Aayah and check both excerpts before saving. Cancelling selection keeps the first passage. Ask the learner to resolve ambiguous matches.
+
+Open a section with an invalid field and focus the error. Retry a failed save without losing the draft or creating a duplicate. Reopen the saved question and check both locations, private image descriptions and earlier answers.
+
+{{evidence: editor}}
+
+## D7 Qaf import
+
+[#282](https://github.com/usmaanalii/personal-tools/issues/282) · [Choose, review and recover](https://github.com/usmaanalii/personal-tools/blob/main/apps/prototype/quran-questions-recall/design-history/hybrid-study/evidence/import.jpg) · [#258](https://github.com/usmaanalii/personal-tools/issues/258) · [Comparison import](https://usmaanalii.github.io/personal-tools/storybook/iframe.html?id=quran-questions-recall--comparison-import&viewMode=story) · [Saved evidence](https://usmaanalii.github.io/personal-tools/storybook/iframe.html?id=quran-questions-recall--comparison-evidence&viewMode=story)
+
+**Paste one answer.** Preview the matched passage directly. Retain editable input after invalid JSON. Check word positions against the edition before save. Preserve original wording separately when it differs from the printed text. Open the saved answer after reload.
+
+**Import conversations.** Choose conversations by turn count. Review eligible turns with their parents, follow-ups and corrections. Expand sources and visuals on demand. Keep rejected turns out of the selection. Show saved, updated, skipped and failed counts separately. Retry only failed turns. Reimporting an attachment retains edits, notes and review history. Clearing the preview leaves saved questions intact.
+
+The exploration paired four question types with a copyable Qaf request, structured response, validation and preview. Retain plain notes and legacy answers. The request builder was a proposal. Direct transfer from a private chat remains outside v2.
+
+{{evidence: import}}
+
+## D8 Memorisation and transitions
+
+[#283](https://github.com/usmaanalii/personal-tools/issues/283) · [Map, transition and reveal](https://github.com/usmaanalii/personal-tools/blob/main/apps/prototype/quran-questions-recall/design-history/hybrid-study/evidence/map.jpg)
+
+Scan the ordered themes and ranges. Hide themes without removing the ranges. Add a section for 19:65–66, then a transition from 19:65. Keep add controls out of the review path. A bad reference preserves the draft. Pending checks must not steal focus or allow duplicate saves.
+
+Review the ending. Only Reveal next opening exposes the verified opening and rating choices. Back returns to the same entry. Check saved sections after reload. This journey concerns existing local maps. [#263](https://github.com/usmaanalii/personal-tools/issues/263) covers imported sequences.
+
+{{evidence: map}}
+
+## D9 Mistake history
+
+[#284](https://github.com/usmaanalii/personal-tools/issues/284) · [Log, inspect and return](https://github.com/usmaanalii/personal-tools/blob/main/apps/prototype/quran-questions-recall/design-history/hybrid-study/evidence/mistakes.jpg)
+
+**Refinement.** Use the field order in the first panel inside a compact contextual sheet. Keep the selected word visible. Show edition, page, reference, type and date. Expand a note only on request. Cancel leaves the count unchanged. Retry retains the entry.
+
+Log the second occurrence of the same word on page 1 on two dates. Expand the word in history and open each date. Show the original edition and exact occurrence after a profile change. Return to the same group, date and focus. Resolve preserves history. Logging the mistake again reopens it. Leaving logging mode restores normal selection.
+
+{{evidence: mistakes}}
+
+## Page and range practice
+
+**Page practice · [#264](https://github.com/usmaanalii/personal-tools/issues/264).** Try page 9 with two questions on aayah 58 and one each on 59 and 60. Tap a marker or the page count. Group prompts by opening words and count. Practise one, both on 58 or the full page. Advance in Mushaf order, count each question once and leave future answers covered. Report completion in the footer and return to reading. An empty page offers no empty session.
+
+**Range practice · [#265](https://github.com/usmaanalii/personal-tools/issues/265).** Preview pages 9–11 with eight questions. Update the count as the bounds change. A single page is valid. Distinguish invalid bounds, no eligible questions and unavailable pages. Cover current and later targets before the preview or the next page appears. Skip empty pages and duplicate links. Return from comparison to the same queue position. Pause covers the answer again. Resume, change range, repeat or finish without an extra rating.
+
+## Flags and review
+
+**Flagged recall and Review sample · [#266](https://github.com/usmaanalii/personal-tools/issues/266).** Flag before or after reveal. Undo without rating or advancing. Finish the sample with two of eight flagged, then jump from page 9 to 11, skipping 10. Recalled removes the item from the immediate retry queue. Keep flagged retains it for another pass. Offer a retry only when something remains.
+
+**Saved flags · [#267](https://github.com/usmaanalii/personal-tools/issues/267).** Reopen at the last page with flags on pages 9, 11, 288 and 310. Practise pages 9–11, clear one flag, then review the entire Mushaf. Count questions once and distinguish those outside the range. Protect the review on entry. Read without rating. Keep flags local to the learner and browser, and explain when storage is unavailable.
+
+**Spaced review · [#268](https://github.com/usmaanalii/personal-tools/issues/268).** Four flagged questions can mean only one due. Again tomorrow uses the local review date. Successful reviews suggest 3, 7, 14 and then 30 days. Show the date, other intervals and retirement. Clearing the immediate retry does not cancel the next review. The walkthrough’s time preview is a demonstration control.
+
+**Catch up · [#268](https://github.com/usmaanalii/personal-tools/issues/268).** After five missed days, try six overdue, one due today and one future item. Offer the oldest three, all seven due or a page range. Break ties in Mushaf order. Continue or stop after a short round. Preserve future dates and outstanding items. Recheck on return and local date change. Show the next review when caught up.
+
+## Recall during reading
+
+**Reading · [#269](https://github.com/usmaanalii/personal-tools/issues/269).** Leave normal recitation uncovered by default. A cue and remaining count invite practice without opening it. Dismiss without changing dates. Rating updates only that question. Page turns do not require clearing earlier items.
+
+**Read ahead.** From page 8, choose the next-page cue to enter page 9 already protected or turn normally to read. Within a page, mark the opening before the target. Optional covers protect overdue words. Uncovering one to read does not rate it. This later choice supersedes the early Saved flags demo that covered text on ordinary entry.
+
+**One at a time.** With two overdue prompts on 2:58, repeat D3 in both directions. Confirm that the untouched question remains overdue after rating the other. Keep it covered on return and reload after protected recall until the reader explicitly uncovers it. Restore line and focus without launching another question.
+
+## Earlier directions
+
+The owner chose B for refinement, then chose Hybrid. A supplied the warm reading surface. B made a large result set easier to scan. C let the learner inspect a single passage without leaving the page. Hybrid keeps the page visible for a quick lookup and opens the full index only when requested.
+
+{{evidence: paper, index, context}}
+
+The earlier B designs explored the bottom row, dedicated search and Page notes. Their indigo palette and white background were superseded.
+
+{{evidence: index-reader}}
+
+{{evidence: index-search}}
+
+{{evidence: index-notes}}
+
+## Evidence and verification
+
+The boards come from the _Redesign study library for Mushaf_ review on 27 December 2026. ImageGen produced the concepts from the mobile reading brief and the subsequent journey review. The recorded revision is the [repository baseline during the board review](https://github.com/usmaanalii/personal-tools/tree/2499cd9ae8ecc954978c97a849ebb520397ca049/apps/prototype/study-library). Capture details use the original file times and pixel dimensions. The later walkthroughs from 27–28 December used private examples. Their scenarios are described here so the files can stay local.
+
+Use the [prototype guide](https://github.com/usmaanalii/personal-tools/tree/main/apps/prototype/quran-questions-recall) for existing journeys. Each ticket defines the required outcome. Reproduce the named states with synthetic data at 320 and 390 CSS pixels and on desktop. Compare the reading area, spacing, controls and return position with the approved panels. Check keyboard focus, 44 px controls, RTL navigation, touch and screen reader output before and after reveal. Pair each implemented capture with its reference, link the tested revision and record any remaining difference. Keep the original concepts intact.

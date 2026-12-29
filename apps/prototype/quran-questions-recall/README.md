@@ -2,6 +2,8 @@
 
 [Open Quran Questions & Recall](https://usmaanalii.github.io/personal-tools/quran-questions-recall/) and sign in to save questions beside a passage. Questions and images sync across devices. Review dates, maps, transitions and mistake history stay in this browser.
 
+For the approved redesign, see [Hybrid study and recall](design-history/hybrid-study/decision.md). It maps the screen designs and walkthroughs to [the v2 tickets](https://github.com/usmaanalii/personal-tools/issues/257#hybrid-redesign-order). The steps below describe the current app.
+
 ## Study a page
 
 1. In Mushaf Reader, open page `121` and tap **Study this page**.
