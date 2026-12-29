@@ -2,7 +2,12 @@ import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import test from 'node:test'
-import { getPreviewOrigins, syncAccess } from './sync.mjs'
+import {
+  getPreviewOrigins,
+  getPreviews,
+  syncAccess,
+  getChanges,
+} from './sync.mjs'
 
 const origin =
   'https://personal-tools-preview-git-test-supabase-ef0958-usyyys-projects.vercel.app'
@@ -23,18 +28,111 @@ test('exits unsuccessfully when the workflow has no QA credential', () => {
 function preview(url, status = 'Ready') {
   return {
     user: { id: 35613825 },
-    body: `| [personal-tools-preview](${project}) | ![${status}](icon) [${status}](${project}/abc) | [Preview](${url}) | time |`,
+    body: `| [personal-tools-preview](${project}) | ![${status}](https://vercel.com/static/status/ready.svg) [${status}](${project}/abc) | [Preview](${url}) | time |`,
   }
 }
 
 function pull(number) {
   return {
     number,
-    head: { repo: { full_name: 'usmaanalii/personal-tools' } },
+    head: {
+      sha: String(number).repeat(40),
+      repo: { full_name: 'usmaanalii/personal-tools' },
+    },
     user: { type: 'User' },
     author_association: 'OWNER',
   }
 }
+
+test('reports the ready branch and head for each trusted PR including ones still waiting', async () => {
+  const ready = pull(1)
+  const waiting = pull(2)
+  const pages = new Map([
+    ['pulls?state=open&base=main&per_page=100&page=1', [ready, waiting]],
+    ['issues/1/comments?per_page=100&page=1', [preview(origin)]],
+    ['issues/2/comments?per_page=100&page=1', [preview(stale, 'Building')]],
+  ])
+
+  const previews = await getPreviews(async (path) => pages.get(path))
+
+  assert.deepEqual(previews, [
+    {
+      number: 1,
+      sha: ready.head.sha,
+      origins: [origin],
+      deployments: [`${project}/abc`],
+    },
+    { number: 2, sha: waiting.head.sha, origins: [], deployments: [] },
+  ])
+})
+
+function openPull() {
+  return { ...pull(1), state: 'open', base: { ref: 'main' }, changed_files: 1 }
+}
+
+test('returns the files for a trusted open PR at the requested commit', async () => {
+  const pr = openPull()
+  const files = [
+    {
+      filename: 'supabase/migrations/20261229075206_example.sql',
+      status: 'added',
+    },
+  ]
+  const pages = new Map([
+    ['pulls/1', pr],
+    ['pulls/1/files?per_page=100&page=1', files],
+  ])
+
+  const changes = await getChanges(
+    async (path) => pages.get(path),
+    pr.number,
+    pr.head.sha,
+  )
+
+  assert.deepEqual(changes, files)
+})
+
+test('refuses a moved head, closed PR, changed base or untrusted author', async () => {
+  const pr = openPull()
+
+  for (const changed of [
+    { head: pull(2).head },
+    { state: 'closed' },
+    { base: { ref: 'develop' } },
+    { author_association: 'NONE' },
+    { head: { ...pr.head, repo: { full_name: 'other/fork' } } },
+  ]) {
+    const github = async (path) =>
+      path === 'pulls/1' ? { ...pr, ...changed } : [{}]
+
+    await assert.rejects(
+      getChanges(github, pr.number, pr.head.sha),
+      /Expected trusted open PR/,
+    )
+  }
+})
+
+test('rejects an incomplete PR file list', async () => {
+  const pr = openPull()
+  const github = async (path) => (path === 'pulls/1' ? pr : [])
+
+  await assert.rejects(
+    getChanges(github, pr.number, pr.head.sha),
+    /Incomplete PR/,
+  )
+})
+
+test('rejects ambiguous pull numbers and abbreviated commits before contacting GitHub', async (t) => {
+  const github = t.mock.fn()
+  const pr = openPull()
+
+  await assert.rejects(
+    getChanges(github, '../issues', pr.head.sha),
+    /Invalid PR/,
+  )
+  await assert.rejects(getChanges(github, 1, 'abc1234'), /Invalid PR/)
+  assert.equal(github.mock.callCount(), 0)
+})
 
 test('returns each ready Vercel branch once across open PRs targeting main', async () => {
   const second =
