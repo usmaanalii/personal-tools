@@ -7,7 +7,7 @@ import {
   DialogTrigger,
   IconButton,
 } from '@scratch-pages/ui'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { ReadingSheet } from '@prototype/src/features/mushaf/reading-controls'
 import {
   MushafPage,
@@ -170,8 +170,10 @@ type Groups = Awaited<ReturnType<typeof verifyPage>>
 export function ProtectedPage({
   questions,
   onRate,
+  renderPage = (props) => <MushafPage {...props} />,
   ...page
 }: MushafPageProps & {
+  readonly renderPage?: (page: MushafPageProps) => ReactNode
   readonly questions: Questions
   readonly onRate: Rate
 }) {
@@ -204,7 +206,7 @@ export function ProtectedPage({
     return () => controller.abort()
   }, [questions, source, number, needed, attempt])
 
-  if (!needed) return <MushafPage {...page} />
+  if (!needed) return renderPage(page)
 
   const groups = result?.questions === questions ? result?.groups : undefined
 
@@ -231,6 +233,8 @@ export function ProtectedPage({
 
   return (
     <>
+      {renderPage({ ...page, concealedWords: covered })}
+
       {groups.map(({ reference, prompts }) => (
         <DialogRoot key={reference}>
           <DialogTrigger asChild>
@@ -263,8 +267,6 @@ export function ProtectedPage({
           </DialogContent>
         </DialogRoot>
       ))}
-
-      <MushafPage {...page} concealedWords={covered} />
     </>
   )
 }

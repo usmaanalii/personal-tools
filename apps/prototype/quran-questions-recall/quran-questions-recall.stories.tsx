@@ -141,6 +141,7 @@ export const ReadingComparison: Story = {
 }
 
 export const SignedOut: Story = {
+  parameters: { layout: 'fullscreen' },
   render: () => (
     <QuranQuestionsRecallPage
       getAccessToken={undefined}

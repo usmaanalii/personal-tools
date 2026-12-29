@@ -14,7 +14,25 @@ Open page 121. Search, a centred page number and the menu share a compact bottom
 
 Toggle controls twice, jump to a page and return. The text stays still. Next page sits on the left, Previous on the right. Swipe right to advance where swiping is supported. Keep Strict Mushaf line breaks and the reader’s chosen Adaptive size. After zooming, a tap still selects the intended word. Apply the palette only to this prototype.
 
-{{evidence: reader}}
+### Page 121 in the reader
+
+Compare the left panel of **Hybrid · Reading and discovery** with the [Signed Out story on page 121](https://usmaanalii.github.io/personal-tools/storybook/iframe.html?id=quran-questions-recall--signed-out&viewMode=story&page=121). The captures use the QUL 1405H font and printed lines. The ivory background (#fdf7eb), ink (#191410) and sienna controls (#893615) apply only to Questions & Recall. The row adds two 44 px page turns for people who do not swipe. Its space stays reserved when the controls and logo disappear so the words stay in place.
+
+{{evidence: reader, d1-after-390, d1-hidden}}
+
+The **Navigation and Library** board shows a full screen. On phones, Study opens in the shared menu over the passage. Reading settings temporarily replaces the study links so Done fits at 320 px. Guests can sign in here. The signed-in example uses a synthetic account.
+
+{{evidence: library, d1-menu}}
+
+### Before and after
+
+In Chromium at 390 × 844 px the printed page started 96 px down for a guest and 264 px down when signed in. Both now start 39 px down and use the full 390 px width, up from 358 px. The resting views matched pixel for pixel for both account states at each width. Each group shows the guest and signed-in baselines followed by the shared result. The screenshots document the local #276 build. The earlier design rounds remain below.
+
+{{evidence: d1-before-guest-320, d1-before-320, d1-after-320}}
+
+{{evidence: d1-before-guest-390, d1-before-390, d1-after-390}}
+
+{{evidence: d1-before-guest-1440, d1-before-1440, d1-after-1440}}
 
 ## D2 Word actions and study
 

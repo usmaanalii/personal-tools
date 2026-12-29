@@ -23,6 +23,55 @@ beforeEach(() => {
   )
 })
 
+async function searchReader(phrase: string) {
+  server.use(
+    http.get(getQulAssetUrl('p1.json'), buildQulPageResponse),
+    http.get(questions, () => HttpResponse.json([])),
+  )
+
+  const { user } = renderQuranQuestionsRecallPage(
+    `${import.meta.env.BASE_URL}quran-questions-recall/?page=1`,
+  )
+
+  await screen.findByRole('region', { name: 'Page 1' })
+
+  await user.click(screen.getByRole('button', { name: 'Search' }))
+  await user.type(
+    screen.getByRole('textbox', { name: 'Arabic phrase or passage reference' }),
+    `${phrase}{Enter}`,
+  )
+
+  return within(await screen.findByRole('list', { name: 'Similar passages' }))
+}
+
+it('shows the full aayah and highlights only the matching letters of قال in 17:49 and 17:61', async () => {
+  const results = await searchReader('قال')
+
+  const first = results.getByRole('button', { name: /17:49/ })
+  const second = results.getByRole('button', { name: /17:61/ })
+
+  expect(first).toHaveTextContent(
+    'وَقَالُوٓاْ أَءِذَا كُنَّا عِظَٰمٗا وَرُفَٰتًا أَءِنَّا لَمَبۡعُوثُونَ خَلۡقٗا جَدِيدٗا',
+  )
+  expect(within(first).getByRole('mark').textContent).toBe('قَالُ')
+  expect(second).toHaveTextContent(
+    'وَإِذۡ قُلۡنَا لِلۡمَلَٰٓئِكَةِ ٱسۡجُدُواْ لِأٓدَمَ فَسَجَدُوٓاْ إِلَّآ إِبۡلِيسَ قَالَ ءَأَسۡجُدُ لِمَنۡ خَلَقۡتَ طِينٗا',
+  )
+  expect(within(second).getByRole('mark').textContent).toBe('قَالَ')
+})
+
+it('highlights both occurrences of من in 17:1 with their original vowel marks', async () => {
+  const results = await searchReader('من')
+
+  const verse = results.getByRole('button', { name: /17:1$/ })
+
+  expect(
+    within(verse)
+      .getAllByRole('mark')
+      .map((mark) => mark.textContent),
+  ).toEqual(['مِّنَ', 'مِنۡ'])
+})
+
 function buildQuestion(overrides: Partial<StudyQuestion> = {}): StudyQuestion {
   return {
     id: crypto.randomUUID(),

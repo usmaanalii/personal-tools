@@ -6,17 +6,21 @@ import { layoutNames } from './reading-layout'
 
 export function ReadingMenuLinks({
   reading,
+  menuLinks,
   children,
   ...settings
 }: {
   readonly reading: ReadingControls | 'aayah'
   readonly page?: number
+  readonly menuLinks?: ReactNode
   readonly children?: ReactNode
 }) {
   const [expanded, setExpanded] = useState(false)
 
   return (
     <>
+      {!expanded && menuLinks}
+
       <Button
         variant="ghost"
         icon="settings"
