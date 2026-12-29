@@ -1,4 +1,11 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { it, expect, vi, onTestFinished } from 'vitest'
 import { http, HttpResponse } from 'msw'
@@ -10,6 +17,7 @@ import {
 import { readFileSync } from 'node:fs'
 import type { MicrophoneOptions, PositionEvent } from '@tilawa/core'
 import Companion from './companion'
+import { SessionReview } from './review'
 
 it('selects pages 121 to 122 for assisted recitation', async () => {
   const user = userEvent.setup()
@@ -40,6 +48,7 @@ it('limits assistance to a page or a set passage', async () => {
 })
 
 const sdk = vi.hoisted(() => ({
+  startMemorization: vi.fn(),
   stopPractice: vi.fn(),
   practiceTrack: vi.fn<() => { enabled: boolean } | undefined>(),
   release: vi.fn(),
@@ -51,7 +60,10 @@ const sdk = vi.hoisted(() => ({
 vi.mock('@tilawa/core/web', () => ({
   createTilawa: async () => ({
     dispose: vi.fn(),
-    startMemorization: () => ({ subscribe: sdk.subscribe, dispose: vi.fn() }),
+    startMemorization: sdk.startMemorization.mockImplementation(() => ({
+      subscribe: sdk.subscribe,
+      dispose: vi.fn(),
+    })),
     listen: sdk.listen,
   }),
   prepareMicrophone: () => ({
@@ -71,7 +83,30 @@ vi.mock('@tilawa/core/web', () => ({
   }),
 }))
 
-async function preparePassage() {
+function servePages(...pages: number[]) {
+  mockPageFontAndGetRegistry()
+  onTestFinished(() => {
+    vi.unstubAllGlobals()
+  })
+
+  for (const page of pages) {
+    server.use(
+      http.get(getQulAssetUrl(`p${page}.json`), () =>
+        HttpResponse.text(
+          readFileSync(`public/qul-1405h/p${page}.json`, 'utf8'),
+        ),
+      ),
+      http.get(getQulAssetUrl(`p${page}.woff2`), () =>
+        HttpResponse.arrayBuffer(
+          new Uint8Array(readFileSync(`public/qul-1405h/p${page}.woff2`))
+            .buffer,
+        ),
+      ),
+    )
+  }
+}
+
+async function preparePassage(mode: 'passage' | 'page' = 'passage') {
   vi.stubGlobal(
     'AudioContext',
     class {
@@ -79,9 +114,9 @@ async function preparePassage() {
       async close() {}
     },
   )
-  mockPageFontAndGetRegistry()
+  servePages(604)
   onTestFinished(() => {
-    vi.unstubAllGlobals()
+    localStorage.clear()
     vi.useRealTimers()
     vi.clearAllMocks()
   })
@@ -90,19 +125,16 @@ async function preparePassage() {
   sdk.listen.mockResolvedValue({})
   const track = { enabled: true }
   sdk.getAudioTracks.mockReturnValue([track])
-  server.use(
-    http.get(getQulAssetUrl('p604.json'), () =>
-      HttpResponse.text(readFileSync('public/qul-1405h/p604.json', 'utf8')),
-    ),
-    http.get(getQulAssetUrl('p604.woff2'), () =>
-      HttpResponse.arrayBuffer(
-        new Uint8Array(readFileSync('public/qul-1405h/p604.woff2')).buffer,
-      ),
-    ),
-  )
 
   const user = userEvent.setup()
   render(<Companion />)
+
+  if (mode === 'page') {
+    await user.click(screen.getByRole('button', { name: /Al-Ikhlas/ }))
+    await user.click(screen.getByRole('button', { name: 'Page' }))
+    await user.click(screen.getByRole('button', { name: 'Done' }))
+  }
+
   await user.click(screen.getByRole('button', { name: 'Prepare offline' }))
   const start = await screen.findByRole('button', { name: 'Start reciting' })
 
@@ -125,6 +157,30 @@ function advance(ms: number) {
     vi.advanceTimersByTime(ms)
   })
 }
+
+it('gives Tilawa the range from Al-Ikhlas 1 through An-Nas 6 for page 604', async () => {
+  const start = await preparePassage('page')
+
+  await act(async () => fireEvent.click(start))
+
+  expect(sdk.startMemorization).toHaveBeenCalledWith({
+    from: { surah: 112, ayah: 1 },
+    to: { surah: 114, ayah: 6 },
+  })
+})
+
+it('shows the three surah headings and basmalahs on page 604 while keeping the aayaat hidden', async () => {
+  const start = await preparePassage('page')
+
+  await act(async () => fireEvent.click(start))
+
+  for (const name of ['سُورَةُ الإخلاص', 'سُورَةُ الفلق', 'سُورَةُ الناس']) {
+    expect(screen.getByRole('heading', { name })).toBeVisible()
+  }
+
+  expect(screen.getAllByText(/^بِسْمِ/)).toHaveLength(3)
+  expect(screen.queryByText('قُلۡ')).not.toBeInTheDocument()
+})
 
 it('starts with controls hidden and toggles both bars without interrupting a timed hint', async () => {
   const start = await preparePassage()
@@ -163,7 +219,13 @@ it('reveals the first word after five seconds and the next after another five', 
   expect(screen.getByText('هُوَ')).toBeInTheDocument()
 })
 
-function hear(number: number, ayah = 1, confidence = 1, firstWord = number) {
+function hear(
+  number: number,
+  ayah = 1,
+  confidence = 1,
+  start = { ayah, word: number },
+  state: PositionEvent['state'] = 'locked',
+) {
   const word = { surah: 112, ayah, word: number }
   const receive = sdk.subscribe.mock.calls.at(-1)?.[0]
 
@@ -176,11 +238,11 @@ function hear(number: number, ayah = 1, confidence = 1, firstWord = number) {
       timeMs: 1000,
       referenceVersion: 'ref-v6-45',
       expected: word,
-      state: 'locked',
+      state,
       observed: [
         {
           word,
-          span: { start: { ...word, word: firstWord }, end: word },
+          span: { start: { ...word, ...start }, end: word },
           confidence,
           cost: 0,
           per: 0,
@@ -209,7 +271,7 @@ it('waits for a full quiet interval after repetition and unrecognised speech', a
   expect(screen.getByText('هُوَ')).toBeInTheDocument()
 })
 
-it('conceals later words on returning to an earlier aayah and resumes from that word', async () => {
+it('holds aayah 2 through an earlier match and rewinds within aayah 2', async () => {
   await startReciting()
   hear(1)
   hear(2)
@@ -221,13 +283,13 @@ it('conceals later words on returning to an earlier aayah and resumes from that 
 
   hear(1)
 
-  expect(screen.getByText('قُلۡ')).toBeInTheDocument()
-  expect(screen.queryByText('هُوَ')).not.toBeInTheDocument()
-  expect(screen.queryByText('ٱلصَّمَدُ')).not.toBeInTheDocument()
+  expect(screen.getByText('ٱلصَّمَدُ')).toBeInTheDocument()
 
-  hear(2)
-  expect(screen.getByText('هُوَ')).toBeInTheDocument()
-  expect(screen.queryByText('أَحَدٌ')).not.toBeInTheDocument()
+  hear(1, 2)
+
+  expect(screen.getByText('أَحَدٌ')).toBeInTheDocument()
+  expect(screen.getAllByText('ٱللَّهُ')).toHaveLength(2)
+  expect(screen.queryByText('ٱلصَّمَدُ')).not.toBeInTheDocument()
 })
 
 it('holds a skipped aayah at its first missing word until a manual hint or a confirmed return', async () => {
@@ -256,13 +318,107 @@ it('holds a skipped aayah at its first missing word until a manual hint or a con
 it('reveals an opening aayah recognised as one run but holds a later run that starts past a gap', async () => {
   await startReciting()
 
-  hear(4, 1, 1, 1)
+  hear(4, 1, 1, { ayah: 1, word: 1 })
   expect(screen.getByText('قُلۡ')).toBeInTheDocument()
   expect(screen.getByText('أَحَدٌ')).toBeInTheDocument()
 
-  hear(4, 3, 1, 1)
+  hear(4, 3, 1, { ayah: 3, word: 1 })
   expect(screen.queryByText('ٱلصَّمَدُ')).not.toBeInTheDocument()
   expect(screen.queryByText('لَمۡ')).not.toBeInTheDocument()
+})
+
+it('catches up within the current aayah after two consecutive matches beyond a gap', async () => {
+  await startReciting()
+  hear(1)
+  hear(3)
+  hear(3)
+  expect(screen.queryByText('هُوَ')).not.toBeInTheDocument()
+
+  hear(4)
+
+  expect(screen.getByText('هُوَ')).toBeInTheDocument()
+  expect(screen.getByText('أَحَدٌ')).toBeInTheDocument()
+  expect(screen.getAllByText('ٱللَّهُ')).toHaveLength(1)
+  click('Finish')
+  expect(screen.getByText('No hints used this session.')).toBeVisible()
+})
+
+it('reveals the whole aayah when a strong match covers the opening after a weak partial match', async () => {
+  await startReciting()
+  const start = { ayah: 1, word: 1 }
+  hear(3, 1, 0.58, start)
+  expect(screen.queryByText('قُلۡ')).not.toBeInTheDocument()
+
+  hear(4, 1, 1, start)
+
+  expect(screen.getByText('قُلۡ')).toBeInTheDocument()
+  expect(screen.getByText('أَحَدٌ')).toBeInTheDocument()
+  expect(screen.getAllByText('ٱللَّهُ')).toHaveLength(1)
+})
+
+it('waits for three consecutive weak matches to recover a missed opening across the aayah boundary', async () => {
+  await startReciting()
+  const start = { ayah: 1, word: 2 }
+  hear(4, 1, 0.1, start)
+  hear(1, 2, 0.01, start)
+  expect(screen.queryByText('قُلۡ')).not.toBeInTheDocument()
+
+  hear(2, 2, 0.29, start)
+
+  expect(screen.getByText('قُلۡ')).toBeInTheDocument()
+  expect(screen.getByText('ٱلصَّمَدُ')).toBeInTheDocument()
+  expect(screen.queryByText('لَمۡ')).not.toBeInTheDocument()
+})
+
+it('recovers an opening first detected before lock when two locked words continue the same span', async () => {
+  await startReciting()
+  const start = { ayah: 1, word: 3 }
+  hear(4, 1, 1, start, 'acquiring')
+  expect(screen.queryByText('قُلۡ')).not.toBeInTheDocument()
+  hear(1, 2, 0.63, start)
+  expect(screen.queryByText('قُلۡ')).not.toBeInTheDocument()
+
+  hear(2, 2, 0.82, start)
+
+  expect(screen.getByText('قُلۡ')).toBeInTheDocument()
+  expect(screen.getByText('ٱلصَّمَدُ')).toBeInTheDocument()
+  expect(screen.queryByText('لَمۡ')).not.toBeInTheDocument()
+})
+
+it('keeps the opening hidden when Tilawa abandons its first guess and locks onto the next aayah', async () => {
+  await startReciting()
+  hear(4, 1, 1, { ayah: 1, word: 3 }, 'acquiring')
+
+  hear(1, 2)
+  hear(2, 2)
+  hear(1, 3)
+
+  expect(screen.queryByText('قُلۡ')).not.toBeInTheDocument()
+  expect(screen.queryByText('ٱلصَّمَدُ')).not.toBeInTheDocument()
+  click('Hint')
+  expect(screen.getByText('قُلۡ')).toBeInTheDocument()
+  expect(screen.queryByText('هُوَ')).not.toBeInTheDocument()
+})
+
+it('reveals the final word of a continuing weak run without waiting for another aayah', async () => {
+  await startReciting()
+  hear(4, 1, 1, { ayah: 1, word: 1 })
+  hear(2, 2, 1, { ayah: 2, word: 1 })
+  hear(4, 3, 1, { ayah: 3, word: 1 })
+  const start = { ayah: 1, word: 2 }
+  hear(1, 4, 0.4, start)
+  expect(screen.getAllByText('وَلَمۡ')).toHaveLength(1)
+  hear(2, 4, 0.46, start)
+  hear(3, 4, 0.51, start)
+  hear(4, 4, 0.54, start)
+
+  hear(5, 4, 0.59, start)
+
+  expect(screen.getByText('أَحَدُۢ')).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Hint' })).toBeDisabled()
+  advance(5000)
+  click('Finish')
+  expect(screen.getByText('No hints used this session.')).toBeVisible()
 })
 
 it('accepts a tentative word when the next word confirms it but holds a single word gap', async () => {
@@ -341,6 +497,22 @@ it('automatically practises a hinted aayah after its last spoken word and return
   expect(screen.getAllByText('ٱللَّهُ')).toHaveLength(2)
 })
 
+it('opens practice for the hinted aayah when the next aayah confirms its ending', async () => {
+  await startReciting()
+  click('Automatic hints, 5s')
+  fireEvent.click(screen.getByRole('switch', { name: 'Practise after hints' }))
+  click('Done')
+  click('Hint')
+  hear(4)
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+
+  hear(1, 2)
+  advance(900)
+
+  expect(screen.getByRole('dialog')).toHaveAccessibleName('Al-Ikhlas · Aayah 1')
+  expect(screen.getByRole('mark')).toHaveTextContent('قُلْ')
+})
+
 it('waits for the spoken final word after a manual hint with timed hints off', async () => {
   await startReciting()
   click('Automatic hints, 5s')
@@ -390,6 +562,28 @@ it('stays on the page for an unassisted aayah and cancels pending practice when 
   expect(screen.getByRole('button', { name: 'Practise aayah 2' })).toBeVisible()
 })
 
+it('restores the delay and both hint switches when Companion reopens', async () => {
+  await preparePassage()
+  click('Automatic hints, 5s')
+  click('Increase delay')
+  fireEvent.click(screen.getByRole('switch', { name: 'Automatic hints' }))
+  fireEvent.click(screen.getByRole('switch', { name: 'Practise after hints' }))
+  click('Done')
+
+  cleanup()
+  vi.useRealTimers()
+  await preparePassage()
+  click('Automatic hints, Off')
+
+  expect(screen.getByText('6 seconds')).toBeVisible()
+  expect(
+    screen.getByRole('switch', { name: 'Automatic hints' }),
+  ).not.toBeChecked()
+  expect(
+    screen.getByRole('switch', { name: 'Practise after hints' }),
+  ).toBeChecked()
+})
+
 it('pauses hints while editing and applies the new delay on closing settings', async () => {
   await startReciting()
 
@@ -433,13 +627,13 @@ it('counts the same hinted word once in review when it is requested again after 
 
   hear(1)
   click('Hint')
-  click('Finish')
+  await act(async () => click('Finish'))
 
   expect(screen.getByText('1 word revealed across 1 aayah')).toBeVisible()
   expect(screen.getByRole('mark')).toHaveTextContent('هُوَ')
 })
 
-it('groups timed and manual hints by aayah and marks the assisted words after Finish', async () => {
+it('marks timed and manual hints on the printed review page and opens practice from a marked word', async () => {
   await startReciting()
   advance(5000)
   hear(1)
@@ -449,20 +643,70 @@ it('groups timed and manual hints by aayah and marks the assisted words after Fi
   click('Hint')
   click('Hint')
 
-  click('Finish')
+  await act(async () => click('Finish'))
   advance(10000)
 
   expect(screen.getByRole('heading', { name: 'Session review' })).toBeVisible()
   expect(screen.getByText('3 words revealed across 2 aayaat')).toBeVisible()
-  expect(screen.getByText('1 word')).toBeVisible()
-  expect(screen.getByText('2 words')).toBeVisible()
-  expect(screen.getByRole('heading', { name: 'Aayah 1' })).toBeVisible()
-  expect(screen.getByRole('heading', { name: 'Aayah 2' })).toBeVisible()
-  expect(screen.getAllByRole('mark').map((item) => item.textContent)).toEqual([
-    'قُلْ',
+  const page = within(screen.getByRole('region', { name: 'Page 604' }))
+  expect(page.getByText('هُوَ')).toBeInTheDocument()
+  expect(page.getAllByRole('mark').map((item) => item.textContent)).toEqual([
+    'قُلۡ',
     'ٱللَّهُ',
     'ٱلصَّمَدُ',
   ])
+
+  const word = page.getByRole('button', {
+    name: 'Practise aayah 2, word 2 · ٱلصَّمَدُ',
+  })
+  fireEvent.click(word)
+
+  const dialog = screen.getByRole('dialog', { name: 'Al-Ikhlas · Aayah 2' })
+  expect(within(dialog).getAllByRole('mark')).toHaveLength(2)
+  click('Back to review')
+  expect(page.getAllByRole('mark')).toHaveLength(3)
+})
+
+it('navigates between marked pages in reading order and keeps the page after practice', async () => {
+  const user = userEvent.setup()
+  servePages(602, 604)
+
+  render(<SessionReview number={604} hints={['112:1:1', '106:1:1']} />)
+
+  expect(await screen.findByRole('region', { name: 'Page 602' })).toBeVisible()
+  expect(screen.getByRole('mark')).toHaveTextContent('لِإِيلَٰفِ')
+  await user.click(screen.getByRole('button', { name: 'Next marked page' }))
+  const last = await screen.findByRole('region', { name: 'Page 604' })
+  await user.click(within(last).getByRole('mark'))
+  await user.click(screen.getByRole('button', { name: 'Back to review' }))
+
+  expect(last).toBeVisible()
+  expect(
+    screen.getByRole('button', { name: 'Next marked page' }),
+  ).toBeDisabled()
+  await user.click(screen.getByRole('button', { name: 'Previous marked page' }))
+  expect(await screen.findByRole('region', { name: 'Page 602' })).toBeVisible()
+})
+
+it('swipes right to the next marked page and left to the previous one', async () => {
+  servePages(602, 604)
+  render(<SessionReview number={604} hints={['106:1:1', '112:1:1']} />)
+  const first = await screen.findByRole('region', { name: 'Page 602' })
+
+  fireEvent.touchStart(first, { touches: [{ clientX: 50, clientY: 50 }] })
+  fireEvent.touchEnd(first, {
+    touches: [],
+    changedTouches: [{ clientX: 180, clientY: 50 }],
+  })
+
+  const last = await screen.findByRole('region', { name: 'Page 604' })
+  fireEvent.touchStart(last, { touches: [{ clientX: 180, clientY: 50 }] })
+  fireEvent.touchEnd(last, {
+    touches: [],
+    changedTouches: [{ clientX: 50, clientY: 50 }],
+  })
+
+  expect(await screen.findByRole('region', { name: 'Page 602' })).toBeVisible()
 })
 
 it('resumes the original hint timer after three spoken repetitions of the latest assisted aayah', async () => {
@@ -502,9 +746,9 @@ it('resumes the original hint timer after three spoken repetitions of the latest
   advance(4999)
   expect(screen.queryByText('ٱلصَّمَدُ')).not.toBeInTheDocument()
   advance(1)
-  click('Finish')
+  await act(async () => click('Finish'))
   expect(screen.getAllByRole('mark').map((item) => item.textContent)).toEqual([
-    'قُلْ',
+    'قُلۡ',
     'ٱللَّهُ',
     'ٱلصَّمَدُ',
   ])
@@ -513,10 +757,10 @@ it('resumes the original hint timer after three spoken repetitions of the latest
 it('follows all three repetitions by voice and returns to the same review with the microphone released', async () => {
   await startReciting()
   click('Hint')
-  click('Finish')
+  await act(async () => click('Finish'))
   sdk.release.mockClear()
 
-  click('Practise aayah 1')
+  click('Practise aayah 1, word 1 · قُلۡ')
   const exercise = within(screen.getByRole('dialog'))
   hear(1)
   expect(exercise.getByRole('mark')).toHaveAttribute('aria-current', 'true')
@@ -568,10 +812,10 @@ it('scrolls the active practice word into view as the reciter moves through the 
 it('offers manual repetition when the review microphone fails and ignores late position events', async () => {
   await startReciting()
   click('Hint')
-  click('Finish')
+  await act(async () => click('Finish'))
   sdk.listen.mockRejectedValueOnce(new Error('Microphone unavailable'))
 
-  await act(async () => click('Practise aayah 1'))
+  await act(async () => click('Practise aayah 1, word 1 · قُلۡ'))
 
   expect(screen.getByRole('alert')).toHaveTextContent('Use Next repetition')
   hear(1)
@@ -592,9 +836,9 @@ it('practises the selected review aayah with gaps then from memory and returns t
   hear(3)
   hear(4)
   click('Hint')
-  click('Finish')
+  await act(async () => click('Finish'))
 
-  click('Practise aayah 2')
+  click('Practise aayah 2, word 1 · ٱللَّهُ')
 
   const exercise = within(screen.getByRole('dialog'))
   expect(exercise.getByText('1 of 3 · Read aloud')).toBeVisible()
