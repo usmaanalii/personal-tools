@@ -179,8 +179,9 @@ test('shows the next word’s meaning after scrolling to the end of the previous
   ).toBeVisible()
   await panel.focus()
   await panel.press('End')
+  await expect(panel.getByText('Genitive')).toBeInViewport()
   await expect(
-    dialog.getByRole('note', { name: 'Word sources' }),
+    dialog.getByRole('button', { name: 'Source notes' }),
   ).toBeInViewport()
   const summary = dialog.getByRole('group', { name: 'Word summary' })
   await expect(

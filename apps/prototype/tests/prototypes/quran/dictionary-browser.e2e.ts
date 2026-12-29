@@ -20,9 +20,9 @@ test('keeps the word summary in view while scrolling a Lane entry', async ({
   await expect(article).toBeVisible()
   // Proves the served reader consumes provenance from the real Deno response.
   await expect(article.getByText(/Lemma match/)).toHaveText('Lemma match · ٱسْم')
-  await expect(
-    article.getByRole('button', { name: 'Read full entry' }),
-  ).toHaveCount(0)
+  await expect(article.getByRole('button', { name: 'Read more' })).toHaveCount(
+    0,
+  )
   await article.getByText('More from Lane').click()
   await expect(article.getByText('name', { exact: true }).first()).toBeVisible()
   const panel = dialog.getByRole('tabpanel', { name: 'Lane’s' })

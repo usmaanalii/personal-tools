@@ -12,6 +12,7 @@ import { DictionaryReview } from './dictionary-review'
 import { DictionarySources } from './word-tools'
 import {
   EntryChoice,
+  EntryExpansion,
   EntryHeading,
   definitionStyle,
   getOpening,
@@ -201,7 +202,6 @@ function Entry({
     reading || entry.match === 'headword'
       ? entry.definition
       : getDictionaryPreview(entry.definition)
-  const action = full ? 'Show shorter entry' : 'Read full entry'
   const definition = full ? entry.definition : preview
   const reference = getReference(entry, reading, related)
   const title = reading ?? spelling
@@ -284,14 +284,11 @@ function Entry({
       )}
 
       {preview !== entry.definition && (
-        <Button
-          variant="outline"
-          aria-label={`${action} · ${entry.word} · ${entry.id}`}
-          aria-expanded={full}
-          onClick={() => setFull(!full)}
-        >
-          {action}
-        </Button>
+        <EntryExpansion
+          expanded={full}
+          onChange={setFull}
+          identity={`${entry.word} · ${entry.id}`}
+        />
       )}
     </article>
   )

@@ -14,7 +14,7 @@ export function WordContent({ word }: { word: QuranWord }) {
         {word.meaning ?? 'Meaning unavailable for this word.'}
       </p>
 
-      <div className="min-w-0 text-right">
+      <div className="max-w-1/2 shrink-0 text-right">
         <p
           className="m-0 [font:600_34px/1.5_'Noto_Naskh_Arabic',serif]"
           lang="ar"

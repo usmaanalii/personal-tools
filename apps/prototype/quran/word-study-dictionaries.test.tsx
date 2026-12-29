@@ -155,9 +155,7 @@ it('previews the passage containing والاسم from the fetched lemma before e
   expect(screen.getByText('والاسم')).toBeVisible()
   expect(screen.getByText(/ما يعرف به ذات الشيء/)).toBeVisible()
 
-  await user.click(
-    screen.getByRole('button', { name: 'Read full Arabic entry' }),
-  )
+  await user.click(screen.getByRole('button', { name: 'Read more' }))
 
   expect(screen.getByText(/^سما : سماء/)).toBeVisible()
   expect(screen.getByText(/والاسم ما يعرف به ذات الشيء/)).toBeVisible()
@@ -297,7 +295,7 @@ it('focuses Retry Mufradāt after a failed continuation and preserves focus move
   server.use(http.get(occurrence, () => retry.promise))
   await user.keyboard('{Enter}')
   await screen.findByText('Loading Mufradāt…')
-  const expand = screen.getByRole('button', { name: 'Read full Arabic entry' })
+  const expand = screen.getByRole('button', { name: 'Read more' })
   await user.click(expand)
   retry.resolve(new HttpResponse(null, { status: 503 }))
 

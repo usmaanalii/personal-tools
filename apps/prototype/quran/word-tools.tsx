@@ -26,7 +26,7 @@ export function FlagControl({ children }: { readonly children: ReactNode }) {
   return tools?.flag ? createPortal(children, tools.flag) : children
 }
 
-export function WordAttribution() {
+function WordAttribution() {
   return (
     <div
       role="note"

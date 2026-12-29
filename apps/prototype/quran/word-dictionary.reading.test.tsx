@@ -438,7 +438,7 @@ it('shows all senses for the selected lemma before the source controls and match
   const article = within(screen.getByRole('article', { name: 'اِسْمٌ' }))
   expect(article.getByText('Sense 2')).toBeVisible()
   expect(
-    article.queryByRole('button', { name: 'Read full entry' }),
+    article.queryByRole('button', { name: 'Read more' }),
   ).not.toBeInTheDocument()
   expect(article.getByRole('heading', { name: /اِسْمٌ/ })).toHaveAttribute(
     'lang',
@@ -475,14 +475,19 @@ it('restores Lane’s source abbreviations in place without hiding later senses'
   expect(within(article).getByText('Sense 2')).toBeVisible()
 })
 
-it('shows the remaining senses as safe text when Read full entry is selected', async () => {
+it('shows the remaining senses as safe text when Read more is selected', async () => {
   serveSelectedEntry()
   const user = userEvent.setup()
   render(<WordDictionary word={buildDictionaryWord()} />)
   const article = within(await screen.findByRole('article', { name: 'اِسْمٌ' }))
 
-  await user.click(article.getByRole('button', { name: 'Read full entry' }))
+  await user.click(
+    article.getByRole('button', { name: 'Read more', expanded: false }),
+  )
 
+  expect(
+    article.getByRole('button', { name: 'Show less', expanded: true }),
+  ).toHaveFocus()
   expect(article.getByText('Sense 2')).toBeVisible()
   expect(
     article.getByText('<img src=x onerror=alert(1)> More senses.'),

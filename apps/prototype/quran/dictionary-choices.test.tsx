@@ -149,9 +149,7 @@ it('continues the chosen Arabic article after its opening and keeps the complete
   )
 
   expect(screen.getByText('وهذه تتمتها .')).toBeVisible()
-  await user.click(
-    screen.getByRole('button', { name: 'Read full Arabic entry' }),
-  )
+  await user.click(screen.getByRole('button', { name: 'Read more' }))
   expect(screen.getByText(items[1]?.paragraphs[0] ?? '')).toBeVisible()
 })
 

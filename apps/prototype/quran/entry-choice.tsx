@@ -18,7 +18,7 @@ export function EntryHeading({
   readonly children?: ReactNode
 }) {
   return (
-    <div className="my-4 flex flex-wrap items-center justify-between gap-x-2">
+    <div className="my-4 flex items-center justify-between gap-x-2">
       <div>
         <h3 className={`m-0 ${titleStyle}`}>{title}</h3>
 
@@ -29,11 +29,35 @@ export function EntryHeading({
         lang="ar"
         dir="rtl"
         translate="no"
-        className={`${arabicStyle} text-[1.85rem]! font-semibold`}
+        className={`${arabicStyle} max-w-1/2 shrink-0 text-[1.85rem]! font-semibold`}
       >
         {word}
       </bdi>
     </div>
+  )
+}
+
+export function EntryExpansion({
+  expanded,
+  onChange,
+  identity,
+}: {
+  readonly expanded: boolean
+  readonly onChange: (expanded: boolean) => void
+  readonly identity?: string
+}) {
+  const label = expanded ? 'Show less' : 'Read more'
+
+  return (
+    <button
+      type="button"
+      aria-label={identity ? `${label} · ${identity}` : undefined}
+      aria-expanded={expanded}
+      onClick={() => onChange(!expanded)}
+      className="inline-flex min-h-11 cursor-pointer items-center gap-2 border-0 bg-transparent px-0 font-ui-body text-sm font-semibold text-ui-primary underline-offset-4 hover:underline after:mb-1 after:size-2 after:rotate-45 after:border-r after:border-b after:border-current aria-expanded:after:mt-2 aria-expanded:after:-rotate-[135deg]"
+    >
+      {label}
+    </button>
   )
 }
 

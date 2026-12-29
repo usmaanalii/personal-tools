@@ -24,7 +24,7 @@ test('fits the word tabs in one row at 320px and keeps the summary visible while
   await dialog.getByRole('tab', { name: 'Mufradāt' }).click()
   const article = dialog.getByRole('article', { name: 'سما' })
   await expect(article).toBeVisible()
-  await article.getByRole('button', { name: 'Read full Arabic entry' }).click()
+  await article.getByRole('button', { name: 'Read more' }).click()
   const panel = dialog.getByRole('tabpanel', { name: 'Mufradāt' })
   await expect(
     article.getByText(/والاسم ما يعرف به ذات الشيء وأصله سمو/),

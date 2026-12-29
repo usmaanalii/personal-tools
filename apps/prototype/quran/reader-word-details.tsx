@@ -20,7 +20,7 @@ import {
 import type { WordSelection } from './use-word-selection'
 import { WordContent } from './word-content'
 import { WordDialog } from './word-dialog'
-import { WordTools, WordAttribution } from './word-tools'
+import { DictionarySources, WordTools } from './word-tools'
 import { WordGrammar } from './word-grammar'
 import { WordDictionary } from './word-dictionary'
 import { WordMufradat } from './word-mufradat'
@@ -129,6 +129,10 @@ export function ReaderWordDetails({
 
           <WordStudyTab key={`grammar:${selectedOccurrence}`} value="grammar">
             <WordGrammar word={analysisWord} onRetryGrammar={onRetryGrammar} />
+
+            <DictionarySources label="Source notes">
+              <p>Grammar · Quranic Arabic Corpus v0.4</p>
+            </DictionarySources>
           </WordStudyTab>
 
           <WordStudyTab key={`mufradat:${selectedOccurrence}`} value="mufradat">
@@ -301,8 +305,6 @@ function WordStudyTab({
       className="min-h-0 overflow-auto px-1 [scrollbar-gutter:stable] [&_details]:my-0"
     >
       {children}
-
-      {value === 'grammar' && <WordAttribution />}
     </TabsContent>
   )
 }

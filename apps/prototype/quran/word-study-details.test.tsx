@@ -350,28 +350,35 @@ it('shows the selected word’s meaning, pronunciation and verse', async () => {
   expect(details.getByText('In (the) name')).toBeVisible()
   expect(details.getByText("bis'mi")).toBeVisible()
   expect(details.getByText('Al-Fātiḥah · Verse 1')).toBeVisible()
-  expect(
-    details.getByText('English word data · Quran Foundation'),
-  ).toBeVisible()
   expect(word).toHaveAttribute('aria-pressed', 'true')
 })
 
-it('keeps English word attribution in the active reading panel', async () => {
+it('opens grammar and English word attribution from Source notes beside word navigation', async () => {
   const { user, word } = await renderWords()
+
   await user.click(word)
+
   const summary = within(screen.getByLabelText('Word summary'))
   expect(
     summary.queryByText('English word data · Quran Foundation'),
   ).not.toBeInTheDocument()
-  const panel = within(screen.getByRole('tabpanel', { name: 'Grammar' }))
-  expect(screen.getByLabelText('In this aayah')).toHaveTextContent(
-    'In (the) name',
+  const sources = screen.getByRole('button', { name: 'Source notes' })
+  expect(screen.getByRole('tabpanel', { name: 'Grammar' })).toAppearBefore(
+    sources,
   )
-  expect(
-    within(panel.getByLabelText('Word sources')).getByText(
-      'English word data · Quran Foundation',
-    ),
-  ).toBeVisible()
+  expect(sources).toAppearBefore(
+    screen.getByRole('button', { name: 'Next word' }),
+  )
+
+  await user.click(sources)
+
+  const notes = screen.getByRole('dialog', { name: 'Source notes' })
+  expect(notes).toHaveTextContent('Grammar · Quranic Arabic Corpus v0.4')
+  expect(notes).toHaveTextContent('English word data · Quran Foundation')
+
+  await user.keyboard('{Escape}')
+
+  expect(sources).toHaveFocus()
 })
 
 function mockUnknownMorphology() {

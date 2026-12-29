@@ -385,12 +385,11 @@ it('hides the previous entry and resets its expansion after changing words', asy
   const view = render(<WordMufradat word={buildMufradatWord()} />)
 
   await screen.findByRole('article', { name: 'رحم' })
-  await user.click(
-    screen.getByRole('button', { name: 'Read full Arabic entry' }),
+  await user.click(screen.getByRole('button', { name: 'Read more' }))
+  expect(screen.getByRole('button', { name: 'Show less' })).toHaveAttribute(
+    'aria-expanded',
+    'true',
   )
-  expect(
-    screen.getByRole('button', { name: 'Show shorter Arabic entry' }),
-  ).toHaveAttribute('aria-expanded', 'true')
 
   view.rerender(
     <WordMufradat
@@ -414,9 +413,10 @@ it('hides the previous entry and resets its expansion after changing words', asy
   expect(
     screen.queryByText(buildMufradatEntry().paragraphs.join(' ')),
   ).not.toBeInTheDocument()
-  expect(
-    screen.getByRole('button', { name: 'Read full Arabic entry' }),
-  ).toHaveAttribute('aria-expanded', 'false')
+  expect(screen.getByRole('button', { name: 'Read more' })).toHaveAttribute(
+    'aria-expanded',
+    'false',
+  )
 })
 
 it('cancels Mufradāt for the previous occurrence even when both words share a stem', async ({
@@ -537,14 +537,21 @@ it('expands and collapses the Arabic excerpt without moving keyboard focus', asy
   await screen.findByRole('article', { name: 'رحم' })
   expect(screen.queryByText(fullParagraph)).not.toBeInTheDocument()
   expect(screen.getByText('والرحيم')).toBeVisible()
-  const expand = screen.getByRole('button', { name: 'Read full Arabic entry' })
+  const expand = screen.getByRole('button', {
+    name: 'Read more',
+    expanded: false,
+  })
+
   await user.click(expand)
+
   expect(screen.getByText(fullParagraph)).toBeVisible()
   expect(expand).toHaveFocus()
   expect(expand).toHaveAttribute('aria-expanded', 'true')
-  await user.click(
-    screen.getByRole('button', { name: 'Show shorter Arabic entry' }),
-  )
+
+  await user.click(screen.getByRole('button', { name: 'Show less' }))
+
   expect(screen.queryByText(fullParagraph)).not.toBeInTheDocument()
-  expect(expand).toHaveFocus()
+  expect(
+    screen.getByRole('button', { name: 'Read more', expanded: false }),
+  ).toHaveFocus()
 })

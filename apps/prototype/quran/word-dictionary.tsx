@@ -7,6 +7,7 @@ import { DictionaryReview } from './dictionary-review'
 import { DictionarySources } from './word-tools'
 import {
   EntryChoice,
+  EntryExpansion,
   EntryHeading,
   definitionStyle,
   getOpening,
@@ -92,7 +93,7 @@ function Entry({
     </div>
   )
   const wording = (
-    <div className={`mb-4 ${definitionStyle}`}>
+    <div className={`${collapsible ? '' : 'mb-4'} ${definitionStyle}`}>
       {visible.map((block, index) => (
         // biome-ignore lint/suspicious/noArrayIndexKey: Pinned source blocks keep their original order; expansion only appends blocks.
         <span key={index}>
@@ -199,15 +200,7 @@ function Entry({
         wording
       )}
 
-      {collapsible && (
-        <Button
-          variant="outline"
-          aria-expanded={full}
-          onClick={() => setFull(!full)}
-        >
-          {full ? 'Show shorter entry' : 'Read full entry'}
-        </Button>
-      )}
+      {collapsible && <EntryExpansion expanded={full} onChange={setFull} />}
 
       {!excerpt && sourceTools}
     </article>

@@ -109,7 +109,7 @@ test('loads more Lane entries and links the expanded Mufradāt entry to its sour
   const article = dialog.getByRole('article', { name: 'كتب' })
   await expect(article).toBeVisible()
   expect(requests).toHaveLength(2)
-  await article.getByRole('button', { name: 'Read full Arabic entry' }).click()
+  await article.getByRole('button', { name: 'Read more' }).click()
   await dialog.getByText('Where this appears').click()
   await expect(
     dialog.getByRole('link', { name: 'OpenITI original · jk-l13005' }),

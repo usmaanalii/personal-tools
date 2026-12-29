@@ -559,19 +559,21 @@ it('previews a root-only result and restores its shorter text after reading', as
   expect(article).toHaveTextContent(opening)
   expect(article).not.toHaveTextContent(ending)
 
-  await user.click(
-    within(article).getByRole('button', { name: /Read full entry/ }),
-  )
+  const expandName = `Read more · ${entry.word} · ${entry.id}`
+
+  await user.click(within(article).getByRole('button', { name: expandName }))
 
   expect(article).toHaveTextContent(definition)
 
   await user.click(
-    within(article).getByRole('button', { name: /Show shorter entry/ }),
+    within(article).getByRole('button', {
+      name: `Show less · ${entry.word} · ${entry.id}`,
+    }),
   )
 
   expect(article).not.toHaveTextContent(ending)
   expect(
-    within(article).getByRole('button', { name: /Read full entry/ }),
+    within(article).getByRole('button', { name: expandName }),
   ).toHaveFocus()
 })
 

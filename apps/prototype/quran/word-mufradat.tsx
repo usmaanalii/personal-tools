@@ -17,6 +17,7 @@ import { DictionaryReview } from './dictionary-review'
 import { DictionarySources } from './word-tools'
 import {
   EntryChoice,
+  EntryExpansion,
   EntryHeading,
   arabicStyle,
   getOpening,
@@ -396,7 +397,7 @@ function MufradatEntryArticle({
             lang="ar"
             dir="rtl"
             translate="no"
-            className={`mt-1 mb-4 ${arabicStyle}`}
+            className={`mt-1 mb-0 ${arabicStyle}`}
           >
             {mention.before}
 
@@ -431,22 +432,13 @@ function MufradatEntryArticle({
               lang="ar"
               dir="rtl"
               translate="no"
-              className={arabicStyle}
+              className={`mb-0 ${arabicStyle}`}
             >
               {text}
             </p>
           ))}
 
-        {!rootArticle && (
-          <Button
-            variant="ghost"
-            className={`${disclosureStyle} w-full justify-between! rounded-none! px-0! aria-expanded:after:-rotate-[135deg]`}
-            aria-expanded={full}
-            onClick={() => setFull(!full)}
-          >
-            {full ? 'Show shorter Arabic entry' : 'Read full Arabic entry'}
-          </Button>
-        )}
+        {!rootArticle && <EntryExpansion expanded={full} onChange={setFull} />}
       </article>
 
       <details className="text-sm text-ui-muted">
