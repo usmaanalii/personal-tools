@@ -117,7 +117,17 @@ Use Git for the first deployment. A [first CLI deployment](https://vercel.com/do
 
 Check a Prototype PR after a push. Confirm the deployment is a Preview for the expected commit, open Mushaf Reader on page 19 and refresh. The same page should reopen. After another push, check that the branch URL serves the new commit.
 
-The preview builds Prototype alone. Storybook and the API reference remain on Pages. Tools that fetch live data or require sign-in need a separate [Supabase setup](#development) with the preview origin and [auth callbacks](../../docs/prototype/accounts.md) allowed.
+The preview builds Prototype alone. Storybook and the API reference remain on Pages.
+
+#### Shared Supabase QA project
+
+The `personal-tools-preview` project uses the URL and publishable key for `personal-tools-qa` in the **Personal Tools QA** organisation. Set these two [browser variables](#development) in Vercel **Preview** only. Rebuild after changing either value. Keep server credentials in QA and use disposable accounts and synthetic records. Never copy production credentials, sessions or data.
+
+Check the branch URL against the PR head. Allow the exact HTTPS origin in the QA function's origin list before testing. Preserve other active previews. For sign-in, allow the [return URL](../../docs/prototype/accounts.md#sign-in-and-callbacks) on the QA project for that branch. Remove obsolete entries after closing the PR.
+
+To check the connection, open `/quran-word-root-coverage/` on the branch URL. Under **Lookup**, choose **Word form**, search for `أظلم` and check that the results show Quran references. Confirm the request goes to the QA Reader function. This lookup uses bundled data. Live translations need separate provider credentials.
+
+Frontend pushes share this backend. They do not apply migrations or deploy functions. Coordinate one backend revision at a time, record it with the preview commit and recheck dependent journeys after a backend change. Keep the [production release](../../.github/workflows/README.md#edge-function-releases) separate.
 
 ### Deployment smoke
 
