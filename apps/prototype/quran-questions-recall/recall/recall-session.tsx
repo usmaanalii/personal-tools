@@ -17,6 +17,7 @@ import {
   saveStudyReview,
 } from '../study-review-schedule'
 import { RecallCard } from './recall-card'
+import { useReadingControls } from '@prototype/src/features/mushaf/reading-controls'
 import { getRecallLocation } from './recall-location'
 import {
   type Rating,
@@ -78,6 +79,7 @@ export function StudyRecallSession({
   readonly questions: readonly StudyQuestion[]
 }) {
   const storageKey = `study-recall:${accountId}:${questionId ?? 'library'}`
+  const reading = useReadingControls('Quran Questions & Recall')
   const [session, setSession] = useState(() => readSession(storageKey))
   const [saveFailed, setSaveFailed] = useState(false)
   const [selection, setSelection] =
@@ -302,6 +304,7 @@ export function StudyRecallSession({
 
       {current && session && (
         <RecallCard
+          reading={reading}
           key={current.id}
           current={current}
           mode={session.mode}

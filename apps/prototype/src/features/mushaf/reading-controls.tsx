@@ -26,6 +26,7 @@ export function useReadingControls(
     | 'Vocabulary Tracker'
     | 'Quran.com Content Explorer'
     | 'QUL Resource Browser'
+    | 'Quran Questions & Recall'
     | 'Hifz Revision Planner',
 ) {
   const defaults = useContext(ReadingDefaults)

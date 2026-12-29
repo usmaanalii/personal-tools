@@ -16,6 +16,10 @@ import { getSignInHref } from '../src/app/account-location'
 import { usePrototypeSession } from '../src/app/prototype-layout'
 import { prototypeShellClassName } from '../src/app/prototype-shell'
 import { MushafPage, validPage } from '../src/features/mushaf/mushaf-page'
+import {
+  ReadingSheet,
+  useReadingControls,
+} from '../src/features/mushaf/reading-controls'
 import { createEditionSource } from '../src/features/mushaf/edition-source'
 import { useReadingEdition } from '../src/app/reading-settings'
 import type { MushafSource } from '../src/features/mushaf/mushaf-source'
@@ -82,12 +86,36 @@ export default function QuranQuestionsRecallPage({
         />
       ) : (
         <>
-          <MushafPage number={page} assetBaseUrl={assetBaseUrl} />
+          <GuestPage number={page} assetBaseUrl={assetBaseUrl} />
 
           {accessNotice}
         </>
       )}
     </main>
+  )
+}
+
+function GuestPage({
+  number,
+  assetBaseUrl,
+}: {
+  readonly number: number
+  readonly assetBaseUrl: string | undefined
+}) {
+  const reading = useReadingControls('Quran Questions & Recall')
+
+  return (
+    <>
+      <div className="justify-self-end">
+        <ReadingSheet controls={reading} page={number} />
+      </div>
+
+      <MushafPage
+        number={number}
+        assetBaseUrl={assetBaseUrl}
+        reading={reading}
+      />
+    </>
   )
 }
 

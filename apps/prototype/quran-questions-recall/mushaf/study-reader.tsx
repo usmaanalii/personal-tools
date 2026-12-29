@@ -1,5 +1,9 @@
 import { Button, Input } from '@scratch-pages/ui'
 import { useState } from 'react'
+import {
+  ReadingSheet,
+  useReadingControls,
+} from '@prototype/src/features/mushaf/reading-controls'
 import type { StudyQuestion } from '@prototype/src/features/study/study-question-client'
 import { getAayahReference } from '@prototype/src/features/study/study-mushaf-location'
 import { ReadingComparison } from './reading-comparison'
@@ -25,6 +29,7 @@ export function StudyReader({
   readonly editor: ReturnType<typeof useQuestionDraft>
 }) {
   const [logging, setLogging] = useState(false)
+  const reading = useReadingControls('Quran Questions & Recall')
   const { pageHeading } = mushaf
   const [mistake, setMistake] = useState<MistakeDraft>()
   const [mistakeReturn, setMistakeReturn] = useState<{
@@ -184,6 +189,8 @@ export function StudyReader({
       )}
 
       <div className="flex flex-wrap items-center gap-2">
+        <ReadingSheet controls={reading} page={shownPage} />
+
         <Button
           variant="outline"
           aria-pressed={logging}
@@ -208,6 +215,7 @@ export function StudyReader({
             )
             .map((origin) => (
               <ReadingComparison
+                reading={reading}
                 key={`${question.id}:${origin}`}
                 question={question}
                 questions={questions}
@@ -226,6 +234,7 @@ export function StudyReader({
       )}
 
       <ProtectedPage
+        reading={reading}
         key={JSON.stringify([shownPage, shownEdition, protectedRefs])}
         questions={questions}
         onRate={rate}

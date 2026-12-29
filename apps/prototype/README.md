@@ -55,7 +55,7 @@ The shared page menu opens `sign-in/` or `profile/`. Google and email return thr
 
 ## Mushaf Reader
 
-[Profile → Reading](../../docs/prototype/accounts.md#reading-preference) sets the default edition and reading layout independently. Mushaf Reader, Vocabulary Page view, both Explorers and Hifz passage previews support Adaptive text. The defaults are QUL 1405H and Strict Mushaf. Both QUL editions use bundled page and font pairs. [Regenerate QUL assets](../../docs/prototype/mushaf.md#prepare-qul-pages) when the edition changes.
+[Profile → Reading](../../docs/prototype/accounts.md#reading-preference) sets the default edition and reading layout independently. Mushaf Reader, Vocabulary Page view, both Explorers, Quran Questions & Recall and Hifz passage previews support Adaptive text. The defaults are QUL 1405H and Strict Mushaf. Both QUL editions use bundled page and font pairs. [Regenerate QUL assets](../../docs/prototype/mushaf.md#prepare-qul-pages) when the edition changes.
 
 ### Quran.com source
 

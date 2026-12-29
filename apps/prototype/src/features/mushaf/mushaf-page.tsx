@@ -396,6 +396,7 @@ function PageContent({
               }
             >
               <AdaptiveText
+                concealedWords={concealedWords}
                 renderAdaptiveWord={renderAdaptiveWord}
                 blocks={blocks}
                 zoom={reading.zoom}

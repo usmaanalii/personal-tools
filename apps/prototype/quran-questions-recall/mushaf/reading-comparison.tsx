@@ -9,6 +9,10 @@ import {
 } from '@scratch-pages/ui'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {
+  ReadingSheet,
+  type ReadingControls,
+} from '@prototype/src/features/mushaf/reading-controls'
+import {
   getAayahReference,
   getReferencedWords,
   locateAayahPage,
@@ -92,6 +96,7 @@ function Excerpts({
 }
 
 export function ReadingComparison(props: {
+  readonly reading?: ReadingControls
   readonly questions?: readonly StudyQuestion[]
   readonly comparison: SavedComparison
   readonly onRecalled: (sessionId: string) => void
@@ -151,6 +156,7 @@ function ComparisonDialog(props: DialogProps) {
 }
 
 function ComparisonPanel({
+  reading,
   onRecalled,
   action,
   activePassage,
@@ -265,6 +271,7 @@ function ComparisonPanel({
       <div ref={sheet} className="mx-auto w-full max-w-xl overflow-y-auto px-4">
         {(!recalling || targets) && (
           <MushafPage
+            reading={reading}
             source={source}
             number={number}
             onPageReady={setPrinted}
@@ -295,9 +302,13 @@ function ComparisonPanel({
             ))}
           </div>
 
-          <DialogClose asChild>
-            <IconButton icon="close" label="Close comparison" />
-          </DialogClose>
+          <div className="flex">
+            {reading && <ReadingSheet controls={reading} page={number} />}
+
+            <DialogClose asChild>
+              <IconButton icon="close" label="Close comparison" />
+            </DialogClose>
+          </div>
         </div>
 
         <div className="space-y-2 overflow-y-auto px-4 pb-4 wrap-anywhere">

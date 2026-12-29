@@ -1,6 +1,10 @@
 import { Button } from '@scratch-pages/ui'
 import { useState } from 'react'
 import { MushafPage } from '../../src/features/mushaf/mushaf-page'
+import {
+  ReadingSheet,
+  type ReadingControls,
+} from '@prototype/src/features/mushaf/reading-controls'
 import { createEditionSource } from '../../src/features/mushaf/edition-source'
 import { defaultQulEdition } from '../../src/features/mushaf/mushaf-source'
 import { focusHeading } from '../focus-heading'
@@ -14,12 +18,14 @@ import { getRecallLocation } from './recall-location'
 import type { Rating, RecallMode } from './session-storage'
 
 function RecallPassage({
+  reading,
   page,
   edition,
   reference,
   concealedWord,
 }: {
   readonly page: number
+  readonly reading: ReadingControls
   readonly edition: StudyQuestion['edition']
   readonly reference: string | undefined
   readonly concealedWord: StudyQuestion['word'] | undefined
@@ -41,6 +47,7 @@ function RecallPassage({
       </p>
 
       <MushafPage
+        reading={reading}
         number={page}
         source={source}
         concealedWords={concealedWord ? [concealedWord] : undefined}
@@ -50,6 +57,7 @@ function RecallPassage({
 }
 
 export function RecallCard({
+  reading,
   current,
   mode,
   position,
@@ -57,6 +65,7 @@ export function RecallCard({
   onRate,
 }: {
   readonly current: StudyQuestion
+  readonly reading: ReadingControls
   readonly mode: RecallMode
   readonly position: number
   readonly total: number
@@ -74,9 +83,17 @@ export function RecallCard({
 
   return (
     <>
-      <h3 className="font-semibold" tabIndex={-1} ref={focusHeading}>
-        Question {position} of {total}
-      </h3>
+      <div className="flex items-center justify-between">
+        {location && <ReadingSheet controls={reading} page={location.page} />}
+
+        <h3
+          className="order-first font-semibold"
+          tabIndex={-1}
+          ref={focusHeading}
+        >
+          Question {position} of {total}
+        </h3>
+      </div>
 
       <p dir="auto" className="wrap-anywhere">
         {recall?.prompt ?? instruction}
@@ -84,6 +101,7 @@ export function RecallCard({
 
       {location && (
         <RecallPassage
+          reading={reading}
           page={location.page}
           edition={location.edition}
           reference={location.reference}

@@ -8,6 +8,7 @@ import {
   IconButton,
 } from '@scratch-pages/ui'
 import { useEffect, useState } from 'react'
+import { ReadingSheet } from '@prototype/src/features/mushaf/reading-controls'
 import {
   MushafPage,
   type MushafPageProps,
@@ -251,6 +252,7 @@ export function ProtectedPage({
 
           <DialogContent className="grid h-dvh! max-h-dvh! w-full! max-w-5xl grid-rows-[minmax(0,1fr)_auto] overflow-hidden! rounded-none! border-0! **:box-border lg:grid-cols-[36rem_1fr] lg:grid-rows-1">
             <Practice
+              reading={page.reading}
               reference={reference}
               prompts={prompts}
               groups={groups}
@@ -268,6 +270,7 @@ export function ProtectedPage({
 }
 
 function Practice({
+  reading,
   reference,
   prompts,
   groups,
@@ -275,7 +278,7 @@ function Practice({
   source,
   onRate,
 }: Pick<Groups[number], 'reference' | 'prompts'> &
-  Pick<MushafPageProps, 'number' | 'source'> & {
+  Pick<MushafPageProps, 'number' | 'source' | 'reading'> & {
     readonly groups: Groups
     readonly onRate: Rate
   }) {
@@ -342,6 +345,7 @@ function Practice({
     <>
       <div className="mx-auto w-full max-w-xl overflow-y-auto px-4">
         <MushafPage
+          reading={reading}
           source={source}
           number={number}
           concealedWords={concealed}
@@ -361,9 +365,13 @@ function Practice({
             Active {positions.length === 1 ? 'word' : 'words'} {range}
           </span>
 
-          <DialogClose asChild>
-            <IconButton icon="close" label="Close practice" />
-          </DialogClose>
+          <div className="flex">
+            {reading && <ReadingSheet controls={reading} page={number} />}
+
+            <DialogClose asChild>
+              <IconButton icon="close" label="Close practice" />
+            </DialogClose>
+          </div>
         </div>
 
         {choices.map((choice, index) => (

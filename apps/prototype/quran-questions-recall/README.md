@@ -17,6 +17,14 @@
 
 ![Question and answer attached to the highlighted first word on page 1](screenshots/draft.png)
 
+## Resize a passage during recall
+
+1. Open **Reading settings** beside **Log mistakes**. Choose **Adaptive** and tap **Done**. This choice applies to Reader and Recall on this device. Choose **Use profile setting** to clear it.
+2. With the word question above saved, open **Recall** and tap **Start missing-word recall**. Pinch the passage or change **Text size** in **Reading settings**. The cover follows the missing word as the lines wrap.
+3. Choose **Strict Mushaf** to return to the printed lines. The same word stays covered until you tap **Reveal answer**.
+
+![The first word of Al-Fātiḥah covered in Adaptive missing-word recall](screenshots/adaptive-card.png)
+
 ## Find, edit or import a question
 
 1. In **Library**, search for part of the question or a reference such as `1:1`. Tap the result.
@@ -63,6 +71,7 @@ If two questions share words, those words stay covered. When the short answer wo
 
 ![Preview of the synthetic commentary and its matched word](screenshots/explanation-preview.png)
 ![The explanation selected with both answers covered](screenshots/one-at-a-time.png)
+![Adaptive practice with word six outlined and the other question still covered](screenshots/adaptive-practice.png)
 ![Only the order revealed, with word six covered](screenshots/order-reveal.png)
 ![Only word six revealed, with the order covered](screenshots/explanation-reveal.png)
 

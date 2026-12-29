@@ -1,6 +1,55 @@
 import { expect, test } from '@playwright/test'
 import { expectNextOnLeft } from '../reading-navigation'
 
+test('the missing word cover tracks each line size during a pinch', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('./digitalkhatt/?page=3')
+  await page.getByRole('button', { name: 'Adaptive', exact: true }).click()
+  const pane = page.getByRole('region', { name: 'Adaptive' })
+  await pane.getByRole('button', { name: 'سَوَآءٌ', exact: true }).click()
+  await page.getByRole('button', { name: 'Hide word' }).click()
+  const cue = pane.getByText('Missing word')
+  const device = await page.context().newCDPSession(page)
+  await device.send('Emulation.setTouchEmulationEnabled', { enabled: true })
+  const measure = () =>
+    cue.evaluate((element) => {
+      const cover = element.previousElementSibling?.getBoundingClientRect()
+      const line = element.parentElement?.parentElement
+        ?.querySelector('dk-text')
+        ?.shadowRoot?.querySelector('canvas')
+        ?.getBoundingClientRect()
+
+      if (!cover || !line) throw new Error('Missing cover or line')
+
+      return { ratio: cover.height / line.height, width: cover.width }
+    })
+
+  const before = await measure()
+
+  for (let step = 0; step <= 10; step++) {
+    await device.send('Input.dispatchTouchEvent', {
+      type: step ? 'touchMove' : 'touchStart',
+      touchPoints: [
+        { x: 145 - step * 5, y: 400 },
+        { x: 245 + step * 5, y: 400 },
+      ],
+    })
+
+    expect((await measure()).ratio).toBeCloseTo(before.ratio, 1)
+  }
+
+  await device.send('Input.dispatchTouchEvent', {
+    type: 'touchEnd',
+    touchPoints: [],
+  })
+
+  await expect
+    .poll(async () => (await measure()).width)
+    .toBeGreaterThan(before.width * 1.7)
+})
+
 test('concealing a word removes its ink and name without moving its neighbours in Compare', async ({
   page,
 }) => {
