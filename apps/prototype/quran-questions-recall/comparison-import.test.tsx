@@ -85,6 +85,30 @@ function serveComparisonLibrary() {
   )
 }
 
+it('opens the matched comparison directly and returns to the same JSON for editing', async () => {
+  serveComparisonLibrary()
+
+  const { user } = await previewComparison(comparison)
+  const preview = await screen.findByRole('form', { name: 'Answer preview' })
+
+  expect(within(preview).getByText('Page 9 · Word 11')).toBeVisible()
+  expect(screen.queryByRole('textbox', { name: 'Capture JSON' })).toBeNull()
+  expect(screen.queryByRole('heading', { name: 'Saved questions' })).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Import Qaf chats' })).toBeNull()
+  expect(screen.getByText(comparison.answer)).not.toBeVisible()
+
+  await user.click(screen.getByText('Full answer'))
+
+  expect(screen.getByText(comparison.answer)).toBeVisible()
+
+  await user.click(screen.getByRole('button', { name: 'Edit capture JSON' }))
+
+  const input = screen.getByRole('textbox', { name: 'Capture JSON' })
+  expect(input).toHaveFocus()
+  expect(input).toHaveValue(JSON.stringify(comparison))
+  expect(screen.queryByRole('form', { name: 'Answer preview' })).toBeNull()
+})
+
 it('reopens a pasted comparison with both passage links and its supporting evidence', async () => {
   serveComparisonLibrary()
 
@@ -346,9 +370,8 @@ it('saves the retained draft after a failed passage lookup and a failed save', a
   expect(await screen.findByRole('alert')).toHaveTextContent(
     'Could not save the imported answer.',
   )
-  expect(screen.getByRole('textbox', { name: 'Capture JSON' })).toHaveValue(
-    JSON.stringify(comparison),
-  )
+  await user.click(screen.getByText('Original response'))
+  expect(screen.getByText(JSON.stringify(comparison))).toBeVisible()
 
   await user.click(screen.getByRole('button', { name: 'Save imported answer' }))
 

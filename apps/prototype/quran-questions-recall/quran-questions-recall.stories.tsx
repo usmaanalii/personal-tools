@@ -1,5 +1,13 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import QuranQuestionsRecallPage from './quran-questions-recall-page'
+import { useRef, useState } from 'react'
+import { Button } from '@scratch-pages/ui'
+import type { StudyQuestion } from '../src/features/study/study-question-client'
+import QuranQuestionsRecallPage, {
+  studyShell,
+} from './quran-questions-recall-page'
+import { StudyHistoryForm } from './study-history-form'
+import { SavedAnswerText } from './qaf-answer'
+import history from './test-utils/qaf-history.json'
 import { StudyQuestionList } from './study-question-list'
 import { ComparisonAnswer, ComparisonPreview } from './comparison-answer'
 import {
@@ -107,12 +115,98 @@ export const OccurrenceRecall: Story = {
   ),
 }
 
+function HistoryExample() {
+  const [source] = useState(() =>
+    createQulSource(import.meta.env.STORYBOOK_QUL_ASSETS),
+  )
+  const [saved, setSaved] = useState<readonly StudyQuestion[]>([])
+  const [open, setOpen] = useState<StudyQuestion>()
+  const [closed, setClosed] = useState(false)
+  const lifetime = useRef(new AbortController())
+  const failOnce = useRef(true)
+
+  if (closed)
+    return <Button onClick={() => setClosed(false)}>Import Qaf chats</Button>
+
+  return (
+    <main className={studyShell}>
+      <div className="mx-auto max-w-xl p-4">
+        <div hidden={Boolean(open)}>
+          <StudyHistoryForm
+            source={source}
+            questions={saved}
+            onOpen={setOpen}
+            onClose={() => setClosed(true)}
+            reload={async () => saved}
+            operations={{
+              lifetime,
+              onExpired: () => {},
+              client: {
+                async importQuestion(question) {
+                  if (question.parent_id && failOnce.current) {
+                    failOnce.current = false
+                    throw new Error('Example save failure')
+                  }
+
+                  if (saved.some(({ id }) => id === question.id))
+                    return 'skipped'
+
+                  setSaved((current) => [...current, question])
+
+                  return 'saved'
+                },
+              },
+            }}
+          />
+        </div>
+
+        {open && (
+          <>
+            <Button
+              icon="back"
+              variant="ghost"
+              onClick={() => setOpen(undefined)}
+            >
+              Back to saved questions
+            </Button>
+
+            <h2 dir="auto">{open.question}</h2>
+
+            <SavedAnswerText question={open} />
+          </>
+        )}
+      </div>
+    </main>
+  )
+}
+
+export const QafHistory: Story = {
+  parameters: { layout: 'fullscreen' },
+  render: () => <HistoryExample />,
+  play: async ({ canvas, userEvent }) => {
+    const sample = new File([JSON.stringify(history)], 'study-history.json', {
+      type: 'application/json',
+    })
+
+    const picker = canvas.getByLabelText<HTMLInputElement>('Qaf history file')
+    const transfer = new DataTransfer()
+    transfer.items.add(sample)
+    picker.files = transfer.files
+    picker.dispatchEvent(new Event('change', { bubbles: true }))
+    await userEvent.click(
+      await canvas.findByRole('checkbox', { name: 'Passage comparisons' }),
+    )
+  },
+}
+
 export const ComparisonImport: Story = {
-  parameters: { layout: 'padded' },
+  parameters: { layout: 'fullscreen' },
   render: () => (
-    <div className="mx-auto max-w-xl rounded-ui-card border border-ui-border bg-ui-surface p-4 font-ui-body text-ui-foreground">
-      <ComparisonPreview comparison={comparison} heading={null} />
-    </div>
+    <main className={studyShell}>
+      <div className="mx-auto max-w-xl p-4">
+        <ComparisonPreview comparison={comparison} heading={null} />
+      </div>
+    </main>
   ),
 }
 

@@ -60,6 +60,8 @@ it('shows one edited answer after repeating a pasted import', async () => {
   expect(await screen.findByRole('textbox', { name: 'Summary' })).toHaveValue(
     entry.summary,
   )
+  await user.click(screen.getByText('Answer, sources and visuals'))
+
   expect(screen.getByText('No Qaf works reported')).toBeVisible()
   expect(screen.getByText('Supplied citation · Unchecked')).toBeVisible()
 
@@ -88,7 +90,7 @@ it('shows one edited answer after repeating a pasted import', async () => {
   expect(screen.getByText('Supplied citation · Unchecked')).toBeVisible()
 })
 
-it('links only the verified references in an imported answer', async () => {
+it('links only verified references after the learner accepts the unlinked ones', async () => {
   mockPageFontAndGetRegistry()
   const catalogue = vi.fn(() => HttpResponse.json({ items: chapters }))
   const question = 'Where does this expression appear?'
@@ -166,13 +168,25 @@ it('links only the verified references in an imported answer', async () => {
     within(positions).getByText(/More than one match · Unlinked/u),
   ).toBeVisible()
   expect(within(positions).getByText(/Word missing · Unlinked/u)).toBeVisible()
+  const save = screen.getByRole('button', { name: 'Save imported answer' })
+  expect(save).toBeDisabled()
+
+  await user.click(
+    screen.getByRole('checkbox', {
+      name: 'Keep unverified references unlinked',
+    }),
+  )
+
+  expect(save).toBeEnabled()
+  await user.click(screen.getByText('Answer, sources and visuals'))
+
   expect(
     within(screen.getByRole('list', { name: 'Reported Qaf works' })).getByText(
       'Example lexicon',
     ),
   ).toBeVisible()
 
-  await user.click(screen.getByRole('button', { name: 'Save imported answer' }))
+  await user.click(save)
   await user.click(await screen.findByRole('link', { name: question }))
 
   expect(

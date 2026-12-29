@@ -44,6 +44,9 @@ async function preview(chat: string, history: unknown = sample) {
   await page.user.upload(screen.getByLabelText('Qaf history file'), file)
   await page.user.click(await screen.findByRole('checkbox', { name: chat }))
   await page.user.click(
+    screen.getByRole('button', { name: /^Preview \d+ turns?$/ }),
+  )
+  await page.user.click(
     await screen.findByText('Read answer and sources for turn 1'),
   )
 
@@ -76,9 +79,9 @@ it('keeps the timeline between repeated headings in preview, saved answer and re
 
   await checkOrder()
   await user.click(screen.getByRole('checkbox', { name: 'Include turn 1' }))
-  await user.click(screen.getByRole('button', { name: 'Save selected turns' }))
-  await screen.findByText('1 saved · 0 skipped · 0 failed')
-  await user.click(screen.getByRole('button', { name: 'Clear preview' }))
+  await user.click(screen.getByRole('button', { name: 'Save 1 turn' }))
+  await screen.findByRole('heading', { name: 'Import results' })
+  await user.click(screen.getByRole('button', { name: 'View saved questions' }))
   await user.click(
     await screen.findByRole('link', { name: 'كيف أراجع البداية؟' }),
   )
@@ -120,9 +123,9 @@ it('shows a table before the labelled relationship and cited quotation through r
 
   await checkOrder()
   await user.click(screen.getByRole('checkbox', { name: 'Include turn 1' }))
-  await user.click(screen.getByRole('button', { name: 'Save selected turns' }))
-  await screen.findByText('1 saved · 0 skipped · 0 failed')
-  await user.click(screen.getByRole('button', { name: 'Clear preview' }))
+  await user.click(screen.getByRole('button', { name: 'Save 1 turn' }))
+  await screen.findByRole('heading', { name: 'Import results' })
+  await user.click(screen.getByRole('button', { name: 'View saved questions' }))
   await user.click(
     await screen.findByRole('link', { name: 'ما صلة البطاقة بالمثال؟' }),
   )
@@ -292,9 +295,9 @@ it('keeps the correction linked without presenting generated teaching material o
   expect(screen.queryByText('أي كتاب؟')).toBeNull()
   await user.click(screen.getByRole('checkbox', { name: 'Include turn 1' }))
   await user.click(screen.getByRole('checkbox', { name: 'Include turn 2' }))
-  await user.click(screen.getByRole('button', { name: 'Save selected turns' }))
-  await screen.findByText('2 saved · 0 skipped · 0 failed')
-  await user.click(screen.getByRole('button', { name: 'Clear preview' }))
+  await user.click(screen.getByRole('button', { name: 'Save 2 turns' }))
+  await screen.findByRole('heading', { name: 'Import results' })
+  await user.click(screen.getByRole('button', { name: 'View saved questions' }))
   await user.click(await screen.findByRole('link', { name: 'تصحيح' }))
 
   expect(await screen.findByText(/No Qaf/u)).toBeVisible()
@@ -335,9 +338,9 @@ it('distinguishes original steps, reconstructed timing and generated text and ke
     /الأول.*الثاني/u,
   )
   await user.click(screen.getByRole('checkbox', { name: 'Include turn 1' }))
-  await user.click(screen.getByRole('button', { name: 'Save selected turns' }))
-  await screen.findByText('1 saved · 0 skipped · 0 failed')
-  await user.click(screen.getByRole('button', { name: 'Clear preview' }))
+  await user.click(screen.getByRole('button', { name: 'Save 1 turn' }))
+  await screen.findByRole('heading', { name: 'Import results' })
+  await user.click(screen.getByRole('button', { name: 'View saved questions' }))
   await user.click(await screen.findByRole('link', { name: 'سؤال' }))
 
   expect(await screen.findByText('No Qaf works reported')).toBeVisible()
@@ -394,13 +397,31 @@ it('rejects another project and names both accepted Qaf file versions', async ()
     { type: 'application/json' },
   )
 
-  await user.click(await screen.findByText('Import Qaf chats'))
-  await user.upload(screen.getByLabelText('Qaf history file'), file)
+  await user.click(
+    await screen.findByRole('button', { name: 'Import Qaf chats' }),
+  )
+  const picker = screen.getByLabelText('Qaf history file')
+
+  await user.upload(picker, file)
 
   expect(await screen.findByRole('alert')).toHaveTextContent(
     'Choose a valid Qaf history file (version 1 or 2).',
   )
+  expect(picker).toHaveAccessibleDescription(/Qaf history file/)
+  expect(picker).toHaveFocus()
   expect(screen.queryByRole('checkbox', { name: 'ترتيب القراءة' })).toBeNull()
+
+  await user.upload(
+    picker,
+    new File([JSON.stringify(sample)], 'history.json', {
+      type: 'application/json',
+    }),
+  )
+
+  expect(
+    await screen.findByRole('checkbox', { name: 'ترتيب القراءة' }),
+  ).toBeVisible()
+  expect(screen.queryByRole('alert')).toBeNull()
 })
 
 it('shows separately supplied screenshots after the ordered answer in preview and after saving', async () => {
@@ -426,9 +447,9 @@ it('shows separately supplied screenshots after the ordered answer in preview an
     screen.getByText('آخر فقرة'),
   )
   await user.click(screen.getByRole('checkbox', { name: 'Include turn 1' }))
-  await user.click(screen.getByRole('button', { name: 'Save selected turns' }))
-  await screen.findByText('1 saved · 0 skipped · 0 failed')
-  await user.click(screen.getByRole('button', { name: 'Clear preview' }))
+  await user.click(screen.getByRole('button', { name: 'Save 1 turn' }))
+  await screen.findByRole('heading', { name: 'Import results' })
+  await user.click(screen.getByRole('button', { name: 'View saved questions' }))
   await user.click(await screen.findByRole('link', { name: 'سؤال' }))
 
   expect(
