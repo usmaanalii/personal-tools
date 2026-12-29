@@ -170,9 +170,11 @@ export function AccountBook({ accountId, getToken }: BookAccount) {
         </button>
       )}
 
-      <h2 className={viewHeading} ref={heading} tabIndex={-1}>
-        {view === 'Today' ? 'Today' : 'All pages'}
-      </h2>
+      {(view === 'Progression' || pages.length === 0) && (
+        <h2 className={viewHeading} ref={heading} tabIndex={-1}>
+          {view === 'Today' ? 'Today' : 'All pages'}
+        </h2>
+      )}
 
       {view === 'Progression' && data?.cycleStart && (
         <p className="text-book-muted">
@@ -194,12 +196,15 @@ export function AccountBook({ accountId, getToken }: BookAccount) {
       {view === 'Progression' && <Graduated pages={pages} />}
 
       <Activity mode={view === 'Today' ? 'visible' : 'hidden'}>
-        <time dateTime={getToday()} className="block mt-1 text-book-muted">
-          {formatBookDate(getToday(), 'full')}
-        </time>
+        {pages.length === 0 && (
+          <time dateTime={getToday()} className="block mt-1 text-book-muted">
+            {formatBookDate(getToday(), 'full')}
+          </time>
+        )}
 
         {pages.length > 0 && (
           <Recitations
+            heading={heading}
             pages={pages}
             today={getToday()}
             save={save}

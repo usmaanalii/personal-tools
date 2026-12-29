@@ -1,5 +1,5 @@
 import { buildSchedule } from './schedule'
-import type { AayahRange } from './enrolment'
+import type { AayahRange, BookPage } from './enrolment'
 
 const dayMilliseconds = 86_400_000
 export const weekStart = Date.UTC(2026, 11, 21)
@@ -61,6 +61,25 @@ export const samplePages = [
   buildPage(290, Date.UTC(2026, 11, 20), week.slice(0, 2)),
   buildPage(291, weekStart, week.slice(0, 2)),
 ]
+
+export const sampleMarkedPage: BookPage = {
+  ...getSampleRange(291),
+  edition: 'qul-1405h',
+  page: 291,
+  start_date: '2026-12-21',
+  completions: [
+    {
+      scheduled_date: '2026-12-22',
+      completed_date: '2026-12-22',
+      mistakes: 3,
+      marks: [
+        { ref: '17:87:2', kind: 'Mistake' },
+        { ref: '17:90:2', kind: 'Peek' },
+        { ref: '17:93:4', kind: 'Tashkeel' },
+      ],
+    },
+  ],
+}
 
 export const marks = [
   { aayah: '17:90', events: 1 },

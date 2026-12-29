@@ -30,7 +30,6 @@ export function SurahRows<Row extends { readonly record: BookPage }>({
             className="bg-book-square px-2 py-2 text-start"
           >
             <span className="sticky start-2 inline-block whitespace-nowrap font-book-slab">
-              Surah {number} ·{' '}
               <bdi lang="ar" dir="rtl" className="font-sans text-lg">
                 {surahNames[Number(number) - 1]}
               </bdi>

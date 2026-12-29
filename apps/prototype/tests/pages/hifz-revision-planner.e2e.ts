@@ -1,6 +1,24 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
 
+test('opens the sample page with saved word marks and a separate partial passage without signing in', async ({
+  page,
+}) => {
+  await page.goto('./hifz-revision-planner/')
+  await page.getByText('Sample previews', { exact: true }).click()
+  await page.getByRole('button', { name: 'Preview page 291, 17:87–96' }).click()
+
+  const preview = page.getByRole('dialog')
+  await expect(preview.locator('[data-mistake="Mistake"]')).toHaveText('رَحۡمَةٗ')
+  await expect(preview.locator('[data-highlighted=true]')).toHaveCount(0)
+
+  await preview.getByRole('button', { name: 'Close preview' }).click()
+  await page.getByRole('button', { name: 'Preview passage 17:89–96' }).click()
+
+  await expect(preview.getByRole('heading', { name: '17:89–96' })).toBeVisible()
+  await expect(preview.locator('[data-highlighted=true]').first()).toBeVisible()
+})
+
 test('reloads the calendar with blocked fonts and returns keyboard focus to the overdue cell', async ({
   page,
 }) => {

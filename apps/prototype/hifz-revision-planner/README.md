@@ -25,6 +25,17 @@
 
 ![Sample weekly calendar showing page 291 with an overdue reading and one due today](screenshots/week.png)
 
+## Try both previews without saving a reading
+
+1. Open the planner in a private tab and stay signed out. Under **Today**, expand **Sample previews** below the calendar.
+2. Tap **Page 291**. The full page shows three example marks. Look for a solid underline in aayah 87, a dotted one in 90 and a dashed one in 93.
+3. Close the preview and tap **Preview passage** beside **Partial passage**. Shading starts at aayah 89 and ends at 96.
+4. Open **Reading settings** to try **Adaptive**. Tap **Done** to return to the passage. Close the private tab when finished.
+
+![Sample previews for past mistakes and a partial passage in the signed-out book.](screenshots/sample-previews.png)
+
+![Reading settings showing Adaptive, text size and the Done button.](screenshots/reading-settings.png)
+
 ## Practise a difficult page
 
 1. In the sample book, select **291** and tap **Mistake history**. Three or more mistakes in today’s review trigger **Practice due**.
@@ -57,11 +68,19 @@ Tap **Reading settings** beside the close button and choose **Adaptive** to resi
 
 If the book can’t open, tap **Retry**. The calendar stays hidden when the saved history contains duplicate enrolments or more than one result for the same scheduled reading.
 
-1. Open **Today** and check **To recite**. Each reading shows the page, surah, aayaat and due date. Missed readings stay listed separately.
+1. Open **Today** and check **To recite**. Each card shows the page, surah name, opening and closing words of the assigned passage, and due date. Passages of six words or fewer appear in full. If the Arabic text is unavailable, the card shows the passage reference. Missed readings stay listed separately.
 2. Recite the passage. Tap **Add screenshot** to review your marks. If you can’t use a screenshot, tap **Can’t use a screenshot?**. For other editions, the manual controls appear directly. Enter the count or leave it blank for zero, then tap **Complete**.
 3. Check the count under the scheduled date. Use **Previous week** or **Next week** to review the calendar. If saving fails, the count stays in the form. Focus moves to **Retry save** unless you moved elsewhere.
 
-![Today shows page 291 due. Tomorrow lists pages 282 and 291 under Surah 17.](screenshots/today.png)
+![Today shows the opening and closing words of page 291. Tomorrow lists pages 282 and 291 under Al-Isra.](screenshots/today.png)
+
+## Show or hide a day
+
+1. Sign in to a book with at least one page. **Today** and **Tomorrow** start open.
+2. Tap either heading to hide its date and readings. You can close both and still open **This week** or **Reading results**.
+3. Tap a heading again to reopen it. Collapsing a section keeps any unfinished reading in place. Reloading opens both days again.
+
+![Today and Tomorrow collapsed with the weekly calendar and reading results still available.](screenshots/days-closed.png)
 
 ## Prepare for tomorrow
 
@@ -82,11 +101,11 @@ If the book can’t open, tap **Retry**. The calendar stays hidden when the save
 
 ![This week with page links below each surah name.](screenshots/day-groups.png)
 
-![Today with sample pages 282 and 283 under Al-Isra and page 297 under Al-Kahf](screenshots/calendar-surahs.png)
+![Today with sample pages 282, 285 and 291 under Al-Isra and page 297 under Al-Kahf](screenshots/calendar-surahs.png)
 
-![All pages grouped under surahs 17 and 18](screenshots/pages.png)
+![All pages grouped under Al-Isra and Al-Kahf](screenshots/pages.png)
 
-![All stages scrolled to 1–9 with both surah headings visible and sample page 297 selected](screenshots/progression.png)
+![All stages scrolled to 1–9 with both surah headings visible.](screenshots/progression.png)
 
 ![Page 2 showing the reading due on 21 December completed on 23 December and the next reading due on 28 December](screenshots/readings.png)
 

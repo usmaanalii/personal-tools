@@ -79,7 +79,10 @@ export function PassagePreview({
         )}
       </DialogTrigger>
 
-      <DialogContent className="flex h-fit flex-col bg-book-paper! text-book-ink!">
+      <DialogContent
+        overlayClassName="bg-book-ink/70!"
+        className="book-panel flex h-fit flex-col"
+      >
         <PreviewPages range={range} marks={marks}>
           {children}
         </PreviewPages>

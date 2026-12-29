@@ -170,7 +170,11 @@ export function ReadingSheet(props: SettingsProps) {
         <IconButton icon="settings" label="Reading settings" />
       </DialogTrigger>
 
-      <DialogContent className="grid gap-4 p-5 max-sm:top-auto! max-sm:w-full! max-sm:rounded-b-none! max-sm:pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+      <DialogContent
+        data-reading-settings={props.controls.reader}
+        overlayClassName="reading-sheet-overlay"
+        className="grid gap-4 p-5 max-sm:top-auto! max-sm:w-full! max-sm:rounded-b-none! max-sm:pb-[max(1.25rem,env(safe-area-inset-bottom))]"
+      >
         <div className="flex items-center justify-between">
           <DialogTitle className="m-0! text-xl! font-bold!">
             Reading settings
