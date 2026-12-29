@@ -111,6 +111,59 @@ test('restores an edited YouTube start and range in a fresh profile without stal
   await fresh.close()
 })
 
+test('keeps the trim track still as a drag excludes and restores passage markers', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.route('**/quran-reader/v3/chapters', (route) =>
+    route.fulfill({ json: { items: chapters } }),
+  )
+
+  const button = (name: string) =>
+    page.getByRole('button', { name, exact: true })
+
+  await page.goto('./recitation-library/?ref=2:261')
+  await button('Add a recording').click()
+  await page
+    .getByLabel('From Files')
+    .setInputFiles('tests/prototypes/quran/rumble.m4a')
+  await page.getByLabel('Start (mm:ss)').fill('00:02')
+  await button('Add passage').click()
+  await button('Add another passage').click()
+  await page.getByLabel('Start (mm:ss)').fill('00:07')
+  await button('Add passage').click()
+  await button('Save recording').click()
+  await button('Clean up audio').click()
+  await button('Edited preview').click()
+  await page.getByLabel(/I reviewed/).check()
+
+  const track = page.getByRole('slider', { name: 'Trim start' })
+  const warnings = page.getByRole('status').getByText(/Outside trim/)
+  const box = await track.boundingBox()
+
+  if (!box) throw new Error('Trim start is unavailable')
+
+  const x = box.x + box.height / 2
+  const y = box.y + box.height / 2
+  const travel = box.width - box.height
+
+  await page.mouse.move(x, y)
+  await page.mouse.down()
+
+  for (const { fraction, count } of [
+    { fraction: 0.25, count: 1 },
+    { fraction: 0.75, count: 2 },
+    { fraction: 0, count: 0 },
+  ]) {
+    await page.mouse.move(x + travel * fraction, y, { steps: 8 })
+
+    await expect(warnings).toHaveCount(count)
+    expect((await track.boundingBox())?.y).toBe(box.y)
+  }
+
+  await page.mouse.up()
+})
+
 test('plays the accepted clip after reload and restores the original marker on undo', async ({
   page,
 }) => {

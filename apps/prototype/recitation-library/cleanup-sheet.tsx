@@ -217,6 +217,16 @@ function Editor({
     end: end === limit ? duration : parseTrimTime(end),
   }
   const valid = trim.start < trim.end && trim.end <= duration
+  const outside = original.passages.flatMap((range) => {
+    if (!valid || range.seconds === undefined) return []
+    if (getPlaybackTime(range.seconds, trim) !== undefined) return []
+
+    return [
+      <div className="font-semibold" key={range.key}>
+        {getPassageLabel(range)} · {clock(range.seconds)} · Outside trim
+      </div>,
+    ]
+  })
 
   function changeStart(value: string) {
     resetPreview()
@@ -395,42 +405,28 @@ function Editor({
         Reduce low background rumble
       </label>
 
-      <span>
-        Compare the opening takbeer and the final words. Listen for clipped
-        syllables or changes to held notes.
-      </span>
-
-      <div role="status">
-        {valid &&
-          original.passages.map((range) => {
-            if (
-              range.seconds === undefined ||
-              getPlaybackTime(range.seconds, trim) !== undefined
-            )
-              return null
-
-            return (
-              <div className="font-semibold" key={range.key}>
-                {getPassageLabel(range)} · {clock(range.seconds)} · Outside
-                trim. Adjust the cut or use Edit recording.
-              </div>
-            )
-          })}
-
+      <div role="status" className="h-[3lh] overflow-y-auto text-sm leading-5">
         {busy && 'Preparing preview…'}
+
+        {outside}
+
+        {outside.length > 0 && 'Adjust the cut or use Edit recording.'}
+
+        {!busy &&
+          !outside.length &&
+          'Compare the opening takbeer and the final words. Listen for clipped syllables or changes to held notes.'}
       </div>
 
-      {preview && (
-        <label className="flex min-h-11 items-center gap-3">
-          <input
-            className="size-5 shrink-0 accent-[#502256]"
-            type="checkbox"
-            checked={reviewed}
-            onChange={(event) => setReviewed(event.target.checked)}
-          />
-          I reviewed the opening and ending
-        </label>
-      )}
+      <label className="flex min-h-11 items-center gap-3">
+        <input
+          className="size-5 shrink-0 accent-[#502256]"
+          type="checkbox"
+          disabled={!preview}
+          checked={reviewed}
+          onChange={(event) => setReviewed(event.target.checked)}
+        />
+        I reviewed the opening and ending
+      </label>
 
       {error && <span role="alert">{error}</span>}
 
