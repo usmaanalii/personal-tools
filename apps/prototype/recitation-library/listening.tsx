@@ -51,7 +51,7 @@ function getReciterLabel(name: string) {
 }
 
 const searchField =
-  'h-12 min-w-0 flex-1 border-0 bg-transparent px-2 text-base text-white placeholder:text-white'
+  'h-12 min-w-0 flex-1 border-0 bg-transparent px-2 text-base text-white placeholder:text-white focus:outline-none!'
 const viewButton =
   'flex min-h-11 items-center justify-center gap-1.5 rounded-full border border-solid border-[#502256]/20 bg-white px-2 text-inherit aria-pressed:border-[#502256] aria-pressed:bg-[#ead8ef] aria-pressed:font-semibold'
 const row =
@@ -396,7 +396,7 @@ export function Listening({
 
           <form
             key={findingReciter ? 'reciters' : chapter?.id}
-            className="mx-auto flex max-w-xs items-center rounded-full border border-solid border-white/80 bg-[#311535]/80 px-3"
+            className="mx-auto flex max-w-xs items-center rounded-full border border-solid border-white/80 bg-[#311535]/80 px-3 has-[input:focus]:border-white has-[input:focus]:outline-2 has-[input:focus]:outline-solid has-[input:focus]:outline-offset-2 has-[input:focus]:outline-white"
             onSubmit={(event) => {
               event.preventDefault()
 
@@ -483,7 +483,7 @@ export function Listening({
             <button
               aria-label="Go"
               type="submit"
-              className="grid size-11 place-items-center border-0 bg-transparent text-white"
+              className="grid size-11 place-items-center rounded-full border-0 bg-transparent text-white focus-visible:outline-white"
             >
               <Icon name="next" />
             </button>

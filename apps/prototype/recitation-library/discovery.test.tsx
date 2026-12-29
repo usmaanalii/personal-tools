@@ -68,7 +68,7 @@ function buildPage(
   })
 }
 
-it('shows the matching Arabic phrase with its original marks and surrounding words between ellipses', async () => {
+it('shows the aayah opening, an ellipsis and the highlighted Arabic phrase with its original marks and context', async () => {
   const phrase = 'سِنَةٌ وَلَا نَوْمٌ'
   const arabic = `اللَّهُ لَا إِلَٰهَ إِلَّا هُوَ الْحَيُّ الْقَيُّومُ لَا تَأْخُذُهُ ${phrase} لَهُ مَا فِي السَّمَاوَاتِ وَمَا فِي الْأَرْضِ`
   server.use(http.get(searchEndpoint, () => buildPage(255, null, { arabic })))
@@ -78,7 +78,7 @@ it('shows the matching Arabic phrase with its original marks and surrounding wor
 
   const match = await screen.findByRole('button', { name: /2:255/ })
 
-  expect(match).toHaveTextContent(`… لَا تَأْخُذُهُ ${phrase} لَهُ مَا فِي …`)
+  expect(match).toHaveTextContent(`اللَّهُ لَا … لَا تَأْخُذُهُ ${phrase} لَهُ مَا فِي …`)
   expect(screen.getByRole('mark')).toHaveTextContent(phrase)
   expect(match).toHaveTextContent('Sample translation')
 })
@@ -136,7 +136,9 @@ it('shows the English match late in a translation with context and credit', asyn
 
   const match = await screen.findByRole('button', { name: /2:255/ })
 
-  expect(match).toHaveTextContent('… Here is His throne, with more words …')
+  expect(match).toHaveTextContent(
+    'The earlier … Here is His throne, with more words …',
+  )
   expect(screen.getByRole('mark')).toHaveTextContent('His throne')
   expect(match).toHaveTextContent('Sample translation')
 })
@@ -150,7 +152,59 @@ it('pairs His throne at 2:255 with the matching Arabic words and keeps the pause
 
   const match = await screen.findByRole('button', { name: /2:255/ })
 
-  expect(match).toHaveTextContent('… شَآءَ ۚ وَسِعَ كُرْسِيُّهُ ٱلسَّمَـٰوَٰتِ وَٱلْأَرْضَ ۖ وَلَا …')
+  expect(match).toHaveTextContent(
+    'إِلَّا بِمَا شَآءَ ۚ وَسِعَ كُرْسِيُّهُ ٱلسَّمَـٰوَٰتِ وَٱلْأَرْضَ ۖ وَلَا …',
+  )
+})
+
+it('highlights both forms of kursi at 38:34 and keeps the opening and nearby words', async () => {
+  const arabic = 'وَلَقَدْ فَتَنَّا سُلَيْمَـٰنَ وَأَلْقَيْنَا عَلَىٰ كُرْسِيِّهِۦ جَسَدًا ثُمَّ أَنَابَ'
+  const translation =
+    'We certainly tested Solomon, reducing him to a mere skeleton on his throne.'
+
+  server.use(
+    http.get(searchEndpoint, () =>
+      buildPage(34, null, {
+        chapter: 38,
+        chapterName: 'Sad',
+        arabic,
+        translation,
+      }),
+    ),
+  )
+
+  const { user, input } = await openLibrary()
+
+  await user.type(input, 'kursi{Enter}')
+
+  const match = await screen.findByRole('button', { name: /Sad 38:34/ })
+
+  expect(match).toHaveTextContent('وَلَقَدْ فَتَنَّا … وَأَلْقَيْنَا عَلَىٰ كُرْسِيِّهِۦ جَسَدًا')
+  expect(match).toHaveTextContent('We certainly … skeleton on his throne.')
+  expect(
+    within(match)
+      .getAllByRole('mark')
+      .map((mark) => mark.textContent),
+  ).toEqual(['كُرْسِيِّهِۦ', 'his throne.'])
+})
+
+it('highlights throne alone when a kursi result uses a different English phrase', async () => {
+  const translation = 'The Lord of all things is the Lord of the mighty throne.'
+
+  server.use(
+    http.get(searchEndpoint, () =>
+      buildPage(26, null, { chapter: 27, chapterName: 'An-Naml', translation }),
+    ),
+  )
+
+  const { user, input } = await openLibrary()
+
+  await user.type(input, 'kursi{Enter}')
+
+  const match = await screen.findByRole('button', { name: /27:26/ })
+
+  expect(match).toHaveTextContent('The Lord … the mighty throne.')
+  expect(within(match).getByRole('mark')).toHaveTextContent('throne.')
 })
 
 it('marks the search results busy while waiting and clears the busy state on arrival', async () => {

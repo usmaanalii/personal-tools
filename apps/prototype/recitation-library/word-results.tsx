@@ -12,12 +12,21 @@ import { normalizePassageText } from '@prototype/src/features/study/study-search
 type Results = ComponentProps<typeof SearchResults>
 
 function getSearchWord(word: string) {
-  return normalizePassageText(word).replace(/^\p{P}+|\p{P}+$/gu, '')
+  return normalizePassageText(word)
+    .replace(/[\u06e5\u06e6]/gu, '')
+    .replace(/^\p{P}+|\p{P}+$/gu, '')
 }
 
 function getWords(text: string) {
   // The Reader sometimes separates a Quranic pause mark from its word.
   return [...text.matchAll(/\S+(?:\s+\p{M}+(?=\s|$))*/gu)]
+}
+
+function getThronePhrase(translation: string) {
+  if (/\bkursi\b/iu.test(translation)) return 'kursi'
+  if (/\bhis\s+throne\b/iu.test(translation)) return 'his throne'
+
+  return 'throne'
 }
 
 function renderExcerpt(
@@ -41,14 +50,16 @@ function renderExcerpt(
   if (index < 0 && words.length <= 6) return text
   if (index < 0) return `${words.slice(0, 6).join(' ')}\u00a0…`
 
-  const start = Math.max(index - 2, 0)
+  const opening = words.slice(0, 2)
+  const contextStart = index - 2
+  const skipMiddle = contextStart > opening.length
   const end = index + terms.length
-  const before = words.slice(start, index)
+  const before = words.slice(skipMiddle ? contextStart : 0, index)
   const after = words.slice(end, end + 3)
 
   return (
     <>
-      {start > 0 && '…\u00a0'}
+      {skipMiddle && `${opening.join(' ')}\u00a0… `}
 
       {before.length > 0 && `${before.join(' ')} `}
 
@@ -122,14 +133,10 @@ export function WordResults({
   }, [request, getResults])
 
   function renderResult(result: SearchResult) {
-    // The Reader finds Ayat al-Kursi by name without returning a match range.
+    // The Reader can match “kursi” without returning a range in either language.
     const term = getSearchWord(query)
-    const kursi =
-      result.chapter === 2 &&
-      result.verse === 255 &&
-      (term === 'kursi' || term === 'his throne')
-    const translationQuery =
-      kursi && !/kursi/i.test(result.translation) ? 'His throne' : query
+    const kursi = term === 'kursi' || term === 'his throne'
+    const translationQuery = kursi ? getThronePhrase(result.translation) : query
 
     return (
       <button
@@ -158,7 +165,7 @@ export function WordResults({
             result.arabicMatches,
           )}
         </span>{' '}
-        <span className="line-clamp-2 wrap-anywhere text-balance leading-normal">
+        <span className="line-clamp-2 wrap-anywhere text-pretty leading-normal">
           {renderExcerpt(result.translation, translationQuery)}
         </span>{' '}
         <span className="mt-1 block text-sm text-[#502256]">

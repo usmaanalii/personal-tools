@@ -22,9 +22,11 @@ For a self-contained demo, run `pnpm --filter @scratch-pages/ui storybook` and o
 
 Choose **Reciters** before typing a private name. **Find a reciter** filters the local library and never sends your input to the Quran Reader service. The opening field also recognises an exact reciter name once the library has loaded. Other word searches go to the Reader, including partial names and misspellings.
 
-On a slow connection, placeholder rows appear while the library loads surahs or searches for words. Loading messages remain available to screen readers. Each result shows up to two lines of Arabic and two of English, followed by the translation credit. Look for the highlighted phrase and the words around it. If the library can’t locate the phrase in one language, it shows the opening words in that language.
+When you type, a white outline follows the rounded search field. On a slow connection, placeholder rows appear while the library loads surahs or searches for words. Loading messages remain available to screen readers.
 
-1. In the opening field, try **سنة ولا نوم**, **His throne** or **kursi**. Choose **Al-Baqarah 2:255**. The same three samples appear as for **2:255**. The Reader finds “kursi”, but other transliterations may miss a match.
+Each result shows up to two lines of Arabic and two of English, followed by the translation credit. For a match late in the aayah, the opening words come first, then an ellipsis and the highlighted phrase with nearby words. If the library can’t locate the phrase in one language, it shows the opening words in that language.
+
+1. In the opening field, try **سنة ولا نوم**, **His throne** or **kursi**. For **kursi**, look for highlights in both **Al-Baqarah 2:255** and **Sad 38:34**. Choose **Al-Baqarah 2:255**. The same three samples appear as for **2:255**. Other transliterations may miss a match.
 2. Play **Sample A**, open the player and collapse it. Choose **Back to search results** to return to the match and its translation credit. For a longer list, search for **Allah**, choose **Next results**, open a match and go back. You should still be on page two.
 3. A search with no text matches shows a message in the results sheet. A matching aayah with nothing saved opens **0 recordings**. If search fails, choose **Retry search** or enter **2:255** directly.
 4. Choose **Reciters**, type **Sample A** and tap the arrow. Only Sample A should appear. Expand the player and collapse it. Al-Baqarah should stay open. Each recording counts once per reciter and once in each surah it covers, even with repeated starts. Tap the name to see all reciters again.
@@ -33,7 +35,7 @@ On a slow connection, placeholder rows appear while the library loads surahs or 
 
 The [Words story](http://localhost:6006/?path=/story/quran-recitation-library--words) uses a sample excerpt for “kursi”. The [Reciters story](http://localhost:6006/?path=/story/quran-recitation-library--reciters) opens Sample A. Use the app with the Reader configured for other phrases and pagination.
 
-<img src="screenshots/search-loading.png" alt="Three placeholder rows while word matches load" width="270"> <img src="screenshots/words.png" alt="Highlighted words in the Arabic and English excerpts for 2:255" width="270">
+<img src="screenshots/search-loading.png" alt="Rounded focus outline and three placeholder rows while word matches load" width="270"> <img src="screenshots/words.png" alt="Aayah openings and highlighted Arabic and English matches for 2:255 and 38:34" width="270">
 
 <img src="screenshots/reciters.png" alt="Sample A expanded to show its recording in Al-Baqarah" width="270"> <img src="screenshots/renamed.png" alt="The renamed reciter expanded with one recording, separate from the three samples" width="270">
 
