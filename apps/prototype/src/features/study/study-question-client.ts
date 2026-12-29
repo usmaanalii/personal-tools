@@ -3,6 +3,7 @@ import {
   savedComparisonSchema,
   savedExplanationSchema,
   savedOccurrencesSchema,
+  savedSequenceSchema,
 } from './qaf-comparison'
 import { qafLayoutSchema } from './qaf-layout'
 import { wordReferenceSchema } from '../mushaf/mushaf-source'
@@ -67,6 +68,7 @@ const contentSchema = z.object({
       comparison: savedComparisonSchema.optional(),
       explanation: savedExplanationSchema.optional(),
       occurrences: savedOccurrencesSchema.optional(),
+      sequence: savedSequenceSchema.optional(),
       unlinked_references: z
         .object({
           reference: z.string().max(citationLength),
@@ -123,7 +125,12 @@ const vocabularyQuestionSchema = questionSchema.required({
 export type StudyQuestion = z.infer<typeof questionSchema>
 
 export function getSavedAnswer({ capture_details: details }: StudyQuestion) {
-  return details?.comparison ?? details?.explanation ?? details?.occurrences
+  return (
+    details?.comparison ??
+    details?.explanation ??
+    details?.occurrences ??
+    details?.sequence
+  )
 }
 
 const positionSchema = questionSchema.pick({ id: true }).extend({

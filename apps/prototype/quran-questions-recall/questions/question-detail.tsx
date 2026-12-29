@@ -126,10 +126,13 @@ export function QuestionDetail({
 
       <QuestionAnswer
         detail={detail}
-        renderLocation={(start) => {
-          const passage = detail.passages?.find(
-            (item) => getStudyPassageWord(item) === start,
-          )
+        renderLocation={(target) => {
+          const passage =
+            typeof target === 'string'
+              ? detail.passages?.find(
+                  (item) => getStudyPassageWord(item) === target,
+                )
+              : target
 
           if (!passage) return null
 

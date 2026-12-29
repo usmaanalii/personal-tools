@@ -1,6 +1,6 @@
 # Quran Questions & Recall
 
-[Open Quran Questions & Recall](https://usmaanalii.github.io/personal-tools/quran-questions-recall/) and sign in to save questions beside a passage. Questions and images sync across devices. Review dates, maps, transitions and mistake history stay in this browser.
+[Open Quran Questions & Recall](https://usmaanalii.github.io/personal-tools/quran-questions-recall/) and sign in to save questions beside a passage. Questions, including imported sequences, and images sync across devices. Review dates, maps, manually added transitions and mistake history stay in this browser.
 
 For the approved redesign, see [Hybrid study and recall](design-history/hybrid-study/decision.md). It maps the screen designs and walkthroughs to [the v2 tickets](https://github.com/usmaanalii/personal-tools/issues/257#hybrid-redesign-order). The steps below describe the current app.
 
@@ -56,6 +56,20 @@ To delete an entry, open it and tap **Remove question**. Tap **Undo removal** be
 4. Open **Reading order** and **Sources and works**. Citations start unchecked. Use **I checked this source** after checking it yourself. **Original response** keeps the pasted JSON even after you edit the answer.
 
 ![Comparison preview with the two Arabic excerpts and their matched word positions](screenshots/comparison-preview.png)
+
+## Recall the next opening
+
+1. Sign in and open **Library** → **Paste a ChatGPT answer**. Paste the [sample sequence](test-utils/sequence.json) into **Capture JSON** and tap **Preview answer**. The first cue is رَبُّكَ نَسِيّٗا at the end of Maryam 64.
+2. Tap **Save imported answer**, reload **Library** and reopen the question. Say the opening of 65, then tap **Reveal opening**. In QUL 1405H the cue is on page 309 and the opening is on page 310.
+3. Tap **19:65 · Page 310 · Word 1**, then **Recall 19:65**. Both openings start covered. Reveal the first, tap **Try again** to cover it and reveal it again. The opening of 66 stays covered.
+4. Tap **Next step**. Read تَعۡلَمُ لَهُۥ سَمِيّٗا and recall the opening of 66. Tap **Reveal opening** to check وَيَقُولُ ٱلۡإِنسَٰنُ أَءِذَا. **Recalled** rates the sequence once and returns focus to the starting cue.
+
+If a passage fails to load, tap **Retry verification**. If the preview flags a step, correct the reference or words in the draft and preview again.
+
+![The first ending and its page link in Study](screenshots/sequence-study.png)
+![Both openings covered before recall](screenshots/sequence-covered.png)
+![The opening of 65 revealed while 66 stays covered](screenshots/sequence-revealed.png)
+![The opening of 66 and the rating for both steps](screenshots/sequence-final.png)
 
 ## Find and recall a repeated phrase
 

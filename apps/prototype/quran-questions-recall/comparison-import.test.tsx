@@ -204,7 +204,7 @@ it('announces passage checks while preserving focus on Cancel import', async () 
   expect(
     screen.getByRole('textbox', { name: 'Capture JSON' }),
   ).toHaveAccessibleDescription(
-    'Paste one version 1 answer or a version 2 comparison, explanation or occurrences answer. For conversation files, use Import Qaf chats.',
+    'Paste one version 1 answer or a version 2 comparison, explanation, occurrences or sequence answer. For conversation files, use Import Qaf chats.',
   )
 
   const cancel = screen.getByRole('button', { name: 'Cancel import' })
@@ -386,8 +386,8 @@ it('reports a missing aayah when checking an absence', async () => {
 it.each([
   [{ version: 3 }, 'version · Use version 1 or 2.'],
   [
-    { type: 'sequence' },
-    'type · Use comparison, explanation or occurrences for a version 2 answer.',
+    { type: 'unknown' },
+    'type · Use comparison, explanation, occurrences or sequence for a version 2 answer.',
   ],
   [{ version: 1 }, 'type · Use version 2 for a comparison.'],
   [{ conversations: [] }, 'conversations · Use Import Qaf chats.'],

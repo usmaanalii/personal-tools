@@ -2,6 +2,7 @@ import { Button, Input } from '@scratch-pages/ui'
 import type { SavedAnswer } from '../src/features/study/qaf-comparison'
 import { verifyComparison, verifyExplanation } from './verify-comparison'
 import { verifyOccurrences } from './verify-occurrences'
+import { verifySequence } from './verify-sequence'
 import { ComparisonPreview } from './comparison-answer'
 import { useReadingEdition } from '../src/app/reading-settings'
 import { useEffect, useRef, useState } from 'react'
@@ -145,6 +146,17 @@ export function StudyImportForm({
       }
 
       const entry = parsed.data
+      if (entry.version === 2 && entry.type === 'sequence') {
+        const [id, { passages }] = await Promise.all([
+          getImportId(entry),
+          verifySequence(entry, edition, controller.signal),
+        ])
+
+        controller.signal.throwIfAborted()
+        setPreview({ id, verified: { original: raw, entry }, passages })
+        return
+      }
+
       if (entry.version === 2 && entry.type === 'occurrences') {
         const [id, { hits, passages }] = await Promise.all([
           getImportId(entry),
@@ -334,8 +346,9 @@ export function StudyImportForm({
         <label htmlFor="study-import-json">Capture JSON</label>
 
         <p id="study-import-hint" className="my-0 text-sm">
-          Paste one version 1 answer or a version 2 comparison, explanation or
-          occurrences answer. For conversation files, use Import Qaf chats.
+          Paste one version 1 answer or a version 2 comparison, explanation,
+          occurrences or sequence answer. For conversation files, use Import Qaf
+          chats.
         </p>
 
         <textarea

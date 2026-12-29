@@ -69,6 +69,7 @@ export function QuestionPassages({
       )}
 
       {!detail.capture_details?.occurrences &&
+        !detail.capture_details?.sequence &&
         Boolean(detail.passages?.length) && (
           <ul aria-label="Confirmed passages">
             {detail.passages?.map((passage) => (
