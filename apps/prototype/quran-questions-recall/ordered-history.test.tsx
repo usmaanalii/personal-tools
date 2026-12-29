@@ -455,3 +455,44 @@ it('preserves the quoted attribution beside an uncertain target without linking 
   expect(quote).toHaveTextContent('رابط غير مؤكد')
   expect(within(quote).queryByRole('link')).toBeNull()
 })
+
+it('shows a short takeaway by the selected word and expands the structured and original Arabic tables', async () => {
+  const { user, unmount } = await preview('ترتيب القراءة')
+  await user.click(screen.getByRole('checkbox', { name: 'Include turn 1' }))
+  await user.click(screen.getByRole('button', { name: 'Save selected turns' }))
+  await screen.findByText('1 saved · 0 skipped · 0 failed')
+  unmount()
+
+  const reader = renderQuranQuestionsRecallPage(
+    '/quran-questions-recall/?page=1',
+  )
+  await reader.user.click(await screen.findByRole('button', { name: 'بِسۡمِ' }))
+  await reader.user.click(screen.getByRole('button', { name: 'More actions' }))
+
+  await reader.user.click(
+    screen.getByRole('button', { name: /Study.*كيف أراجع البداية/ }),
+  )
+
+  const sheet = within(await screen.findByRole('dialog', { name: 'Study 1:1' }))
+
+  expect(sheet.getByText('بِسۡمِ')).toBeVisible()
+  expect(sheet.getByText('أقرأ ثم أتذكّر')).toBeVisible()
+  expect(sheet.queryByRole('table')).toBeNull()
+
+  await reader.user.click(sheet.getByText('Full answer'))
+
+  expect(sheet.getByRole('table')).toBeVisible()
+
+  await reader.user.click(sheet.getByText('عرض النص الأصلي'))
+
+  expect(sheet.getAllByRole('table')).toHaveLength(2)
+
+  for (const table of sheet.getAllByRole('table')) {
+    expect(
+      within(table)
+        .getAllByRole('columnheader')
+        .map((cell) => cell.textContent),
+    ).toEqual(['اللفظ', 'الموضع'])
+    expect(within(table).getByRole('cell', { name: 'بِسْمِ' })).toBeVisible()
+  }
+})

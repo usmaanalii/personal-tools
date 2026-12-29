@@ -72,6 +72,7 @@ export function ComparisonPreview({
 
 export function ComparisonAnswer({
   comparison,
+  initialReference,
   analysis,
   renderLocation,
   reader,
@@ -79,6 +80,7 @@ export function ComparisonAnswer({
   onUpdate,
 }: {
   readonly comparison: SavedAnswer
+  readonly initialReference?: string
   readonly analysis?: ReactNode
   readonly support?: ComponentProps<typeof StudyAnswerSources>['support']
   readonly renderLocation?:
@@ -122,6 +124,7 @@ export function ComparisonAnswer({
         <OccurrenceList
           key="hits"
           saved={comparison}
+          initialReference={initialReference}
           renderLocation={renderLocation}
         />,
       ]

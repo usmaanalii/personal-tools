@@ -9,23 +9,36 @@ For the approved redesign, see [Hybrid study and recall](design-history/hybrid-s
 1. In Mushaf Reader, open page `121` and tap **Study this page**. You can also open [page 121](https://usmaanalii.github.io/personal-tools/quran-questions-recall/?page=121) directly.
 2. Tap a gap between words to hide or restore the bottom row. The text stays in place. Tap the left arrow or swipe right for page 122. Tap the right arrow to go back. With a keyboard, use the left and right arrow keys.
 3. Tap the page number, enter a number and tap **Go**. To find a passage, open **Search**, enter قال and tap the magnifying glass beside the field or press Enter. Each result shows the full Arabic aayah beside its reference, with every matching phrase highlighted and underlined. Tap anywhere on the **17:61** row to open page 288 in QUL 1405H.
-4. Open the bottom-right menu and choose **Sign in**. Once signed in, use the same menu for **Page notes**, **Library**, **Recall**, **Mistake history** and **Profile**. From Library or Recall, choose **Reader** to return to the same page.
-5. Tap a word to start a question. **Open original page** returns to a saved question’s location even after a change in Profile.
+4. Open the bottom-right menu and choose **Sign in**. Use **Compare and recall** for prompts on this page. Open **Page notes** or **Mistake history** to review your records. Close each panel to return to the menu button.
+5. Choose **Library** or **Recall** for saved questions across pages. Choose **Reader** to return to the same page. **Open original page** returns to a saved question’s location even after a change in Profile.
 
 ![Quran Questions & Recall showing page 121](screenshots/1405h.png)
 
+## Find a match or read one answer
+
+1. Open QUL 1405H page 9. Tap **ٱلۡبَابَ** in 2:58. An underline marks the word and its actions replace the page arrows.
+2. Tap **Find similar**. Check the excerpt from 4:154. Use the right arrow for 5:23 and the left arrow to go back. **All matches** lets you pick a reference. **Compare** shows both passages.
+3. Close the preview to return to the same word. Try **وَفُومِهَا** for a word with no other matches. If a page fails to load, tap **Retry**.
+4. After saving the [sample comparison](#import-one-qaf-comparison), select **ٱلۡبَابَ** again. Choose **More actions → Study**. Read the question, short answer and paired excerpts. Open **Memory aid** or **Sources and works** separately. For longer answers, open **Full answer** to see the formatted text and tables.
+
+![The selected word and its four actions on page 9](screenshots/selected-word.png)
+
+![One matching phrase from 4:154 with controls to move between matches](screenshots/similar-word.png)
+
+![The short answer and changed word order in 2:58 and 7:161](screenshots/short-answer.png)
+
 ## Save a question beside a word
 
-1. In **Reader**, open page 1. Tap the first word of `1:1`. Choose **Word** or **Aayah** to set the link.
+1. Sign in and open page 1 in **Reader**. Tap the first word of `1:1`, then **Ask**. Choose **Word** or **Aayah** to set the link.
 2. Enter “Which word opens Al-Fātiḥah?” and add the answer **بِسْمِ**. You can attach a private image with a description.
-3. Tap **Save question**. The question appears in **Page notes**. For a question without a passage, use **Library** → **New unlinked question**.
+3. Tap **Save question**. Open **Page menu → Page notes** to find the question. For a question without a passage, use **Library** → **New unlinked question**.
 
-![Question and answer attached to the highlighted first word on page 1](screenshots/draft.png)
+![Question and answer attached to the first word of 1:1](screenshots/draft.png)
 
 ## Resize a passage during recall
 
 1. Open **Page menu → Reading settings**. Choose **Adaptive**, increase **Text size** to 110% and tap **Done**. Reopen the menu or reload the page to see the saved size. Reader and Recall share the layout on this device. Choose **Use profile setting** to clear the layout override.
-2. In **Reader**, pinch to enlarge the page. Lift your fingers and tap a word. The **Question** field stays in view as the lines finish wrapping. Tap **Cancel** to return without saving.
+2. In **Reader**, pinch to enlarge the page. Lift your fingers, tap a word and choose **Ask**. The **Question** field stays in view as the lines finish wrapping. Tap **Cancel** to return without saving.
 3. With the word question above saved, open **Recall** and tap **Start missing-word recall**. Pinch the passage or change **Text size** in **Menu → Reading settings**. The cover follows the missing word as the lines wrap.
 4. Choose **Strict Mushaf** to return to the printed lines. The same word stays covered until you tap **Reveal answer**.
 
@@ -61,14 +74,14 @@ To delete an entry, open it and tap **Remove question**. Tap **Undo removal** be
 
 1. Sign in and open **Library** → **Paste a ChatGPT answer**. Paste the [sample sequence](test-utils/sequence.json) into **Capture JSON** and tap **Preview answer**. The first cue is رَبُّكَ نَسِيّٗا at the end of Maryam 64.
 2. Tap **Save imported answer**, reload **Library** and reopen the question. Say the opening of 65, then tap **Reveal opening**. In QUL 1405H the cue is on page 309 and the opening is on page 310.
-3. Tap the underlined **19:65** in the step heading. On page 310, scroll past the page number and tap **19:65** beside **Recall**. Both openings start covered. Reveal the first, tap **Try again** to cover it and reveal it again. The opening of 66 stays covered.
+3. Tap the underlined **19:65** in the step heading. On page 310, open **Page menu → Compare and recall** if the panel is closed. Tap **19:65** beside **Recall**. Both openings start covered. Reveal the first, tap **Try again** to cover it and reveal it again. The opening of 66 stays covered.
 4. Tap **Next step**. Read تَعۡلَمُ لَهُۥ سَمِيّٗا and recall the opening of 66. Tap **Reveal opening** to check وَيَقُولُ ٱلۡإِنسَٰنُ أَءِذَا. **Recalled** rates the sequence once and returns focus to the starting cue.
 
 If a passage fails to load, tap **Retry verification**. If the preview flags a step, correct the reference or words in the draft and preview again.
 
 ![The underlined 19:64 opens the cue in the Mushaf](screenshots/sequence-study.png)
 ![After reveal, 19:65 also opens in the Mushaf](screenshots/sequence-study-revealed.png)
-![The Recall row below page 310 offers 19:65 and 19:66](screenshots/sequence-row.png)
+![The Recall row on page 310 offers 19:65 and 19:66 above the page arrows](screenshots/sequence-row.png)
 ![Both openings covered before recall](screenshots/sequence-covered.png)
 ![The opening of 65 revealed while 66 stays covered](screenshots/sequence-revealed.png)
 ![The opening of 66 and the rating for both steps](screenshots/sequence-final.png)
@@ -77,7 +90,7 @@ If a passage fails to load, tap **Retry verification**. If the preview flags a s
 
 1. With QUL 1405H selected, open **Library** → **Paste a ChatGPT answer**. Paste the [sample occurrences answer](test-utils/occurrences.json) and tap **Preview answer**. Check for three matches of قَالَ in Al-Isrāʾ 61–63. The first is word nine in 17:61.
 2. Tap **Save imported answer**, reload **Library** and reopen the question. Tap the right arrow for the next match and the left arrow to go back. From the second match, tap **Show all matches**, then **Return to match 2**. You should see 17:62 again.
-3. Tap the underlined **17:62** beside **Page 288 · Word 1**. On page 288, tap **17:62** in the **Recall** row. All three positions are covered. Tap **Reveal answer** to check which two aayaat start with قَالَ. **Recalled** records one rating for the question.
+3. Tap the underlined **17:62** beside **Page 288 · Word 1**. On page 288, tap **17:62** in the **Recall** row. All three positions are covered. **Study** starts at the middle match. Close study and tap **Reveal answer** to check which two aayaat start with قَالَ. **Recalled** records one rating for the question.
 
 If the answer gives only **Examples**, the list may omit other matches. For a repeated word in one aayah, include enough surrounding words to identify each position. If the page fails to load, keep the JSON and tap **Preview answer** again.
 
@@ -89,7 +102,7 @@ If the answer gives only **Examples**, the list may omit other matches. For a re
 ## Practise one of two questions on 2:58
 
 1. Keep the sample comparison above. Paste the [sample explanation](test-utils/explanation.json) separately. Preview it and check **Commentary**, page 9, word 6. Expand **Connector** and **Sources and works** to see the cited note. Save and choose **Keep both** when the library finds the related comparison.
-2. Reload **Library** and open the explanation. Check the phrase فَكُلُواْ and its citation. Open **Reader** on QUL 1405H page 9 and tap **2:58** beside **Recall**. Both answers start covered. A tick marks the selected prompt and an outline marks its words.
+2. Reload **Library** and open the explanation. Check the phrase فَكُلُواْ and its citation. On QUL 1405H page 9, choose **Page menu → Compare and recall** and tap **2:58** beside **Recall**. Both answers start covered. A tick marks the selected prompt and an outline marks its words.
 3. Choose the order prompt and tap **Reveal answer**. Words 10–15 appear while word 6 stays covered. Choose the other prompt. The order disappears before you reveal word 6. Try the prompts in reverse order too.
 4. Tap **Recalled** to rate only the selected question. Tap **2:58** again. Both answers stay covered. **Read phrase** uncovers one occurrence for reading. **Study** opens the selected answer and its evidence. Neither action records a review.
 
@@ -103,8 +116,8 @@ If two questions share words, those words stay covered. When the short answer wo
 
 ## Read a comparison beside the Mushaf
 
-1. Save the [sample comparison](test-utils/comparison.json). In **Reader**, open QUL 1405H page 9. Scroll below the page number and tap **Compare** beside **2:58**. If you also saved the explanation on 2:58, use **Compare** beside **7:161** on page 171. If your questions fail to load, tap **Retry questions**.
-2. Read the short answer and the two excerpts. The underline and green text show which words differ. Tap either reference to see its passage. The printed lines keep their spacing.
+1. Save the [sample comparison](test-utils/comparison.json). On QUL 1405H page 9, choose **Page menu → Compare and recall**. Tap **Compare** beside **2:58**. If you also saved the explanation on 2:58, use **Compare** beside **7:161** on page 171. If your questions fail to load, tap **Retry questions**.
+2. Read the short answer and the two excerpts. Underlines mark the words that differ. Tap either reference to see its passage. The printed lines keep their spacing.
 3. Scroll the bottom sheet on a phone or the side panel on a wide screen. Open **Memory aid**, **Reading order** or **Sources and works** separately. You can read the answer without opening a source.
 4. Tap **Close comparison** or press Escape. Focus returns to the same comparison button on the page you started from.
 
@@ -113,7 +126,7 @@ If two questions share words, those words stay covered. When the short answer wo
 
 ## Recall a comparison in place
 
-1. Save the [sample comparison](test-utils/comparison.json). In **Reader**, open QUL 1405H page 9 and tap **Recall** beside **2:58**. You can also start on page 171 with **Recall** beside **7:161**.
+1. Save the [sample comparison](test-utils/comparison.json). On QUL 1405H page 9, choose **Page menu → Compare and recall** and tap **Recall** beside **2:58**. You can also start on page 171 with **Recall** beside **7:161**.
 2. Read the prompt and try to remember which instruction comes first. Tap **7:161** or **2:58** to switch passages. The covered words keep their space on the line.
 3. Tap **Reveal answer** to see the selected wording and short answer. **Try again** covers the words immediately and leaves the question unrated.
 4. After revealing, tap **Recalled** to record one review in this browser. To leave without rating, tap **Close comparison** or press Escape. Both routes return you to the starting button and reading position.
@@ -188,12 +201,12 @@ The map and transition fields stay read-only while the app checks the reference.
 
 ## Track a recitation mistake
 
-1. In **Reader**, choose **Page menu → Mistake history**. Turn on **Log mistakes**, scroll back to the page and tap the word. Choose **Wrong wording**, **Forgotten word** or **Vowel error**.
-2. Check the date and tap **Save mistake**. The daily count increases. Turn off **Log mistakes** to write questions again.
+1. Tap a word and choose **More actions → Log mistake**. Choose **Wrong wording**, **Forgotten word** or **Vowel error**.
+2. Scroll inside the panel, check the date and tap **Save mistake**. Open **Page menu → Mistake history** to see the daily count. Turn on **Log mistakes** to record several words in a row. Turn it off to resume normal selection.
 3. Tap **Open word** beside a date. The reader scrolls to the original page and highlights the word. If the page is taller than the screen, the reader centres the word.
 4. Tap **Return to mistake history** below the page to go back to the same dated entry. **Resolve** keeps its history. Recording it again reopens it.
 
-![Forgotten word selected for the second word of 1:3, with a date and optional explanation](screenshots/mistake.png)
+![Forgotten word selected for the highlighted second word of 1:3](screenshots/mistake.png)
 
 ![QUL page 1 with the second ٱلرَّحِيمِ highlighted and Return to mistake history below it](screenshots/open-mistake.png)
 

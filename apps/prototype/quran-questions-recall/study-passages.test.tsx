@@ -12,6 +12,7 @@ import { mockUnavailableStudyPage } from './test-utils/saved-questions'
 import { server } from '../src/test-server'
 import {
   questions,
+  openStudyTool,
   renderQuranQuestionsRecallPage,
 } from './test-utils/quran-questions-recall-testing'
 
@@ -126,10 +127,11 @@ it('lists an overlapping range once when two of its aayahs are visible', async (
     ),
   )
 
-  renderQuranQuestionsRecallPage(
+  const { user } = renderQuranQuestionsRecallPage(
     `${import.meta.env.BASE_URL}quran-questions-recall/?page=1`,
   )
 
+  await openStudyTool(user, 'Page notes')
   const notes = await screen.findByRole('region', { name: 'Page notes' })
   expect(
     await within(notes).findAllByRole('link', { name: question }),
@@ -245,10 +247,11 @@ it('groups questions by the exact word occurrence and lists repeated words separ
     ),
   )
 
-  renderQuranQuestionsRecallPage(
+  const { user } = renderQuranQuestionsRecallPage(
     `${import.meta.env.BASE_URL}quran-questions-recall/?page=1`,
   )
 
+  await openStudyTool(user, 'Page notes')
   const first = await screen.findByRole('region', { name: '1:1 · Word 1' })
   const second = screen.getByRole('region', { name: '1:1 · Word 2' })
   expect(
@@ -346,10 +349,11 @@ it('shows the next page note even if a previous question disappears between read
     }),
   )
 
-  renderQuranQuestionsRecallPage(
+  const { user } = renderQuranQuestionsRecallPage(
     `${import.meta.env.BASE_URL}quran-questions-recall/?page=1`,
   )
 
+  await openStudyTool(user, 'Page notes')
   const notes = await screen.findByRole('region', { name: 'Page notes' })
   expect(
     await within(notes).findByRole('link', { name: question }),
