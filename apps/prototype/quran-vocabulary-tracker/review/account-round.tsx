@@ -23,12 +23,14 @@ export function AccountRound({
   initial,
   client,
   finish,
+  onSaved,
   onEnd = finish,
   backLabel = 'Back to vocabulary',
 }: {
   readonly initial: Round
   readonly client: ReviewClient
   readonly finish: () => void
+  readonly onSaved?: () => void
   readonly onEnd?: () => void
   readonly backLabel?: string
 }) {
@@ -61,7 +63,10 @@ export function AccountRound({
     {
       mutationFn: (answer: Parameters<ReviewClient['rate']>[1]) =>
         client.rate(round.id, answer),
-      onSuccess: setRound,
+      onSuccess: (next) => {
+        setRound(next)
+        onSaved?.()
+      },
       networkMode: 'always',
     },
     cache,

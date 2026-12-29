@@ -266,12 +266,18 @@ it('counts only selectable words towards page coverage', async () => {
     http.post(`${learnedWordsUrl}/status`, async ({ request }) => {
       expect(await request.json()).toEqual({
         occurrences: ['1:1:1', '1:1:2', '1:1:3'],
+        includePractice: true,
       })
+
       return HttpResponse.json({
         items: [
           { occurrence: '1:1:1', status: 'known' },
           { occurrence: '1:1:2', status: 'known' },
-          { occurrence: '1:1:3', status: 'unknown' },
+          {
+            occurrence: '1:1:3',
+            status: 'unknown',
+            practice: { word: '1:1:3' },
+          },
         ],
       })
     }),

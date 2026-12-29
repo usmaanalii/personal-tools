@@ -9,6 +9,7 @@ import {
 } from 'react'
 import '@digitalkhatt/text-component'
 import { flushSync } from 'react-dom'
+import type { useWordDescriptions } from './use-word-descriptions'
 import type { MushafPageProps } from './mushaf-page'
 import type { getReadingBlocks } from './reading-blocks'
 import type { MushafToken, WordReference } from './mushaf-source'
@@ -32,7 +33,7 @@ type Interaction = Pick<
   | 'knownWords'
   | 'showKnownHighlights'
 > & {
-  readonly knownDescriptionId?: string
+  readonly getWordProps?: ReturnType<typeof useWordDescriptions>['getWordProps']
   readonly onUnavailable?: (failed: boolean) => void
   readonly tabStop?: WordReference | undefined
   readonly renderMarker?: (
@@ -135,7 +136,7 @@ function AdaptivePassage({
   tokens,
   highlightedWords,
   knownWords,
-  knownDescriptionId,
+  getWordProps,
   onUnavailable,
   showKnownHighlights,
   tabStop,
@@ -297,9 +298,7 @@ function AdaptivePassage({
             ref={(element) => onWordElement?.(ref, element)}
             type="button"
             aria-label={text}
-            aria-describedby={
-              knownWords?.has(ref) ? knownDescriptionId : undefined
-            }
+            {...getWordProps?.(ref)}
             data-known-highlight={knownWords?.has(ref) && showKnownHighlights}
             tabIndex={onWordFocus && ref !== tabStop ? -1 : onWordFocus && 0}
             onFocus={onWordFocus ? () => onWordFocus(ref) : undefined}

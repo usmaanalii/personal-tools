@@ -263,6 +263,111 @@ test('page lookup returns known for equivalent occurrences and keeps unresolved 
   })
 })
 
+test('returns only the missed word for exact and equivalent reminders while keeping Known independent', async () => {
+  const secondMiss = '2:87:4'
+  const equivalent = '2:53:4'
+  const different = '2:2:3'
+  const unresolved = '2:2:999'
+  const endpoint = createTestLearningEndpoint({
+    meanings: {},
+    entries: {
+      [occurrence]: identity,
+      [equivalent]: identity,
+      [secondMiss]: identity,
+      [different]: 'كَتَبَ',
+    },
+  })
+
+  const miss = { word: occurrence, due: '2026-12-30' }
+  const later = { word: secondMiss, due: '2026-12-31' }
+  mockSignedInOwner()
+  server.use(
+    http.post(
+      `${supabaseUrl}/rest/v1/rpc/prototype_quran_vocabulary__known_keys`,
+      () => HttpResponse.json([identity]),
+    ),
+    http.post(
+      `${supabaseUrl}/rest/v1/rpc/prototype_quran_vocabulary__review_state`,
+      ({ request }) => {
+        expect(request.headers.get('authorization')).toBe(authorization)
+
+        return HttpResponse.json({
+          items: [
+            { word: different, due: '2026-12-29', difficult: false },
+            { ...miss, difficult: true },
+            { ...later, difficult: true },
+          ],
+        })
+      },
+    ),
+  )
+
+  const response = await endpoint(
+    buildResourceRequest('/status', {
+      method: 'POST',
+      body: JSON.stringify({
+        occurrences: [
+          occurrence,
+          equivalent,
+          secondMiss,
+          different,
+          unresolved,
+        ],
+        includePractice: true,
+      }),
+    }),
+  )
+
+  expect(response.status).toBe(200)
+  expect(await response.json()).toEqual({
+    items: [
+      { occurrence, status: 'known', practice: { word: occurrence } },
+      {
+        occurrence: equivalent,
+        status: 'known',
+        practice: { word: occurrence },
+      },
+      {
+        occurrence: secondMiss,
+        status: 'known',
+        practice: { word: secondMiss },
+      },
+      { occurrence: different, status: 'unknown' },
+      { occurrence: unresolved, status: 'unresolved' },
+    ],
+  })
+})
+
+test('reports unavailable practice data while returning the owner’s Known status', async () => {
+  const endpoint = createTestLearningEndpoint()
+  mockSignedInOwner()
+  server.use(
+    http.post(
+      `${supabaseUrl}/rest/v1/rpc/prototype_quran_vocabulary__known_keys`,
+      () => HttpResponse.json([identity]),
+    ),
+    http.post(
+      `${supabaseUrl}/rest/v1/rpc/prototype_quran_vocabulary__review_state`,
+      () => new HttpResponse(null, { status: 503 }),
+    ),
+  )
+
+  const response = await endpoint(
+    buildResourceRequest('/status', {
+      method: 'POST',
+      body: JSON.stringify({
+        occurrences: [occurrence],
+        includePractice: true,
+      }),
+    }),
+  )
+
+  expect(response.status).toBe(200)
+  expect(await response.json()).toEqual({
+    items: [{ occurrence, status: 'known', practice: 'unavailable' }],
+  })
+})
+
 test('allows the configured reader origin to preflight an authenticated request', async () => {
   const endpoint = createTestLearningEndpoint()
   const origin = 'https://reader.example'

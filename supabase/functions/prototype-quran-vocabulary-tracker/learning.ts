@@ -1,3 +1,4 @@
+import type { createLearningStorage } from './storage.ts'
 import type { VocabularyIndex } from '../_shared/vocabulary-index.ts'
 import type { VocabularyLibraryEntry } from '../../../packages/api-contracts/src/quran-vocabulary.ts'
 
@@ -5,6 +6,9 @@ type LearnedWord = Pick<VocabularyLibraryEntry, 'occurrence' | 'learnedAt'>
 type LibraryRow = Omit<VocabularyLibraryEntry, 'meaning'>
 
 type LearningStore = {
+  readonly getPracticeWords: ReturnType<
+    typeof createLearningStorage
+  >['getPracticeWords']
   readonly libraryPage: (
     limit: number,
     afterKey: string | null,
@@ -68,7 +72,7 @@ export function createLearningOperations(
           rows.length > limit ? (page.at(-1)?.identityKey ?? null) : null,
       }
     },
-    async status(occurrences: readonly string[]) {
+    async status(occurrences: readonly string[], includePractice = false) {
       const { entries } = await loadIndex()
       const candidates = [
         ...new Set(
@@ -79,7 +83,16 @@ export function createLearningOperations(
           }),
         ),
       ]
-      const known = new Set(await storage.knownKeys(candidates))
+      const [knownKeys, misses] = await Promise.all([
+        storage.knownKeys(candidates),
+        includePractice ? storage.getPracticeWords().catch(() => null) : [],
+      ])
+      const known = new Set(knownKeys)
+      const exact = new Map(misses?.map((item) => [item.word, item]))
+      // Review state is due-first. Keep the earliest reminder for each identity.
+      const related = new Map(
+        misses?.toReversed().map((item) => [entries[item.word], item]),
+      )
 
       return occurrences.map((occurrence) => {
         const key = entries[occurrence]
@@ -88,7 +101,11 @@ export function createLearningOperations(
 
         const status = known.has(key) ? 'known' : 'unknown'
 
-        return { occurrence, status }
+        if (!misses) return { occurrence, status, practice: 'unavailable' }
+
+        const practice = exact.get(occurrence) ?? related.get(key)
+
+        return { occurrence, status, practice }
       })
     },
     async learn(occurrence: string) {

@@ -1,5 +1,5 @@
 import { useMutation } from '@tanstack/react-query'
-import { useRef } from 'react'
+import { type Ref, useRef } from 'react'
 import { Icon } from '@scratch-pages/ui'
 import { SaveButton } from '../save-button'
 import { useAccountQueryClient } from '@prototype/src/app/use-account-query-client'
@@ -7,9 +7,11 @@ import type { WordReference } from '@prototype/src/features/mushaf/mushaf-source
 import type { ReviewClient } from './client'
 
 export function AddToReview({
+  ref,
   client,
   word,
 }: {
+  readonly ref?: Ref<HTMLButtonElement>
   readonly client: ReviewClient
   readonly word: WordReference
 }) {
@@ -41,6 +43,7 @@ export function AddToReview({
   return (
     <div className="grid flex-1 basis-32 gap-2">
       <SaveButton
+        ref={ref}
         busy={add.isPending}
         icon="add"
         size="compact"
