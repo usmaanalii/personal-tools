@@ -15,7 +15,11 @@ import {
   mockPageFontAndGetRegistry,
 } from '../src/features/mushaf/mushaf.test-data'
 import { readFileSync } from 'node:fs'
-import type { MicrophoneOptions, PositionEvent } from '@tilawa/core'
+import type {
+  MicrophoneOptions,
+  PositionCandidate,
+  PositionEvent,
+} from '@tilawa/core'
 import Companion from './companion'
 import { SessionReview } from './review'
 
@@ -220,16 +224,25 @@ it('reveals the first word after five seconds and the next after another five', 
 })
 
 function hear(
-  number: number,
+  reference: number | PositionCandidate['word'],
   ayah = 1,
-  confidence = 1,
-  start = { ayah, word: number },
+  evidence:
+    | number
+    | (Pick<PositionCandidate, 'confidence' | 'support'> &
+        Pick<PositionEvent, 'previousWordSupport'>) = 1,
+  start?: Pick<PositionCandidate['word'], 'ayah' | 'word'>,
   state: PositionEvent['state'] = 'locked',
 ) {
-  const word = { surah: 112, ayah, word: number }
+  const word =
+    typeof reference === 'number'
+      ? { surah: 112, ayah, word: reference }
+      : reference
   const receive = sdk.subscribe.mock.calls.at(-1)?.[0]
 
   if (!receive) throw new Error('No position subscription')
+
+  const { confidence, support, ...updates } =
+    typeof evidence === 'number' ? { confidence: evidence } : evidence
 
   act(() =>
     receive({
@@ -239,11 +252,13 @@ function hear(
       referenceVersion: 'ref-v6-45',
       expected: word,
       state,
+      ...updates,
       observed: [
         {
           word,
           span: { start: { ...word, ...start }, end: word },
           confidence,
+          ...(support && { support }),
           cost: 0,
           per: 0,
         },
@@ -251,6 +266,192 @@ function hear(
     }),
   )
 }
+
+it('keeps aayah 2 hidden after two weak matches with few matching sounds', async () => {
+  await startReciting()
+  hear(4, 1, 1, { ayah: 1, word: 1 })
+
+  hear(1, 2, {
+    confidence: 0.65,
+    support: { matched: 0, covered: 1, length: 6 },
+  })
+  hear(2, 2, { confidence: 0, support: { matched: 1, covered: 5, length: 5 } })
+
+  expect(screen.getByText('أَحَدٌ')).toBeVisible()
+  expect(screen.getAllByText('ٱللَّهُ')).toHaveLength(1)
+  expect(screen.queryByText('ٱلصَّمَدُ')).not.toBeInTheDocument()
+})
+
+it('reveals just the matched opening aayah when the next aayah starts unclearly', async () => {
+  await startReciting()
+  const start = { ayah: 1, word: 3 }
+
+  hear(
+    4,
+    1,
+    { confidence: 0.22, support: { matched: 5, covered: 5, length: 5 } },
+    start,
+  )
+
+  expect(screen.queryByText('قُلۡ')).not.toBeInTheDocument()
+
+  hear(
+    1,
+    2,
+    { confidence: 0, support: { matched: 0, covered: 1, length: 6 } },
+    start,
+  )
+
+  expect(screen.getByText('قُلۡ')).toBeVisible()
+  expect(screen.getByText('أَحَدٌ')).toBeVisible()
+  expect(screen.getAllByText('ٱللَّهُ')).toHaveLength(1)
+})
+
+it('catches up through the first word of aayah 2 when its sounds are confirmed late', async () => {
+  await startReciting()
+  const start = { ayah: 1, word: 3 }
+  hear(
+    4,
+    1,
+    { confidence: 0.58, support: { matched: 5, covered: 5, length: 5 } },
+    start,
+  )
+  hear(
+    1,
+    2,
+    { confidence: 0, support: { matched: 0, covered: 1, length: 6 } },
+    start,
+  )
+
+  hear(
+    2,
+    2,
+    {
+      confidence: 0,
+      support: { matched: 1, covered: 5, length: 5 },
+      previousWordSupport: {
+        word: { surah: 112, ayah: 2, word: 1 },
+        support: { matched: 3, covered: 6, length: 6 },
+      },
+    },
+    start,
+  )
+
+  expect(screen.getByText('أَحَدٌ')).toBeVisible()
+  expect(screen.getAllByText('ٱللَّهُ')).toHaveLength(2)
+  expect(screen.queryByText('ٱلصَّمَدُ')).not.toBeInTheDocument()
+})
+
+it('keeps aayah 2 hidden when the first sound matches but the rest of the word does not', async () => {
+  await startReciting()
+  hear(4, 1, 1, { ayah: 1, word: 1 })
+  hear(1, 2, {
+    confidence: 0.65,
+    support: { matched: 1, covered: 1, length: 6 },
+  })
+
+  hear(2, 2, {
+    confidence: 0.2,
+    support: { matched: 1, covered: 1, length: 5 },
+    previousWordSupport: {
+      word: { surah: 112, ayah: 2, word: 1 },
+      support: { matched: 1, covered: 6, length: 6 },
+    },
+  })
+
+  expect(screen.getByText('أَحَدٌ')).toBeVisible()
+  expect(screen.getAllByText('ٱللَّهُ')).toHaveLength(1)
+})
+
+it('reveals the expected word when every sound matches despite low confidence', async () => {
+  await startReciting()
+
+  hear(1, 1, {
+    confidence: 0.3,
+    support: { matched: 3, covered: 3, length: 3 },
+  })
+
+  expect(screen.getByText('قُلۡ')).toBeVisible()
+  expect(screen.queryByText('هُوَ')).not.toBeInTheDocument()
+})
+
+it('gives one timed hint during sustained background sound', async () => {
+  await startReciting()
+  const options: MicrophoneOptions = sdk.listen.mock.calls.at(-1)?.[1]
+  hear(1)
+
+  options.onLevel?.(-35)
+  advance(2000)
+  options.onLevel?.(-36)
+  advance(2000)
+  options.onLevel?.(-33)
+  advance(999)
+
+  expect(screen.queryByText('هُوَ')).not.toBeInTheDocument()
+
+  advance(1)
+
+  expect(screen.getByText('هُوَ')).toBeVisible()
+  expect(screen.queryByText('ٱللَّهُ')).not.toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Practise aayah 1' })).toBeVisible()
+})
+
+it('waits a fresh interval when speech resumes at the same volume after a pause', async () => {
+  await startReciting()
+  const options: MicrophoneOptions = sdk.listen.mock.calls.at(-1)?.[1]
+  options.onLevel?.(-22)
+
+  advance(4000)
+  options.onLevel?.(-22)
+  advance(4999)
+
+  expect(screen.queryByText('قُلۡ')).not.toBeInTheDocument()
+
+  advance(1)
+
+  expect(screen.getByText('قُلۡ')).toBeVisible()
+})
+
+it('delays the first hint while Tilawa confirms a strong opening', async () => {
+  await startReciting()
+
+  advance(3400)
+  hear(4, 1, 1, { ayah: 1, word: 3 }, 'acquiring')
+  advance(4999)
+
+  expect(screen.queryByText('قُلۡ')).not.toBeInTheDocument()
+
+  advance(1)
+
+  expect(screen.getByText('قُلۡ')).toBeVisible()
+  expect(screen.getByRole('button', { name: 'Practise aayah 1' })).toBeVisible()
+})
+
+it('gives the next hint on time after an unsupported guess', async () => {
+  await startReciting()
+  hear(1)
+
+  advance(4500)
+  hear(2, 1, {
+    confidence: 0.4,
+    support: { matched: 0, covered: 1, length: 4 },
+  })
+  advance(500)
+
+  expect(screen.getByText('هُوَ')).toBeVisible()
+  expect(screen.getByRole('button', { name: 'Practise aayah 1' })).toBeVisible()
+})
+
+it('gives the first hint on time when Tilawa picks up another surah', async () => {
+  await startReciting()
+
+  advance(4000)
+  hear({ surah: 60, ayah: 1, word: 1 })
+  advance(1000)
+
+  expect(screen.getByText('قُلۡ')).toBeVisible()
+  expect(screen.getByRole('button', { name: 'Practise aayah 1' })).toBeVisible()
+})
 
 it('waits for a full quiet interval after repetition and unrecognised speech', async () => {
   await startReciting()
