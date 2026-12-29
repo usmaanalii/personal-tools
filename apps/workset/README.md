@@ -1,5 +1,7 @@
 # Workset
 
+[Design archive](design-history/mobile-logging/README.md) · [Handoff](HANDOFF.md)
+
 Workset is the mobile-first training log in Personal Tools. [Open the owner-only Site](https://workset-training-log.steelyhoneysuckle.chatgpt.site). See [the handoff](HANDOFF.md) for deployment status and [design decisions](DESIGN.md) for the original Gym Hero reference.
 
 ## Log a workout

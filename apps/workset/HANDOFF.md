@@ -1,4 +1,4 @@
-# Workset handoff · 29 December 2026, 11:35 UTC
+# Workset handoff · 29 December 2026, 11:38 UTC
 
 Check the branch, PR and deployment again before acting. This snapshot may be stale.
 
@@ -8,12 +8,14 @@ In Cloud, run `cd /workspace/personal-tools && codex`. On another host, clone [u
 
 ## Current continuation
 
+**Visual starting point.** Open the [design archive](design-history/mobile-logging/README.md) for both concept boards, the original interactive walkthrough and screenshots of the React logger.
+
 The owner logs almost exclusively on a phone. Keep Log workout first. Choose the movement, then its rep range. Flat, incline, dumbbell and incline dumbbell bench are distinct. Keep gym and machine identity with each lift. A longer rest can change the next set’s reps. Record actual rest before that set against the planned seconds, including any fatigue note. Copy targets into plans and repeats. Keep actual rest with its original performance.
 
 - Read [the app guide](README.md), [design notes](DESIGN.md) and [database notes](../../docs/database/README.md#workset). Use Node 24, the pinned pnpm and the repository hooks.
 - The Supabase migration in `supabase/migrations/20261229075206_workset_training_sync.sql` is already applied to Personal Tools. The historical import has 900 workouts, 17,573 sets, 915 source labels and 382 identified movements. Preserve it. The original CSV and generated personal HTML stay outside Git.
 - The installed Site has a separate source repository. Its URL is [Workset](https://workset-training-log.steelyhoneysuckle.chatgpt.site). The owner-only access policy is part of the security model. Three production environment variables are provisioned. Do not print keys, switch access modes or insert a second settings row.
-- At this checkpoint the live Site still serves the earlier static version. Rebuild and deploy the server bundle using the instructions in the app guide. Check latest Site version before publishing. Keep this paragraph current when deployment succeeds.
+- Site version 2 deployed successfully at 11:36 UTC with the React logger, rest tracking and Supabase bindings. The separate Site source revision is `e791791`. Later Personal Tools commits do not automatically update that deployment.
 
 ## Evidence and pending checks
 

@@ -12,4 +12,4 @@ The phone header links to the overview, gym equipment and data tools. The bottom
 
 Try a repeated workout, adjust one load, add a drop, and change machines before the next set. The first exercise should retain the original machine and sets. Changing an untouched prefilled machine should clear its planned values. Check that an equipment trial or deload is visible after saving and that History can correct a past setup without modifying the CSV.
 
-The conceptual boards and screenshots with personal training data stay outside the repository. The hosted version uses an owner-only Site with server-side Supabase access.
+[Open the design archive](design-history/mobile-logging/README.md) for the original boards and current phone screens. The hosted version uses an owner-only Site with server-side Supabase access.
