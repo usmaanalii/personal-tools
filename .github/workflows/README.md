@@ -17,6 +17,8 @@ Use this guide to find a check, understand a skipped job or recover a release. A
 
 During a rebuild, the bot's Building row can keep an existing branch URL active. The job checks that the managed Auth callbacks reproduce the saved Reader allowlist digest. If they disagree, only Ready rows qualify. Closing the PR removes access even during a build.
 
+On [personal-tools-preview](https://vercel.com/usyyys-projects/personal-tools-preview/settings/build-and-deployment#deployment-retention-policy), keep **Pre-Production Deployments** at **1 day**. Use the branch URL for QA. [Vercel retains the latest preview](https://vercel.com/docs/deployment-retention) while the branch exists and its PR is open. Older deployment links can expire. Closing a PR removes that retention exception. Cleanup runs separately from the Supabase sync.
+
 The job runs on PR changes and Vercel comment updates. Only one sync runs at a time. It updates `QF_ALLOWED_ORIGINS` and the exact `/quran-translation-grammar/` redirects independently, leaving unrelated redirects alone. It waits for both writes and reports any failures. With no eligible previews, the Reader receives two empty entries (`,`). Deleting the secret would enable the Pages default.
 
 [PR verification](pr-verification.yml) and [Pages selection](deploy-pages.yml) run the QA access and migration tests without QA credentials or a workspace install. The privileged sync repeats them on `main` before contacting Supabase.
@@ -102,7 +104,9 @@ Checkout has a three-minute limit in PR verification, lint and the Pages and Nex
 
 The [setup action](../actions/setup-release-node/action.yml) reads pnpm from the root manifest. Select the job's Node version and install scope. Function-only jobs include root OpenAPI tools, the function workspace and its dependencies. The pnpm store key includes OS, architecture, runtime, scope, configuration and lockfile. Frozen installation always runs. Advance the key prefix for a cold install.
 
-Chromium caches depend on Playwright, distribution and architecture. Install system dependencies and missing binaries on each run. Keep browser sessions out of the cache. Treat the action and [GitHub client](../../scripts/release-shared/github.mjs) as release inputs for their consumers.
+Prototype and Pages cache Chromium binaries and Ubuntu package downloads separately by Playwright version, distribution and architecture. The [Chromium action](../actions/setup-prototype-chromium/action.yml) checks cached package names and SHA-256 digests against the current APT index. Playwright installs dependencies on every runner. APT downloads any missing or rejected packages. Keep browser sessions out of both caches.
+
+For slow browser setup, check the APT download size and time even when the browser cache hits. To replace a stale package cache, bump the `chromium-apt-v1` prefix. To return to uncached downloads, revert the package cache change through the normal review process. Confirm desktop, mobile, catalogue, artifact and hosted checks still pass. Treat the action and [GitHub client](../../scripts/release-shared/github.mjs) as release inputs for their consumers.
 
 ## Repository lint
 
