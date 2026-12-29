@@ -9,6 +9,7 @@ import type {
 import { useAccountQueryClient } from '../src/app/use-account-query-client'
 import { getDictionaryPreview } from './use-dictionary-lookup'
 import { DictionaryReview } from './dictionary-review'
+import { RelatedEntries } from './related-entries'
 import { getHeadwords, readSpellingVariants } from './hans-wehr-reading'
 import type { QuranWord } from '@scratch-pages/api-contracts/quran-reading'
 
@@ -175,7 +176,8 @@ export function HansWehrEntries({
       </article>
     )),
   )
-  const showRelated = !primary.length && !forms.length
+  const rootOnly =
+    !pending && !failed.length && !candidates.length && !forms.length
 
   function retry() {
     section.current?.focus()
@@ -236,17 +238,7 @@ export function HansWehrEntries({
         </details>
       )}
 
-      {showRelated && relatedEntries}
-
-      {!showRelated && related.length > 0 && (
-        <details>
-          <summary className="cursor-pointer py-3 font-semibold">
-            Related entries ({related.length})
-          </summary>
-
-          {relatedEntries}
-        </details>
-      )}
+      <RelatedEntries rootOnly={rootOnly}>{relatedEntries}</RelatedEntries>
 
       <p className="text-sm text-ui-muted">
         Gibreel Abdullah’s transcription may contain OCR errors.

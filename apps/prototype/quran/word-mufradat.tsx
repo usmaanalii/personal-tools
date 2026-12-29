@@ -14,6 +14,7 @@ import {
 } from './use-dictionary-lookup'
 import { Button } from '@scratch-pages/ui'
 import { DictionaryReview } from './dictionary-review'
+import { RelatedEntries } from './related-entries'
 
 export function WordMufradat({
   word,
@@ -111,8 +112,38 @@ function MufradatPanel({
     isComplete: hasAllEntries,
   })
 
+  const [expanded, setExpanded] = useState(false)
   const entries = result?.items ?? []
   const lookups = dictionaryLookups(word.grammar)
+  const cards = entries.map((entry) => {
+    const mention = getMention(entry, word)
+    const quote = entry.quotes?.find((item) =>
+      item.positions.includes(occurrenceKey(word)),
+    )?.text
+    const isRoot = lookups.some(({ root }) => root === entry.headword)
+    const headword = lookups.some(
+      ({ lemma }) =>
+        lemma &&
+        getArticleSpelling(lemma) === getArticleSpelling(entry.headword),
+    )
+    const related = mention ? mention.related : !headword
+
+    return {
+      isRoot,
+      related: related && !quote,
+      card: (
+        <MufradatEntryArticle
+          key={entry.id}
+          entry={entry}
+          mention={mention}
+          quote={quote}
+          isRoot={isRoot}
+        />
+      ),
+    }
+  })
+  const primary = cards.filter((item) => !item.related)
+  const related = cards.filter((item) => item.related)
 
   return (
     <div className="my-5 text-base leading-relaxed wrap-anywhere">
@@ -171,25 +202,29 @@ function MufradatPanel({
           />
         )}
 
-        {entries.map((entry) => (
-          <MufradatEntryArticle
-            key={entry.id}
-            entry={entry}
-            mention={getMention(entry, word)}
-            quote={
-              entry.quotes?.find((item) =>
-                item.positions.includes(occurrenceKey(word)),
-              )?.text
-            }
-            isRoot={lookups.some(({ root }) => root === entry.headword)}
-          />
-        ))}
+        {primary.map((item) => item.card)}
+
+        <RelatedEntries
+          expanded={expanded}
+          onToggle={setExpanded}
+          rootOnly={
+            !primary.length &&
+            status === 'ready' &&
+            !result?.more &&
+            related.every((item) => item.isRoot)
+          }
+        >
+          {related.map((item) => item.card)}
+        </RelatedEntries>
 
         {result?.more && status !== 'failed' && (
           <Button
             variant="outline"
             aria-disabled={status === 'loading'}
-            onClick={(event) => void load(event.currentTarget)}
+            onClick={(event) => {
+              setExpanded(true)
+              void load(event.currentTarget)
+            }}
           >
             Load more Mufradāt entries
           </Button>

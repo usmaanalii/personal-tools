@@ -473,7 +473,7 @@ it('shows every meaning of a long headword immediately', async () => {
   expect(within(article).queryByRole('button')).not.toBeInTheDocument()
 })
 
-it('expands a long root definition and restores the shorter text', async () => {
+it('keeps a root-only result closed until requested and restores its shorter text after reading', async () => {
   enableInlineDictionary()
   const opening = 'A definition for a name. '
   const ending = 'Final example.'
@@ -482,7 +482,14 @@ it('expands a long root definition and restores the shorter text', async () => {
   server.use(http.get(path, () => HttpResponse.json([entry])))
 
   const user = await openHansWehr(buildWord({ grammar: buildGrammarFixture() }))
-  const article = await screen.findByRole('article', { name: entry.word })
+  expect(
+    await screen.findByText('No direct match. These entries share the root.'),
+  ).toBeVisible()
+  expect(screen.getByText(entry.word, { selector: 'h3' })).not.toBeVisible()
+
+  await user.click(screen.getByText('Related entries (1)'))
+
+  const article = screen.getByRole('article', { name: entry.word })
   expect(article).toHaveTextContent(opening)
   expect(article).not.toHaveTextContent(ending)
 

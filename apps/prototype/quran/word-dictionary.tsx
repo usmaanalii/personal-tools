@@ -4,6 +4,7 @@ import type { QuranWord } from '@scratch-pages/api-contracts/quran-reading'
 import type { LaneEntry } from '@scratch-pages/api-contracts/quran-lane'
 import { getLaneEvidence } from './lane-reading'
 import { DictionaryReview } from './dictionary-review'
+import { RelatedEntries } from './related-entries'
 import {
   createLaneReader,
   type LaneResult,
@@ -49,13 +50,15 @@ function Entry({
       aria-describedby={`${id}-identity`}
       className="my-4 rounded-ui-control border border-ui-border p-4"
     >
-      <h3 id={id} lang="ar" dir="rtl" translate="no" className="mt-0 text-xl">
-        {entry.headword}
-      </h3>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+        <p id={`${id}-identity`} className="m-0 text-xs text-ui-muted">
+          Entry {entry.id}
+        </p>
 
-      <p id={`${id}-identity`} className="text-sm text-ui-muted">
-        Entry {entry.id}
-      </p>
+        <h3 id={id} lang="ar" dir="rtl" translate="no" className="m-0 text-2xl">
+          {entry.headword}
+        </h3>
+      </div>
 
       {match?.kind === 'lemma' && !reading && !relatedForm && (
         <p>
@@ -67,15 +70,13 @@ function Entry({
       )}
 
       {reading && (
-        <p>
+        <p className="my-1 text-sm font-semibold text-ui-primary">
           {match?.kind === 'lemma' ? 'Lemma match' : 'Reading match'} ·{' '}
           <bdi lang="ar" dir="rtl" translate="no">
             {reading}
           </bdi>
         </p>
       )}
-
-      {reading && match?.kind === 'lemma' && <p>Reading match</p>}
 
       {relatedForm && <p>Related verb form</p>}
 
@@ -89,18 +90,6 @@ function Entry({
       )}
 
       {!match && <p>Match basis unavailable.</p>}
-
-      {hasSources && (
-        <Button
-          variant="ghost"
-          size="compact"
-          onClick={() => setShowSources(!showSources)}
-        >
-          {showSources
-            ? 'Hide source abbreviations'
-            : 'Show source abbreviations'}
-        </Button>
-      )}
 
       <div className="my-3">
         {visible.map((block, index) => (
@@ -133,6 +122,19 @@ function Entry({
           onClick={() => setFull(!full)}
         >
           {full ? 'Show shorter entry' : 'Read full entry'}
+        </Button>
+      )}
+
+      {hasSources && (
+        <Button
+          variant="ghost"
+          size="compact"
+          aria-pressed={showSources}
+          onClick={() => setShowSources(!showSources)}
+        >
+          {showSources
+            ? 'Hide source abbreviations'
+            : 'Show source abbreviations'}
         </Button>
       )}
     </article>
@@ -204,12 +206,15 @@ function DictionaryPanel({
   })
   const hasReading = candidates.some(({ reading }) => reading)
   const hasForm = candidates.some(({ relatedForm }) => relatedForm)
+  const hasUnavailableEntries = result !== null && !hasAllEntries(result)
   const cards = candidates.map(
     ({ id, entry, match, reading, relatedForm }) => ({
       direct:
         Boolean(reading) ||
         (!hasReading && relatedForm) ||
-        (!hasReading && !hasForm && match?.kind === 'lemma'),
+        (!hasReading &&
+          !hasForm &&
+          (match?.kind !== 'root' || hasUnavailableEntries)),
       card: (
         <Entry
           key={id}
@@ -225,7 +230,6 @@ function DictionaryPanel({
   const related = cards.filter(({ direct }) => !direct)
   const unknownMorphology =
     result?.unknown ?? word.grammar?.status !== 'available'
-  const hasUnavailableEntries = result !== null && !hasAllEntries(result)
 
   function loadAndReveal(trigger: HTMLButtonElement) {
     setExpanded(true)
@@ -236,11 +240,6 @@ function DictionaryPanel({
     <div className="my-5 text-base leading-relaxed wrap-anywhere">
       {/* biome-ignore lint/a11y/noNoninteractiveTabindex: Keyboard readers need to focus and scroll the dictionary while retaining the selected word context. */}
       <section ref={section} aria-label="Lane’s dictionary" tabIndex={0}>
-        <p>
-          Root-related entries may discuss other words and senses. A lemma match
-          identifies a headword, not the meaning in this verse.
-        </p>
-
         {status === 'loading' && <p role="status">Loading dictionary…</p>}
 
         {status === 'failed' && !hasUnavailableEntries && (
@@ -268,20 +267,15 @@ function DictionaryPanel({
           />
         )}
 
-        {(primary.length ? primary : cards).map(({ card }) => card)}
+        {primary.map(({ card }) => card)}
 
-        {primary.length > 0 && related.length > 0 && (
-          <details
-            open={expanded}
-            onToggle={(event) => setExpanded(event.currentTarget.open)}
-          >
-            <summary className="cursor-pointer py-3 font-semibold">
-              Related entries ({related.length})
-            </summary>
-
-            {related.map(({ card }) => card)}
-          </details>
-        )}
+        <RelatedEntries
+          rootOnly={!primary.length && status === 'ready' && !result?.more}
+          expanded={expanded}
+          onToggle={setExpanded}
+        >
+          {related.map(({ card }) => card)}
+        </RelatedEntries>
 
         {result?.more && status !== 'failed' && (
           <Button
@@ -317,6 +311,11 @@ function DictionaryPanel({
           aria-label="Dictionary sources"
           className="mt-6 border-t border-ui-border pt-3 text-sm text-ui-muted"
         >
+          <p>
+            Root-related entries may discuss other words and senses. A lemma
+            match identifies a headword. Use the aayah to compare meanings.
+          </p>
+
           <p>
             Dictionary senses are not the contextual verse meaning. Root
             relationships do not establish historical etymology.

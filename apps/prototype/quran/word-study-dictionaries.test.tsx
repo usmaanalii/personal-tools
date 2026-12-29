@@ -16,6 +16,62 @@ import {
 
 afterEach(() => window.history.pushState({}, '', '/'))
 
+it('keeps a stem’s part of speech in view without inventing a dictionary form or root', async () => {
+  const details = buildDictionaries()
+  const grammar = {
+    status: 'available',
+    segments: [
+      {
+        kind: 'stem',
+        arabic: 'مَا',
+        partOfSpeech: 'Particle',
+        lemma: null,
+        root: null,
+        features: [],
+      },
+    ],
+  }
+
+  server.use(
+    http.get(occurrence, () =>
+      HttpResponse.json({
+        ...details,
+        grammar: { ...details.grammar, result: grammar },
+      }),
+    ),
+  )
+
+  const { user, word } = await renderWords({ verseWords: [buildWord()] })
+
+  await user.click(word)
+  await screen.findByText(/Stem.*Particle/)
+
+  const context = screen.getByLabelText('In this aayah')
+
+  expect(context).toHaveTextContent('Particle')
+  expect(context).not.toHaveTextContent(/Dictionary form|Root/)
+})
+
+it('keeps the translation and verified stem above the tabs when switching dictionaries', async () => {
+  server.use(http.get(occurrence, () => HttpResponse.json(buildDictionaries())))
+  const { user, word } = await renderWords({ verseWords: [buildWord()] })
+
+  await user.click(word)
+  await user.click(screen.getByRole('tab', { name: 'Lane’s' }))
+
+  const summary = await screen.findByLabelText('In this aayah')
+  expect(summary).toHaveTextContent('In (the) name')
+  expect(summary).toHaveTextContent(/Noun.*Dictionary form.*ٱسْم.*Root.*سمو/)
+  expect(summary).toAppearBefore(
+    screen.getByRole('tablist', { name: 'Word details' }),
+  )
+
+  await user.click(screen.getByRole('tab', { name: 'Mufradāt' }))
+
+  expect(summary).toBeVisible()
+  expect(await screen.findByText('Mention in the article')).toBeVisible()
+})
+
 it('keeps a conflicting vocalisation behind the matching Lane lemma', async () => {
   const details = buildDictionaries()
   const other = buildLaneEntry('n20832', { headword: 'اَسْمٌ' })

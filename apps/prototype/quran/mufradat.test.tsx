@@ -4,6 +4,7 @@ import { http, HttpResponse } from 'msw'
 import { server } from '../src/test-server'
 import { buildWord } from '@prototype/src/features/quran/quran-fixtures.test-data'
 import { WordMufradat } from './word-mufradat'
+import { buildGrammarFixture } from '@prototype/src/features/quran/test-utils/word-study-grammar'
 import {
   buildMufradatEntry,
   buildMufradatWord,
@@ -12,7 +13,35 @@ import userEvent from '@testing-library/user-event'
 
 const endpoint = '*/functions/v1/quran-reader/v3/dictionaries/mufradat/entries'
 
-it('highlights the related form at its recorded offset and skips the earlier quotation', async () => {
+it('keeps a variant article heading folded without claiming a root or spelling match', async () => {
+  const user = userEvent.setup()
+  const word = buildWord({ grammar: buildGrammarFixture() })
+  const entry = buildMufradatEntry('jk-l7446', {
+    paragraphs: ['سما'],
+    mentions: [],
+    quotes: [],
+  })
+
+  render(
+    <WordMufradat
+      word={word}
+      reader={async () => ({ status: 'available', items: [entry] })}
+    />,
+  )
+
+  expect(
+    await screen.findByRole('heading', { name: 'سما', hidden: true }),
+  ).not.toBeVisible()
+  expect(screen.queryByText(/share the root/)).toBeNull()
+
+  await user.click(screen.getByText('Related entries (1)'))
+
+  expect(screen.getByRole('article', { name: 'سما' })).toBeVisible()
+  expect(screen.queryByRole('mark')).toBeNull()
+})
+
+it('keeps a related form collapsed and highlights its recorded offset on request', async () => {
+  const user = userEvent.setup()
   const entry = buildMufradatEntry('jk-l5840', {
     paragraphs: ['رحيم ثم الرحماء'],
     mentions: [
@@ -35,11 +64,18 @@ it('highlights the related form at its recorded offset and skips the earlier quo
     />,
   )
 
-  expect(await screen.findByText('Related word form')).toBeVisible()
+  expect(await screen.findByText('Related word form')).not.toBeVisible()
+  expect(screen.getByText('الرحماء')).not.toBeVisible()
+
+  await user.click(screen.getByText('Related entries (1)'))
+
+  expect(screen.getByText('Related word form')).toBeVisible()
+  expect(screen.getByRole('mark')).toBeVisible()
   expect(screen.getByRole('mark')).toHaveTextContent('الرحماء')
 })
 
-it('leaves a matching spelling unmarked when the only evidence is for a different part of speech', async () => {
+it('collapses the root article and leaves a spelling unmarked when only the wrong part of speech matches', async () => {
+  const user = userEvent.setup()
   const entry = buildMufradatEntry('jk-l5840', {
     paragraphs: ['رحيم'],
     mentions: [
@@ -62,7 +98,12 @@ it('leaves a matching spelling unmarked when the only evidence is for a differen
     />,
   )
 
-  expect(await screen.findByRole('article')).toHaveTextContent('رحيم')
+  expect(await screen.findByText('Root article')).not.toBeVisible()
+
+  await user.click(screen.getByText('Related entries (1)'))
+
+  expect(screen.getByRole('article')).toHaveTextContent('رحيم')
+  expect(screen.getByText('Root article')).toBeVisible()
   expect(screen.queryByRole('mark')).toBeNull()
 })
 
@@ -167,7 +208,8 @@ it('labels the Arabic article that shares the selected word’s root and shows i
   expect(screen.getByRole('link', { name: 'CC BY-NC-SA 4.0' })).toBeVisible()
 })
 
-it('shows both pages of verified Mufradāt entries with their source links', async () => {
+it('shows both pages and their source links after expanding the related Mufradāt entry', async () => {
+  const user = userEvent.setup()
   const cursor = `${'a'.repeat(64)}.4.${'b'.repeat(64)}`
   server.use(
     http.get(endpoint, ({ request }) => {
@@ -184,7 +226,12 @@ it('shows both pages of verified Mufradāt entries with their source links', asy
   )
 
   render(<WordMufradat word={buildMufradatWord()} />)
+
   expect(await screen.findByRole('article', { name: 'رحم' })).toBeVisible()
+  expect(screen.getByRole('article', { name: 'حمد' })).not.toBeVisible()
+
+  await user.click(screen.getByText('Related entries (1)'))
+
   expect(screen.getByRole('article', { name: 'حمد' })).toBeVisible()
   expect(
     screen.getByRole('link', { name: /OpenITI original · jk-l5840/ }),

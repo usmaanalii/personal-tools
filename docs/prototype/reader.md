@@ -36,11 +36,11 @@ Signed-in review requires the [dictionary flags migration](../../supabase/migrat
 
 ### How the reader orders entries
 
-The reader compares each stem against the entries already returned by the dictionary. The checks run locally and leave the source text and access rules unchanged.
+**In this aayah** keeps the word translation and each stem’s available part of speech, dictionary form and root above the tabs. The reader compares the stems against the loaded entries locally. **Related entries** starts closed, even when the only matches share a root. **Load more** opens the related results. The reader leaves the choice of meaning to you.
 
 - **Hans Wehr** compares the vocalised lemma with printed readings at the start of an entry and marked alternatives. Ties stay visible. A derived verb section requires matching root, form number and vocalisation. The scan and complete root entry remain available. Semicolons and the printed divider help separate definitions from phrases. Unrecognised text stays in the entry.
 - **Lane’s** compares vowel marks, including dagger alif and final tanwin, within the loaded results. A reading found through a root lookup keeps its root label. Expanding or retrying a page reveals related entries. **Show source abbreviations** restores the original parenthetical citation groups.
-- **Mufradāt** shows a spelling in the article’s prose or a **Related word form** attested in the corpus. A **Quotation matching this passage** covers the selected word in a uniquely located quotation. These clues can lead to a different sense of the word. When neither is available, the preview starts at the opening paragraph. **Read full Arabic entry** shows the entire article.
+- **Mufradāt** shows a matching spelling in the article’s prose or a **Quotation matching this passage** that covers the word at its exact position. An article with only a **Related word form** starts under **Related entries**. When there’s no excerpt or quotation, a matching headword opens with the first paragraph. Other articles stay folded. **Read full Arabic entry** shows the entire article.
 
 These labels describe the evidence for displaying an entry. The reader leaves the choice of meaning to the person reading the aayah.
 

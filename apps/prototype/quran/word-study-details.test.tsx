@@ -264,7 +264,9 @@ it('keeps the word meaning visible when Mufradāt has no match', async () => {
       'No verified Mufradāt entry is available for this word.',
     ),
   ).toBeVisible()
-  expect(panel.getByText('In (the) name')).toBeVisible()
+  expect(screen.getByLabelText('In this aayah')).toHaveTextContent(
+    'In (the) name',
+  )
   expect(requests).toHaveLength(1)
   await user.click(screen.getByRole('tab', { name: 'Grammar' }))
   expect(screen.getByText('Stem · Noun')).toBeVisible()
@@ -345,7 +347,9 @@ it('keeps English word attribution in the active reading panel', async () => {
     summary.queryByText('English word data · Quran Foundation'),
   ).not.toBeInTheDocument()
   const panel = within(screen.getByRole('tabpanel', { name: 'Grammar' }))
-  expect(panel.getByText('In (the) name')).toBeVisible()
+  expect(screen.getByLabelText('In this aayah')).toHaveTextContent(
+    'In (the) name',
+  )
   expect(
     within(panel.getByLabelText('Word sources')).getByText(
       'English word data · Quran Foundation',
@@ -470,8 +474,9 @@ it('keeps source links in one reader section while showing word grammar', async 
   expect(details.getByText('In (the) name')).toBeVisible()
   expect(details.getByText('Prefix · Preposition')).toBeVisible()
   expect(details.getByText('Stem · Noun')).toBeVisible()
-  expect(details.getByText('سمو')).toHaveAttribute('lang', 'ar')
-  expect(details.getByText('ٱسْم')).toHaveAttribute('dir', 'rtl')
+  const grammar = within(details.getByRole('tabpanel', { name: 'Grammar' }))
+  expect(grammar.getByText('سمو')).toHaveAttribute('lang', 'ar')
+  expect(grammar.getByText('ٱسْم')).toHaveAttribute('dir', 'rtl')
   expect(details.queryByRole('link')).not.toBeInTheDocument()
   await user.click(details.getByRole('button', { name: 'Close word meaning' }))
   expect(

@@ -90,8 +90,10 @@ export function ReaderWordDetails({
       <TabsRoot
         defaultValue="grammar"
         activationMode="manual"
-        className="grid min-h-0 min-w-0 grid-rows-[auto_minmax(0,1fr)]"
+        className="grid min-h-0 min-w-0 grid-rows-[auto_auto_minmax(0,1fr)]"
       >
+        <WordContext key={selectedOccurrence} word={analysisWord} />
+
         <TabsList
           aria-label="Word details"
           className="flex flex-wrap border-b border-ui-border [&>button]:flex-1 [&>button]:whitespace-nowrap [&>button]:px-0.5 max-sm:[&>button]:text-sm max-[23rem]:[&>button]:text-xs"
@@ -105,35 +107,22 @@ export function ReaderWordDetails({
           <TabsTrigger value="mufradat">Mufradāt</TabsTrigger>
         </TabsList>
 
-        <WordStudyTab
-          key={`grammar:${selectedOccurrence}`}
-          value="grammar"
-          meaning={word.meaning}
-        >
+        <WordStudyTab key={`grammar:${selectedOccurrence}`} value="grammar">
           <WordGrammar word={analysisWord} onRetryGrammar={onRetryGrammar} />
         </WordStudyTab>
 
-        <WordStudyTab
-          key={`mufradat:${selectedOccurrence}`}
-          value="mufradat"
-          meaning={word.meaning}
-        >
+        <WordStudyTab key={`mufradat:${selectedOccurrence}`} value="mufradat">
           <WordMufradat word={analysisWord} reader={dictionaries.mufradat} />
         </WordStudyTab>
 
         <WordStudyTab
           key={`dictionary:${selectedOccurrence}`}
           value="dictionary"
-          meaning={word.meaning}
         >
           <WordDictionary word={analysisWord} reader={dictionaries.lane} />
         </WordStudyTab>
 
-        <WordStudyTab
-          key={`hans-wehr:${selectedOccurrence}`}
-          value="hans-wehr"
-          meaning={word.meaning}
-        >
+        <WordStudyTab key={`hans-wehr:${selectedOccurrence}`} value="hans-wehr">
           <WordHansWehr key={selectedOccurrence} word={analysisWord} />
         </WordStudyTab>
       </TabsRoot>
@@ -210,13 +199,69 @@ export function ReaderWordDetails({
   )
 }
 
+function WordContext({ word }: { readonly word: QuranWord }) {
+  const stems =
+    word.grammar?.status === 'available'
+      ? word.grammar.segments.filter((segment) => segment.kind === 'stem')
+      : []
+
+  return (
+    <section
+      aria-label="In this aayah"
+      className="max-h-[25dvh] overflow-auto rounded-ui-control bg-ui-background px-3 py-2 wrap-anywhere"
+    >
+      <p className="m-0 text-xs font-medium text-ui-muted">In this aayah</p>
+
+      <p className="m-0 text-lg font-semibold">
+        {word.meaning ?? 'Meaning unavailable for this word.'}
+      </p>
+
+      {stems.map(({ lemma, root, partOfSpeech }, index) => (
+        <div
+          // biome-ignore lint/suspicious/noArrayIndexKey: Stem order identifies each part of the selected Corpus word.
+          key={index}
+          className="flex flex-wrap items-baseline gap-x-3 text-sm text-ui-muted"
+        >
+          <span>{partOfSpeech}</span>
+
+          {lemma && (
+            <span>
+              Dictionary form{' '}
+              <bdi
+                className="text-lg text-ui-foreground"
+                lang="ar"
+                dir="rtl"
+                translate="no"
+              >
+                {lemma}
+              </bdi>
+            </span>
+          )}
+
+          {root && (
+            <span>
+              Root{' '}
+              <bdi
+                className="text-lg text-ui-foreground"
+                lang="ar"
+                dir="rtl"
+                translate="no"
+              >
+                {root}
+              </bdi>
+            </span>
+          )}
+        </div>
+      ))}
+    </section>
+  )
+}
+
 function WordStudyTab({
   value,
-  meaning,
   children,
 }: {
   readonly value: 'grammar' | 'dictionary' | 'mufradat' | 'hans-wehr'
-  readonly meaning: QuranWord['meaning']
   readonly children: ReactNode
 }) {
   return (
@@ -224,10 +269,6 @@ function WordStudyTab({
       value={value}
       className="min-h-0 overflow-auto px-1 [scrollbar-gutter:stable]"
     >
-      <p className="mt-3 text-base font-semibold">
-        {meaning ?? 'Meaning unavailable for this word.'}
-      </p>
-
       {children}
 
       <div

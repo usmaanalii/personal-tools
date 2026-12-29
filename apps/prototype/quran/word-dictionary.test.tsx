@@ -48,7 +48,7 @@ it('shows the matching reading of مِنْ before the conflicting مَنْ lemma
 
   const article = within(await screen.findByRole('article', { name: 'مِنْ' }))
 
-  expect(article.getByText(/Reading match/)).toBeVisible()
+  expect(article.getByText(/Lemma match/)).toHaveTextContent('مِن')
   expect(article.getAllByText(/مِن$/u)).toHaveLength(1)
   expect(screen.getByText('Entry n43717')).toBeVisible()
   expect(screen.getByText('Entry n43716')).not.toBeVisible()
@@ -159,6 +159,25 @@ function serveSelectedEntry(
   )
 }
 
+it('keeps Lane’s root-only results closed and shows their senses on request', async () => {
+  const user = userEvent.setup()
+  serveSelectedEntry(buildLaneEntry('n20832', { headword: 'سُمُوٌّ' }), {
+    kind: 'root',
+    key: 'سمو',
+  })
+  render(<WordDictionary word={buildDictionaryWord()} />)
+
+  expect(
+    await screen.findByText('No direct match. These entries share the root.'),
+  ).toBeVisible()
+  expect(screen.getByText('Entry n20832')).not.toBeVisible()
+
+  await user.click(screen.getByText('Related entries (1)'))
+
+  expect(screen.getByText('Entry n20832')).toBeVisible()
+  expect(screen.getByText(/Related to root/)).toHaveTextContent('سمو')
+})
+
 it('groups dictionary attribution and entry links in Dictionary sources', async () => {
   const selectedEntry = buildLaneEntry()
   serveSelectedEntry(selectedEntry)
@@ -187,7 +206,7 @@ it('groups dictionary attribution and entry links in Dictionary sources', async 
   )
 })
 
-it('shows all senses for the selected lemma without an expansion button', async () => {
+it('shows all senses for the selected lemma before the source controls and match guidance', async () => {
   serveSelectedEntry(buildLaneEntry(), { kind: 'lemma', key: 'ٱسْم' })
   render(<WordDictionary word={buildDictionaryWord()} />)
 
@@ -208,11 +227,12 @@ it('shows all senses for the selected lemma without an expansion button', async 
     'lang',
     'ar',
   )
-  expect(
-    screen.getByText(
-      'Root-related entries may discuss other words and senses. A lemma match identifies a headword, not the meaning in this verse.',
-    ),
-  ).toBeVisible()
+  const secondSense = article.getByText('Sense 2')
+  expect(secondSense).toAppearBefore(
+    article.getByRole('button', { name: 'Show source abbreviations' }),
+  )
+  expect(secondSense).toAppearBefore(screen.getByText(/Root-related entries/))
+  expect(article.queryByText('Reading match')).toBeNull()
 })
 
 it('restores Lane’s source abbreviations in place without hiding later senses', async () => {
