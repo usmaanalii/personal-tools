@@ -4,6 +4,8 @@ Run the Quran reading and study tools locally or add a route to the static site.
 
 ## Mobile guides
 
+To save the whole collection on iPhone, open [Prototype home](https://usmaanalii.github.io/personal-tools/) in Safari and choose **Share → Add to Home Screen**. Look for the green and gold icon beside **Prototypes**. To save just one tool with its own icon, open that tool first.
+
 | Walkthrough                                                                                                                                               | Try it on your phone                                 | Developer reference                                                                            |
 | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
 | <img src="src/app/logos/translation.svg" width="22" height="22" alt="" align="absmiddle"> [Quran Translation & Grammar](quran/README.md)                  | Find a verse, read its translation and study a word. | [Reader](../../docs/prototype/reader.md)                                                       |

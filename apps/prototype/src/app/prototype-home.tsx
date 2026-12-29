@@ -110,7 +110,8 @@ export function PrototypeHome() {
         </p>
 
         <PrototypeTitleRow>
-          <h1 className="m-0 font-ui-heading text-4xl leading-tight font-bold sm:text-5xl">
+          <h1 className="m-0 flex items-center gap-2 font-ui-heading text-4xl leading-tight font-bold sm:gap-3 sm:text-5xl">
+            <PrototypeLogo name="home" className="size-9 shrink-0 sm:size-12" />
             Prototypes
           </h1>
         </PrototypeTitleRow>
