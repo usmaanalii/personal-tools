@@ -2,12 +2,7 @@ import { expect, test } from '@playwright/test'
 import { buildBookPage } from '@prototype/hifz-revision-planner/test-utils/book-page'
 import { mockGoogleSignIn } from './sign-in-fixture'
 
-test('expanding a weekday keeps the date and count aligned with the book', async ({
-  page,
-  baseURL,
-  isMobile,
-}) => {
-  if (isMobile) await page.setViewportSize({ width: 320, height: 720 })
+test.beforeEach(async ({ page, baseURL }) => {
   await page.clock.setFixedTime(new Date('2026-12-22T12:00:00'))
   await mockGoogleSignIn(
     page,
@@ -27,7 +22,47 @@ test('expanding a weekday keeps the date and count aligned with the book', async
   await page.getByRole('button', { name: 'Page menu' }).click()
   await page.getByRole('link', { name: 'Sign in' }).click()
   await page.getByRole('button', { name: 'Sign in with Google' }).click()
+})
 
+test('All pages keeps the title, menu and navigation icons aligned with their labels', async ({
+  page,
+}) => {
+  await page.getByRole('button', { name: /All pages.*Progression/ }).click()
+  const today = page.getByRole('button', { name: 'Today', exact: true })
+  await expect(today).toBeVisible()
+  await page.evaluate(() => document.fonts.ready)
+
+  const center = (element: Element) => {
+    const rect = element.getBoundingClientRect()
+    return rect.top + rect.height / 2
+  }
+  const menu = page.getByRole('button', { name: 'Page menu' })
+  expect
+    .soft(await menu.evaluate(center))
+    .toBeCloseTo(
+      await page.getByRole('heading', { level: 1 }).evaluate(center),
+      0,
+    )
+  const newPage = page.getByRole('button', { name: 'New page', exact: true })
+  for (const action of [today, newPage]) {
+    const offset = await action.evaluate((button) => {
+      const svg = button.querySelector('svg')
+      if (!svg || !button.lastChild) throw new Error('Missing icon or label')
+      const label = document.createRange()
+      label.selectNodeContents(button.lastChild)
+      const text = label.getBoundingClientRect()
+      const icon = svg.getBoundingClientRect()
+      return Math.abs(icon.top + icon.height / 2 - (text.top + text.height / 2))
+    })
+    expect.soft(offset).toBeLessThan(2)
+  }
+})
+
+test('expanding a weekday keeps the date and count aligned with the book', async ({
+  page,
+  isMobile,
+}) => {
+  if (isMobile) await page.setViewportSize({ width: 320, height: 720 })
   const week = page.getByText('This week', { exact: true })
   await week.click()
   await page.evaluate(() => document.fonts.ready)

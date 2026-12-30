@@ -244,7 +244,7 @@ export function AccountBook({ accountId, getToken }: BookAccount) {
         <div className="flex justify-between">
           <button
             type="button"
-            className={tabButton}
+            className={`${tabButton} flex items-center gap-1`}
             onClick={() => setView('Today')}
           >
             <Icon name="back" /> Today
@@ -252,7 +252,7 @@ export function AccountBook({ accountId, getToken }: BookAccount) {
 
           <button
             type="button"
-            className={tabButton}
+            className={`${tabButton} flex items-center gap-1`}
             disabled={save.isPending}
             onClick={() => setAdding(true)}
           >
