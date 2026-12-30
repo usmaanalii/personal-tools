@@ -1,3 +1,4 @@
+import { useRevisionDay } from '../revision-deadline'
 import { BookSelect } from '../book-select'
 import { useState } from 'react'
 import { formatBookDate } from '../book-date'
@@ -21,7 +22,7 @@ import {
   summaryCount,
   tabButton,
 } from '../recitation-styles'
-import { buildPageSchedule, getCalendarDate, getToday } from '../schedule'
+import { buildPageSchedule, getCalendarDate } from '../schedule'
 import { DailyPages } from './daily-pages'
 
 function upcoming(record: BookPage, from: string) {
@@ -46,7 +47,7 @@ export function PageFuture({
   readonly record: BookPage
   readonly from: string
 }) {
-  const today = getToday()
+  const { today } = useRevisionDay()
   const days = upcoming(record, today).filter((day) => day.date >= from)
   const rows = days.map((day, index) => {
     const previous = days[index - 1]?.date
@@ -113,8 +114,9 @@ export function FutureReadings({
 }) {
   const [open, setOpen] = useState(false)
   const [byPage, setByPage] = useState(false)
-  const today = getToday()
-  const [date, setDate] = useState(getCalendarDate(today, 1))
+  const { today } = useRevisionDay()
+  const [selectedDate, setDate] = useState<string>()
+  const date = selectedDate ?? getCalendarDate(today, 1)
   const from = date.localeCompare(today) >= 0 ? date : today
   const last = intervalsFor(selected).at(-1)?.read
   const readings =

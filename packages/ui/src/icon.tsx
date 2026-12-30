@@ -26,6 +26,7 @@ import {
   Settings,
   SlidersHorizontal,
   Star,
+  Sunrise,
   Undo2,
   X,
 } from 'lucide-react'
@@ -59,6 +60,7 @@ export const icons = {
   search: Search,
   settings: Settings,
   signOut: LogOut,
+  sunrise: Sunrise,
   undo: Undo2,
 }
 

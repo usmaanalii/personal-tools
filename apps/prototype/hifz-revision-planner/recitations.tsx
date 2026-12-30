@@ -1,3 +1,4 @@
+import { RevisionDeadline, useRevisionDay } from './revision-deadline'
 import { Icon } from '@scratch-pages/ui'
 import { useState, useLayoutEffect, useRef, type Ref } from 'react'
 import { canRestoreFormFocus } from '../src/components/form-focus'
@@ -110,7 +111,6 @@ export function Recitations({
   picked,
   setPicked,
   pages,
-  today,
   save,
   onSaved,
 }: {
@@ -118,11 +118,11 @@ export function Recitations({
   readonly setPicked: (id: string) => void
   readonly heading: Ref<HTMLHeadingElement>
   readonly pages: readonly BookPage[]
-  readonly today: string
   readonly save: CompletionSave
   readonly onSaved: (record: BookPage, date: string) => void
 }) {
   const client = useAccountQueryClient()
+  const { today, local, start, deadline } = useRevisionDay()
   const tomorrow = getCalendarDate(today, 1)
   const readings = [...pages]
     .sort((a, b) => a.page - b.page)
@@ -140,7 +140,14 @@ export function Recitations({
   const completed = pages
     .flatMap((page) =>
       page.completions
-        .filter((item) => item.completed_date === today)
+        .filter((item) => {
+          if (!item.recited_at)
+            return (
+              item.completed_date === today || item.completed_date === local
+            )
+          const time = Date.parse(item.recited_at)
+          return time >= start && time < deadline.at
+        })
         .map((read) => ({ page, read })),
     )
     .sort(
@@ -239,13 +246,11 @@ export function Recitations({
           </small>
         </summary>
 
-        <time dateTime={today} className="block pt-2 text-book-muted">
-          {formatBookDate(today, 'full')}
-        </time>
+        <RevisionDeadline />
 
         <div role="status" aria-atomic="true">
           {saved && savedPage && (
-            <div className="mt-3 flex items-center justify-between gap-2 bg-book-wash px-3 text-sm text-book-ink">
+            <div className="mb-3 flex items-center justify-between gap-2 bg-book-wash px-3 text-sm text-book-ink">
               <strong>
                 Page {savedPage.page} saved · {mistakeLabel(saved.mistakes)}
               </strong>
@@ -257,7 +262,7 @@ export function Recitations({
           )}
         </div>
 
-        <section aria-label="Recitations" className="mt-4">
+        <section aria-label="Recitations">
           {recitations.length === 0 && <p>No outstanding recitations.</p>}
 
           <ul className="m-0 list-none p-0">
@@ -276,6 +281,7 @@ export function Recitations({
               return (
                 <li
                   key={pageKey(record) + date}
+                  onChangeCapture={() => setPicked(pageKey(record) + date)}
                   hidden={!open}
                   id={open ? 'active-reading' : undefined}
                   tabIndex={-1}

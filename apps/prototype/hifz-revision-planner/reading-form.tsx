@@ -203,13 +203,14 @@ export function ReadingForm({
   const [confirming, setConfirming] = useState(false)
   const marks = countOnly ? undefined : draftMarks
   const [image, setImage] = useState(initial?.image_added_at)
-  const [timing, setTiming] = useState<Recital>({
+  const [selectedTime, setTiming] = useState<Recital>()
+  const timing = selectedTime ?? {
     completed_date: initial?.completed_date ?? getToday(),
     recited_at: initial?.recited_at,
     recited_timezone: initial?.recited_timezone,
     recited_period: initial?.recited_period,
     time_source: initial?.time_source,
-  })
+  }
   const [choosingTime, setChoosingTime] = useState(false)
   const [reviewId, setReviewId] = useState(0)
   const start = useRef<HTMLButtonElement>(null)

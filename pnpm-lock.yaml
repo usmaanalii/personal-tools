@@ -161,6 +161,9 @@ importers:
       remark-gfm:
         specifier: 4.0.1
         version: 4.0.1
+      suncalc:
+        specifier: 2.1.4
+        version: 2.1.4
       zod:
         specifier: 4.6.7
         version: 4.6.7
@@ -3174,6 +3177,9 @@ packages:
         optional: true
       babel-plugin-macros:
         optional: true
+
+  suncalc@2.1.4:
+    resolution: {integrity: sha512-V7oSdbSezigEpbqnNWKujDlZaE/QA/0w5IbP/vXX+eIF+EtiE8e9BkSapsOFZc84jJkI3QlklYTWtMqzj9tZQg==}
 
   supports-preserve-symlinks-flag@1.0.0:
     resolution: {integrity: sha512-ot0WnXS9fgdkgIcePe6RHNk1WA8+muPa6cSjeR3V8K27q9BB1rTE3R1p7Hv0z1ZyAc8s6Vvv8DIyWf681MAt0w==}
@@ -6270,6 +6276,8 @@ snapshots:
     dependencies:
       client-only: 0.0.1
       react: 19.3.1
+
+  suncalc@2.1.4: {}
 
   supports-preserve-symlinks-flag@1.0.0:
     optional: true

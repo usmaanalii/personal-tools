@@ -84,6 +84,16 @@ Use QUL 1405H with the printed layout. The page number identifies one assignment
 
 A scheduled passage appears once per due date under **Today**, under the page number you entered. The excerpt uses the beginning and end of the entire assignment. When reviewing a screenshot of the core page, use **Add a word manually** for mistakes on the other page.
 
+## Recite after midnight
+
+1. Sign in and open **Today**. Tap the sunrise icon beside the date to see the deadline, choose **Use location for sunrise** and allow location access. The planner rounds your coordinates to the nearest tenth of a degree and stores them in this browser. It calculates sunrise on the device.
+2. Check the weekday and time. In this London example, Thursday’s readings stay due until Friday at 8:05 am. If you finish at 1:00 am on Friday, tap **Just now** and **Complete**. Thursday gets the credit and the reading keeps its Friday timestamp.
+3. At the displayed cutoff, unfinished readings become overdue and the next revision day begins. Tap **Update location** when travelling or **Forget location** to remove the saved area.
+
+The planner uses 6:00 am local time without a saved area, after a time zone change until you update your location, or on days without a local sunrise. New page enrolments and practice logs still follow calendar dates.
+
+![Thursday’s revision day with the estimated Friday sunrise and location controls](screenshots/sunrise.png)
+
 ## Complete a scheduled reading
 
 These examples use a signed-in test book with simulated readings. The sample book above has its own review flow.

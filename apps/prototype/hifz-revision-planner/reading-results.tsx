@@ -1,3 +1,4 @@
+import { useRevisionDay } from './revision-deadline'
 import { useState } from 'react'
 import { PassageExcerpt } from './passage-excerpt'
 import { useAccountQueryClient } from '../src/app/use-account-query-client'
@@ -24,7 +25,7 @@ import {
   summaryCount,
   disclosure,
 } from './recitation-styles'
-import { getCalendarDate, getGraduation, getToday } from './schedule'
+import { getCalendarDate, getGraduation } from './schedule'
 
 export function ReadingResults({
   pages,
@@ -37,10 +38,10 @@ export function ReadingResults({
 }) {
   const [history, setHistory] = useState(false)
   const client = useAccountQueryClient()
-  const today = getToday()
+  const { today } = useRevisionDay()
   const results = pages
     .flatMap((page) => {
-      const final = getGraduation(page)
+      const final = getGraduation(page, today)
       const intervals = intervalsFor(page)
       return intervals.map((interval, index) => {
         const { read } = interval
