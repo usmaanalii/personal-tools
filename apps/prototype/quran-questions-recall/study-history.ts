@@ -1,13 +1,12 @@
 import { z } from 'zod'
 import { prepareLayoutBlocks } from '@prototype/src/features/study/qaf-layout'
 import { getImportId } from './study-import'
-import { createEditionSource } from '../src/features/mushaf/edition-source'
+import type { createEditionSource } from '../src/features/mushaf/edition-source'
+import { editionSchema } from '../src/features/mushaf/mushaf-source'
 import {
-  editionSchema,
-  type MushafSource,
-} from '../src/features/mushaf/mushaf-source'
-import { getQulPassagePage } from '../src/features/mushaf/qul-passage-page'
-import { locateAayahPage } from '@prototype/src/features/study/study-mushaf-location'
+  getAayahReference,
+  getPassagePages,
+} from '@prototype/src/features/study/study-mushaf-location'
 import {
   parseStudyPassage,
   formatPassage,
@@ -162,12 +161,12 @@ function getOrderedAnswer(
 
 export async function previewConversation(
   chat: Conversation,
-  edition: MushafSource['edition'],
+  source: ReturnType<typeof createEditionSource>,
   signal: AbortSignal,
 ) {
-  const source = createEditionSource(edition)
+  const { edition } = source
   const turns = chat.turns.map((value) => turnSchema.safeParse(value).data)
-  const pages = new Map<string, ReturnType<typeof locateAayahPage>>()
+  const pages = new Map<number, ReturnType<typeof source.loadWords>>()
 
   async function locate(reference: string) {
     const passage = parseStudyPassage(reference)
@@ -176,15 +175,22 @@ export async function previewConversation(
       throw new Error('Check reference')
 
     const aayah = formatPassage(passage)
-    const hint = getQulPassagePage(
-      `${aayah}:1`,
-      edition === 'foundation-1441h' ? undefined : edition,
-    )
-    const page =
-      pages.get(aayah) ?? locateAayahPage(source, hint, aayah, signal)
-    pages.set(aayah, page)
+    const [page] = await getPassagePages(source, passage, signal)
 
-    return { ...passage, location: { edition, page: await page } }
+    if (!page) throw new Error('Missing page')
+
+    const tokens = pages.get(page) ?? source.loadWords(page, { signal })
+    pages.set(page, tokens)
+    const words = (await tokens).flatMap(({ ref, text }) =>
+      ref && getAayahReference(ref) === aayah ? [text] : [],
+    )
+
+    if (!words.length) throw new Error('Missing passage')
+
+    return {
+      passage: { ...passage, location: { edition, page } },
+      excerpt: words.join(' '),
+    }
   }
 
   return Promise.all(
@@ -208,11 +214,11 @@ export async function previewConversation(
       try {
         const answer =
           chat.version === 2 ? getOrderedAnswer(chat, turn) : getAnswer(turn)
-        const passages = await Promise.all(
+        const matches = await Promise.all(
           [...new Set(turn.references)].map(locate),
         )
 
-        if (!passages.length)
+        if (!matches.length)
           return {
             number,
             message: `Draft · Missing passage · ${turn.question}`,
@@ -235,7 +241,7 @@ export async function previewConversation(
           surah: null,
           aayah: null,
           word: null,
-          passages,
+          passages: matches.map(({ passage }) => passage),
           capture_details: {
             summary: ['Qaf', chat.title, relation, chat.id, turn.id].join(
               ' · ',
@@ -255,7 +261,7 @@ export async function previewConversation(
           },
         })
 
-        return { number, turn, answer, passages, relation, question }
+        return { number, turn, answer, matches, relation, question }
       } catch {
         signal.throwIfAborted()
 

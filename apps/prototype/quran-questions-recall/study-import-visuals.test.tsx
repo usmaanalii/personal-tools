@@ -55,12 +55,13 @@ async function previewAnswer(entry: Capture) {
   return user
 }
 
-it('introduces the answer preview with a level two heading above Sources', async () => {
-  await previewAnswer({
+it('discloses the legacy explanation, visuals and sources under Answer preview', async () => {
+  const user = await previewAnswer({
     version: 1,
     question: 'Which opening?',
     summary: '',
     explanation: 'Compare the openings.',
+    blocks: [{ kind: 'shape', label: 'Opening shape', shape: 'triangle' }],
     references: [],
     sources: [],
     qafWorks: [],
@@ -68,6 +69,17 @@ it('introduces the answer preview with a level two heading above Sources', async
 
   const preview = await screen.findByRole('form', { name: 'Answer preview' })
 
+  expect(screen.getByRole('textbox', { name: 'Explanation' })).not.toBeVisible()
+  expect(screen.getByText('Triangle')).not.toBeVisible()
+  expect(screen.getByText('Sources')).not.toBeVisible()
+
+  await user.click(screen.getByText('Answer, sources and visuals'))
+
+  expect(screen.getByRole('textbox', { name: 'Explanation' })).toHaveValue(
+    'Compare the openings.',
+  )
+  expect(screen.getByText('Triangle')).toBeVisible()
+  expect(screen.getByText('Sources')).toBeVisible()
   expect(within(preview).getAllByRole('heading').slice(0, 2)).toEqual([
     within(preview).getByRole('heading', { level: 2, name: 'Answer preview' }),
     within(preview).getByRole('heading', { level: 3, name: 'Sources' }),
@@ -130,6 +142,7 @@ it('shows a failed save only on the submitted answer and clears it for a new pre
   )
 
   const next = { ...entry, question: 'Which ending?' }
+  await user.click(screen.getByRole('button', { name: 'Edit capture JSON' }))
   const input = screen.getByRole('textbox', { name: 'Capture JSON' })
 
   await user.clear(input)
@@ -156,6 +169,7 @@ it.each(['Question', 'Text fallback'])(
       blocks: [{ kind: 'animation', fallback: 'Read aloud' }],
     })
 
+    await user.click(await screen.findByText('Answer, sources and visuals'))
     const field = await screen.findByRole('textbox', { name })
 
     await user.clear(field)
@@ -186,6 +200,7 @@ it('saves only the description when a replacement private image is invalid', asy
   } satisfies Capture
 
   const user = await previewAnswer(entry)
+  await user.click(await screen.findByText('Answer, sources and visuals'))
   const attachment = await screen.findByLabelText('Attach image privately')
 
   await user.upload(
@@ -264,6 +279,8 @@ it('reopens the answer in preview order with text for unsupported content', asyn
   } satisfies Capture
 
   const user = await previewAnswer(entry)
+
+  await user.click(await screen.findByText('Answer, sources and visuals'))
 
   const preview = await screen.findByRole('list', { name: 'Visual answer' })
   expect(within(preview).getByText(/Missing private image/u)).toBeVisible()

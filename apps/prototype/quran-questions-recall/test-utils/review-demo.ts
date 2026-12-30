@@ -1,5 +1,5 @@
 import type { StudyQuestion } from '@prototype/src/features/study/study-question-client'
-import { defaultQulEdition } from '../../src/features/mushaf/mushaf-source'
+import { createQulSource } from '../../src/features/mushaf/mushaf-pages'
 import { historySchema, previewConversation } from '../study-history'
 
 function createInbox() {
@@ -69,7 +69,7 @@ export function createReviewDemo() {
 
       const [row] = await previewConversation(
         chat,
-        defaultQulEdition,
+        createQulSource(),
         request.signal,
       )
 
