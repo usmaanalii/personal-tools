@@ -4,7 +4,8 @@ import tailwindcss from '@tailwindcss/vite'
 import { isBuiltin } from 'node:module'
 import { readFileSync } from 'node:fs'
 import { availableParallelism } from 'node:os'
-import { resolve } from 'node:path'
+import { relative, resolve, sep } from 'node:path'
+import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { z } from 'zod'
 import { studyPassagesPlugin } from './scripts/study-passages-plugin'
@@ -62,6 +63,39 @@ export default defineConfig({
   plugins: [
     react(),
     tailwindcss(),
+    {
+      name: 'prototype-diagnostics',
+      config({ build }, { command }) {
+        const entries = Object.values(build?.rollupOptions?.input ?? {})
+        const tools = entries.map((entry) =>
+          relative(appRoot, entry).split(sep).slice(0, -1).join('/'),
+        )
+        const revision =
+          process.env['VERCEL_GIT_COMMIT_SHA'] ??
+          process.env['GITHUB_SHA'] ??
+          spawnSync('git', ['rev-parse', 'HEAD'], {
+            encoding: 'utf8',
+          }).stdout?.trim()
+        const deployment =
+          process.env['VERCEL_ENV'] === 'preview' ? 'preview' : 'production'
+
+        return {
+          define: {
+            __PROTOTYPE_ENVIRONMENT__: JSON.stringify(
+              command === 'serve' ? 'development' : deployment,
+            ),
+            __PROTOTYPE_TOOLS__: JSON.stringify(tools),
+            __PROTOTYPE_BUILD__: JSON.stringify(
+              z
+                .string()
+                .regex(/^[a-f0-9]{40}$/)
+                .catch('unversioned')
+                .parse(revision),
+            ),
+          },
+        }
+      },
+    },
     studyPassagesPlugin,
     {
       name: 'tilawa-offline',
