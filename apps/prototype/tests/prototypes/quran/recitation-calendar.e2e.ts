@@ -58,6 +58,7 @@ test('tomorrow’s full page shows saved word marks without shading the whole pa
 
   await openSignedInBook(page)
 
+  await page.getByText('Tomorrow', { exact: true }).click()
   await page
     .getByRole('region', { name: 'Tomorrow' })
     .getByRole('button', { name: 'Preview page 291, 17:87–96' })
@@ -187,15 +188,14 @@ test('the former cycle link opens the account book and only page 297 advances to
     name: /Page 297.*scheduled 2027-01-04/,
   })
 
-  await reading.getByRole('button', { name: 'Add screenshot' }).click()
   await reading
     .getByLabel('Screenshot', { exact: true })
     .setInputFiles(join(dirname(test.info().file), 'sample-297.png'))
   const confirm = reading.getByRole('button', { name: 'Use page 297' })
-  await confirm.or(reading.getByText('Count 2 · Score 2')).waitFor()
+  await confirm.or(reading.getByText('2 mistakes')).waitFor()
   if (await confirm.isVisible()) await confirm.click()
 
-  await expect(reading.getByText('Count 2 · Score 2')).toBeVisible()
+  await expect(reading.getByText('2 mistakes')).toBeVisible()
   await reading.getByRole('button', { name: /Complete Page 297/ }).click()
 
   await expect(reading).toHaveCount(0)
@@ -259,7 +259,6 @@ test('the former page 291 link opens the account book, records salah from the pr
 
   await page.goto('./hifz-revision-planner/?simulate=291')
   await expect(page.getByRole('button', { name: 'New page' })).toBeVisible()
-  await page.getByRole('button', { name: 'Add screenshot' }).click()
   await expect(
     page.getByRole('button', { name: 'Use sample screenshot' }),
   ).toHaveCount(0)
@@ -268,14 +267,15 @@ test('the former page 291 link opens the account book, records salah from the pr
     .setInputFiles(join(dirname(test.info().file), 'sample-291.png'))
 
   const confirm = page.getByRole('button', { name: 'Use page 291' })
-  await confirm.or(page.getByText('Count 3 · Score 3')).waitFor()
+  await confirm.or(page.getByText('3 mistakes')).waitFor()
   if (await confirm.isVisible()) await confirm.click()
 
-  await expect(page.getByText('Count 3 · Score 3')).toBeVisible()
+  await expect(page.getByText('3 mistakes')).toBeVisible()
   await expect(page.getByText(/Page number unclear/)).toHaveCount(0)
   await page.getByRole('button', { name: /Full aayah 90/ }).click()
   await expect(page.getByText('وَقَالُواْ')).toBeVisible()
   await page.getByRole('button', { name: /Complete Page 291/ }).click()
+  await page.getByText('Reading results', { exact: true }).click()
   await page.getByRole('button', { name: 'Preview passage 17:89–96' }).click()
   const preview = page.getByRole('dialog')
   await preview.getByRole('button', { name: 'Reading settings' }).click()
@@ -300,6 +300,7 @@ test('the former page 291 link opens the account book, records salah from the pr
   await expect(preview.getByText('Recited in salah · 21 Dec')).toBeVisible()
   await page.keyboard.press('Escape')
 
+  await page.getByText('Tomorrow', { exact: true }).click()
   await page
     .getByRole('region', { name: 'Tomorrow' })
     .getByRole('button', { name: /Preview page 291,/ })
@@ -482,6 +483,7 @@ test('places stage 1–1 under 1 November for a 25 October start', async ({
 
   await openSignedInBook(page)
   await page.getByText('This week', { exact: true }).click()
+  await page.getByText('Grid view').click()
   await page.getByRole('button', { name: 'Next week' }).click()
 
   const header = page.getByRole('columnheader', { name: '1 Nov' })
@@ -533,6 +535,8 @@ test('shows the 22 December completion in both views after reloading in Tokyo', 
 
   await openSignedInBook(page)
 
+  await page.getByText('Overdue', { exact: false }).first().click()
+  await page.getByRole('button', { name: /Page 2.*21 Dec$/ }).click()
   const monday = page.getByRole('form', { name: /scheduled 2026-12-21/ })
   await expect(monday).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
@@ -540,6 +544,7 @@ test('shows the 22 December completion in both views after reloading in Tokyo', 
   )
 
   await page.getByText('This week', { exact: true }).click()
+  await page.getByText('Grid view').click()
   const calendar = page.getByRole('region', { name: 'Weekly calendar' })
   const row = calendar.getByRole('button', { name: 'Page 2', pressed: true })
   const header = calendar.getByRole('columnheader', { name: '21 Dec' })
@@ -577,6 +582,7 @@ test('shows the 22 December completion in both views after reloading in Tokyo', 
 
   await page.reload()
   await page.getByText('This week', { exact: true }).click()
+  await page.getByText('Grid view').click()
 
   await expect(
     calendar.getByRole('columnheader', { name: '23 Dec' }),
@@ -587,7 +593,7 @@ test('shows the 22 December completion in both views after reloading in Tokyo', 
   await page
     .getByRole('button', { name: /All pages.*Progression/ })
     .press('Enter')
-  await page.getByText('All stages').press('Enter')
+  await page.getByText('Compare stages').press('Enter')
 
   if (!isMobile) await page.setViewportSize({ width: 667, height: 375 })
 
@@ -615,11 +621,12 @@ test('shows the 22 December completion in both views after reloading in Tokyo', 
 
   const details = page.getByRole('dialog')
 
+  await details.getByText('All stages').click()
   await expect(
     details.getByRole('row', { name: /21 Dec.*Completed.*22 Dec/ }),
   ).toBeVisible()
 
-  await page.keyboard.press('Tab')
+  await details.getByRole('button', { name: /Repeated for/ }).press('Tab')
 
   await expect(
     details.getByRole('button', { name: 'Close page details' }),
@@ -660,6 +667,7 @@ test('returns focus and scroll position to the passage after scrolling through m
 
   await openSignedInBook(page)
   await page.getByText('This week', { exact: true }).click()
+  await page.getByText('Grid view').click()
   const trigger = page.getByRole('button', { name: 'Mistake history' })
   await trigger.focus()
   await page.evaluate(() => document.fonts.ready)
@@ -668,8 +676,9 @@ test('returns focus and scroll position to the passage after scrolling through m
 
   await trigger.press('Enter')
   const history = page.getByRole('dialog', { name: 'Mistake history' })
+  await history.getByText('Marked in 5 readings').click()
   await history
-    .getByText('Scheduled Monday 21 December 2026')
+    .getByText(/1 mistake · Scheduled 21 Dec/)
     .scrollIntoViewIfNeeded()
 
   expect(await history.evaluate((node) => node.scrollTop)).toBeGreaterThan(0)
@@ -775,14 +784,14 @@ test('keeps a local screenshot visible at the last mark and clears it on cancel 
   if (viewport) await page.setViewportSize(viewport)
 
   await openSignedInBook(page)
-  await page.getByRole('button', { name: 'Add screenshot' }).click()
   const file = { name: 'synthetic.png', mimeType: 'image/png', buffer }
   const picker = page.getByLabel('Screenshot', { exact: true })
   await picker.setInputFiles(file)
 
   await expect(page.getByText(/Page number unclear/)).toBeVisible()
   await page.getByRole('button', { name: 'Use page 291' }).click()
-  await expect(page.getByText('Count 8 · Score 8')).toBeVisible()
+  await expect(page.getByText('8 mistakes')).toBeVisible()
+  await page.getByRole('button', { name: 'Zoom in' }).click()
   await page.getByText('Edit mark 17:92:8').click()
   await expect(page.getByLabel('Mark 17:92:8', { exact: true })).toHaveValue(
     'Peek',
@@ -812,10 +821,9 @@ test('keeps a local screenshot visible at the last mark and clears it on cancel 
 
   await expect(preview).toHaveCount(0)
   await expect(
-    page.getByRole('button', { name: 'Add screenshot' }),
+    page.getByRole('button', { name: 'Enter mistakes manually' }),
   ).toBeFocused()
 
-  await page.getByRole('button', { name: 'Add screenshot' }).click()
   await picker.setInputFiles(file)
   await expect(preview).toBeVisible()
   await picker.setInputFiles({
@@ -835,7 +843,59 @@ test('keeps a local screenshot visible at the last mark and clears it on cancel 
   await expect(preview).toHaveCount(0)
 })
 
-test('rejects a mismatched screenshot, sends only the manual reading and clears the image on a failed save', async ({
+test('keeps the original full-page preview through a cancelled replacement and a failed save', async ({
+  page,
+  baseURL,
+}) => {
+  await page.clock.setFixedTime(new Date('2026-12-21T12:00:00'))
+  await mockGoogleSignIn(
+    page,
+    new URL('quran-translation-grammar/', baseURL).href,
+    'retry-fixture',
+  )
+  const passage = buildBookPage({
+    edition: 'qul-1405h',
+    page: 291,
+    first_aayah: [17, 87],
+    last_aayah: [17, 96],
+  })
+  await page.route('**/rest/v1/prototype_hifz_pages?**', (route) =>
+    route.fulfill({ headers: bookHeaders, json: [passage] }),
+  )
+  await page.route('**/rest/v1/prototype_hifz_completions', (route) =>
+    route.fulfill({ status: 503 }),
+  )
+  await openSignedInBook(page)
+  const form = page.getByRole('form', { name: /Page 291/ })
+  const preview = form.getByRole('img', { name: 'Screenshot preview' })
+  async function upload() {
+    await form
+      .getByLabel('Screenshot', { exact: true })
+      .setInputFiles(join(dirname(test.info().file), 'sample-291.png'))
+    const confirm = form.getByRole('button', { name: 'Use page 291' })
+    await confirm
+      .or(form.getByText('Check the highlighted words before saving.'))
+      .waitFor()
+    if (await confirm.isVisible()) await confirm.click()
+  }
+  await upload()
+  await form.getByText('Edit mark 17:90:6').click()
+  await form.getByRole('button', { name: 'Remove 17:90:6' }).click()
+  await form.getByRole('button', { name: 'Change image' }).click()
+  await upload()
+  await expect(form.getByText('New marks · 3 words')).toBeVisible()
+  await expect(form.getByRole('button', { name: /Edit mark/ })).toHaveCount(0)
+  await form.getByRole('button', { name: 'Cancel change' }).click()
+  await expect(form.getByText('2 mistakes')).toBeVisible()
+  await form.getByRole('button', { name: 'Manual count' }).click()
+  await form.getByRole('button', { name: 'Back to screenshot' }).click()
+  await form.getByRole('button', { name: /Complete Page/ }).click()
+  await expect(form.getByRole('button', { name: /Retry save/ })).toBeVisible()
+  await expect(preview).toBeVisible()
+  await expect(form.getByText('2 mistakes')).toBeVisible()
+})
+
+test('rejects a mismatched screenshot and sends only the manual reading', async ({
   page,
   baseURL,
 }) => {
@@ -858,7 +918,6 @@ test('rejects a mismatched screenshot, sends only the manual reading and clears 
   })
 
   await openSignedInBook(page)
-  await page.getByRole('button', { name: 'Add screenshot' }).click()
   const screenshot = page.getByLabel('Screenshot', { exact: true })
   const encoded = await page.evaluate(() => {
     const canvas = document.createElement('canvas')
@@ -889,7 +948,7 @@ test('rejects a mismatched screenshot, sends only the manual reading and clears 
   const preview = page.getByRole('img', { name: 'Screenshot preview' })
   await expect(preview).toBeVisible()
 
-  await page.getByText('Can’t use a screenshot?').click()
+  await page.getByText('Enter mistakes manually').click()
   await page.getByText('Mark words').click()
   await page.getByLabel('Word reference').fill('2:2:1')
   await page.getByRole('button', { name: 'Add mark' }).click()
@@ -899,7 +958,7 @@ test('rejects a mismatched screenshot, sends only the manual reading and clears 
   await page.getByRole('button', { name: /Complete/ }).click()
 
   await expect(page.getByRole('button', { name: /Retry save/ })).toBeVisible()
-  await expect(page.getByText('Count 1 · Score 1')).toBeVisible()
+  await expect(page.getByText('1 mistake')).toBeVisible()
   await expect(preview).toHaveCount(0)
   expect(submissions).toEqual([
     {

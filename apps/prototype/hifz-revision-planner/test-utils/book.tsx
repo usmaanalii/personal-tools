@@ -1,3 +1,5 @@
+// Preload the lazy route so its module compilation is outside DOM assertion timeouts.
+import '../recitation-book'
 import { render } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'

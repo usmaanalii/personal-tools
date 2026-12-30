@@ -1,4 +1,7 @@
-import { useLayoutEffect, useRef } from 'react'
+import { ReadingLink } from '../reading-link'
+import { BookSelect } from '../book-select'
+import { mistakeLabel } from '../practice'
+import { useLayoutEffect, useRef, type RefObject } from 'react'
 import { PassageHistory } from '../passage-history'
 import {
   type BookPage,
@@ -9,6 +12,11 @@ import {
 } from '../enrolment'
 import {
   backButton,
+  bookSection,
+  sectionSummary,
+  bookRow,
+  rowSummary,
+  summaryCount,
   detail,
   gridButton,
   meta,
@@ -41,6 +49,7 @@ export function WeeklyCalendar({
   pages,
   selected,
   onSelect,
+  grid,
   focusRow,
   save,
 }: {
@@ -49,6 +58,7 @@ export function WeeklyCalendar({
   readonly pages: readonly BookPage[]
   readonly selected: BookPage
   readonly onSelect: (record: BookPage) => void
+  readonly grid: RefObject<HTMLDetailsElement | null>
   readonly focusRow: boolean
   readonly save: CompletionSave
 }) {
@@ -116,25 +126,27 @@ export function WeeklyCalendar({
   }, [focusRow])
 
   useLayoutEffect(() => {
-    if (save.isSuccess && document.activeElement === document.body)
+    if (
+      save.isSuccess &&
+      grid.current?.open &&
+      grid.current.parentElement?.closest('details[open]') &&
+      document.activeElement === document.body
+    )
       row.current?.focus()
-  }, [save.isSuccess])
+  }, [save.isSuccess, grid])
 
   return (
-    <details
-      open={focusRow}
-      className="my-3 border-0 border-t border-solid border-book-rule"
-    >
-      <summary className="cursor-pointer py-4 font-book-slab font-bold">
+    <details open={focusRow} className={bookSection}>
+      <summary className={sectionSummary}>
         <span>This week</span>
 
-        <span className="float-end font-sans text-sm text-book-muted">
+        <small className={summaryCount}>
           {formatBookDate(monday)} –{' '}
           {formatBookDate(getCalendarDate(monday, 6))}
-        </span>
+        </small>
       </summary>
 
-      <dl className="m-0 grid grid-cols-[max-content_minmax(0,1fr)] gap-x-3">
+      <div>
         {week.map((date, index) => {
           const scheduled = visible.filter(
             ({ days }) => days[index]?.activity === 'Recite',
@@ -142,55 +154,78 @@ export function WeeklyCalendar({
           const remaining = scheduled
             .filter(({ record }) => !getCompletion(record, date))
             .sort((a, b) => a.record.page - b.record.page)
-          const status = scheduled.length ? 'All read' : 'Rest'
-
+          const done = scheduled.flatMap(({ record }) => {
+            const read = getCompletion(record, date)
+            return read ? [{ record, read }] : []
+          })
+          const total = scheduled.length
+          const status = !total
+            ? 'Rest day'
+            : !remaining.length
+              ? `${done.length} read`
+              : date < today
+                ? `${remaining.length} overdue`
+                : date === today
+                  ? `${done.length} of ${total} read`
+                  : total + (total === 1 ? ' page' : ' pages')
           return (
-            <div
-              key={date}
-              className="col-span-full grid grid-cols-subgrid items-start border-0 border-t border-solid border-book-rule py-3 text-book-ink"
-              aria-current={date === today ? 'date' : undefined}
-            >
-              <dt className="font-bold">{formatBookDate(date, 'weekday')}</dt>
+            <details key={date} open={date === today} className={bookRow}>
+              <summary
+                className={rowSummary}
+                aria-current={date === today ? 'date' : undefined}
+              >
+                <span>
+                  {formatBookDate(date, 'weekday')}
 
-              <dd className="m-0 min-w-0 [&>fieldset:first-child]:mt-0">
-                {date === cycle && (
-                  <span className="block font-bold">New cycle</span>
-                )}
+                  {date === cycle && (
+                    <span className="block font-bold">New cycle</span>
+                  )}
+                </span>
 
-                {remaining.length ? (
-                  <DailyPages readings={remaining} />
-                ) : (
-                  status
-                )}
-              </dd>
-            </div>
+                <small
+                  className={`${summaryCount} ${date < today && remaining.length ? 'text-book-mark!' : ''}`}
+                >
+                  {status}
+                </small>
+              </summary>
+
+              {!!remaining.length && <DailyPages readings={remaining} />}
+
+              {done.map(({ record, read }) => (
+                <ReadingLink key={pageKey(record)} page={record} read={read}>
+                  <span className="me-auto">✓ {rowLabel(record)}</span>
+
+                  <span>{mistakeLabel(read.mistakes)}</span>
+                </ReadingLink>
+              ))}
+
+              {!total && <small>No recitations scheduled.</small>}
+            </details>
           )
         })}
-      </dl>
+      </div>
 
       {dates.length > 1 && (
-        <label className="mt-3 grid w-fit gap-1">
-          Memorisation date
-          <select
-            className="ui-field-size rounded-sm border border-solid border-book-rule bg-book-paper text-book-ink"
-            value={selected.start_date}
-            onChange={(event) => {
-              const match = pages.find(
-                (record) => record.start_date === event.target.value,
-              )
-              if (!match) return
+        <BookSelect
+          label="Memorisation date"
+          labelClassName="mt-3 grid w-fit gap-1"
+          value={selected.start_date}
+          onChange={(event) => {
+            const match = pages.find(
+              (record) => record.start_date === event.target.value,
+            )
+            if (!match) return
 
-              setAnchor(match.start_date)
-              onSelect(match)
-            }}
-          >
-            {dates.map((day) => (
-              <option key={day} value={day}>
-                {formatBookDate(day, 'full')}
-              </option>
-            ))}
-          </select>
-        </label>
+            setAnchor(match.start_date)
+            onSelect(match)
+          }}
+        >
+          {dates.map((day) => (
+            <option key={day} value={day}>
+              {formatBookDate(day, 'full')}
+            </option>
+          ))}
+        </BookSelect>
       )}
 
       <div className="flex flex-wrap justify-between">
@@ -213,74 +248,78 @@ export function WeeklyCalendar({
         </button>
       </div>
 
-      <section
-        aria-label="Weekly calendar"
-        className={tableScroller}
-        // biome-ignore lint/a11y/noNoninteractiveTabindex: Keyboard users need to pan the table without activating its cells.
-        tabIndex={0}
-      >
-        <table className={scrollTable}>
-          <thead>
-            <tr>
-              <th scope="col">Page</th>
+      <details ref={grid} className={bookRow}>
+        <summary className={rowSummary}>Grid view</summary>
 
-              {week.map((day) => (
-                <th
-                  scope="col"
-                  key={day}
-                  className="aria-[current=date]:bg-book-wash"
-                  aria-current={day === today ? 'date' : undefined}
-                >
-                  <time dateTime={day}>{formatBookDate(day)}</time>
-                </th>
-              ))}
-            </tr>
-          </thead>
+        <section
+          aria-label="Weekly calendar"
+          className={tableScroller}
+          // biome-ignore lint/a11y/noNoninteractiveTabindex: Keyboard users need to pan the table without activating its cells.
+          tabIndex={0}
+        >
+          <table className={scrollTable}>
+            <thead>
+              <tr>
+                <th scope="col">Page</th>
 
-          <SurahRows rows={visible} columns={week.length + 1}>
-            {({ record, days }) => (
-              <tr key={pageKey(record)}>
-                <th scope="row">
-                  <button
-                    type="button"
-                    className={gridButton}
-                    aria-label={rowLabel(record)}
-                    aria-pressed={record === selected}
-                    ref={record === selected ? row : undefined}
-                    onClick={() => onSelect(record)}
+                {week.map((day) => (
+                  <th
+                    scope="col"
+                    key={day}
+                    className="aria-[current=date]:bg-book-wash"
+                    aria-current={day === today ? 'date' : undefined}
                   >
-                    {record.page}
-                  </button>
-                </th>
-
-                {week.map((day, index) => {
-                  const plan = days[index]
-
-                  return (
-                    <td
-                      key={day}
-                      className="data-[today=true]:bg-book-wash data-[start=true]:font-bold data-[start=true]:text-book-mark"
-                      data-today={day === today}
-                      data-start={day === record.start_date}
-                    >
-                      {plan?.stage && (
-                        <span className="whitespace-nowrap text-book-muted">
-                          {plan.stage}
-                          {plan.begins && ' begins'} ·{' '}
-                        </span>
-                      )}
-
-                      {plan?.activity === 'Recite'
-                        ? getRecitationStatus(record, day, today)
-                        : plan?.activity}
-                    </td>
-                  )
-                })}
+                    <time dateTime={day}>{formatBookDate(day)}</time>
+                  </th>
+                ))}
               </tr>
-            )}
-          </SurahRows>
-        </table>
-      </section>
+            </thead>
+
+            <SurahRows rows={visible} columns={week.length + 1}>
+              {({ record, days }) => (
+                <tr key={pageKey(record)}>
+                  <th scope="row">
+                    <button
+                      type="button"
+                      className={gridButton}
+                      aria-label={rowLabel(record)}
+                      aria-pressed={record === selected}
+                      ref={record === selected ? row : undefined}
+                      onClick={() => onSelect(record)}
+                    >
+                      {record.page}
+                    </button>
+                  </th>
+
+                  {week.map((day, index) => {
+                    const plan = days[index]
+
+                    return (
+                      <td
+                        key={day}
+                        className="data-[today=true]:bg-book-wash data-[start=true]:font-bold data-[start=true]:text-book-mark"
+                        data-today={day === today}
+                        data-start={day === record.start_date}
+                      >
+                        {plan?.stage && (
+                          <span className="whitespace-nowrap text-book-muted">
+                            {plan.stage}
+                            {plan.begins && ' begins'} ·{' '}
+                          </span>
+                        )}
+
+                        {plan?.activity === 'Recite'
+                          ? getRecitationStatus(record, day, today)
+                          : plan?.activity}
+                      </td>
+                    )
+                  })}
+                </tr>
+              )}
+            </SurahRows>
+          </table>
+        </section>
+      </details>
 
       <section className={detail}>
         <h3 className={subheading}>{describePage(selected)}</h3>

@@ -17,14 +17,16 @@ const styles = {
 
 export function MarkedAayah({
   edition,
-  mark,
+  marks,
+  onEdit,
 }: {
   readonly edition: Entry['edition']
-  readonly mark: CurrentMark
+  readonly marks: readonly CurrentMark[]
+  readonly onEdit?: (mark: CurrentMark) => void
 }) {
   const client = useAccountQueryClient()
   const [expanded, setExpanded] = useState(false)
-  const aayah = getAayahReference(mark.ref)
+  const aayah = marks[0] ? getAayahReference(marks[0].ref) : ''
   const [surah, verse] = aayah.split(':')
   const { data: words } = useQuery(
     {
@@ -46,54 +48,80 @@ export function MarkedAayah({
     },
     client,
   )
-  const index = words?.findIndex(({ ref }) => ref === mark.ref) ?? -1
-
-  if (!words || index < 0)
-    return (
-      <span>
-        {mark.kind} · {mark.ref}
-      </span>
-    )
-
-  const start = expanded ? 0 : Math.max(0, index - 2)
-  const end = expanded ? words.length : index + 3
-
+  const byRef = new Map(marks.map((m) => [m.ref, m]))
+  const indices =
+    words?.flatMap(({ ref }, i) => (ref && byRef.has(ref) ? [i] : [])) ?? []
+  const kinds = [...new Set(marks.map((m) => m.kind))].join(' · ')
+  if (!words || indices.length !== byRef.size)
+    return <span>{marks.map((m) => `${m.kind} · ${m.ref}`).join(', ')}</span>
+  const include = (i: number) =>
+    expanded || indices.some((index) => Math.abs(index - i) <= 2)
   return (
-    <button
-      type="button"
-      className="block w-full cursor-pointer border-0 bg-transparent px-0 py-2 text-start text-sm text-book-muted hover:bg-book-wash/40"
-      aria-expanded={expanded}
-      onClick={() => setExpanded(!expanded)}
-    >
-      <span className="float-end underline">
-        {expanded ? 'Excerpt' : 'Full aayah'}{' '}
-        <span className="sr-only">
-          {verse}, word {index + 1}
-        </span>
-      </span>
-      <strong className="me-2 text-book-ink">{mark.kind}</strong> Aayah {verse}
-      <span
+    <div className="w-full">
+      <div className="flex items-center gap-2 text-sm text-book-muted">
+        <strong className="text-book-ink">Aayah {verse}</strong>
+
+        {kinds}
+
+        <button
+          type="button"
+          className="ms-auto min-h-11 cursor-pointer border-0 bg-transparent text-book-mark underline"
+          aria-expanded={expanded}
+          onClick={() => setExpanded(!expanded)}
+        >
+          {expanded ? 'Excerpt' : 'Full aayah'}{' '}
+          <span className="sr-only">
+            {verse} · {kinds}
+          </span>
+        </button>
+      </div>
+
+      <div
         lang="ar"
         dir="rtl"
-        className="mt-1 block text-start font-serif text-2xl leading-[2.1] text-book-ink"
+        className="text-start font-serif text-2xl leading-[2.1] text-book-ink"
       >
-        {start > 0 && '… '}
-
-        {words.slice(start, end).map(({ ref, text }) =>
-          ref === mark.ref ? (
+        {words.map(({ ref, text }, i) => {
+          if (!include(i)) return null
+          const mark = ref && byRef.get(ref)
+          if (!mark) {
+            const before = i > 0 && i === (indices[0] ?? 0) - 2 && !expanded
+            const after = i < words.length - 1 && !include(i + 1)
+            return (
+              <span key={ref}>
+                {' '}
+                {before && '…\u00a0'}
+                {text}
+                {after && '\u00a0…'}{' '}
+              </span>
+            )
+          }
+          const highlight = (
             <mark
               key={ref}
               className={`rounded-sm border-0 border-b-2 px-1 py-1 ${styles[mark.kind]}`}
             >
               {text}
             </mark>
-          ) : (
-            <span key={ref}> {text} </span>
-          ),
-        )}
+          )
+          return onEdit ? (
+            <button
+              type="button"
+              key={ref}
+              className="min-h-11 min-w-11 cursor-pointer border-0 bg-transparent p-0 font-[family-name:inherit] text-[length:inherit]"
+              onClick={() => onEdit(mark)}
+            >
+              {highlight}
 
-        {end < words.length && ' …'}
-      </span>
-    </button>
+              <span lang="en" dir="ltr" className="sr-only">
+                Edit {mark.kind} {ref}
+              </span>
+            </button>
+          ) : (
+            <span key={ref}> {highlight} </span>
+          )
+        })}
+      </div>
+    </div>
   )
 }

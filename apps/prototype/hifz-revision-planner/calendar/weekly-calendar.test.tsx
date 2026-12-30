@@ -17,9 +17,10 @@ it('summarises outstanding pages in order and labels the cycle boundary', async 
   const { user } = openBook(undefined, '2026-12-20')
 
   await user.click(await screen.findByText('This week'))
+  await user.click(screen.getByText('Grid view'))
 
-  expect(screen.getByText('0 of 2 read')).toBeVisible()
-  const monday = screen.getByText('Mon 28 Dec').closest('div')
+  expect(screen.getAllByText('0 of 2 read')[0]).toBeVisible()
+  const monday = screen.getByText('Mon 28 Dec').closest('details')
   expect(monday).not.toHaveTextContent('Surah 2')
   if (!monday) throw new Error('Missing Monday summary')
 
@@ -54,6 +55,7 @@ it('lists pages in numeric order within named surahs in Today and Progression', 
   ).not.toBeVisible()
 
   await user.click(screen.getByText('This week'))
+  await user.click(screen.getByText('Grid view'))
 
   expect(screen.getByRole('columnheader', { name: '28 Dec' })).toBeVisible()
 
@@ -84,7 +86,7 @@ it('lists pages in numeric order within named surahs in Today and Progression', 
     screen.getByRole('button', { name: /All pages.*Progression/ }),
   )
   expect(screen.getByRole('heading', { name: 'All pages' })).toHaveFocus()
-  await user.click(screen.getByText('All stages'))
+  await user.click(screen.getByText('Compare stages'))
 
   expectSurahs(screen.getByRole('table', { name: 'Page progression' }))
 })
@@ -109,6 +111,7 @@ it('keeps the selected passage across views and shows each page’s own stage da
   server.use(http.get(endpoint, () => bookResponse([later, earlier])))
   const { user } = openBook()
   await user.click(await screen.findByText('This week'))
+  await user.click(screen.getByText('Grid view'))
   await user.click(await screen.findByRole('button', { name: 'Page 2' }))
 
   const planner = screen.getByRole('navigation', {
@@ -118,7 +121,7 @@ it('keeps the selected passage across views and shows each page’s own stage da
   await user.click(
     within(planner).getByRole('button', { name: /All pages.*Progression/ }),
   )
-  await user.click(screen.getByText('All stages'))
+  await user.click(screen.getByText('Compare stages'))
 
   const ledger = within(screen.getByRole('table', { name: 'Page progression' }))
   expect(
@@ -177,7 +180,7 @@ it('shows missed and completed readings against their due dates and returns to t
   await user.click(
     await screen.findByRole('button', { name: /All pages.*Progression/ }),
   )
-  await user.click(screen.getByText('All stages'))
+  await user.click(screen.getByText('Compare stages'))
   const stage = screen.getByRole('button', {
     name: /Page 2, Consolidation, Overdue/,
   })
@@ -185,6 +188,7 @@ it('shows missed and completed readings against their due dates and returns to t
   await user.click(stage)
 
   const details = within(screen.getByRole('dialog', { name: /Page 2/ }))
+  await user.click(details.getByText('All stages'))
   expect(details.getByText('Next due · 28 Dec')).toBeVisible()
   expect(
     details.getByRole('row', {
@@ -212,13 +216,14 @@ it('returns to the earlier calendar when selecting a previous enrolment of the s
   await user.click(
     await screen.findByRole('button', { name: /All pages.*Progression/ }),
   )
-  await user.click(screen.getByText('All stages'))
+  await user.click(screen.getByText('Compare stages'))
 
   await user.click(
     screen.getByRole('button', { name: /Page 2.*started 2026-08-03$/ }),
   )
   await user.click(screen.getByRole('button', { name: 'Today' }))
 
+  await user.click(screen.getByText('Grid view'))
   const week = within(screen.getByRole('region', { name: 'Weekly calendar' }))
   expect(
     week.getByRole('button', { name: 'Page 2', pressed: true }),
@@ -244,6 +249,7 @@ it('reopens an earlier week and distinguishes passages by range, date and entry 
 
   const { user } = openBook()
   await user.click(await screen.findByText('This week'))
+  await user.click(screen.getByText('Grid view'))
   await user.selectOptions(
     await screen.findByLabelText('Memorisation date'),
     later.start_date,
@@ -282,6 +288,7 @@ it('marks Monday overdue and Tuesday due while Wednesday remains scheduled', asy
 
   const { user } = openBook()
   await user.click(await screen.findByText('This week'))
+  await user.click(screen.getByText('Grid view'))
 
   const work = within(
     await screen.findByRole('region', { name: 'Recitations' }),
@@ -290,9 +297,10 @@ it('marks Monday overdue and Tuesday due while Wednesday remains scheduled', asy
   const obligations = work.getAllByRole('listitem')
   const days = screen.getAllByRole('cell')
 
-  expect(obligations).toHaveLength(2)
-  expect(obligations[0]).toHaveTextContent(/Page 2.*21 Dec.*Overdue/)
-  expect(obligations[1]).toHaveTextContent(/Page 2.*22 Dec.*Due today/)
+  expect(obligations).toHaveLength(1)
+  expect(work.getByRole('form', { name: /scheduled 2026-12-22/ })).toBeVisible()
+  await user.click(work.getByText('Overdue'))
+  expect(work.getByRole('button', { name: /Page 2.*21 Dec/ })).toBeVisible()
   expect(days[0]).toHaveTextContent('Overdue')
   expect(days[1]).toHaveTextContent('Due today')
   expect(days[2]).toHaveTextContent('Recite')
@@ -333,19 +341,18 @@ it('shows only outstanding readings from last week on a rest day and restores co
 
   const { user } = openBook()
   await user.click(await screen.findByText('This week'))
+  await user.click(screen.getByText('Grid view'))
   const work = within(
     await screen.findByRole('region', { name: 'Recitations' }),
   )
 
   expect(screen.getAllByRole('cell')[0]).toHaveTextContent('1–1 begins · Rest')
-  expect(work.getAllByRole('listitem')).toHaveLength(4)
-  expect(work.getAllByRole('time').map((day) => day.textContent)).toEqual([
-    '23 Dec',
-    '25 Dec',
-    '26 Dec',
-    '27 Dec',
-  ])
-  expect(work.getAllByText('Overdue')).toHaveLength(4)
+  expect(work.getAllByRole('listitem')).toHaveLength(1)
+  await user.click(work.getByText('Overdue', { selector: 'summary' }))
+  expect(
+    work.getAllByText(/^[0-9]+ Dec$/).map((day) => day.textContent),
+  ).toEqual(['23 Dec', '25 Dec', '26 Dec', '27 Dec'])
+  expect(work.getAllByText('Overdue')).toHaveLength(2)
 
   await user.click(screen.getByRole('button', { name: 'Previous week' }))
 
@@ -375,6 +382,7 @@ it('keeps each passage on its own schedule across the autumn clock change', asyn
 
   const { user } = openBook()
   await user.click(await screen.findByText('This week'))
+  await user.click(screen.getByText('Grid view'))
 
   expect(await screen.findByText('Next due · 26 Oct')).toBeVisible()
   expect(screen.getByRole('cell', { name: 'Due today' })).toBeVisible()
@@ -404,6 +412,7 @@ it('opens on the current week after missed readings and keeps the original day 8
 
   const { user } = openBook()
   await user.click(await screen.findByText('This week'))
+  await user.click(screen.getByText('Grid view'))
 
   expect(await screen.findByText('Next due · 2 Apr')).toBeVisible()
   expect(
@@ -428,6 +437,7 @@ it('shows reading and rest days through the end of stage 1–9', async () => {
 
   const { user } = openBook()
   await user.click(await screen.findByText('This week'))
+  await user.click(screen.getByText('Grid view'))
   const next = await screen.findByRole('button', { name: 'Next week' })
 
   expect(screen.getByText('Next due · 13 Mar')).toBeVisible()

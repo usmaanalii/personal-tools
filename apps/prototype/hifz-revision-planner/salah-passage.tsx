@@ -10,7 +10,7 @@ import {
   containsWord,
   type AayahRange,
 } from './enrolment'
-import { backButton, field } from './recitation-styles'
+import { backButton, field, disclosure } from './recitation-styles'
 import { PassagePreview } from './passage-preview'
 
 type Reading = BookPage['completions'][number]
@@ -60,9 +60,7 @@ export function SalahPassage({
       })}
 
       <details>
-        <summary className="cursor-pointer py-3 text-book-mark">
-          Change passage
-        </summary>
+        <summary className={disclosure}>Change passage</summary>
 
         <div className="grid grid-cols-2 gap-2">
           <label className={field}>

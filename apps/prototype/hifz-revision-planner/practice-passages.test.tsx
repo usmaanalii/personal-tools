@@ -8,7 +8,7 @@ import { getQulAssetUrl } from '../src/features/mushaf/mushaf.test-data'
 import { makePageOneResponse } from '../src/features/mushaf/quran-foundation.test-data'
 import { server } from '../src/test-server'
 import type { BookPage, Entry } from './enrolment'
-import { scoreMarks, type CurrentMark } from './practice'
+import { countMarks, type CurrentMark } from './practice'
 import {
   bookResponse,
   endpoint,
@@ -35,7 +35,7 @@ function openResult(
       {
         scheduled_date: today,
         completed_date: today,
-        mistakes: scoreMarks(marks).mistakes,
+        mistakes: countMarks(marks).mistakes,
         marks,
         salah,
       },
@@ -133,7 +133,7 @@ it('keeps Undo available for the saved second suggestion while editing its range
     },
   ])
 
-  const undo = /Undo for 17:94–96/
+  const undo = /Undo In salah for 17:94–96/
   expect(await screen.findByRole('button', { name: undo })).toBeVisible()
   const second = screen.getAllByText('Change passage')[1]
   assert.isDefined(second)
