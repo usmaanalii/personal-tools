@@ -35,7 +35,7 @@ it('keeps the page active until the next cycle and archives it on the boundary',
     await screen.findByRole('button', { name: /All pages.*Progression/ }),
   )
 
-  await book.user.click(screen.getByText('All stages'))
+  await book.user.click(screen.getByText('Compare stages'))
   expect(screen.getByRole('button', { name: 'Page 2' })).toBeVisible()
   expect(screen.getByRole('heading', { name: 'All pages' })).toBeVisible()
   expect(screen.getByText('Next cycle · Wed 30 Dec')).toBeVisible()
@@ -76,6 +76,7 @@ it('keeps the 4 and 14 January readings ten days apart across graduation after a
 
   const { user } = openBook(undefined, '2026-12-20')
   await user.click(await screen.findByText('This week'))
+  await user.click(screen.getByText('Grid view'))
 
   const calendar = within(
     await screen.findByRole('region', { name: 'Weekly calendar' }),
@@ -111,20 +112,20 @@ it('shows a missed revision and today’s revision in Today and the next one in 
   const { user } = openBook(undefined, '2026-12-20')
 
   await user.click(await screen.findByText('This week'))
+  await user.click(screen.getByText('Grid view'))
 
-  expect(
-    screen.getByRole('form', { name: /scheduled 2027-01-04/ }),
-  ).toHaveTextContent('Overdue')
+  await user.click(screen.getByText('Overdue', { selector: 'summary' }))
+  expect(screen.getByRole('button', { name: /Page 2.*4 Jan$/ })).toBeVisible()
   expect(
     screen.getByRole('form', { name: /scheduled 2027-01-14/ }),
-  ).toHaveTextContent('Due today')
-  expect(screen.getByText('Thu 14 Jan').parentElement).toHaveTextContent(
+  ).toBeVisible()
+  expect(screen.getByText('Thu 14 Jan').closest('details')).toHaveTextContent(
     'Page 2',
   )
 
   await user.click(screen.getByRole('button', { name: 'Next week' }))
 
-  expect(screen.getByText('Sun 24 Jan').parentElement).toHaveTextContent(
+  expect(screen.getByText('Sun 24 Jan').closest('details')).toHaveTextContent(
     'Page 2',
   )
 })
@@ -150,9 +151,8 @@ it('graduates on 9 January when a repeat was the first completed 1–9 reading',
   expect(
     await screen.findByText('Graduated · Saturday 9 January 2027'),
   ).toBeVisible()
-  expect(
-    screen.getByRole('form', { name: /scheduled 2026-12-25/ }),
-  ).toBeVisible()
+  await user.click(screen.getByText('Overdue', { selector: 'summary' }))
+  expect(screen.getByRole('button', { name: /Page 2.*25 Dec$/ })).toBeVisible()
 })
 
 function mockFinalSave(response: Response) {
@@ -192,7 +192,10 @@ it('returns focus to Today and shows one graduation after retrying a lost final 
   mockFinalSave(HttpResponse.error())
   const { user } = openBook()
   await user.click(await screen.findByText('This week'))
+  await user.click(screen.getByText('Grid view'))
 
+  await user.click(screen.getByText('Overdue', { selector: 'summary' }))
+  await user.click(screen.getByRole('button', { name: /Page 2.*13 Mar$/ }))
   await user.click(
     await screen.findByRole('button', {
       name: /Complete .*scheduled 2026-03-13/,
@@ -251,7 +254,7 @@ it('shows one dated graduate with its history after reopening and keeps an unfin
     await screen.findByRole('button', { name: /All pages.*Progression/ }),
   )
 
-  expect(await screen.findByText('Graduated')).toBeVisible()
+  expect(await screen.findByText('Graduated · 1')).toBeVisible()
 
   book.unmount()
 
@@ -259,7 +262,7 @@ it('shows one dated graduate with its history after reopening and keeps an unfin
   await user.click(
     await screen.findByRole('button', { name: /All pages.*Progression/ }),
   )
-  await user.click(screen.getByText('All stages'))
+  await user.click(screen.getByText('Compare stages'))
 
   const active = within(screen.getByRole('table', { name: 'Page progression' }))
   expect(
@@ -267,6 +270,7 @@ it('shows one dated graduate with its history after reopening and keeps an unfin
   ).toBeVisible()
   expect(active.queryByRole('button', { name: 'Page 2' })).toBeNull()
 
+  await user.click(screen.getByText('Graduated · 1'))
   const archive = within(screen.getByRole('region', { name: 'Graduated' }))
   expect(archive.getByText('Page 2 · 2:1–2:5')).toBeVisible()
   expect(archive.getByText('Started · Thursday 1 January 2026')).toBeVisible()
@@ -275,12 +279,9 @@ it('shows one dated graduate with its history after reopening and keeps an unfin
   await user.click(archive.getByRole('button', { name: 'Mistake history' }))
 
   const history = within(screen.getByRole('dialog'))
-  expect(
-    history.getByRole('article', { name: 'Scheduled 2026-03-03' }),
-  ).toHaveTextContent('Manual count 2')
-  expect(
-    history.getByRole('article', { name: 'Scheduled 2026-03-13' }),
-  ).toHaveTextContent('Manual count 0')
+  await user.click(history.getByText(/Unassigned/))
+  expect(history.getByText(/2 mistakes/)).toBeVisible()
+  expect(history.getByText(/0 mistakes/)).toBeVisible()
 })
 
 it('moves a weak final reading out of the calendar but keeps missed readings and salah available', async () => {
@@ -288,6 +289,7 @@ it('moves a weak final reading out of the calendar but keeps missed readings and
   mockFinalSave(new HttpResponse(null, { status: 201 }))
   const { user } = openBook()
   await user.click(await screen.findByText('This week'))
+  await user.click(screen.getByText('Grid view'))
   const final = within(
     await screen.findByRole('form', { name: /scheduled 2026-03-13/ }),
   )
@@ -301,9 +303,8 @@ it('moves a weak final reading out of the calendar but keeps missed readings and
     await screen.findByText('Graduated · Friday 13 March 2026'),
   ).toBeVisible()
   expect(screen.queryByRole('region', { name: 'Weekly calendar' })).toBeNull()
-  expect(
-    screen.getByRole('button', { name: /Complete .*scheduled 2026-03-03/ }),
-  ).toBeEnabled()
+  await user.click(screen.getByText('Overdue', { selector: 'summary' }))
+  expect(screen.getByRole('button', { name: /Page 2.*3 Mar$/ })).toBeEnabled()
   expect(
     screen.getByRole('button', {
       name: /Recited in salah .*scheduled 2026-03-13/,

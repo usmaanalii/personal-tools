@@ -1,13 +1,15 @@
+import { FutureReadings } from './calendar/future'
 import { Icon } from '@scratch-pages/ui'
 import { queryOptions, useMutation, useQuery } from '@tanstack/react-query'
 import { Activity, useLayoutEffect, useRef, useState } from 'react'
 import { useAccountQueryClient } from '../src/app/use-account-query-client'
 import { WeeklyCalendar } from './calendar/weekly-calendar'
-import { Graduated, Progression } from './calendar/progression'
+import { AllPages } from './calendar/progression'
 import {
   type BookAccount,
   type CompletedEntry,
   completeRecitation,
+  correctReading,
   getCompletion,
   listPages,
   loadCycleStart,
@@ -20,7 +22,7 @@ import {
 import { NewPage } from './enrolment/new-page'
 import { Recitations } from './recitations'
 import { formatBookDate } from './book-date'
-import { ReadingResults } from './reading-results'
+import { ReadingResults, type EditReading } from './reading-results'
 import { getGraduation, getToday, getNextCycle } from './schedule'
 import { primaryButton, tabButton, viewHeading } from './recitation-styles'
 
@@ -92,10 +94,12 @@ export function AccountBook({ accountId, getToken }: BookAccount) {
         )
         const read = page && getCompletion(page, change.scheduled)
         const saved = page?.completions.some((item) =>
-          item.salah?.some((value) => matchesSalah(value, change.passage)),
+          item[change.table]?.some((value) =>
+            matchesSalah(value, change.passage),
+          ),
         )
 
-        if (!read?.salah || saved !== (change.action === 'record'))
+        if (!read?.[change.table] || saved !== (change.action === 'record'))
           throw new Error('Could not verify salah')
 
         queryClient.setQueryData(
@@ -128,6 +132,34 @@ export function AccountBook({ accountId, getToken }: BookAccount) {
     queryClient,
   )
 
+  const edit: EditReading = async (page, read, changes) => {
+    const saved = await correctReading(
+      { accountId, getToken },
+      page,
+      read.scheduled_date,
+      changes,
+    )
+    queryClient.setQueryData(
+      book.queryKey,
+      (current) =>
+        current && {
+          ...current,
+          records: current.records.map((item) =>
+            pageKey(item) === pageKey(page)
+              ? {
+                  ...item,
+                  completions: item.completions.map((value) =>
+                    value.scheduled_date === read.scheduled_date
+                      ? { ...value, ...saved }
+                      : value,
+                  ),
+                }
+              : item,
+          ),
+        },
+    )
+  }
+
   useLayoutEffect(() => {
     if (save.isSuccess && !selected && document.activeElement === document.body)
       heading.current?.focus()
@@ -153,74 +185,87 @@ export function AccountBook({ accountId, getToken }: BookAccount) {
 
   if (!pages) return <p role="status">Opening your book…</p>
 
-  if (adding)
-    return (
-      <NewPage
-        onBack={() => {
-          cancelled.current = true
-          setAdding(false)
-        }}
-        onSave={async (record) => {
-          await startPage({ accountId, getToken }, record)
-          const added = { ...record, completions: [] }
+  const newPage = adding && (
+    <NewPage
+      onBack={() => {
+        cancelled.current = true
+        setView('Today')
+        setAdding(false)
+      }}
+      onSave={async (record) => {
+        await startPage({ accountId, getToken }, record)
+        const added = { ...record, completions: [] }
 
-          queryClient.setQueryData(
-            book.queryKey,
-            (current) =>
-              current && {
-                ...current,
-                records: [
-                  added,
-                  ...current.records.filter(
-                    (page) => pageKey(page) !== pageKey(record),
-                  ),
-                ],
-              },
-          )
-          setSelection(pageKey(added))
-          setAdding(false)
-        }}
-      />
-    )
+        queryClient.setQueryData(
+          book.queryKey,
+          (current) =>
+            current && {
+              ...current,
+              records: [
+                added,
+                ...current.records.filter(
+                  (page) => pageKey(page) !== pageKey(record),
+                ),
+              ],
+            },
+        )
+        setSelection(pageKey(added))
+        setView('Today')
+        setAdding(false)
+      }}
+    />
+  )
 
   return (
     <>
-      {view === 'Progression' && (
-        <button
-          type="button"
-          className={tabButton}
-          onClick={() => setView('Today')}
-        >
-          Today
-        </button>
+      {newPage}
+
+      {!adding && view === 'Progression' && (
+        <div className="flex justify-between">
+          <button
+            type="button"
+            className={tabButton}
+            onClick={() => setView('Today')}
+          >
+            <Icon name="back" /> Today
+          </button>
+
+          <button
+            type="button"
+            className={tabButton}
+            disabled={save.isPending}
+            onClick={() => setAdding(true)}
+          >
+            <Icon name="add" /> New page
+          </button>
+        </div>
       )}
 
-      {(view === 'Progression' || pages.length === 0) && (
+      {!adding && (view === 'Progression' || pages.length === 0) && (
         <h2 className={viewHeading} ref={heading} tabIndex={-1}>
           {view === 'Today' ? 'Today' : 'All pages'}
         </h2>
       )}
 
-      {view === 'Progression' && data?.cycleStart && (
+      {!adding && view === 'Progression' && data?.cycleStart && (
         <p className="text-book-muted">
           Next cycle ·{' '}
           {formatBookDate(getNextCycle(data.cycleStart, getToday()), 'weekday')}
         </p>
       )}
 
-      {pages.length === 0 && <p>No pages in your book yet</p>}
+      {!adding && pages.length === 0 && <p>No pages in your book yet</p>}
 
-      {progressing && view === 'Progression' && (
-        <Progression
-          pages={active}
+      {!adding && view === 'Progression' && (
+        <AllPages
+          save={salah}
+          pages={pages}
           selected={progressing}
           onSelect={(record) => setSelection(pageKey(record))}
         />
       )}
 
-      {view === 'Progression' && <Graduated pages={pages} />}
-
-      <Activity mode={view === 'Today' ? 'visible' : 'hidden'}>
+      <Activity mode={!adding && view === 'Today' ? 'visible' : 'hidden'}>
         {pages.length === 0 && (
           <time dateTime={getToday()} className="block mt-1 text-book-muted">
             {formatBookDate(getToday(), 'full')}
@@ -252,31 +297,47 @@ export function AccountBook({ accountId, getToken }: BookAccount) {
           />
         )}
 
-        <ReadingResults pages={pages} save={salah} completed={save.isSuccess} />
-
-        {pages.length > 0 && (
-          <nav aria-label="Hifz Revision Planner">
-            <button
-              type="button"
-              className={`${tabButton} flex w-full items-center justify-between mb-4`}
-              onClick={() => setView('Progression')}
-            >
-              <span className="text-base">All pages</span>
-
-              <span className="font-sans text-book-muted">Progression</span>
-            </button>
-          </nav>
+        {selected && (
+          <FutureReadings
+            pages={scheduled}
+            selected={selected}
+            save={salah}
+            onSelect={(page) => setSelection(pageKey(page))}
+          />
         )}
 
-        <button
-          type="button"
-          className={primaryButton}
-          ref={newPageButton}
-          disabled={save.isPending}
-          onClick={() => setAdding(true)}
-        >
-          <Icon name="add" /> New page
-        </button>
+        <ReadingResults
+          edit={edit}
+          pages={pages}
+          save={salah}
+          completed={save.isSuccess}
+        />
+
+        <div className="flex items-center justify-between">
+          {pages.length > 0 && (
+            <nav aria-label="Hifz Revision Planner">
+              <button
+                type="button"
+                className={`${tabButton} flex items-center gap-2`}
+                onClick={() => setView('Progression')}
+              >
+                <span className="text-base">All pages</span>
+
+                <span className="sr-only">Progression</span>
+              </button>
+            </nav>
+          )}
+
+          <button
+            type="button"
+            className={`${tabButton} flex items-center gap-1 text-book-mark!`}
+            ref={newPageButton}
+            disabled={save.isPending}
+            onClick={() => setAdding(true)}
+          >
+            <Icon name="add" /> New page
+          </button>
+        </div>
       </Activity>
     </>
   )

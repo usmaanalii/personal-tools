@@ -74,16 +74,16 @@ it('compares the recited aayaat across pages using the first review after salah'
   )
   const history = within(screen.getByRole('dialog'))
 
-  await user.click(history.getByText('After salah'))
+  await user.click(history.getByText('Practice history'))
 
-  expect(history.getByText('2:5–7 · Recited in salah · 22 Dec')).toBeVisible()
+  expect(history.getByText('22 Dec · In salah')).toBeVisible()
   expect(
     history.getByText('22 Dec · 2 mistakes → 22 Dec · 1 mistake'),
   ).toBeVisible()
   expect(history.getByText('Fewer mistakes on 1 of 1 follow-up')).toBeVisible()
 })
 
-it('shows three events across two same-day sessions and preserves the earlier score', async () => {
+it('shows three events across two same-day sessions and groups highlights by aayah', async () => {
   const today = '2026-12-22'
   const page = buildBookPage({
     completions: [
@@ -121,23 +121,23 @@ it('shows three events across two same-day sessions and preserves the earlier sc
     screen.getByRole('dialog', { name: /Mistake history/ }),
   )
   const aayah = within(history.getByRole('region', { name: '2:2' }))
-  expect(aayah.getByText('3 events · 2 sessions')).toBeVisible()
+  await user.click(aayah.getByText('Marked in 2 readings'))
   expect(history.getByRole('region', { name: '2:3' })).toHaveTextContent(
-    '1 event · 1 session',
+    'Marked in 1 reading',
   )
   const earlier = within(
     aayah.getByRole('article', { name: 'Scheduled 2026-12-21' }),
   )
-  expect(earlier.getByText('2 events · Score 3')).toBeVisible()
-  expect(earlier.getByText('Session score 4')).toBeVisible()
+  expect(earlier.getByText(/2 mistakes · Scheduled/)).toBeVisible()
+  expect(history.queryByText(/score/i)).toBeNull()
   expect(earlier.getByText('2:2:1 · Peek · Tarteel history: Red')).toBeVisible()
-  expect(await earlier.findByText('ذَٰلِكَ', { selector: 'mark' })).toBeVisible()
+  expect(await aayah.findByText('ذَٰلِكَ', { selector: 'mark' })).toBeVisible()
   expect(earlier.getByText('2:2:2 · Tashkeel')).toBeVisible()
-  expect(earlier.getAllByRole('listitem')).toHaveLength(2)
+  expect(aayah.getAllByRole('button', { name: /Full aayah/ })).toHaveLength(1)
   expect(
     aayah.getByRole('article', { name: 'Scheduled 2026-12-22' }),
   ).toHaveTextContent('2:2:3 · Mistake')
-  expect(aayah.getByText('Tuesday 22 December 2026')).toBeVisible()
+  expect(aayah.getAllByText('Tuesday 22 December 2026')[0]).toBeVisible()
 })
 
 it('keeps count-only readings under Unassigned without inferring salah', async () => {
@@ -172,11 +172,11 @@ it('keeps count-only readings under Unassigned without inferring salah', async (
   const history = within(screen.getByRole('dialog'))
   const manual = history.getByRole('region', { name: 'Unassigned' })
   expect(manual).toHaveTextContent('Monday 21 December 2026')
-  expect(manual).toHaveTextContent('Manual count 4 · Score 4')
+  expect(manual).toHaveTextContent('4 mistakes')
   expect(manual).not.toHaveTextContent(/Superseded|repetitions/)
-  expect(history.queryByText('After salah')).toBeNull()
+  expect(history.queryByText('Practice history')).toBeNull()
   expect(history.getByRole('region', { name: '2:2' })).toHaveTextContent(
-    '1 event · 1 session',
+    'Marked in 1 reading',
   )
 })
 
@@ -233,16 +233,14 @@ it('counts each comparable follow-up once and separates pending, partial and unk
   )
   const history = within(screen.getByRole('dialog'))
 
-  await user.click(history.getByText('After salah'))
+  await user.click(history.getByText('Practice history'))
 
   expect(history.getByText('Fewer mistakes on 1 of 3 follow-ups')).toBeVisible()
   expect(history.getByText('1 unchanged · 1 more')).toBeVisible()
   expect(
     history.getByText('21 Dec · 3 mistakes → 23 Dec · 0 mistakes'),
   ).toBeVisible()
-  expect(
-    history.getByText('2:1–5 · Recited in salah · 21 Dec, 22 Dec'),
-  ).toBeVisible()
+  expect(history.getByText('21 Dec · In salah')).toBeVisible()
   expect(
     history.getByText('1 waiting · 2 without comparable counts'),
   ).toBeVisible()
@@ -296,10 +294,14 @@ it.each([
     )
     const history = within(screen.getByRole('dialog'))
 
-    await user.click(history.getByText('After salah'))
+    await user.click(history.getByText('Practice history'))
 
     expect(
-      history.getByText('22 Dec · 2 mistakes → 23 Dec · 1 mistake'),
+      history.getByText(
+        recorded_at
+          ? '22 Dec · 2 mistakes → 23 Dec · 1 mistake'
+          : 'No comparable count',
+      ),
     ).toBeVisible()
   },
 )
@@ -345,7 +347,7 @@ it('omits a comparison when two legacy reviews on the same day have no recorded 
   )
   const history = within(screen.getByRole('dialog'))
 
-  await user.click(history.getByText('After salah'))
+  await user.click(history.getByText('Practice history'))
 
   expect(history.getByText('No comparable count')).toBeVisible()
   expect(history.queryByText(/Fewer mistakes/)).toBeNull()
@@ -384,6 +386,7 @@ it('closes private details and shows empty history after switching learners on t
   await user.click(await screen.findByText('This week'))
   const history = () => screen.findByRole('button', { name: 'Mistake history' })
   await user.click(await history())
+  await user.click(await screen.findByText('Marked in 1 reading'))
   expect(screen.getByText('2:2:1 · Peek')).toBeVisible()
 
   switchAccount(other, 'other-token')

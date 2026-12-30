@@ -1,20 +1,15 @@
 import { z } from 'zod'
 import { wordReferenceSchema } from '../src/features/mushaf/mushaf-source'
 import { categories } from './recognition'
-import type { BookPage } from './enrolment'
 
-export const weights = { Green: 1.25, Yellow: 1.5, Red: 2 }
+export const colours = ['Green', 'Yellow', 'Red'] as const
 export const grouping = z.enum(['Start event', 'Join previous'])
 
 export const currentMark = z.object({
   ref: wordReferenceSchema,
   kind: z.enum(categories),
   grouping: grouping.optional(),
-  history: z
-    .custom<keyof typeof weights>(
-      (value) => typeof value === 'string' && Object.hasOwn(weights, value),
-    )
-    .optional(),
+  history: z.enum(colours).optional(),
 })
 
 export type CurrentMark = z.infer<typeof currentMark>
@@ -25,7 +20,7 @@ export function sortMarks(marks: readonly CurrentMark[]) {
   )
 }
 
-export function scoreMarks(marks: readonly CurrentMark[]) {
+export function countMarks(marks: readonly CurrentMark[]) {
   const sorted = sortMarks(marks)
   const starts = sorted.flatMap(({ ref, grouping }, index) => {
     const [chapter, verse, word] = ref.split(':')
@@ -38,35 +33,28 @@ export function scoreMarks(marks: readonly CurrentMark[]) {
 
     return previous === prefix + (Number(word) - 1) ? [] : [index]
   })
-  const runs = starts.map((start, index) => {
-    const words = sorted.slice(start, starts[index + 1])
-
-    const strongest = words.reduce(
-      (best, { history }) => {
-        if (!history || weights[history] <= best.weight) return best
-
-        return { colour: history, weight: weights[history] }
-      },
-      { colour: 'New', weight: 1 },
-    )
-
-    return { ...strongest, words }
-  })
-
-  return {
-    events: runs,
-    mistakes: runs.length,
-    score: runs.reduce((total, run) => total + run.weight, 0),
-    reason: runs
-      .map(({ colour, weight }) => `${colour} ×${weight}`)
-      .join(' + '),
-  }
+  return { mistakes: starts.length }
 }
 
-export function getPracticeResult(read: BookPage['completions'][number]) {
-  const { score, reason } = read.marks?.length
-    ? scoreMarks(read.marks)
-    : { score: read.mistakes, reason: 'Manual count' }
+export function groupMarks(marks: readonly CurrentMark[]) {
+  return groupBy(sortMarks(marks), (mark) =>
+    mark.ref.slice(0, mark.ref.lastIndexOf(':')),
+  )
+}
 
-  return { score, reason, suggested: score !== null && score >= 3 }
+export function mistakeLabel(count: number | null) {
+  return count === null
+    ? 'Mistakes not recorded'
+    : `${count} ${count === 1 ? 'mistake' : 'mistakes'}`
+}
+
+export function groupBy<T, K>(items: readonly T[], key: (item: T) => K) {
+  const groups = new Map<K, T[]>()
+  for (const item of items) {
+    const id = key(item)
+    const row = groups.get(id)
+    if (row) row.push(item)
+    else groups.set(id, [item])
+  }
+  return groups
 }

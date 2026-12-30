@@ -7,172 +7,201 @@ import {
   Icon,
   IconButton,
 } from '@scratch-pages/ui'
-import { getAayahReference } from '../src/features/study/study-mushaf-location'
-import { type BookPage, describePage } from './enrolment'
-import { getPracticeResult, scoreMarks, sortMarks } from './practice'
-import { backButton, meta, subheading } from './recitation-styles'
+import { useState } from 'react'
+import { type BookPage, describePage, type Reading } from './enrolment'
+import {
+  countMarks,
+  groupMarks,
+  mistakeLabel,
+  type CurrentMark,
+} from './practice'
+import { backButton, disclosure, tabButton, meta } from './recitation-styles'
 import { formatBookDate } from './book-date'
 import { SalahHistory } from './salah-history'
 import { MarkedAayah } from './marked-aayah'
+import { compareReadings, readingTime } from './reading-insights'
 
-function formatEvents(count: number) {
-  return `${count} ${count === 1 ? 'event' : 'events'}`
-}
-
-function getSessions(page: BookPage) {
-  return page.completions
-    .map((read) => ({ ...read, ...getPracticeResult(read) }))
-    .sort(
-      (a, b) =>
-        b.completed_date.localeCompare(a.completed_date) ||
-        b.scheduled_date.localeCompare(a.scheduled_date),
-    )
-}
-
-function SessionDetails({
-  edition,
-  session,
-  result,
+export function AayahRows({
+  page,
+  marks,
 }: {
-  readonly session: ReturnType<typeof getSessions>[number]
-  readonly edition: BookPage['edition']
-  readonly result: ReturnType<typeof scoreMarks> | null
+  readonly page: BookPage
+  readonly marks: readonly CurrentMark[]
 }) {
-  const { scheduled_date, score } = session
-
-  return (
-    <article
-      aria-label={`Scheduled ${scheduled_date}`}
-      className="grid gap-1 border-0 border-t border-solid border-book-rule py-2"
+  return [...groupMarks(marks)].map(([aayah, words]) => (
+    <section
+      aria-label={aayah}
+      key={aayah}
+      className="border-0 border-t border-solid border-book-rule py-2"
     >
-      <span className="text-book-muted">
-        Scheduled {formatBookDate(scheduled_date, 'full')}
-      </span>
+      <MarkedAayah edition={page.edition} marks={words} />
+    </section>
+  ))
+}
 
-      {result && (
-        <strong>
-          {formatEvents(result.mistakes)} · Score {result.score}
-        </strong>
-      )}
+function HistoryRows({
+  page,
+  selected,
+}: {
+  readonly page: BookPage
+  readonly selected: Reading | undefined
+}) {
+  const [byReading, setByReading] = useState(Boolean(selected))
+  const sessions = [...page.completions].sort(
+    (a, b) =>
+      compareReadings(b, a) || b.scheduled_date.localeCompare(a.scheduled_date),
+  )
+  if (!sessions.length)
+    return <p>No confirmed readings for this passage yet.</p>
+  const groups = groupMarks(sessions.flatMap((read) => read.marks ?? []))
+  const rows = [...groups]
+    .map(([aayah, marks]) => {
+      const readings = sessions.flatMap((read) => {
+        const words = groupMarks(read.marks ?? []).get(aayah)
+        return words ? [{ read, words }] : []
+      })
+      const words = [...new Map(marks.map((mark) => [mark.ref, mark])).values()]
+      return { aayah, readings, words }
+    })
+    .sort((a, b) => b.readings.length - a.readings.length)
+  const manual = sessions.filter((read) => !read.marks?.length)
+  return (
+    <>
+      <div className="flex gap-4">
+        {['By reading', 'By aayah'].map((title, i) => (
+          <button
+            type="button"
+            className={tabButton}
+            key={title}
+            aria-current={byReading === (i === 0) ? 'page' : undefined}
+            onClick={() => setByReading(i === 0)}
+          >
+            {title}
+          </button>
+        ))}
+      </div>
 
-      {result && (
-        <ol className="my-1 ps-6">
-          {result.events.map(({ words }) => (
-            <li key={words[0]?.ref}>
-              {words.map((mark) => (
-                <div key={mark.ref}>
-                  <MarkedAayah edition={edition} mark={mark} />
+      {byReading ? (
+        sessions.map((read) => (
+          <details
+            key={read.scheduled_date}
+            open={read === (selected ?? sessions[0])}
+            className="border-0 border-t border-solid border-book-rule"
+          >
+            <summary className={disclosure}>
+              {formatBookDate(read.completed_date, 'weekday')}{' '}
+              {readingTime(read)} · {mistakeLabel(read.mistakes)}
+            </summary>
 
-                  <span className="text-xs text-book-muted">
-                    {mark.ref} · {mark.kind}
-                    {mark.history && ` · Tarteel history: ${mark.history}`}
-                  </span>
-                </div>
-              ))}
-            </li>
-          ))}
-        </ol>
-      )}
+            <small>
+              Scheduled {formatBookDate(read.scheduled_date, 'full')}
+            </small>
 
-      {score === null ? (
-        <span className="text-book-muted">Mistakes not recorded</span>
+            {read.marks?.length ? (
+              <AayahRows page={page} marks={read.marks} />
+            ) : (
+              <p>No marked words.</p>
+            )}
+          </details>
+        ))
       ) : (
-        <span>
-          {result
-            ? 'Session score'
-            : `Manual count ${session.mistakes} · Score`}{' '}
-          {score}
-        </span>
+        <>
+          <p className={meta}>
+            {rows.length} {rows.length === 1 ? 'aayah' : 'aayaat'} · Most
+            frequent first
+          </p>
+
+          {rows.map(({ aayah, words, readings }) => (
+            <section
+              aria-label={aayah}
+              key={aayah}
+              className="border-0 border-t border-solid border-book-rule py-2"
+            >
+              <MarkedAayah edition={page.edition} marks={words} />
+
+              <details>
+                <summary className={disclosure}>
+                  Marked in {readings.length}{' '}
+                  {readings.length === 1 ? 'reading' : 'readings'}
+                </summary>
+
+                {readings.map(({ read, words: items }) => (
+                  <article
+                    key={read.scheduled_date}
+                    aria-label={`Scheduled ${read.scheduled_date}`}
+                    className="py-2"
+                  >
+                    <strong>
+                      {formatBookDate(read.completed_date, 'full')}{' '}
+                      {readingTime(read)}
+                    </strong>
+
+                    <div>
+                      {mistakeLabel(countMarks(items).mistakes)} · Scheduled{' '}
+                      {formatBookDate(read.scheduled_date)}
+                    </div>
+
+                    {items.map((m) => (
+                      <div className="text-sm text-book-muted" key={m.ref}>
+                        {m.ref} · {m.kind}
+                        {m.history && ` · Tarteel history: ${m.history}`}
+                      </div>
+                    ))}
+                  </article>
+                ))}
+
+                <button
+                  type="button"
+                  className={backButton}
+                  onClick={() => setByReading(true)}
+                >
+                  All readings
+                </button>
+              </details>
+            </section>
+          ))}
+
+          {manual.length > 0 && (
+            <section aria-label="Unassigned">
+              <details>
+                <summary className={disclosure}>
+                  Unassigned · {manual.length}
+                </summary>
+
+                {manual.map((read) => (
+                  <p key={read.scheduled_date}>
+                    {formatBookDate(read.completed_date, 'full')} ·{' '}
+                    {mistakeLabel(read.mistakes)}
+                  </p>
+                ))}
+              </details>
+            </section>
+          )}
+        </>
       )}
-    </article>
+    </>
   )
 }
 
-function HistoryRows({ page }: { readonly page: BookPage }) {
-  if (!page.completions.length)
-    return <p>No confirmed readings for this passage yet.</p>
-
-  const sessions = getSessions(page)
-  const words = sortMarks(sessions.flatMap((read) => read.marks ?? []))
-  const references = [
-    ...new Set(words.map(({ ref }) => getAayahReference(ref))),
-    ...(sessions.some((session) => !session.marks?.length)
-      ? ['Unassigned']
-      : []),
-  ]
-
-  return references.map((aayah) => {
-    const readings = sessions
-      .map((session) => {
-        const marks = session.marks?.filter(
-          ({ ref }) => getAayahReference(ref) === aayah,
-        )
-
-        return { session, result: marks?.length ? scoreMarks(marks) : null }
-      })
-      .filter(
-        ({ session, result }) =>
-          result || (aayah === 'Unassigned' && !session.marks?.length),
-      )
-    const total = readings.reduce(
-      (sum, { result }) => sum + (result?.mistakes ?? 0),
-      0,
-    )
-    const dates = [
-      ...new Set(readings.map(({ session }) => session.completed_date)),
-    ]
-
-    return (
-      <section
-        key={aayah}
-        aria-label={aayah}
-        className="border-0 border-t border-solid border-book-ink py-3"
-      >
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h3 className={subheading}>{aayah}</h3>
-
-          {total > 0 && (
-            <strong className="text-book-mark">
-              {formatEvents(total)} · {readings.length}{' '}
-              {readings.length === 1 ? 'session' : 'sessions'}
-            </strong>
-          )}
-        </div>
-
-        {dates.map((date) => (
-          <div key={date}>
-            <h4 className="mt-3 mb-1 font-book-mono">
-              <time dateTime={date}>{formatBookDate(date, 'full')}</time>
-            </h4>
-
-            {readings
-              .filter(({ session }) => session.completed_date === date)
-              .map(({ session, result }) => (
-                <SessionDetails
-                  edition={page.edition}
-                  key={session.scheduled_date}
-                  session={session}
-                  result={result}
-                />
-              ))}
-          </div>
-        ))}
-      </section>
-    )
-  })
-}
-
-export function PassageHistory({ page }: { readonly page: BookPage }) {
+export function PassageHistory({
+  page,
+  selected,
+}: {
+  readonly page: BookPage
+  readonly selected?: Reading
+}) {
   return (
     <DialogRoot>
       <DialogTrigger asChild>
         <button type="button" className={backButton}>
-          <Icon name="history" /> Mistake history
+          <Icon name="history" />
+
+          {selected ? 'History' : 'Mistake history'}
         </button>
       </DialogTrigger>
 
       <DialogContent className="bg-book-paper! text-book-ink! px-3 pb-3">
-        <header className="sticky top-0 flex items-center justify-between gap-2 bg-book-paper py-2">
+        <header className="sticky top-0 z-10 flex items-center justify-between gap-2 bg-book-paper py-2">
           <DialogTitle className="m-0! font-book-slab! text-lg! text-book-ink!">
             Mistake history
           </DialogTitle>
@@ -189,7 +218,7 @@ export function PassageHistory({ page }: { readonly page: BookPage }) {
 
         <SalahHistory page={page} />
 
-        <HistoryRows page={page} />
+        <HistoryRows page={page} selected={selected} />
       </DialogContent>
     </DialogRoot>
   )

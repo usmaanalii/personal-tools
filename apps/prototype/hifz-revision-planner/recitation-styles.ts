@@ -37,3 +37,10 @@ export const scrollTable = `${ledgerTable} [&_:is(th,td)+:is(th,td)]:border-s [&
 
 export const markSymbol =
   'font-[system-ui,sans-serif] text-[1.35em]/none font-extrabold'
+
+export const outlineButton =
+  'min-h-11 inline-flex justify-center items-center gap-1 rounded-md border border-solid border-book-ink text-book-ink bg-book-paper cursor-pointer font-book-slab text-sm font-bold hover:bg-book-wash aria-pressed:bg-book-wash px-2'
+export const panel =
+  'border-0 border-y border-s-3 border-solid border-book-ink border-s-book-mark bg-book-paper px-3 py-3'
+export const disclosure =
+  'cursor-pointer py-3 font-book-slab text-base font-bold'

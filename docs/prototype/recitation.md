@@ -20,31 +20,33 @@ The 1–9 pattern continues after graduation for accounts with a ten-day cycle. 
 
 Without a cycle, the original 1–9 reading graduates the passage immediately and ends its schedule.
 
-**To recite** lists every reading due today or overdue, even on a rest day. If you miss Monday, Tuesday shows both readings for the same passage. Completing either one leaves Wednesday’s schedule unchanged. Expand **This week** for daily page lists and the calendar. **All pages** groups passages by their opening surah and sorts them by page. Open **All stages** for the progression grid.
+**Today** opens one reading. Use **Up next** and **Overdue** for the others, even on a rest day. If you miss Monday, Tuesday still offers both readings. Completing either leaves Wednesday’s schedule unchanged. **This week** has expandable days and an optional **Grid view**. Open **Future readings** for the next 90 days by date or by page. Search **All pages** by page number or surah. Choose **Compare stages** to see the progression grid.
 
-For QUL 1405H, choose **Add screenshot** and review the suggested marks on your device. Tap an Arabic excerpt to see the full aayah from the saved edition. When the text cannot be matched, the reference remains visible. For manual entry, choose **Can’t use a screenshot?**. Other editions open with manual entry.
+For QUL 1405H, choose **Paste image** or **Upload image**. Check the whole page and printed number against the detected marks. **Change image** lets you check another screenshot and confirm replacement. Use **Edit reading** for a previously saved result. Each aayah keeps its marks together. Tap **Full aayah** for context. If text is unavailable, the reference remains visible. Choose **Enter mistakes manually** to skip recognition. Other editions open with manual entry.
 
-Enter a mistake count or leave it blank for zero, then choose **Complete**. The calendar shows the count and local completion date under the original scheduled date. It returns to the saved passage unless you’ve moved to another control. If you select a different page while saving, that page stays selected.
+Enter a count or leave it blank for an unknown result. Enter zero explicitly for a clean reading. You can record the local recitation date and time before choosing **Complete**. The calendar shows the count and completion date under the original scheduled date. It returns to the saved passage unless you moved to another control.
 
 If the save fails, **Retry save** keeps the count you entered. If the first request already succeeded, the ledger shows the count saved by that request. If you move focus to the page menu while the book reloads or saves an entry, focus stays there.
 
-## Score a reading and log practice
+## Count mistakes and log practice
 
-**Reading results** prioritises outstanding practice. Expand **Marked words** for the excerpts or **Score breakdown** for the calculation. **Earlier readings** keeps past sessions out of the daily list. The practice preview shades the assigned aayaat and lets you log a repetition without leaving the Mushaf.
+**Reading results** shows recent readings and changes since the previous reading. Expand **Marked words** for the excerpts and **Earlier readings** for past sessions. **History** switches between individual readings and frequently marked aayaat.
 
-A manual count has the same score. To record details, choose **Mark words** and add each current mistake, peek or tashkeel mark by word reference. Select a history colour only if a highlight covers that word. Adding the same reference again replaces its mark.
+A run of adjacent marked words within an aayah counts once, even when the mark type changes. A correct word or a new aayah starts a new run. The reader can correct the grouping, mark type and history colour. Colours do not affect counts. For three or more mistakes on the latest reading today or yesterday, the planner suggests a passage for practice.
 
-Adjacent marked words in one aayah count as one run, even when the kind changes. A correct word or a new aayah starts a separate run. Each run contributes once, using the strongest highlight on its marked words. The provisional weights are 1 for no highlight, 1.25 for green, 1.5 for yellow and 2 for red. Two separate yellow runs give a count of 2 and a score of 3. The calendar keeps the original count.
+**In salah** and **Repeated** each log the selected range once per local day. Each has its own Undo. Practice history compares the same range before and after practice where the order and counts are known. These actions leave the schedule unchanged.
 
-At a score of 3 or more, **Reading results** offers three repetitions. Finish by the earlier of two calendar days after completion and the day before the next scheduled reading. If the next reading is already due, practise today before completing it. You can split the repetitions any way you like. The next reading for that enrolment supersedes unfinished practice without changing the schedule.
+**Mistakes by time of day** uses the supplied period or the exact time in the stored recitation zone. The planner excludes partial pages and unknown counts or times. It requires five readings per period for an average. **Same pages** matches edition, page number, actual gap in days and the set of practice types in that interval. Ambiguous gaps are excluded. Matched conditions receive equal weight within a page, then each page has equal weight. At least five matched pages are required.
 
 ## Set up and verify saves
 
-Deploy the nullable-count reader before importing readings without counts. Apply the `hifz_unrecorded_mistakes` migration before storing null counts. A missing count preserves completion and cycle eligibility without assigning a score. Never infer missing counts from zeros alone.
+Deploy the nullable-count reader before importing readings without counts. Apply the `hifz_unrecorded_mistakes` migration before storing null counts. A missing count preserves completion and cycle eligibility and is excluded from averages. Never infer missing counts from zeros alone.
 
 The planner reads the signed-in account’s optional `user_metadata.hifz_cycle_start` as a calendar date in `YYYY-MM-DD` format. This is the first cycle start. The planner calculates later starts at ten-day intervals and derives graduation from saved readings when the book opens. Changing this date recalculates graduation dates. There is no cycle editor in Profile yet.
 
-Apply `20261226195600_hifz_practice.sql` before releasing the updated client. The ledger reads the marks and repetition total on each completion. Only the learner can log practice. The client updates the repetition total only when the previous count still matches, then reads the book again to confirm it. Retrying a lost response cannot add the same repetition twice.
+Apply migrations through [reading details](../../supabase/migrations/20261230112900_prototype_hifz_reading_details.sql) before releasing this client. The planner reads practice through nested PostgREST relationships on the completion. It inserts into or deletes from `prototype_hifz__salah` and `prototype_hifz__repeats` and confirms the result by reloading. The original repetition total is retained without inventing dates.
+
+Corrections use PATCH on `prototype_hifz_completions`, filtered by the account, edition, page, aayah range, start date and scheduled date. A server trigger determines full-page eligibility. The original `recorded_at` stays unchanged. `image_added_at` records local image selection as an instant. Images remain on the device. `time_source` distinguishes just now, exact manual entry and an approximate period. Older readings keep their time unset until the reader supplies it.
 
 Apply the Supabase migrations before deploying. The app uses the existing Prototype account configuration. Each learner can read and add only their own passages in `prototype_hifz_pages` and readings in `prototype_hifz_completions`. QUL reads bundled word references. Set `VITE_MUSHAF_READER_HOSTED_URL` for Foundation pages beyond page 1. Edited passages use the Quran Reader chapter catalogue to check the aayah numbers.
 
@@ -54,7 +56,7 @@ The calendar calls `listPages(account, signal)` for the signed-in learner. The [
 
 The client also rejects duplicate enrolments across the full book and duplicate scheduled dates within one enrolment’s completions. The same passage can start on different dates. Several readings can be completed on the same day.
 
-Run `pnpm --filter @scratch-pages/ui storybook` and open **Prototypes → Hifz Revision Planner** for the screen examples and the empty, saving, failed save and completed states. Run `pnpm --filter prototype test hifz-revision-planner` for interaction tests. The built Pages artifact can be checked with `pnpm test:pages hifz-revision-planner.e2e.ts`.
+Run `pnpm --filter @scratch-pages/ui storybook` and open **Prototypes → Hifz Revision Planner** for the screen examples and the empty, saving, failed save and completed states. Run `pnpm --filter prototype test hifz-revision-planner` for interaction tests. The built Pages artifact can be checked with `pnpm test:pages recitation-calendar.e2e.ts`.
 
 [Design decisions and rendered examples](../../apps/prototype/hifz-revision-planner/design-history/recitation-book-ledger/decision.md)
 

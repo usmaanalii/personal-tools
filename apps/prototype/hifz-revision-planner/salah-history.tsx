@@ -1,6 +1,10 @@
 import { formatBookDate } from './book-date'
 import { containsWord, type AayahRange, type BookPage } from './enrolment'
-import { scoreMarks } from './practice'
+import {
+  compareReadings as compareReadingTimes,
+  eventsFor,
+} from './reading-insights'
+import { countMarks } from './practice'
 import { getAssignedPassage } from './practice-passages'
 
 type Reading = BookPage['completions'][number]
@@ -11,7 +15,7 @@ function countMistakes(page: BookPage, read: Reading, range: AayahRange) {
   if (read.mistakes === 0) return 0
   if (read.mistakes === null || !read.marks?.length) return null
 
-  return scoreMarks(read.marks.filter(({ ref }) => containsWord(range, ref)))
+  return countMarks(read.marks.filter(({ ref }) => containsWord(range, ref)))
     .mistakes
 }
 
@@ -40,33 +44,27 @@ function compareReadings(
   }
 }
 
-function compareReadingTimes(a: Reading, b: Reading) {
-  // Date-only reviews predate the introduction of salah logging.
-  if (!a.recorded_at && !b.recorded_at)
-    return a.completed_date.localeCompare(b.completed_date)
-  if (!a.recorded_at) return -1
-  if (!b.recorded_at) return 1
-
-  return Date.parse(a.recorded_at) - Date.parse(b.recorded_at)
-}
-
 function getFollowUps(page: BookPage) {
   const readings = [...page.completions].sort(compareReadingTimes)
-  const entries = readings
-    .flatMap((read) => read.salah ?? [])
-    .sort((a, b) => a.recited_date.localeCompare(b.recited_date))
-
+  const entries = eventsFor(page)
   const pairs = entries.map((entry) => {
     const range = { first_aayah: entry.from_aayah, last_aayah: entry.to_aayah }
     const logged = Date.parse(entry.recorded_at)
-    const index = readings.findIndex(
-      (item) => item.recorded_at && Date.parse(item.recorded_at) >= logged,
-    )
+    const index = readings.findIndex((item) => {
+      if (item.completed_date !== entry.recited_date)
+        return item.completed_date > entry.recited_date
+      const at = item.recited_at ?? item.recorded_at
+      return at ? Date.parse(at) >= logged : false
+    })
     const before = index < 0 ? readings.at(-1) : readings[index - 1]
     const after = readings[index]
     const ambiguous = readings.some(
       (item) =>
-        (item.recorded_at && Date.parse(item.recorded_at) === logged) ||
+        (item.completed_date === entry.recited_date &&
+          (item.recited_period ||
+            !(item.recited_at ?? item.recorded_at) ||
+            Date.parse(item.recited_at ?? item.recorded_at ?? '') ===
+              logged)) ||
         (before &&
           item !== before &&
           compareReadingTimes(item, before) === 0) ||
@@ -80,6 +78,7 @@ function getFollowUps(page: BookPage) {
     return {
       key,
       passage,
+      kind: entry.kind,
       date: formatBookDate(entry.recited_date),
       ...compareReadings(page, range, ambiguous ? undefined : before, after),
     }
@@ -89,10 +88,7 @@ function getFollowUps(page: BookPage) {
     .reverse()
     .map((pair) => ({
       ...pair,
-      dates: pairs
-        .filter(({ key }) => key === pair.key)
-        .map(({ date }) => date)
-        .join(', '),
+      timeline: pairs.filter((item) => item.key === pair.key),
     }))
 }
 
@@ -113,7 +109,7 @@ export function SalahHistory({ page }: { readonly page: BookPage }) {
   return (
     <details className="mb-3">
       <summary className="cursor-pointer py-3 font-book-slab font-bold">
-        After salah
+        Practice history
       </summary>
 
       {changes.length > 0 && (
@@ -138,8 +134,23 @@ export function SalahHistory({ page }: { readonly page: BookPage }) {
       {results.map((item) => (
         <div key={item.key} className="grid gap-1 py-2">
           <strong>
-            {item.passage} · Recited in salah · {item.dates}
+            {item.passage}
+
+            {item.change !== undefined &&
+              ' · ' +
+                (item.change === 0
+                  ? 'Unchanged'
+                  : Math.abs(item.change) +
+                    (item.change < 0 ? ' fewer' : ' more'))}
           </strong>
+
+          <ol className="m-0 list-none border-0 border-s-2 border-solid border-book-rule ps-3">
+            {item.timeline.map((log) => (
+              <li className="py-1" key={log.date + log.kind}>
+                {log.date} · {log.kind}
+              </li>
+            ))}
+          </ol>
 
           <span>{item.comparison}</span>
         </div>

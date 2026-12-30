@@ -1,0 +1,230 @@
+import { BookSelect } from '../book-select'
+import { useState } from 'react'
+import { formatBookDate } from '../book-date'
+import {
+  type BookPage,
+  describePage,
+  getCompletion,
+  pageKey,
+} from '../enrolment'
+import { groupBy, mistakeLabel } from '../practice'
+import { PagePreview } from '../passage-preview'
+import { PracticeLog, type PracticeSave } from '../practice-log'
+import { intervalsFor, daysBetween } from '../reading-insights'
+import { disclosure, field, panel, tabButton } from '../recitation-styles'
+import { buildPageSchedule, getCalendarDate, getToday } from '../schedule'
+import { DailyPages } from './daily-pages'
+
+function upcoming(record: BookPage, from: string) {
+  const end = getCalendarDate(from, 90)
+  return buildPageSchedule(record, end).filter(
+    (day) =>
+      day.activity === 'Recite' &&
+      day.date >= from &&
+      day.date <= end &&
+      !getCompletion(record, day.date),
+  )
+}
+const month = new Intl.DateTimeFormat('en-GB', {
+  month: 'long',
+  year: 'numeric',
+  timeZone: 'UTC',
+})
+export function PageFuture({
+  record,
+  from,
+}: {
+  readonly record: BookPage
+  readonly from: string
+}) {
+  const today = getToday()
+  const days = upcoming(record, today)
+  const rows = days.flatMap((day, index) => {
+    if (day.date < from) return []
+    const previous = days[index - 1]?.date
+    const gap = daysBetween(previous ?? today, day.date)
+    return [
+      <li
+        key={day.date}
+        className="border-0 border-s-2 border-solid border-book-rule ps-4 py-2 marker:text-book-mark"
+      >
+        <span className="float-end text-sm text-book-muted">
+          {day.stage || 'Consolidation'}
+        </span>
+
+        <strong className={index === 0 ? 'text-book-mark' : ''}>
+          {formatBookDate(day.date, 'weekday')}
+        </strong>
+
+        <small className="block">
+          {gap === 0
+            ? 'Today'
+            : (previous ? '' : 'In ') +
+              gap +
+              (gap === 1 ? ' day' : ' days') +
+              (previous ? ' later' : '')}
+        </small>
+      </li>,
+    ]
+  })
+  return (
+    <>
+      {!rows.length ? (
+        <p>No upcoming readings.</p>
+      ) : (
+        <ol className="ps-5">{rows.slice(0, 3)}</ol>
+      )}
+
+      {rows.length > 3 && (
+        <details>
+          <summary className={disclosure}>
+            Later dates · {rows.length - 3}
+          </summary>
+
+          <ol className="ps-5">{rows.slice(3)}</ol>
+        </details>
+      )}
+
+      <PagePreview record={record} />
+    </>
+  )
+}
+
+export function FutureReadings({
+  pages,
+  selected,
+  onSelect,
+  save,
+}: {
+  readonly pages: readonly BookPage[]
+  readonly selected: BookPage
+  readonly onSelect: (record: BookPage) => void
+  readonly save: PracticeSave
+}) {
+  const [open, setOpen] = useState(false)
+  const [byPage, setByPage] = useState(false)
+  const today = getToday()
+  const [date, setDate] = useState(getCalendarDate(today, 1))
+  const from = date.localeCompare(today) >= 0 ? date : today
+  const last = intervalsFor(selected).at(-1)?.read
+  const readings =
+    open && !byPage
+      ? pages
+          .flatMap((record) =>
+            upcoming(record, today)
+              .filter((day) => day.date >= from)
+              .map((day) => ({ record, date: day.date })),
+          )
+          .sort(
+            (a, b) =>
+              a.date.localeCompare(b.date) || a.record.page - b.record.page,
+          )
+      : []
+  const dates = groupBy(readings, (item) => item.date)
+  return (
+    <details
+      className="mb-2 border-0 border-t border-solid border-book-rule"
+      onToggle={(e) => setOpen(e.currentTarget.open)}
+    >
+      <summary className={disclosure}>Future readings</summary>
+
+      {open && (
+        <div className="grid gap-2 pb-3">
+          <div className="flex flex-wrap items-end justify-between">
+            <div className="flex gap-3">
+              {['By date', 'By page'].map((name, i) => (
+                <button
+                  key={name}
+                  type="button"
+                  className={tabButton}
+                  aria-current={byPage === Boolean(i) ? 'page' : undefined}
+                  onClick={() => setByPage(i === 1)}
+                >
+                  {name}
+                </button>
+              ))}
+            </div>
+
+            <label className={field}>
+              Go to date
+              <input
+                type="date"
+                min={today}
+                max={getCalendarDate(today, 90)}
+                value={date}
+                onChange={(e) => setDate(e.target.value)}
+              />
+            </label>
+          </div>
+
+          {byPage ? (
+            <div className={panel}>
+              <BookSelect
+                label="Change page"
+                labelClassName={field}
+                value={pageKey(selected)}
+                onChange={(e) => {
+                  const found = pages.find((p) => pageKey(p) === e.target.value)
+                  if (found) onSelect(found)
+                }}
+              >
+                {pages.map((page) => (
+                  <option key={pageKey(page)} value={pageKey(page)}>
+                    {describePage(page)} · {formatBookDate(page.start_date)}
+                  </option>
+                ))}
+              </BookSelect>
+
+              <PageFuture record={selected} from={from} />
+
+              {last && (
+                <>
+                  <p>
+                    Last reading · {formatBookDate(last.completed_date)} ·{' '}
+                    {mistakeLabel(last.mistakes)}
+                  </p>
+
+                  <PracticeLog page={selected} read={last} save={save} />
+                </>
+              )}
+            </div>
+          ) : (
+            <>
+              {dates.size === 0 && <p>No readings in this period.</p>}
+
+              {[
+                ...groupBy([...dates], ([day]) => month.format(new Date(day))),
+              ].map(([name, days]) => (
+                <section key={name}>
+                  <h3 className="my-2 font-book-slab text-base">{name}</h3>
+
+                  {days.map(([day, items]) => (
+                    <details
+                      key={day}
+                      open={day === readings[0]?.date}
+                      className="border-0 border-t border-solid border-book-rule open:bg-book-paper open:border-s-3 open:border-s-book-mark open:px-3"
+                    >
+                      <summary className={disclosure}>
+                        {formatBookDate(day, 'weekday')}
+
+                        <span className="float-end font-normal">
+                          {items.length} {items.length === 1 ? 'page' : 'pages'}
+                        </span>
+                      </summary>
+
+                      <DailyPages readings={items} />
+                    </details>
+                  ))}
+                </section>
+              ))}
+            </>
+          )}
+
+          <small className="text-book-muted">
+            Next 90 days · Rest days hidden
+          </small>
+        </div>
+      )}
+    </details>
+  )
+}
