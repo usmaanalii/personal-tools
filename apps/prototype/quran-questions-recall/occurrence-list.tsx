@@ -5,14 +5,23 @@ import { getAayahReference } from '../src/features/study/study-mushaf-location'
 
 export function OccurrenceList({
   saved,
+  initialReference,
   renderLocation,
 }: {
   readonly saved: SavedOccurrences
+  readonly initialReference?: string | undefined
   readonly renderLocation?:
     | ((start: SavedOccurrences['hits'][number]['start']) => ReactNode)
     | undefined
 }) {
-  const [index, select] = useState(0)
+  const [index, select] = useState(() =>
+    Math.max(
+      0,
+      saved.hits.findIndex(
+        (hit) => getAayahReference(hit.start) === initialReference,
+      ),
+    ),
+  )
   const [expanded, expand] = useState(false)
   const {
     hits,
@@ -72,7 +81,11 @@ export function OccurrenceList({
             </>
           )}
 
-          <Button variant="outline" onClick={() => expand(!expanded)}>
+          <Button
+            variant="ghost"
+            size="compact"
+            onClick={() => expand(!expanded)}
+          >
             {expanded ? `Return to match ${index + 1}` : 'Show all matches'}
           </Button>
         </div>

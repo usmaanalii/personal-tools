@@ -1,8 +1,21 @@
 /// <reference lib="es2024.promise" />
+import { importCorpus } from 'edge-functions/quran-reader/corpus'
+import { buildWord } from '@prototype/src/features/quran/quran-fixtures.test-data'
 import {
   LaneEntrySchema,
+  WordGrammarSchema,
   type LaneEntry,
 } from '@scratch-pages/api-contracts/quran'
+
+export function buildDictionaryWord() {
+  const segments = importCorpus(
+    '(1:1:1:1)\tbi\tP\tPREFIX|bi+\n(1:1:1:2)\tsomi\tN\tSTEM|POS:N|LEM:{som|ROOT:smw|M|GEN',
+  ).chapters['1']?.words['1:1:1']?.segments
+
+  return buildWord({
+    grammar: WordGrammarSchema.parse({ status: 'available', segments }),
+  })
+}
 
 export function buildLaneEntry(
   id = 'n20831',

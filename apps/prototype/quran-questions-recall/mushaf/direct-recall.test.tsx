@@ -9,6 +9,7 @@ import { servePage, serveComparison } from '../test-utils/comparison-reader'
 import {
   accountId,
   questions,
+  openStudyTool,
   renderQuranQuestionsRecallPage,
 } from '../test-utils/quran-questions-recall-testing'
 
@@ -18,6 +19,7 @@ it('shows only the recall prompt and masks the matched words on both pages', asy
     '/quran-questions-recall/?page=9',
   )
 
+  await openStudyTool(user, 'Compare and recall')
   await user.click(await screen.findByRole('button', { name: 'Recall 2:58' }))
 
   const dialog = await screen.findByRole('dialog', {
@@ -52,6 +54,7 @@ it('covers the revealed wording again and returns to 7:161 unrated on Escape', a
     '/quran-questions-recall/?page=171',
   )
 
+  await openStudyTool(user, 'Compare and recall')
   const cue = await screen.findByRole('button', { name: 'Recall 7:161' })
   await user.click(cue)
 
@@ -87,6 +90,7 @@ it('records one recalled review after a retry and returns focus to page 9', asyn
     '/quran-questions-recall/?page=9',
   )
 
+  await openStudyTool(user, 'Compare and recall')
   const cue = await screen.findByRole('button', { name: 'Recall 2:58' })
   await user.click(cue)
 
@@ -122,6 +126,7 @@ it('removes a difficult comparison from difficult practice after a direct recall
     '/quran-questions-recall/?page=9',
   )
 
+  await openStudyTool(reader.user, 'Compare and recall')
   await reader.user.click(
     await screen.findByRole('button', { name: 'Recall 2:58' }),
   )
@@ -149,6 +154,7 @@ it('keeps the answer open for retry when the rating cannot be saved', async () =
     '/quran-questions-recall/?page=9',
   )
 
+  await openStudyTool(user, 'Compare and recall')
   await user.click(await screen.findByRole('button', { name: 'Recall 2:58' }))
 
   const panel = within(await screen.findByRole('dialog'))
@@ -174,8 +180,11 @@ it('withholds the recall cue for an answer marked for correction', async () => {
     { title: 'Correction', text: 'Check the order.', sourceNumbers: [] },
   ])
 
-  renderQuranQuestionsRecallPage('/quran-questions-recall/?page=9')
+  const { user } = renderQuranQuestionsRecallPage(
+    '/quran-questions-recall/?page=9',
+  )
 
+  await openStudyTool(user, 'Compare and recall')
   expect(
     await screen.findByRole('button', { name: 'Compare 2:58' }),
   ).toBeVisible()
@@ -199,8 +208,11 @@ it('withholds recall when the linked reference is still marked unresolved', asyn
 
   server.use(http.get(questions, () => HttpResponse.json([question])))
 
-  renderQuranQuestionsRecallPage('/quran-questions-recall/?page=9')
+  const { user } = renderQuranQuestionsRecallPage(
+    '/quran-questions-recall/?page=9',
+  )
 
+  await openStudyTool(user, 'Compare and recall')
   expect(
     await screen.findByRole('button', { name: 'Compare 2:58' }),
   ).toBeVisible()
@@ -232,6 +244,7 @@ it('blocks practice from 7:161 when the saved excerpt on page 9 disagrees with t
     '/quran-questions-recall/?page=171',
   )
 
+  await openStudyTool(user, 'Compare and recall')
   await user.click(await screen.findByRole('button', { name: 'Recall 7:161' }))
 
   const panel = within(await screen.findByRole('dialog'))

@@ -58,6 +58,46 @@ test('names the first Foundation comparison word after the printed Bismillah', a
   await expect(sheet.getByRole('button').first()).toHaveAccessibleName('بِسۡمِ')
 })
 
+test('fills the space between review controls with the printed page on mobile and desktop', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto(
+    'iframe.html?id=prototypes-quran-vocabulary-tracker-review--current-page&viewMode=story',
+  )
+
+  await page.getByRole('checkbox', { name: /2:8:2/ }).check()
+  await page.getByRole('button', { name: 'In the Mushaf' }).click()
+  await page.getByRole('button', { name: 'Start review' }).click()
+
+  const sheet = page.getByRole('region', { name: 'Page 3', exact: true })
+  await expect(sheet).toBeVisible()
+
+  for (const viewport of [
+    { width: 320, height: 568 },
+    { width: 390, height: 844 },
+    { width: 1440, height: 900 },
+  ]) {
+    await page.setViewportSize(viewport)
+
+    const progress = await page.getByRole('progressbar').boundingBox()
+    const question = await page
+      .getByText('What does this word mean?')
+      .boundingBox()
+    const printed = await sheet.boundingBox()
+
+    if (!progress || !question || !printed)
+      throw new Error('Missing review content')
+
+    const available = question.y - progress.y - progress.height
+    expect(printed.height).toBeGreaterThan(available * 0.9)
+    await expect(sheet).toBeInViewport({ ratio: 1 })
+    await expect(
+      page.getByRole('button', { name: 'Reveal meaning' }),
+    ).toBeInViewport({ ratio: 1 })
+  }
+})
+
 test('fits all six 44px reader controls on one row at 320px', async ({
   page,
 }) => {
@@ -151,22 +191,28 @@ test('links from standalone Storybook to the Mushaf Reader', async ({
   )
 })
 
-test('uses the page typeface in the word dialog', async ({ page }) => {
+test('pairs the page typeface for transliteration with Source Serif 4 for the word meaning', async ({
+  page,
+}) => {
   // The portal boundary changes CSS inheritance; jsdom cannot resolve its rendered typeface.
   await page.goto(
     'iframe.html?id=themes-components-quran-verse-reading--stacked&viewMode=story',
   )
+
   const bodyTypeface = await page
     .getByRole('main')
     .evaluate((element) => getComputedStyle(element).fontFamily)
+
+  const dialog = page.getByRole('dialog', { name: 'Word meaning' })
+  const transliteration = dialog.getByText("bis'mi", { exact: true })
+  const meaning = dialog.getByText('In (the) name', { exact: true })
+
   await page.getByRole('button', { name: 'بِسْمِ · 1:1:1' }).click()
-  const meaning = page
-    .getByRole('dialog', { name: 'Word meaning' })
-    .getByText('In (the) name', { exact: true })
+
+  await expect(transliteration).toBeVisible()
+  await expect(transliteration).toHaveCSS('font-family', bodyTypeface)
   await expect(meaning).toBeVisible()
-  expect(
-    await meaning.evaluate((element) => getComputedStyle(element).fontFamily),
-  ).toBe(bodyTypeface)
+  await expect(meaning).toHaveCSS('font-family', /^"Source Serif 4"(,|$)/)
 })
 
 for (const composition of ['stacked', 'parallel-translation']) {
@@ -350,6 +396,41 @@ test('keeps independent recall prompts and Study in view and restores keyboard f
   await expect(dialog.getByRole('button', { name: 'Try again' })).toBeFocused()
   await page.keyboard.press('Escape')
   await expect(cue).toBeFocused()
+})
+
+test('returns keyboard focus to the saved transition after a failed load and a narrow-screen review', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  await page.route('**/qul-1405h/p310.json', (route) => route.abort(), {
+    times: 1,
+  })
+
+  await page.goto(
+    'iframe.html?id=quran-questions-recall--memorisation-map&viewMode=story',
+  )
+
+  const review = page.getByRole('button', { name: 'Review 19:65–66' })
+  await review.press('Enter')
+
+  await expect(page.getByRole('alert')).toBeVisible()
+  await expect(review).toBeFocused()
+
+  await page.keyboard.press('Enter')
+  const reveal = page.getByRole('button', { name: 'Reveal next opening' })
+
+  await expect(reveal).toBeFocused()
+  await page.keyboard.press('Enter')
+
+  for (const name of ['Try again', 'Recalled']) {
+    await expect(page.getByRole('button', { name })).toBeInViewport({
+      ratio: 1,
+    })
+  }
+
+  await page.keyboard.press('Escape')
+
+  await expect(review).toBeFocused()
 })
 
 test('places Previous on the left and Next on the right in match controls', async ({

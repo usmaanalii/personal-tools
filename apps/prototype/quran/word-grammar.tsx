@@ -6,6 +6,7 @@ import {
   type WordGrammar as GrammarOutcome,
 } from '@scratch-pages/api-contracts/quran-reading'
 import type { RetryGrammar } from './use-reader'
+import { EntryHeading, arabicStyle } from './entry-choice'
 
 type GrammarAnalysis = Pick<
   Extract<GrammarOutcome, { status: 'available' }>,
@@ -20,6 +21,61 @@ function receivedState(grammar: GrammarOutcome | undefined): GrammarState {
     return { status: 'ready', analysis: grammar }
   if (grammar?.status === 'temporarily_unavailable') return { status: 'failed' }
   return { status: 'ready', analysis: null }
+}
+
+function SegmentDetails({
+  segment,
+}: {
+  readonly segment: GrammarAnalysis['segments'][number]
+}) {
+  const { kind, arabic, partOfSpeech, lemma, root } = segment
+  const role = kind.charAt(0).toUpperCase() + kind.slice(1)
+  const features = segment.features.filter(
+    (feature) => feature !== `${partOfSpeech} ${kind}`,
+  )
+  const forms = [
+    { label: 'Root', value: root, missing: 'No root assigned by the corpus.' },
+    { label: 'Lemma', value: lemma, missing: 'Lemma not supplied.' },
+  ]
+
+  return (
+    <>
+      <EntryHeading title={`${role} · ${partOfSpeech}`} word={arabic} />
+
+      {features.length > 0 && (
+        <ul className="-mt-3 mb-4 flex list-none flex-wrap gap-x-2 p-0 text-sm text-ui-muted [&>li+li]:before:me-2 [&>li+li]:before:content-['·']">
+          {features.map((feature) => (
+            <li key={feature}>{feature}</li>
+          ))}
+        </ul>
+      )}
+
+      {(kind === 'stem' || root || lemma) && (
+        <dl className="mt-0 mb-3 flex flex-wrap gap-x-6 text-sm text-ui-muted">
+          {forms.map(({ label, value, missing }) => (
+            <div key={label} className="flex items-baseline gap-2">
+              <dt>{label}</dt>
+
+              <dd className="m-0">
+                {value ? (
+                  <bdi
+                    className={`${arabicStyle} text-ui-foreground`}
+                    lang="ar"
+                    dir="rtl"
+                    translate="no"
+                  >
+                    {value}
+                  </bdi>
+                ) : (
+                  missing
+                )}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      )}
+    </>
+  )
 }
 
 export function WordGrammar({
@@ -103,59 +159,17 @@ export function WordGrammar({
         )}
 
         {current.status === 'ready' && current.analysis && (
-          <>
-            <ol className="my-4 grid list-none gap-4 p-0">
-              {current.analysis.segments.map((segment, index) => (
-                <li
-                  // biome-ignore lint/suspicious/noArrayIndexKey: Corpus segments have immutable order within a word occurrence; their ordinal is their identity.
-                  key={`${occurrenceKey(word)}:${index + 1}`}
-                  className="rounded-ui-control border border-solid border-ui-border p-4"
-                >
-                  <p className="mt-0 font-semibold">
-                    {segment.kind.charAt(0).toUpperCase() +
-                      segment.kind.slice(1)}{' '}
-                    · {segment.partOfSpeech}
-                  </p>
-
-                  <p className="text-2xl" lang="ar" dir="rtl" translate="no">
-                    {segment.arabic}
-                  </p>
-
-                  <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2">
-                    <dt>Root</dt>
-
-                    <dd className="m-0">
-                      {segment.root ? (
-                        <span lang="ar" dir="rtl" translate="no">
-                          {segment.root}
-                        </span>
-                      ) : (
-                        'No root assigned by the corpus.'
-                      )}
-                    </dd>
-
-                    <dt>Lemma</dt>
-
-                    <dd className="m-0">
-                      {segment.lemma ? (
-                        <span lang="ar" dir="rtl" translate="no">
-                          {segment.lemma}
-                        </span>
-                      ) : (
-                        'Lemma not supplied.'
-                      )}
-                    </dd>
-                  </dl>
-
-                  <ul className="mt-3 pl-5">
-                    {segment.features.map((feature) => (
-                      <li key={feature}>{feature}</li>
-                    ))}
-                  </ul>
-                </li>
-              ))}
-            </ol>
-          </>
+          <ol className="-mt-5 mb-0 list-none divide-y divide-ui-border p-0">
+            {current.analysis.segments.map((segment, index) => (
+              <li
+                // biome-ignore lint/suspicious/noArrayIndexKey: Corpus segments have immutable order within a word occurrence; their ordinal is their identity.
+                key={`${occurrenceKey(word)}:${index + 1}`}
+                className="flow-root"
+              >
+                <SegmentDetails segment={segment} />
+              </li>
+            ))}
+          </ol>
         )}
       </section>
     </div>

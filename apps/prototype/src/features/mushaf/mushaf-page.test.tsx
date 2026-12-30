@@ -80,7 +80,7 @@ it('keeps the recall page blank until the word and its marker are revealed', asy
 })
 
 it('activates an aayah once during a touch hold and ignores short taps and release clicks', async () => {
-  const touch = { pointerType: 'touch', pointerId: 1 }
+  const touch = { pointerType: 'touch', pointerId: 1, isPrimary: true }
   const activate = vi.fn()
   mockPageFontAndGetRegistry()
   server.use(http.get(getQulAssetUrl('p1.json'), buildQulPageResponse))
@@ -120,7 +120,13 @@ it('activates an aayah once during a touch hold and ignores short taps and relea
 })
 
 it('ignores aayah holds interrupted by a swipe or pointer cancellation', async () => {
-  const touch = { pointerType: 'touch', pointerId: 1, clientX: 10, clientY: 8 }
+  const touch = {
+    pointerType: 'touch',
+    pointerId: 1,
+    isPrimary: true,
+    clientX: 10,
+    clientY: 8,
+  }
   const activate = vi.fn()
   mockPageFontAndGetRegistry()
   server.use(http.get(getQulAssetUrl('p1.json'), buildQulPageResponse))

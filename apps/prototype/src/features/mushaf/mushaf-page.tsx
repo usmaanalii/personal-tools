@@ -2,6 +2,7 @@ import { usePageSwipe } from './use-page-swipe'
 import { usePinchZoom } from './use-pinch-zoom'
 import type { ReadingControls } from './reading-controls'
 import { getReadingBlocks } from './reading-blocks'
+import { useWordDescriptions } from './use-word-descriptions'
 import {
   Button,
   DialogClose,
@@ -20,7 +21,6 @@ import {
   Suspense,
   useCallback,
   useEffect,
-  useId,
   useMemo,
   useRef,
   useState,
@@ -60,7 +60,7 @@ export type MushafPageProps = {
     | ((ref: WordReference, text: string) => ReactNode)
     | undefined
   readonly reading?: ReadingControls | undefined
-  readonly onAyahTap?: (() => void) | undefined
+  readonly onAyahTap?: ((marker: MushafAyahActivation) => void) | undefined
   readonly onAyahActivate?:
     | ((selection: MushafAyahActivation) => void)
     | undefined
@@ -83,6 +83,7 @@ export type MushafPageProps = {
       }
     | undefined
   readonly knownWords?: ReadonlySet<WordReference> | undefined
+  readonly practiceWords?: ReadonlySet<WordReference> | undefined
   readonly showKnownHighlights?: boolean | undefined
   readonly arrowKeyNavigation?: boolean
   readonly onWordActivate?: ((word: MushafWordActivation) => void) | undefined
@@ -127,6 +128,7 @@ export function MushafPage({
   concealedWords,
   recall,
   knownWords,
+  practiceWords,
   showKnownHighlights,
   onAyahTap,
   onAyahActivate,
@@ -135,7 +137,10 @@ export function MushafPage({
   onPageSwipe,
   arrowKeyNavigation = false,
 }: MushafPageProps) {
-  const knownDescriptionId = useId()
+  const { descriptions, getWordProps } = useWordDescriptions(
+    knownWords,
+    practiceWords,
+  )
   const selected = useMemo(
     () => source ?? createQulSource(assetBaseUrl),
     [source, assetBaseUrl],
@@ -169,11 +174,7 @@ export function MushafPage({
         </p>
       )}
 
-      {knownWords?.size ? (
-        <span id={knownDescriptionId} hidden lang="en" dir="ltr">
-          Known
-        </span>
-      ) : null}
+      {descriptions}
 
       <PageContent
         renderHighlightedWord={renderHighlightedWord}
@@ -190,7 +191,7 @@ export function MushafPage({
         concealedWords={concealedWords}
         recall={recall}
         knownWords={knownWords}
-        knownDescriptionId={knownDescriptionId}
+        getWordProps={getWordProps}
         showKnownHighlights={showKnownHighlights}
         arrowKeyNavigation={arrowKeyNavigation}
         onAyahTap={onAyahTap}
@@ -239,7 +240,7 @@ function PageContent({
   concealedWords,
   recall,
   knownWords,
-  knownDescriptionId,
+  getWordProps,
   showKnownHighlights,
   arrowKeyNavigation,
   onAyahTap,
@@ -268,7 +269,7 @@ function PageContent({
   | 'recoveryActions'
 > & {
   readonly source: MushafSource
-  readonly knownDescriptionId: string
+  readonly getWordProps: ReturnType<typeof useWordDescriptions>['getWordProps']
 }) {
   const [state, setState] = useState<State>({ status: 'loading' })
   const [attempt, setAttempt] = useState(0)
@@ -414,7 +415,7 @@ function PageContent({
                 tabStop={arrowKeyNavigation ? tabStop : undefined}
                 onWordFocus={arrowKeyNavigation ? setFocusedWord : undefined}
                 knownWords={knownWords}
-                knownDescriptionId={knownDescriptionId}
+                getWordProps={getWordProps}
                 showKnownHighlights={showKnownHighlights}
                 onUnavailable={reading.setUnavailable}
                 renderMarker={(key, previous, text, style) => {
@@ -468,7 +469,7 @@ function PageContent({
                       .find((token) => token.ref !== null)?.ref
                   }
                   knownWords={knownWords}
-                  knownDescriptionId={knownDescriptionId}
+                  getWordProps={getWordProps}
                   showKnownHighlights={showKnownHighlights}
                   tabStop={arrowKeyNavigation ? tabStop : undefined}
                   onWordFocus={arrowKeyNavigation ? setFocusedWord : undefined}
@@ -551,7 +552,8 @@ function AayahMarker({
   const press = useRef<{ x: number; y: number } | null>(null)
   const timer = useRef<number | undefined>(undefined)
 
-  const cancelHold = useCallback(() => {
+  const cancelHold = useCallback(function cancelHold() {
+    document.removeEventListener('pointerdown', cancelHold, true)
     window.clearTimeout(timer.current)
     timer.current = undefined
   }, [])
@@ -576,14 +578,25 @@ function AayahMarker({
 
         if (!press.current) return
 
+        if (event.pointerType === 'touch' && !event.isPrimary) return
+
+        // The second finger of a pinch can land outside this marker.
+        document.addEventListener('pointerdown', cancelHold, true)
+
         const trigger = event.currentTarget
         timer.current = window.setTimeout(() => {
-          timer.current = undefined
+          cancelHold()
           activate({ ayah, text, trigger, keyboard: false })
         }, 500)
       }}
-      onPointerUp={() => {
-        if (timer.current !== undefined) onAyahTap?.()
+      onPointerUp={(event) => {
+        if (timer.current !== undefined)
+          onAyahTap?.({
+            ayah,
+            text,
+            trigger: event.currentTarget,
+            keyboard: false,
+          })
 
         cancelHold()
       }}
@@ -605,9 +618,9 @@ function AayahMarker({
         const keyboard = event.detail === 0
 
         if (press.current && !keyboard) return
-        if (!keyboard && onAyahTap) return onAyahTap()
+        const select = keyboard ? activate : (onAyahTap ?? activate)
 
-        activate({ ayah, text, trigger: event.currentTarget, keyboard })
+        select({ ayah, text, trigger: event.currentTarget, keyboard })
       }}
     >
       {glyph}
@@ -625,7 +638,7 @@ function MushafLineContent({
   recall,
   previousWord,
   knownWords,
-  knownDescriptionId,
+  getWordProps,
   showKnownHighlights,
   tabStop,
   onWordFocus,
@@ -643,7 +656,7 @@ function MushafLineContent({
   readonly recall: MushafPageProps['recall']
   readonly previousWord: WordReference | null | undefined
   readonly knownWords: MushafPageProps['knownWords']
-  readonly knownDescriptionId: string
+  readonly getWordProps: ReturnType<typeof useWordDescriptions>['getWordProps']
   readonly showKnownHighlights: MushafPageProps['showKnownHighlights']
   readonly tabStop: WordReference | undefined
   readonly onWordFocus: ((ref: WordReference) => void) | undefined
@@ -792,7 +805,7 @@ function MushafLineContent({
         type="button"
         className={`${wordClassName} pointer-events-auto cursor-pointer select-none border-0 bg-transparent p-0 text-inherit hover:bg-ui-border data-[known-highlight=true]:bg-ui-primary/15 aria-pressed:bg-ui-primary aria-pressed:text-ui-on-primary aria-pressed:hover:bg-ui-primary-hover focus-visible:relative focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ui-focus`}
         data-known-highlight={known && showKnownHighlights}
-        aria-describedby={known ? knownDescriptionId : undefined}
+        {...getWordProps(ref)}
         aria-pressed={highlighted}
         tabIndex={onWordFocus && ref !== tabStop ? -1 : undefined}
         onFocus={onWordFocus ? () => onWordFocus(ref) : undefined}

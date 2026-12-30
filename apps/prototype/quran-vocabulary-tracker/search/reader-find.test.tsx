@@ -7,7 +7,10 @@ import {
   getQulAssetUrl,
   mockPageFontAndGetRegistry,
 } from '../../src/features/mushaf/mushaf.test-data'
-import { buildSecondPageResponse } from '../test-utils/vocabulary-reader'
+import {
+  buildSecondPageResponse,
+  mockNativeDialog,
+} from '../test-utils/vocabulary-reader'
 import { mockVocabularyPage } from '../test-utils/vocabulary-learning'
 import userEvent from '@testing-library/user-event'
 import { http } from 'msw'
@@ -33,31 +36,9 @@ test('shows Find as a dialog trigger in the reader controls', async () => {
   expect(find).toHaveAttribute('aria-haspopup', 'dialog')
 })
 
-function mockNativeFindDialog() {
-  const dialogPrototype = HTMLDialogElement.prototype
-  Object.defineProperties(dialogPrototype, {
-    showModal: {
-      configurable: true,
-      value(this: HTMLDialogElement) {
-        this.open = true
-      },
-    },
-    close: {
-      configurable: true,
-      value(this: HTMLDialogElement) {
-        this.open = false
-      },
-    },
-  })
-  onTestFinished(() => {
-    Reflect.deleteProperty(dialogPrototype, 'showModal')
-    Reflect.deleteProperty(dialogPrototype, 'close')
-  })
-}
-
 test('restores the Find query and the selected result’s focus on browser Back', async () => {
   const user = userEvent.setup()
-  mockNativeFindDialog()
+  mockNativeDialog()
 
   mockPageFontAndGetRegistry()
   onTestFinished(() => {
@@ -98,7 +79,7 @@ test('restores the Find query and the selected result’s focus on browser Back'
 
 test('previews the referenced aayah with Arabic and its page', async () => {
   const user = userEvent.setup()
-  mockNativeFindDialog()
+  mockNativeDialog()
   mockPageFontAndGetRegistry()
   onTestFinished(() => {
     vi.unstubAllGlobals()
@@ -135,7 +116,7 @@ test('previews the referenced aayah with Arabic and its page', async () => {
 
 test('jumps to the requested page from the Page tab in Find', async () => {
   const user = userEvent.setup()
-  mockNativeFindDialog()
+  mockNativeDialog()
   mockPageFontAndGetRegistry()
   onTestFinished(() => {
     vi.unstubAllGlobals()

@@ -4,6 +4,7 @@ import { http, HttpResponse } from 'msw'
 import { server } from '../src/test-server'
 import { buildWord } from '@prototype/src/features/quran/quran-fixtures.test-data'
 import { WordMufradat } from './word-mufradat'
+import { buildGrammarFixture } from '@prototype/src/features/quran/test-utils/word-study-grammar'
 import {
   buildMufradatEntry,
   buildMufradatWord,
@@ -12,7 +13,35 @@ import userEvent from '@testing-library/user-event'
 
 const endpoint = '*/functions/v1/quran-reader/v3/dictionaries/mufradat/entries'
 
-it('highlights the related form at its recorded offset and skips the earlier quotation', async () => {
+it('keeps a variant article heading folded without claiming a root or spelling match', async () => {
+  const user = userEvent.setup()
+  const word = buildWord({ grammar: buildGrammarFixture() })
+  const entry = buildMufradatEntry('jk-l7446', {
+    paragraphs: ['سما'],
+    mentions: [],
+    quotes: [],
+  })
+
+  render(
+    <WordMufradat
+      word={word}
+      reader={async () => ({ status: 'available', items: [entry] })}
+    />,
+  )
+
+  expect(
+    await screen.findByRole('heading', { name: 'سما', hidden: true }),
+  ).not.toBeVisible()
+  expect(screen.queryByText(/share the root/)).toBeNull()
+
+  await user.click(screen.getByText('Related entries (1)'))
+
+  expect(screen.getByRole('article', { name: 'سما' })).toBeVisible()
+  expect(screen.queryByRole('mark')).toBeNull()
+})
+
+it('keeps a related form collapsed and highlights its recorded offset on request', async () => {
+  const user = userEvent.setup()
   const entry = buildMufradatEntry('jk-l5840', {
     paragraphs: ['رحيم ثم الرحماء'],
     mentions: [
@@ -35,13 +64,20 @@ it('highlights the related form at its recorded offset and skips the earlier quo
     />,
   )
 
-  expect(await screen.findByText('Related word form')).toBeVisible()
+  expect(await screen.findByText('Related word form')).not.toBeVisible()
+  expect(screen.getByText('الرحماء')).not.toBeVisible()
+
+  await user.click(screen.getByText('Related entries (1)'))
+
+  expect(screen.getByText('Related word form')).toBeVisible()
+  expect(screen.getByRole('mark')).toBeVisible()
   expect(screen.getByRole('mark')).toHaveTextContent('الرحماء')
 })
 
-it('leaves a matching spelling unmarked when the only evidence is for a different part of speech', async () => {
+it('collapses the root article and leaves a spelling unmarked when only the wrong part of speech matches', async () => {
+  const user = userEvent.setup()
   const entry = buildMufradatEntry('jk-l5840', {
-    paragraphs: ['رحيم'],
+    paragraphs: ['رحيم', 'تتمة المقالة'],
     mentions: [
       {
         lemma: 'رَحِيم',
@@ -62,11 +98,21 @@ it('leaves a matching spelling unmarked when the only evidence is for a differen
     />,
   )
 
-  expect(await screen.findByRole('article')).toHaveTextContent('رحيم')
+  expect(
+    await screen.findByText('1 related article for this root'),
+  ).toBeVisible()
+  expect(screen.getByText('No direct match')).toBeVisible()
+  expect(screen.getByText('تتمة المقالة')).not.toBeVisible()
+
+  await user.click(screen.getByText('Read full Arabic article'))
+
+  expect(screen.getByRole('article')).toHaveTextContent('رحيم')
+  expect(screen.getByRole('article')).toHaveTextContent('تتمة المقالة')
   expect(screen.queryByRole('mark')).toBeNull()
 })
 
-it('shows only the quotation containing the selected position above the full entry', async () => {
+it('discloses only the Quran quotation containing the selected position on request', async () => {
+  const user = userEvent.setup()
   const entry = buildMufradatEntry('jk-l5840', {
     quotes: [
       { text: 'الرحمن الرحيم مالك', positions: ['1:3:1', '1:3:2', '1:4:1'] },
@@ -81,10 +127,15 @@ it('shows only the quotation containing the selected position above the full ent
     />,
   )
 
-  expect(
-    await screen.findByText('Quotation matching this passage'),
-  ).toBeVisible()
-  expect(screen.getByText('الله الرحمن الرحيم')).toHaveAttribute('dir', 'rtl')
+  const toggle = await screen.findByText('Quran quotation')
+  const quotation = screen.getByText('الله الرحمن الرحيم')
+
+  expect(quotation).not.toBeVisible()
+
+  await user.click(toggle)
+
+  expect(quotation).toBeVisible()
+  expect(quotation).toHaveAttribute('dir', 'rtl')
   expect(screen.queryByText('الرحمن الرحيم مالك')).toBeNull()
 })
 
@@ -146,7 +197,8 @@ function mockMufradatEntry() {
   )
 }
 
-it('labels the Arabic article that shares the selected word’s root and shows its source', async () => {
+it('labels the root article and reveals its source, pages and licence on request', async () => {
+  const user = userEvent.setup()
   mockMufradatEntry()
   render(<WordMufradat word={buildMufradatWord()} />)
   const article = within(await screen.findByRole('article', { name: 'رحم' }))
@@ -156,6 +208,12 @@ it('labels the Arabic article that shares the selected word’s root and shows i
     'lang',
     'ar',
   )
+  const pages = screen.getByText('PageV01P190 · PageV01P191')
+
+  expect(pages).not.toBeVisible()
+
+  await user.click(screen.getByText('Where this appears'))
+
   const source = screen.getByRole('link', {
     name: /OpenITI original · jk-l5840/,
   })
@@ -163,11 +221,12 @@ it('labels the Arabic article that shares the selected word’s root and shows i
     'href',
     expect.stringContaining('6290621b58e063ed1aa47ffd0a6fc1630191e7cb'),
   )
-  expect(screen.getByText('PageV01P190 · PageV01P191')).toBeVisible()
+  expect(pages).toBeVisible()
   expect(screen.getByRole('link', { name: 'CC BY-NC-SA 4.0' })).toBeVisible()
 })
 
-it('shows both pages of verified Mufradāt entries with their source links', async () => {
+it('reveals separate sources for the direct and related Mufradāt articles across pages', async () => {
+  const user = userEvent.setup()
   const cursor = `${'a'.repeat(64)}.4.${'b'.repeat(64)}`
   server.use(
     http.get(endpoint, ({ request }) => {
@@ -184,8 +243,18 @@ it('shows both pages of verified Mufradāt entries with their source links', asy
   )
 
   render(<WordMufradat word={buildMufradatWord()} />)
+
   expect(await screen.findByRole('article', { name: 'رحم' })).toBeVisible()
+  expect(screen.getByRole('article', { name: 'حمد' })).not.toBeVisible()
+
+  await user.click(screen.getByText('Related entries (1)'))
+
   expect(screen.getByRole('article', { name: 'حمد' })).toBeVisible()
+
+  for (const source of screen.getAllByText('Where this appears')) {
+    await user.click(source)
+  }
+
   expect(
     screen.getByRole('link', { name: /OpenITI original · jk-l5840/ }),
   ).toBeVisible()
@@ -316,12 +385,11 @@ it('hides the previous entry and resets its expansion after changing words', asy
   const view = render(<WordMufradat word={buildMufradatWord()} />)
 
   await screen.findByRole('article', { name: 'رحم' })
-  await user.click(
-    screen.getByRole('button', { name: 'Read full Arabic entry' }),
+  await user.click(screen.getByRole('button', { name: 'Read more' }))
+  expect(screen.getByRole('button', { name: 'Show less' })).toHaveAttribute(
+    'aria-expanded',
+    'true',
   )
-  expect(
-    screen.getByRole('button', { name: 'Show shorter Arabic entry' }),
-  ).toHaveAttribute('aria-expanded', 'true')
 
   view.rerender(
     <WordMufradat
@@ -345,9 +413,10 @@ it('hides the previous entry and resets its expansion after changing words', asy
   expect(
     screen.queryByText(buildMufradatEntry().paragraphs.join(' ')),
   ).not.toBeInTheDocument()
-  expect(
-    screen.getByRole('button', { name: 'Read full Arabic entry' }),
-  ).toHaveAttribute('aria-expanded', 'false')
+  expect(screen.getByRole('button', { name: 'Read more' })).toHaveAttribute(
+    'aria-expanded',
+    'false',
+  )
 })
 
 it('cancels Mufradāt for the previous occurrence even when both words share a stem', async ({
@@ -468,14 +537,21 @@ it('expands and collapses the Arabic excerpt without moving keyboard focus', asy
   await screen.findByRole('article', { name: 'رحم' })
   expect(screen.queryByText(fullParagraph)).not.toBeInTheDocument()
   expect(screen.getByText('والرحيم')).toBeVisible()
-  const expand = screen.getByRole('button', { name: 'Read full Arabic entry' })
+  const expand = screen.getByRole('button', {
+    name: 'Read more',
+    expanded: false,
+  })
+
   await user.click(expand)
+
   expect(screen.getByText(fullParagraph)).toBeVisible()
   expect(expand).toHaveFocus()
   expect(expand).toHaveAttribute('aria-expanded', 'true')
-  await user.click(
-    screen.getByRole('button', { name: 'Show shorter Arabic entry' }),
-  )
+
+  await user.click(screen.getByRole('button', { name: 'Show less' }))
+
   expect(screen.queryByText(fullParagraph)).not.toBeInTheDocument()
-  expect(expand).toHaveFocus()
+  expect(
+    screen.getByRole('button', { name: 'Read more', expanded: false }),
+  ).toHaveFocus()
 })

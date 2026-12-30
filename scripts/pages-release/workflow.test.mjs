@@ -11,10 +11,24 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import test from 'node:test'
 import { load } from 'js-yaml'
+import { getCollectionRun } from '../prototype-e2e/run-collection.mjs'
 
 function readReleaseWorkflow(file = 'deploy-pages.yml') {
   return load(readFileSync(`.github/workflows/${file}`, 'utf8'))
 }
+
+test('every manual scenario selects Vitest and Playwright files for its expected routes or fallback', () => {
+  const { jobs } = readReleaseWorkflow('prototype-collections.yml')
+
+  for (const { changes, expected } of jobs.verify.strategy.matrix.include) {
+    const inputs = changes.split(/\s+/)
+
+    const { vitest, playwright } = getCollectionRun(inputs, expected)
+
+    assert.ok(vitest.length > 0, changes)
+    assert.ok(playwright.length > 0, changes)
+  }
+})
 
 test('passes the publication gate when the versioned deletion preflight is available', () => {
   const endpoint = 'https://igcpdfceijwqescflyub.supabase.co'
@@ -57,6 +71,32 @@ test('passes the publication gate when the versioned deletion preflight is avail
   assert.equal(result.status, 0, result.stderr)
 })
 
+test('forwards only the Supabase production token and confines its use to the protected backend step', () => {
+  const { verification, production } = readReleaseWorkflow().jobs
+  const release = load(readFileSync(production.uses, 'utf8'))
+  const { backend } = release.jobs
+  const token = `\${{ secrets.SUPABASE_ACCESS_TOKEN }}`
+
+  const consumers = Object.values(release.jobs)
+    .flatMap((job) => job.steps ?? [])
+    .filter((step) =>
+      JSON.stringify(step).includes('secrets.SUPABASE_ACCESS_TOKEN'),
+    )
+
+  assert.deepEqual(production.secrets, { SUPABASE_ACCESS_TOKEN: token })
+  assert.equal(
+    release.on.workflow_call.secrets.SUPABASE_ACCESS_TOKEN.required,
+    true,
+  )
+  assert.notEqual(verification.secrets, 'inherit')
+  assert.doesNotMatch(JSON.stringify(verification), /SUPABASE_ACCESS_TOKEN/)
+  assert.equal(release.jobs.hosted.secrets, undefined)
+  assert.equal(backend.environment, 'supabase-production')
+  assert.equal(consumers.length, 1)
+  assert.ok(backend.steps.includes(consumers[0]))
+  assert.equal(consumers[0].env.SUPABASE_ACCESS_TOKEN, token)
+})
+
 test('configures policy contact details for the main-branch Pages build', () => {
   const { jobs } = readReleaseWorkflow()
   const verification = load(readFileSync(jobs.verification.uses, 'utf8'))
@@ -85,7 +125,8 @@ test('configures policy contact details for the main-branch Pages build', () => 
 })
 
 test('enables hosted Mushaf build and checks only when main has a hosted URL', () => {
-  const { jobs } = readReleaseWorkflow('pages-production.yml')
+  const { hosted: checks } = readReleaseWorkflow('pages-production.yml').jobs
+  const { jobs } = load(readFileSync(checks.uses, 'utf8'))
   const { build: site } = readReleaseWorkflow('pages-verification.yml').jobs
   const artifact = load(readFileSync(site.uses, 'utf8'))
   const build = artifact.jobs.prototype.steps.find(

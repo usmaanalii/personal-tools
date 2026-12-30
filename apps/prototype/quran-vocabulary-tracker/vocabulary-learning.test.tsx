@@ -102,26 +102,40 @@ it('shows why an unverified word cannot be marked as known', async () => {
   expect(dialog.queryByRole('button', { name: 'Mark as known' })).toBeNull()
 })
 
-it('keeps word details open and shows Known after the server confirms learning', async () => {
+it('marks the action busy until the server confirms Known in word details', async () => {
   const user = userEvent.setup()
+  const confirmation = Promise.withResolvers<void>()
+  onTestFinished(() => confirmation.resolve())
+
   const knownOccurrences = new Set<string>()
   mockVocabularyPage({ meanings: { [occurrence]: meaning } })
   mockVocabularyLearning({
     occurrence,
     getPageStatus: () =>
       knownOccurrences.has(occurrence) ? 'known' : 'unknown',
-    learn: () => {
+  })
+
+  server.use(
+    http.put(`${learnedWordsUrl}/${occurrence}`, async () => {
+      await confirmation.promise
       knownOccurrences.add(occurrence)
 
       return HttpResponse.json({ occurrence, learnedAt })
-    },
-  })
+    }),
+  )
 
   renderAtPath(wordDetailsPath, readerAuth)
   const dialog = await findWordDetails()
   await dialog.findByText(meaning)
 
   await user.click(await dialog.findByRole('button', { name: 'Mark as known' }))
+
+  expect(
+    dialog.getByRole('button', { name: 'Mark as known', busy: true }),
+  ).toHaveAttribute('aria-disabled', 'true')
+  expect(dialog.queryByText('Known')).not.toBeInTheDocument()
+
+  confirmation.resolve()
 
   expect(await dialog.findByText('Known')).toBeVisible()
 })

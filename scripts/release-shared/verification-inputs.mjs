@@ -35,6 +35,7 @@ const rootInputs = new Map([
   ['.github/workflows/pages-verification.yml', [...generators, 'database']],
   ['.github/workflows/pages-production.yml', [...generators, 'database']],
   ['.github/workflows/pages-artifact.yml', ['pages']],
+  ['.github/workflows/pages-hosted.yml', ['pages']],
   ['.github/workflows/e2e.yml', [...generators, 'database']],
   ['.github/workflows/pr-verification.yml', [...generators, 'database']],
   ['.github/workflows/next-app.yml', ['next']],

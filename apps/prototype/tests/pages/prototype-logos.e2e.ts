@@ -25,11 +25,14 @@ async function getLogoSource(container: Locator) {
   })
 }
 
-test('each Quran prototype uses its homepage favicon and a distinct 180px PNG for the iPhone Home Screen', async ({
+test('Prototype home and the Quran tools use their homepage logos as favicons and distinct 180px PNGs for the iPhone Home Screen', async ({
   page,
 }) => {
   await page.goto('./')
-  const destinations = await Promise.all(
+
+  const heading = page.getByRole('heading', { level: 1, name: 'Prototypes' })
+  const home = { url: page.url(), logo: await getLogoSource(heading) }
+  const toolPages = await Promise.all(
     tools.map(async (name) => {
       const link = page.getByRole('link', { name })
 
@@ -40,6 +43,7 @@ test('each Quran prototype uses its homepage favicon and a distinct 180px PNG fo
     }),
   )
 
+  const destinations = [home, ...toolPages]
   const icons = new Set<string>()
 
   for (const { url, logo } of destinations) {
@@ -79,7 +83,7 @@ test('each Quran prototype uses its homepage favicon and a distinct 180px PNG fo
     icons.add(icon.src)
   }
 
-  expect(icons.size).toBe(tools.length)
+  expect(icons.size).toBe(destinations.length)
 })
 
 test('shows distinct Quran logos with single-line titles at 390px and leaves Storybook unbranded', async ({

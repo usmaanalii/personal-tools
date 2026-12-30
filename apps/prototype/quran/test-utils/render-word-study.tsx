@@ -1,7 +1,8 @@
 /// <reference lib="es2024.promise" />
-import { render, screen } from '@testing-library/react'
+import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { HttpResponse } from 'msw'
+import { vi } from 'vitest'
 import type {
   QuranWord,
   VersesResponse,
@@ -13,6 +14,8 @@ import {
   buildWord,
   chapters,
 } from '@prototype/src/features/quran/quran-fixtures.test-data'
+// Keep cold route compilation outside the first UI query's timeout.
+import '../quran-reader'
 
 function buildSelectableWords() {
   return [
@@ -75,10 +78,15 @@ export async function renderWords({
   )
   window.history.pushState({}, '', '/quran-translation-grammar/')
   render(<App {...(auth && { auth })} />)
+  await act(() => vi.dynamicImportSettled())
+
   const user = userEvent.setup()
-  await screen.findByRole('button', {
-    name: `${firstWord.arabic} · 1:${verseNumber}:1`,
-  })
+  // The initial render waits for both the chapter list and the first verse page.
+  await screen.findByRole(
+    'button',
+    { name: `${firstWord.arabic} · 1:${verseNumber}:1` },
+    { timeout: 3000 },
+  )
   if (chapter !== 1) {
     await user.click(screen.getByRole('button', { name: 'Chapters' }))
     await user.click(

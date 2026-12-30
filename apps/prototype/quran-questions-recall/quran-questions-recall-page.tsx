@@ -11,7 +11,14 @@ import { PrototypeTitleRow } from '../src/app/prototype-layout'
 import { PrototypeLogo } from '../src/app/prototype-logo'
 import { z } from 'zod'
 import { Button } from '@scratch-pages/ui'
-import { useLayoutEffect, useRef, useState } from 'react'
+import {
+  type ComponentProps,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
+import { flushSync } from 'react-dom'
 import { getSignInHref } from '../src/app/account-location'
 import { usePrototypeSession } from '../src/app/prototype-layout'
 import { prototypeShellClassName } from '../src/app/prototype-shell'
@@ -31,6 +38,8 @@ import { StudyQuestionList } from './study-question-list'
 import { StudyRecallSession } from './recall/recall-session'
 import { getVisibleStudyLocation } from '@prototype/src/features/study/study-mushaf-location'
 import { type StudySelection, useStudyMushaf } from './mushaf/use-study-mushaf'
+
+export const studyShell = `${prototypeShellClassName} font-ui-body text-ui-foreground [body:has(&)]:[--theme-background:#fdf7eb] [body:has(&)]:[--theme-surface:var(--theme-background)] [body:has(&)]:[--theme-foreground:#191410] [body:has(&)]:[--theme-primary:#893615] [body:has(&)]:[--theme-primary-hover:#66270e] [body:has(&)]:[--theme-focus:var(--theme-primary)] [body:has(&)]:[--theme-border:#cdbba7] [body:has(&)]:[--theme-muted:#66564b]`
 
 type OpenQuestion = StudySelection & {
   readonly id: string
@@ -61,11 +70,9 @@ export default function QuranQuestionsRecallPage({
     : 'Loading account…'
 
   return (
-    <main
-      className={`${prototypeShellClassName} font-ui-body text-ui-foreground [body:has(&)]:[--theme-background:#fdf7eb] [body:has(&)]:[--theme-surface:var(--theme-background)] [body:has(&)]:[--theme-foreground:#191410] [body:has(&)]:[--theme-primary:#893615] [body:has(&)]:[--theme-primary-hover:#66270e] [body:has(&)]:[--theme-focus:var(--theme-primary)] [body:has(&)]:[--theme-border:#cdbba7] [body:has(&)]:[--theme-muted:#66564b]`}
-    >
+    <main className={studyShell}>
       {session?.status === 'authenticated' && getAccessToken ? (
-        <div className="mx-auto grid max-w-xl grid-cols-1 gap-4 px-4 pb-4">
+        <div className="mx-auto grid max-w-xl grid-cols-1 gap-4 px-4">
           <AccountStudy
             reading={reading}
             key={session.identity.id}
@@ -128,6 +135,9 @@ function AccountStudy({
     () => new URLSearchParams(window.location.search).get('view') === 'library',
   )
   const notesHeading = useRef<HTMLHeadingElement>(null)
+  const [historyScroll, setHistoryScroll] = useState<number>()
+  const historyOpen = historyScroll !== undefined
+  const historyButton = useRef<HTMLButtonElement>(null)
   const pendingNotesFocus = useRef(false)
   const [open, setOpen] = useState<OpenQuestion>()
   const [libraryReturn, setLibraryReturn] = useState<OpenQuestion>()
@@ -155,6 +165,10 @@ function AccountStudy({
     selected,
     selectedAyah,
   } = mushaf
+  const historySource = useMemo(
+    () => createEditionSource(shownEdition),
+    [shownEdition],
+  )
   const editor = useQuestionDraft({
     onStartDraft: cancelCurrentQuestionPage,
     comparison,
@@ -173,6 +187,26 @@ function AccountStudy({
   function changeQuestion(question: OpenQuestion | undefined) {
     cancelCurrentQuestionPage()
     setOpen(question)
+  }
+
+  const openLibraryQuestion: ComponentProps<
+    typeof StudyQuestionList
+  >['onOpen'] = (question, trigger) =>
+    changeQuestion({
+      id: question.id,
+      trigger,
+      scrollTop: document.scrollingElement?.scrollTop ?? 0,
+      previousWord: selected,
+      previousAyah: selectedAyah,
+    })
+
+  function closeHistory() {
+    flushSync(() => setHistoryScroll(undefined))
+    historyButton.current?.focus({ preventScroll: true })
+
+    const scrolling = document.scrollingElement
+    if (scrolling && historyScroll !== undefined)
+      scrolling.scrollTop = historyScroll
   }
 
   function leaveLibrary() {
@@ -212,17 +246,29 @@ function AccountStudy({
     if (document.activeElement === document.body) notesHeading.current?.focus()
   }, [removalActions.changingQuestions])
 
+  const returning = useRef<OpenQuestion>(null)
+
+  useLayoutEffect(() => {
+    const previous = returning.current
+
+    if (open || !previous) return
+
+    returning.current = null
+    const target = previous.trigger.isConnected
+      ? previous.trigger
+      : notesHeading.current
+    target?.focus({ preventScroll: true })
+    const scrolling = document.scrollingElement
+
+    if (scrolling) scrolling.scrollTop = previous.scrollTop
+  }, [open])
+
   function closeQuestion() {
     if (!open) return
 
+    returning.current = open
     changeQuestion(undefined)
     mushaf.restoreSelection(open)
-    const returnTarget = open.trigger.isConnected
-      ? open.trigger
-      : notesHeading.current
-    returnTarget?.focus({ preventScroll: true })
-    const scrolling = document.scrollingElement
-    if (scrolling) scrolling.scrollTop = open.scrollTop
   }
 
   if (sessionExpired) {
@@ -278,7 +324,7 @@ function AccountStudy({
         <a
           href={`${studyPath}?view=recall&page=${shownPage}`}
           aria-current={recall ? 'page' : undefined}
-          className="min-h-11 py-2 text-ui-primary underline"
+          className="min-h-11 min-w-11 py-2 text-ui-primary underline"
         >
           Recall
         </a>
@@ -341,26 +387,54 @@ function AccountStudy({
         </Button>
       )}
 
+      {!directView && !library && !questions && !loadFailed && (
+        <p role="status">Loading your questions…</p>
+      )}
+
       <StudyReader
-        notes={notesHeading}
+        readingNote={Boolean(detail)}
         reading={reading}
         questions={questions}
         accountId={accountId}
         visible={!directView && !library && Boolean(questions || loadFailed)}
         mushaf={mushaf}
         editor={editor}
+        notes={
+          <>
+            <StudyQuestionList
+              key={page}
+              questions={questions}
+              getLocation={(question) =>
+                getVisibleStudyLocation(question, visibleWords, shownEdition)
+                  ?.label
+              }
+              library={false}
+              failed={loadFailed}
+              headingRef={notesHeading}
+              onOpen={(question, trigger) => {
+                changeQuestion({
+                  id: question.id,
+                  trigger,
+                  scrollTop: document.scrollingElement?.scrollTop ?? 0,
+                  previousWord: open ? open.previousWord : selected,
+                  previousAyah: open ? open.previousAyah : selectedAyah,
+                  previousAlternate: open?.previousAlternate ?? alternate,
+                })
+                mushaf.highlightQuestion(question)
+              }}
+            />
+
+            <a
+              className="inline-flex min-h-11 items-center text-ui-primary underline"
+              href={`${studyPath}?page=${shownPage}`}
+            >
+              Reader
+            </a>
+          </>
+        }
       />
 
-      {!directView && !library && (
-        <a
-          className="min-h-11 py-2 text-ui-primary underline"
-          href={`${studyPath}?page=${shownPage}`}
-        >
-          Reader
-        </a>
-      )}
-
-      {library && !directView && (
+      {library && !directView && !historyOpen && !draft?.importing && (
         <Button
           icon="add"
           size="compact"
@@ -372,28 +446,50 @@ function AccountStudy({
         </Button>
       )}
 
-      {library && !directView && (
+      {library && !directView && !historyOpen && (
+        <div hidden={draft?.importing}>
+          <Button
+            icon="add"
+            variant="ghost"
+            size="compact"
+            className="justify-self-start"
+            disabled={Boolean(draft)}
+            onClick={(event) =>
+              startDraft(event.currentTarget, { importing: true })
+            }
+          >
+            Paste a ChatGPT answer
+          </Button>
+        </div>
+      )}
+
+      {library && !directView && !draft && !historyOpen && (
         <Button
-          icon="add"
+          ref={historyButton}
           variant="ghost"
           size="compact"
           className="justify-self-start"
-          disabled={Boolean(draft)}
-          onClick={(event) =>
-            startDraft(event.currentTarget, { importing: true })
+          icon="history"
+          onClick={() =>
+            setHistoryScroll(document.scrollingElement?.scrollTop ?? 0)
           }
         >
-          Paste a ChatGPT answer
+          Import Qaf chats
         </Button>
       )}
 
-      {library && !directView && !draft && (
-        <StudyHistoryForm
-          key={shownEdition}
-          edition={shownEdition}
-          operations={operations}
-          reload={reload}
-        />
+      {(library || libraryReturn) && !directView && historyOpen && (
+        <div hidden={!library}>
+          <StudyHistoryForm
+            key={shownEdition}
+            onClose={closeHistory}
+            questions={questions}
+            onOpen={openLibraryQuestion}
+            source={historySource}
+            operations={operations}
+            reload={reload}
+          />
+        </div>
       )}
 
       {draft && (
@@ -410,47 +506,15 @@ function AccountStudy({
       <QuestionComparison review={editor.review} />
 
       {!directView && (library || libraryReturn) && (
-        <div hidden={!library}>
+        <div hidden={!library || historyOpen || draft?.importing}>
           <StudyQuestionList
             questions={questions}
             library
             failed={loadFailed}
             headingRef={library ? notesHeading : null}
-            onOpen={(question, trigger) =>
-              changeQuestion({
-                id: question.id,
-                trigger,
-                scrollTop: document.scrollingElement?.scrollTop ?? 0,
-                previousWord: selected,
-                previousAyah: selectedAyah,
-              })
-            }
+            onOpen={openLibraryQuestion}
           />
         </div>
-      )}
-
-      {!directView && !library && (
-        <StudyQuestionList
-          key={page}
-          questions={questions}
-          getLocation={(question) =>
-            getVisibleStudyLocation(question, visibleWords, shownEdition)?.label
-          }
-          library={false}
-          failed={loadFailed}
-          headingRef={notesHeading}
-          onOpen={(question, trigger) => {
-            changeQuestion({
-              id: question.id,
-              trigger,
-              scrollTop: document.scrollingElement?.scrollTop ?? 0,
-              previousWord: open ? open.previousWord : selected,
-              previousAyah: open ? open.previousAyah : selectedAyah,
-              previousAlternate: open?.previousAlternate ?? alternate,
-            })
-            mushaf.highlightQuestion(question)
-          }}
-        />
       )}
 
       <UndoRemoval actions={removalActions} />

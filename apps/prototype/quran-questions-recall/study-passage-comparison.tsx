@@ -101,7 +101,7 @@ function PassageText({
   )
 }
 
-function ComparedPassages({ texts }: { readonly texts: ComparedTexts }) {
+export function ComparedPassages({ texts }: { readonly texts: ComparedTexts }) {
   const [concealed, setConcealed] = useState(false)
   const textId = useId()
   const [firstMatches, secondMatches] = getComparisonMatches(texts)
@@ -240,7 +240,8 @@ export function StudyPassageComparison({
       <Button
         ref={trigger}
         className="justify-self-start"
-        variant="outline"
+        variant="ghost"
+        size="compact"
         aria-expanded={Boolean(state)}
         onClick={() => {
           if (state) {

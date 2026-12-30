@@ -80,7 +80,7 @@ it('shows both enrolments when the book loads one at a time', async () => {
         query.get('order') !==
           'start_date.desc,page.asc,edition.asc,first_aayah.asc,last_aayah.asc' ||
         query.get('select') !==
-          'edition,page,first_aayah,last_aayah,start_date,completions:prototype_hifz_completions(scheduled_date,completed_date,mistakes,marks,repetitions,recorded_at,salah:prototype_hifz__salah(recited_date,from_aayah,to_aayah,recorded_at))' ||
+          'edition,page,first_aayah,last_aayah,start_date,completions:prototype_hifz_completions(recited_at,recited_timezone,recited_period,time_source,image_added_at,full_page,scheduled_date,completed_date,mistakes,marks,repetitions,recorded_at,repeats:prototype_hifz__repeats(recited_date,from_aayah,to_aayah,recorded_at),salah:prototype_hifz__salah(recited_date,from_aayah,to_aayah,recorded_at))' ||
         query.get('limit') !== '100' ||
         request.headers.get('prefer') !== 'count=exact' ||
         !records[offset]
@@ -97,6 +97,7 @@ it('shows both enrolments when the book loads one at a time', async () => {
   const { user } = openBook()
   await user.click(await screen.findByText('This week'))
 
+  await user.click(screen.getByText('Grid view'))
   expect(await screen.findByRole('button', { name: 'Page 2' })).toBeVisible()
   expect(screen.getByRole('button', { name: 'Page 3' })).toBeVisible()
 })
@@ -430,7 +431,7 @@ it('selects the saved entry without taking focus from the page menu', async () =
   pending.resolve(new HttpResponse(null, { status: 201 }))
 
   expect(
-    await screen.findByRole('button', { name: 'Page 2', pressed: true }),
+    await screen.findByRole('heading', { name: 'Page 2 · 2:1–2:5' }),
   ).toBeVisible()
   expect(menu).toHaveFocus()
 })

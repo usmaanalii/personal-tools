@@ -1,4 +1,4 @@
-import { render } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { onTestFinished, vi } from 'vitest'
 import { http, HttpResponse } from 'msw'
@@ -10,6 +10,14 @@ import '../quran-questions-recall-page'
 export const accountId = '6a494025-4f10-43a2-863a-0d1bbbdb39cb'
 const backend = 'https://study.example.test'
 export const questions = `${backend}/rest/v1/prototype_quran_questions_recall__questions`
+
+export async function openStudyTool(
+  user: ReturnType<typeof userEvent.setup>,
+  name: string,
+) {
+  await user.click(await screen.findByRole('button', { name: 'Page menu' }))
+  await user.click(screen.getByRole('button', { name }))
+}
 
 export function deferChapterRequest() {
   const pending = Promise.withResolvers<Response>()

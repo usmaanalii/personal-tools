@@ -11,6 +11,7 @@ import {
   getStudyPassageWord,
 } from '@prototype/src/features/study/study-mushaf-location'
 import type { StudyQuestion } from '@prototype/src/features/study/study-question-client'
+import { openingWordLimit } from '../verify-sequence'
 import {
   getExcerptSpans,
   matchExcerpt,
@@ -127,7 +128,8 @@ export async function getRecallTargets(
 
       if (!page) throw new Error('Missing page')
 
-      const words = getReferencedWords(page)
+      const printed = getReferencedWords(page)
+      const words = printed
         .filter(({ ref }) => getAayahReference(ref) === reference)
         .map((word) => ({ ...word, page: page.number }))
 
@@ -165,12 +167,28 @@ export async function getRecallTargets(
 
           return saved?.entry.data.ref === reference ? [saved] : []
         }) ?? []
-      const pending = explanations.flatMap(
-        (saved) => getExplanationTargets(saved, words).refs,
+      const destinations = new Set(
+        questions?.flatMap(
+          (question) =>
+            question.capture_details?.sequence?.entry.data.steps.map(
+              ({ to }) => to,
+            ) ?? [],
+        ),
       )
+      const openings = printed.filter(
+        ({ ref }) =>
+          destinations.has(getAayahReference(ref)) &&
+          Number(ref.split(':')[2]) <= openingWordLimit,
+      )
+      const pending = [
+        ...explanations.flatMap(
+          (saved) => getExplanationTargets(saved, words).refs,
+        ),
+        ...openings.map(({ ref }) => ref),
+      ]
       const blocked = exposesAnswer(
         entry.recall.reveal,
-        words.filter((word) => pending.includes(word.ref)),
+        printed.filter((word) => pending.includes(word.ref)),
         explanations.map((saved) => saved.entry.recall.reveal),
       )
 

@@ -10,7 +10,9 @@ While the original Mushaf page loads, you can still edit the question or start a
 
 After you save or cancel a draft or edit, focus returns to the control that opened it unless you’ve moved to another control. If you leave the form while a passage check or save is in progress, an error won’t pull focus back into the form.
 
-Select a word and choose whether to attach the question to that word or the whole aayah. Open **Library** for an unlinked question. An unanswered question can have a title, favourite, topics, a personal note and one described PNG, JPEG or WebP image up to 256 KiB. **Undo removal** is available in the current view.
+Select a word and tap **Ask** to attach a question to that word or the whole aayah. Open **Library** for an unlinked question. An unanswered question can have a title, favourite, topics, a personal note and one described PNG, JPEG or WebP image up to 256 KiB. **Undo removal** is available in the current view.
+
+**Find similar** looks for the same normalised word in other aayaat and checks the excerpt against the reading edition. **More actions** lists saved questions for the selected location and comparisons linked to the aayah. Use **Page menu → Compare and recall** for prompts with covered words.
 
 If you start editing another question while a removal or undo is in progress, you can keep typing in the draft when it finishes.
 
@@ -32,7 +34,7 @@ Open a saved question to add a follow-up with its own title and link. The parent
 
 Use **Edit question** to add a quotation, memory cue, book citation or source URL. Choose **I checked this source** after checking a citation yourself. Editing the supported answer or quotation clears the check and leaves the citation attached.
 
-In Library, choose **Paste a ChatGPT answer** for the version 1 capture instruction and sample. Preview the JSON, check the matched QUL positions, and edit the question, summary or explanation before saving. A missing or ambiguous word stays unlinked. The preview keeps tables, diagrams, shapes, charts and image references in order. Attach images privately or keep their descriptions. Use a text fallback for unsupported blocks. Pasting the same submission again keeps its existing saved entry.
+In Library, choose **Paste a ChatGPT answer** for the version 1 capture instruction and sample. Preview the JSON, check the matched QUL positions and edit the question or summary. For a missing or ambiguous word, correct the JSON or choose **Keep unverified references unlinked**. Open **Answer, sources and visuals** to edit the explanation and check the order of tables, diagrams, shapes, charts and image references. Attach images privately or keep their descriptions. Use a text fallback for unsupported blocks. Pasting the same submission again keeps its existing saved entry.
 
 When a manual or pasted draft shares a phrase or passage with a saved question, you can open the existing entry, save the draft as its follow-up, or keep both. If the lookup fails, you can return and retry or save without comparing.
 
@@ -40,7 +42,11 @@ If you move to search while the library checks your draft, focus stays in search
 
 ### Can ChatGPT save or retrieve a study answer directly?
 
-**Paste a ChatGPT answer** also accepts a version 2 [comparison](test-utils/comparison.json), [explanation](test-utils/explanation.json) or [occurrences answer](test-utils/occurrences.json). Use **Import Qaf chats** for a private version 1 or 2 conversation file. Quran Questions & Recall has no live ChatGPT connection. See the [iPhone assessment](#sending-one-answer-from-an-iphone).
+**Paste a ChatGPT answer** also accepts a version 2 [comparison](test-utils/comparison.json), [explanation](test-utils/explanation.json), [occurrences answer](test-utils/occurrences.json) or [sequence](test-utils/sequence.json). Use **Import Qaf chats** for a private version 1 or 2 conversation file. Quran Questions & Recall has no live ChatGPT connection. See the [iPhone assessment](#sending-one-answer-from-an-iphone).
+
+For `type: "sequence"`, supply at least one entry in `data.steps`. Each step needs two consecutive aayah references (`from` and `to`), the final word or words of the first aayah (`ending`) and the first three words of the next (`opening`). If the next aayah has fewer than three words, include it in full. Start each subsequent step at the preceding `to`. Use the printed Arabic spelling.
+
+The saved question keeps the original JSON and parsed entry in `capture_details.sequence`. Each time you open it, the reader checks the selected edition against the Quran index before showing the words. Study and recall share the same steps. The rating belongs to the whole question and stays in this browser for the signed-in learner.
 
 For `type: "occurrences"`, supply an Arabic `query`, inclusive `from` and `to` references, `coverage` and a list of `matches` in `data`. Each match needs a `ref` and a consecutive `context` that identifies one occurrence. The reader checks whole words in the selected edition and counts each span once, even when several contexts identify it.
 
@@ -94,7 +100,7 @@ Keep ambiguous turns under `Review`. A URL alone cannot establish who wrote a qu
 
 | Route                                                                                                   | Setup and account                                                                                                                                                                                                                                                                                      | What travels and who confirms                                                                                                                                                          |
 | ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Private file                                                                                            | Prepare on a host with project history access. Sign in to Quran Questions & Recall on the phone. Once the file is in Files, the preparation computer can be off.                                                                                                                                       | Choose chats, inspect turns and tap **Save selected turns**. The file can include private screenshots within the limits above.                                                         |
+| Private file                                                                                            | Prepare on a host with project history access. Sign in to Quran Questions & Recall on the phone. Once the file is in Files, the preparation computer can be off.                                                                                                                                       | Choose chats, preview their turns and tick the ones to save. The file can include private screenshots within the limits above.                                                         |
 | [Sites-hosted plugin](https://help.openai.com/en/articles/20001547-hosting-a-plugin-with-chatgpt-sites) | The owner publishes a Site with one submission tool. Connect the plugin and authorise the external inbox separately. [Plugin availability](https://help.openai.com/en/articles/20001256-plugins-in-chatgpt) depends on permissions and client capabilities. Sites plugins can be created across plans. | Hosting removes the need for an always-on laptop. Mobile directory access does not establish tool access in a project. Check the actual prompt, destination and payload on the device. |
 | [Remote MCP write tool](https://developers.openai.com/api/docs/guides/custom-mcp-server)                | Host an HTTPS endpoint with scoped OAuth. [Custom server setup](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt) is web-only for Business and Enterprise/Edu with workspace controls. A hosted server can run independently of a laptop.                         | Writes normally prompt for confirmation, subject to permissions. Limit the tool to creating a pending item. Require separate learner confirmation in Quran Questions & Recall.         |
 
@@ -160,11 +166,13 @@ If the browser saves a rating but loses your place in the session, you may see t
 
 ## Memorisation maps and transitions
 
-Open a saved question and expand **Memorisation map**. Enter a theme, one aayah or range such as `19:65–66`, and an optional cue. **Save section** adds it to the end of the map for this question. Reopen the question to see the sections in the same order. **Hide themes** leaves the references and cues visible. Use **Reveal themes** to check your recall.
+Open a saved question, expand **Memorisation map** and choose **Add section**. Enter a theme, one aayah or range such as `19:65–66`, and an optional cue. **Save section** adds it to the end of the map. If the reference is invalid, correct the range and save again. The theme and cue stay in the form. **Hide themes** leaves the references and cues visible. **Reveal themes** restores the same order.
 
 Choose a section’s reference to open its first aayah. If the question records an edition and page for that starting aayah, the section keeps them even after you switch editions. Otherwise the reader uses the QUL index and leaves the saved edition unset.
 
-On an answered question, expand **Practise transitions**. Enter the preceding aayah, for example `19:65`, and choose **Save transition**. Choose **Review 19:65–66** to read the cue. Recite what comes next, then choose **Reveal next opening** to check the first three words. Choose **Recalled** or **Try again**, then **Return to explanation**. A transition stays within one Surah.
+On an answered question, choose **Add transition** in the map. Enter the preceding aayah, for example `19:65`, and choose **Save transition**. A transition stays within one surah. Under **Saved transitions**, choose **Review 19:65–66**. If the text is unavailable, choose the same entry to retry.
+
+Read the last four words of the aayah, or the whole aayah if it is shorter. Recite what comes next, then choose **Reveal next opening** to check the first three words. Choose **Recalled** or **Try again** to save the result for this transition. **Back** returns to its row. You can also go back before rating.
 
 This browser stores maps, transitions and the latest transition result separately for each signed-in account. They do not sync across devices. Clearing site data removes them.
 
@@ -178,9 +186,9 @@ The list shows up to five matches at a time and skips the passages you’re comp
 
 ## Recitation mistakes
 
-Sign in, open **Reader** and turn on **Log mistakes**. Select the word, check the reference, then choose red × **Wrong wording**, brown □ **Forgotten word** or orange △ **Vowel error**. Check the local date, add an optional explanation and choose **Save mistake**. Select the word again for a new occurrence, even on the same day. Retrying a failed save keeps the same observation. Turn off **Log mistakes** to resume question capture.
+Sign in and choose **Page menu → Mistake history → Log mistakes**. Select the word, check the reference, then choose red × **Wrong wording**, brown □ **Forgotten word** or orange △ **Vowel error**. Check the local date, add an optional explanation and choose **Save mistake**. Select the word again for a new occurrence, even on the same day. Retrying a failed save keeps the same observation. Turn off **Log mistakes** to resume question capture.
 
-Below the page, the bars and table show total observations per day. History groups each mistake type by Surah, aayah and word position. **Resolve** and **Reopen** keep all dates and counts. Recording another occurrence reopens a resolved difficulty. Choose **Open word** beside a date to scroll to the highlighted word in the recorded edition. **Return to mistake history** restores focus and the original scroll position of that entry.
+In **Mistake history**, the bars and table show total observations per day. History groups each mistake type by Surah, aayah and word position. **Resolve** and **Reopen** keep all dates and counts. Recording another occurrence reopens a resolved difficulty. Choose **Open word** beside a date to scroll to the highlighted word in the recorded edition. **Return to mistake history** restores focus and the original scroll position of that entry.
 
 The browser keeps observations and explanations in local storage under the signed-in account. They do not sync. Signing out leaves them on the device. Anyone with access to browser storage can read them. Clearing site data removes them.
 

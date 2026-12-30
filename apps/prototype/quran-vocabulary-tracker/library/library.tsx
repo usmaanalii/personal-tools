@@ -1,4 +1,5 @@
 import { LibraryResults } from './library-results'
+import { LibraryReview } from '../review/library-review'
 import {
   infiniteQueryOptions,
   keepPreviousData,
@@ -308,36 +309,27 @@ function AccountLibrary({
             entriesRegion.current?.focus()
             void refetch()
           }}
-          onUseAlternate={
-            !page && searchControls.search.grammarMatchingSource === 'qul'
-              ? () => {
-                  entriesRegion.current?.focus()
-                  searchControls.updateSearch({
-                    ...searchControls.search,
-                    grammarMatchingSource: 'quran-com',
-                  })
-                }
-              : undefined
-          }
         />
       )}
 
-      <LibraryResults
-        page={page}
-        items={activePage?.items}
-        loading={!activePage && !retrievalFailed}
-        searchControls={searchControls}
-        pending={pending}
-        onRemove={remove}
-      >
-        <LibraryFeedback
-          status={changeStatus}
-          error={changeError}
+      <LibraryReview client={client.review}>
+        <LibraryResults
+          page={page}
+          items={activePage?.items}
+          loading={!activePage && !retrievalFailed}
+          searchControls={searchControls}
           pending={pending}
-          onUndo={removal ? undo : undefined}
-          undoRef={undoButton}
-        />
-      </LibraryResults>
+          onRemove={remove}
+        >
+          <LibraryFeedback
+            status={changeStatus}
+            error={changeError}
+            pending={pending}
+            onUndo={removal ? undo : undefined}
+            undoRef={undoButton}
+          />
+        </LibraryResults>
+      </LibraryReview>
 
       {activePage?.nextCursor && (
         <LibraryPagination

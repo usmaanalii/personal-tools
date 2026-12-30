@@ -1,0 +1,29 @@
+{
+  "version": 2,
+  "type": "sequence",
+  "question": "What follows each ending in Maryam 64–66?",
+  "answer": "Practise both links in order.",
+  "recall": {
+    "prompt": "What comes next?",
+    "reveal": "Read the next opening."
+  },
+  "data": {
+    "steps": [
+      {
+        "from": "19:64",
+        "to": "19:65",
+        "ending": "رَبُّكَ نَسِيّٗا",
+        "opening": "رَّبُّ ٱلسَّمَٰوَٰتِ وَٱلۡأَرۡضِ"
+      },
+      {
+        "from": "19:65",
+        "to": "19:66",
+        "ending": "تَعۡلَمُ لَهُۥ سَمِيّٗا",
+        "opening": "وَيَقُولُ ٱلۡإِنسَٰنُ أَءِذَا"
+      }
+    ]
+  },
+  "details": [],
+  "sources": [],
+  "qafWorks": []
+}

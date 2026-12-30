@@ -32,6 +32,8 @@ export function ReaderLayout({
               !document
                 .elementFromPoint(event.clientX, event.clientY)
                 ?.closest('button, a, input')
+
+            if (touchedMargin.current) event.stopPropagation()
           }}
           onClickCapture={(event) => {
             if (event.detail === 0 || !(event.target instanceof Element)) return

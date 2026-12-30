@@ -1,5 +1,16 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import QuranQuestionsRecallPage from './quran-questions-recall-page'
+import { useRef, useState } from 'react'
+import { Button } from '@scratch-pages/ui'
+import type { StudyQuestion } from '../src/features/study/study-question-client'
+import QuranQuestionsRecallPage, {
+  studyShell,
+} from './quran-questions-recall-page'
+import { StudyHistoryForm } from './study-history-form'
+import { SavedAnswerText } from './qaf-answer'
+import history from './test-utils/qaf-history.json'
+import { StudyMemoryMap } from './study-memory-map'
+import { StudyPage } from './mushaf/study-page'
+import { useReadingControls } from '../src/features/mushaf/reading-controls'
 import { StudyQuestionList } from './study-question-list'
 import { ComparisonAnswer, ComparisonPreview } from './comparison-answer'
 import {
@@ -9,6 +20,7 @@ import {
 } from './test-utils/saved-comparison'
 import { ProtectedPage } from './mushaf/protected-page'
 import { buildOccurrencesExample } from './test-utils/saved-occurrences'
+import { buildSequenceExample } from './test-utils/saved-sequence'
 import { ReadingComparison as ComparisonCue } from './mushaf/reading-comparison'
 import { createQulSource } from '../src/features/mushaf/mushaf-pages'
 import { MushafPage } from '../src/features/mushaf/mushaf-page'
@@ -33,6 +45,94 @@ type Story = StoryObj<typeof meta>
 export const Loading: Story = {}
 export const Empty: Story = { args: { questions: [] } }
 export const Failure: Story = { args: { failed: true } }
+
+const mapQuestion = {
+  id: crypto.randomUUID(),
+  question: 'How do these aayahs connect?',
+  answer: 'Consider the change of speaker.',
+  page: null,
+  edition: null,
+  surah: null,
+  aayah: null,
+  word: null,
+}
+
+export const MemorisationMap: Story = {
+  parameters: { layout: 'fullscreen' },
+  beforeEach: () => {
+    const mapKey = `study-map:storybook:${mapQuestion.id}`
+    const transitionsKey = `study-transitions:storybook:${mapQuestion.id}`
+    const sections = [
+      { start: 65, end: 65, theme: 'Worship and patience' },
+      { start: 66, end: 67, theme: 'Resurrection' },
+      { start: 68, end: 70, theme: 'Gathering' },
+    ].map(({ start, end, theme }) => ({
+      id: crypto.randomUUID(),
+      passage: { surah: 19, start, end },
+      theme,
+      cue: '',
+    }))
+
+    localStorage.setItem(mapKey, JSON.stringify(sections))
+    localStorage.setItem(
+      transitionsKey,
+      JSON.stringify([{ passage: { surah: 19, start: 65, end: 66 } }]),
+    )
+
+    return () => {
+      localStorage.removeItem(mapKey)
+      localStorage.removeItem(transitionsKey)
+    }
+  },
+  render: () => (
+    <div className={`${studyShell} mx-auto max-w-xl p-4`}>
+      <StudyMemoryMap
+        accountId="storybook"
+        question={mapQuestion}
+        onOpen={() => {}}
+      />
+    </div>
+  ),
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByText('Memorisation map'))
+  },
+}
+
+export const Sequence: Story = {
+  parameters: { layout: 'padded' },
+  render: () => (
+    <div className="mx-auto max-w-xl bg-ui-surface font-ui-body text-ui-foreground">
+      <ComparisonPreview
+        comparison={buildSequenceExample().capture_details.sequence}
+        heading={null}
+      />
+    </div>
+  ),
+}
+
+export const SequenceRecall: Story = {
+  parameters: { layout: 'fullscreen' },
+  render: () => (
+    <div className="mx-auto box-border max-w-xl p-4 **:box-border">
+      <ProtectedPage
+        questions={[
+          {
+            id: crypto.randomUUID(),
+            ...buildSequenceExample(),
+            word: null,
+            edition: null,
+            page: null,
+            surah: null,
+            aayah: null,
+          },
+        ]}
+        number={310}
+        source={createQulSource(import.meta.env.STORYBOOK_QUL_ASSETS)}
+        onRate={() => {}}
+      />
+    </div>
+  ),
+}
 
 export const Occurrences: Story = {
   parameters: { layout: 'padded' },
@@ -70,12 +170,98 @@ export const OccurrenceRecall: Story = {
   ),
 }
 
+function HistoryExample() {
+  const [source] = useState(() =>
+    createQulSource(import.meta.env.STORYBOOK_QUL_ASSETS),
+  )
+  const [saved, setSaved] = useState<readonly StudyQuestion[]>([])
+  const [open, setOpen] = useState<StudyQuestion>()
+  const [closed, setClosed] = useState(false)
+  const lifetime = useRef(new AbortController())
+  const failOnce = useRef(true)
+
+  if (closed)
+    return <Button onClick={() => setClosed(false)}>Import Qaf chats</Button>
+
+  return (
+    <main className={studyShell}>
+      <div className="mx-auto max-w-xl p-4">
+        <div hidden={Boolean(open)}>
+          <StudyHistoryForm
+            source={source}
+            questions={saved}
+            onOpen={setOpen}
+            onClose={() => setClosed(true)}
+            reload={async () => saved}
+            operations={{
+              lifetime,
+              onExpired: () => {},
+              client: {
+                async importQuestion(question) {
+                  if (question.parent_id && failOnce.current) {
+                    failOnce.current = false
+                    throw new Error('Example save failure')
+                  }
+
+                  if (saved.some(({ id }) => id === question.id))
+                    return 'skipped'
+
+                  setSaved((current) => [...current, question])
+
+                  return 'saved'
+                },
+              },
+            }}
+          />
+        </div>
+
+        {open && (
+          <>
+            <Button
+              icon="back"
+              variant="ghost"
+              onClick={() => setOpen(undefined)}
+            >
+              Back to saved questions
+            </Button>
+
+            <h2 dir="auto">{open.question}</h2>
+
+            <SavedAnswerText question={open} />
+          </>
+        )}
+      </div>
+    </main>
+  )
+}
+
+export const QafHistory: Story = {
+  parameters: { layout: 'fullscreen' },
+  render: () => <HistoryExample />,
+  play: async ({ canvas, userEvent }) => {
+    const sample = new File([JSON.stringify(history)], 'study-history.json', {
+      type: 'application/json',
+    })
+
+    const picker = canvas.getByLabelText<HTMLInputElement>('Qaf history file')
+    const transfer = new DataTransfer()
+    transfer.items.add(sample)
+    picker.files = transfer.files
+    picker.dispatchEvent(new Event('change', { bubbles: true }))
+    await userEvent.click(
+      await canvas.findByRole('checkbox', { name: 'Passage comparisons' }),
+    )
+  },
+}
+
 export const ComparisonImport: Story = {
-  parameters: { layout: 'padded' },
+  parameters: { layout: 'fullscreen' },
   render: () => (
-    <div className="mx-auto max-w-xl rounded-ui-card border border-ui-border bg-ui-surface p-4 font-ui-body text-ui-foreground">
-      <ComparisonPreview comparison={comparison} heading={null} />
-    </div>
+    <main className={studyShell}>
+      <div className="mx-auto max-w-xl p-4">
+        <ComparisonPreview comparison={comparison} heading={null} />
+      </div>
+    </main>
   ),
 }
 
@@ -129,7 +315,7 @@ export const ReadingComparison: Story = {
           question={question}
           onRecalled={() => {}}
           comparison={question.capture_details.comparison}
-          origin="2:58"
+          origins={['2:58']}
           page={9}
           source={source}
         />
@@ -138,6 +324,37 @@ export const ReadingComparison: Story = {
       </div>
     )
   },
+}
+
+function WordStudyExample() {
+  const reading = useReadingControls('Quran Questions & Recall')
+  const [page, setPage] = useState(9)
+  const [question] = useState(() => ({
+    ...buildReadingExample(),
+    id: crypto.randomUUID(),
+    word: null,
+    edition: null,
+    page: null,
+    surah: null,
+    aayah: null,
+  }))
+
+  return (
+    <main className={studyShell}>
+      <StudyPage
+        reading={reading}
+        number={page}
+        questions={[question]}
+        assetBaseUrl={import.meta.env.STORYBOOK_QUL_ASSETS}
+        onPageChange={setPage}
+      />
+    </main>
+  )
+}
+
+export const WordStudy: Story = {
+  parameters: { layout: 'fullscreen' },
+  render: () => <WordStudyExample />,
 }
 
 export const SignedOut: Story = {

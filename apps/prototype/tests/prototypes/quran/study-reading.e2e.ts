@@ -5,6 +5,7 @@ import {
   buildExplanationExample,
 } from '../../../quran-questions-recall/test-utils/saved-comparison'
 import { mockGoogleSignIn } from './sign-in-fixture'
+import { buildSequenceExample } from '../../../quran-questions-recall/test-utils/saved-sequence'
 
 async function openReadingSettings(page: Page) {
   const settings = page.getByRole('button', { name: 'Reading settings' })
@@ -45,7 +46,7 @@ async function openAdaptive(
   await page.getByRole('button', { name: 'Page menu' }).click()
   await page.getByRole('link', { name: 'Sign in' }).click()
   await page.getByRole('button', { name: 'Sign in with Google' }).click()
-  await page.getByRole('button', { name: 'Log mistakes' }).waitFor()
+  await page.getByRole('region', { name: `Page ${number}` }).waitFor()
   await openReadingSettings(page)
   await page.getByRole('button', { name: 'Adaptive' }).click()
   await expect(page.getByRole('button', { name: 'Done' })).toBeInViewport({
@@ -60,7 +61,7 @@ async function openAdaptive(
   ).toBeVisible()
 }
 
-test('word targets follow the resized lines and the first tap after a pinch keeps the new question in view', async ({
+test('Ask attaches the word tapped after a pinch and keeps the question in view as lines resize', async ({
   page,
   baseURL,
 }) => {
@@ -118,6 +119,7 @@ test('word targets follow the resized lines and the first tap after a pinch keep
     touchPoints: [],
   })
 
+  await page.getByRole('button', { name: 'Ask' }).click()
   await expect(page.getByRole('radio', { name: /Word.*إِنَّ/ })).toBeChecked()
   const question = page.getByRole('textbox', { name: 'Question', exact: true })
   await expect(question).toBeFocused()
@@ -136,6 +138,8 @@ test('the selected mistake stays in view when Adaptive wraps onto more lines', a
 }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await openAdaptive(page, baseURL, 3, [])
+  await page.getByRole('button', { name: 'Page menu' }).click()
+  await page.getByRole('button', { name: 'Mistake history' }).click()
   await page.getByRole('button', { name: 'Log mistakes' }).click()
   await page.getByRole('button', { name: 'سَوَآءٌ', exact: true }).click()
   const heading = page.getByRole('heading', { name: /Record mistake.*2:6:4/ })
@@ -191,6 +195,34 @@ test('Adaptive carries from the reader to missing-word recall and conceals the a
   expect(await passage.ariaSnapshot()).toContain(question.answer)
 })
 
+async function openPagePractice(page: Page) {
+  await page.getByRole('button', { name: 'Page menu' }).click()
+  await page.getByRole('button', { name: 'Compare and recall' }).click()
+}
+
+test('both sequence references fit on one recall line at 320px', async ({
+  page,
+  baseURL,
+}) => {
+  await page.setViewportSize({ width: 320, height: 844 })
+
+  await openAdaptive(page, baseURL, 310, [buildSequenceExample()])
+  await openPagePractice(page)
+
+  const first = page.getByRole('button', { name: 'Recall 19:65' })
+  const second = page.getByRole('button', { name: 'Recall 19:66' })
+  const start = await first.boundingBox()
+  const end = await second.boundingBox()
+
+  if (!start || !end) throw new Error('Missing sequence references')
+
+  expect(end.y).toBe(start.y)
+  expect(end.x).toBeGreaterThanOrEqual(start.x + start.width)
+  expect(end.x + end.width).toBeLessThanOrEqual(320)
+  await expect(first).toHaveText('19:65')
+  await expect(second).toHaveText('19:66')
+})
+
 test('adaptive practice reveals only the selected answer and keeps the other covered in Strict', async ({
   page,
   baseURL,
@@ -202,6 +234,7 @@ test('adaptive practice reveals only the selected answer and keeps the other cov
   const reader = page.getByRole('region', { name: 'Page 9' })
   await expect(reader.getByText('Missing word')).toHaveCount(7)
 
+  await openPagePractice(page)
   await page.getByRole('button', { name: 'Recall 2:58' }).click()
 
   const panel = page.getByRole('dialog')
@@ -230,6 +263,7 @@ test('adaptive comparison brings the covered words into view on both pages', asy
   baseURL,
 }) => {
   await openAdaptive(page, baseURL, 9, [buildReadingExample()])
+  await openPagePractice(page)
   await page.getByRole('button', { name: 'Recall 2:58' }).click()
   const panel = page.getByRole('dialog')
   const passage = panel.getByRole('region')
@@ -250,7 +284,7 @@ test('adaptive comparison brings the covered words into view on both pages', asy
   expect(await passage.ariaSnapshot()).not.toContain('حِطَّةٞ')
 })
 
-test('guests can switch to Adaptive from the menu and return focus without adding inactive word buttons', async ({
+test('guest actions share the reader colour and restore focus at the same Adaptive word position', async ({
   page,
 }) => {
   await page.goto('./quran-questions-recall/?page=1')
@@ -263,6 +297,22 @@ test('guests can switch to Adaptive from the menu and return focus without addin
   await expect(page.getByRole('button', { name: 'Page menu' })).toBeFocused()
   const passage = page.getByRole('region', { name: 'Page 1' })
   await expect(passage.locator('canvas').first()).toBeVisible()
-  await expect(passage.getByRole('button', { name: 'بِسۡمِ' })).toHaveCount(0)
-  expect(await passage.ariaSnapshot()).toContain('بِسۡمِ')
+  const word = passage.getByRole('button', { name: 'بِسۡمِ' })
+  const position = await word.boundingBox()
+
+  await word.press('Enter')
+
+  const ask = page.getByRole('link', { name: 'Ask, sign in' })
+  const find = page.getByRole('button', { name: 'Find similar' })
+  await expect(ask).toBeVisible()
+  await expect(ask).toHaveCSS(
+    'color',
+    await find.evaluate((element) => getComputedStyle(element).color),
+  )
+  expect(await word.boundingBox()).toEqual(position)
+
+  await page.getByRole('button', { name: 'Close selection' }).press('Enter')
+
+  await expect(word).toBeFocused()
+  expect(await word.boundingBox()).toEqual(position)
 })

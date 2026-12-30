@@ -4,6 +4,7 @@ import trial from './logos/trial.svg'
 import coverage from './logos/coverage.svg'
 import digitalkhatt from './logos/digitalkhatt.svg'
 import explorer from './logos/explorer.svg'
+import home from './logos/home.svg'
 import library from './logos/library.svg'
 import listening from './logos/listening.svg'
 import page from './logos/page.svg'
@@ -19,6 +20,7 @@ const logos = {
   coverage,
   digitalkhatt,
   explorer,
+  home,
   library,
   listening,
   page,

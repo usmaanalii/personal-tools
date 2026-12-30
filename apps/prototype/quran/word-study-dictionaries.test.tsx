@@ -1,6 +1,6 @@
 /// <reference lib="es2024.promise" />
 import { screen } from '@testing-library/react'
-import { afterEach, expect, it } from 'vitest'
+import { afterEach, expect, it, onTestFinished, vi } from 'vitest'
 import { http, HttpResponse } from 'msw'
 import { server } from '../src/test-server'
 import { buildWord } from '@prototype/src/features/quran/quran-fixtures.test-data'
@@ -15,6 +15,108 @@ import {
 } from './test-utils/occurrence-dictionaries'
 
 afterEach(() => window.history.pushState({}, '', '/'))
+
+it('keeps flagging above the tabs and sources beside word navigation in each dictionary', async () => {
+  vi.stubEnv('VITE_HANS_WEHR', 'local')
+  onTestFinished(() => {
+    vi.unstubAllEnvs()
+  })
+
+  server.use(
+    http.get(occurrence, () => HttpResponse.json(buildDictionaries())),
+    http.get('*/__hans-wehr', () =>
+      HttpResponse.json([
+        { id: 1, word: 'اسم', definition: 'اسم ism name', match: 'headword' },
+      ]),
+    ),
+  )
+
+  const { user, word } = await renderWords({ verseWords: [buildWord()] })
+
+  await user.click(word)
+
+  for (const [name, source] of [
+    ['Hans Wehr', 'Source and scan'],
+    ['Lane’s', 'Source notes'],
+    ['Mufradāt', 'Source pages'],
+  ] as const) {
+    await user.click(screen.getByRole('tab', { name }))
+
+    await screen.findByRole('article')
+
+    expect(screen.getByText('Flag for review')).toAppearBefore(
+      screen.getByRole('tablist'),
+    )
+    const control = screen.getByRole('button', { name: source })
+    expect(screen.getByRole('tabpanel')).toAppearBefore(control)
+    expect(control).toAppearBefore(
+      screen.getByRole('button', { name: 'Next word' }),
+    )
+
+    await user.click(control)
+    expect(screen.getByRole('dialog', { name: source })).toHaveTextContent(
+      'English word data · Quran Foundation',
+    )
+    await user.keyboard('{Escape}')
+    expect(control).toHaveFocus()
+  }
+})
+
+it('keeps a stem’s part of speech in view without inventing a dictionary form or root', async () => {
+  const details = buildDictionaries()
+  const grammar = {
+    status: 'available',
+    segments: [
+      {
+        kind: 'stem',
+        arabic: 'مَا',
+        partOfSpeech: 'Particle',
+        lemma: null,
+        root: null,
+        features: [],
+      },
+    ],
+  }
+
+  server.use(
+    http.get(occurrence, () =>
+      HttpResponse.json({
+        ...details,
+        grammar: { ...details.grammar, result: grammar },
+      }),
+    ),
+  )
+
+  const { user, word } = await renderWords({ verseWords: [buildWord()] })
+
+  await user.click(word)
+  await screen.findByText(/Stem.*Particle/)
+
+  const context = screen.getByLabelText('In this aayah')
+
+  expect(context).toHaveTextContent('Particle')
+  expect(context).not.toHaveTextContent(/Dictionary form|Root/)
+})
+
+it('keeps the translation and verified stem above the tabs when switching dictionaries', async () => {
+  server.use(http.get(occurrence, () => HttpResponse.json(buildDictionaries())))
+  const { user, word } = await renderWords({ verseWords: [buildWord()] })
+
+  await user.click(word)
+  await user.click(screen.getByRole('tab', { name: 'Lane’s' }))
+
+  const summary = await screen.findByLabelText('In this aayah')
+  expect(summary).toHaveTextContent('In (the) name')
+  expect(summary).toHaveTextContent(/Noun.*Dictionary form.*ٱسْم.*Root.*سمو/)
+  expect(summary).toAppearBefore(
+    screen.getByRole('tablist', { name: 'Word details' }),
+  )
+
+  await user.click(screen.getByRole('tab', { name: 'Mufradāt' }))
+
+  expect(summary).toBeVisible()
+  expect(await screen.findByText('Mention in the article')).toBeVisible()
+})
 
 it('keeps a conflicting vocalisation behind the matching Lane lemma', async () => {
   const details = buildDictionaries()
@@ -53,9 +155,7 @@ it('previews the passage containing والاسم from the fetched lemma before e
   expect(screen.getByText('والاسم')).toBeVisible()
   expect(screen.getByText(/ما يعرف به ذات الشيء/)).toBeVisible()
 
-  await user.click(
-    screen.getByRole('button', { name: 'Read full Arabic entry' }),
-  )
+  await user.click(screen.getByRole('button', { name: 'Read more' }))
 
   expect(screen.getByText(/^سما : سماء/)).toBeVisible()
   expect(screen.getByText(/والاسم ما يعرف به ذات الشيء/)).toBeVisible()
@@ -74,7 +174,7 @@ it('shows the matching Lane reading from the fetched grammar and collapses other
   await user.click(word)
   await user.click(screen.getByRole('tab', { name: 'Lane’s' }))
 
-  expect(await screen.findByText(/Reading match/)).toHaveTextContent(
+  expect(await screen.findByText('Reading match')).toHaveTextContent(
     'Reading match · ٱسْم',
   )
   expect(screen.getByText('Sense 2')).toBeVisible()
@@ -195,7 +295,7 @@ it('focuses Retry Mufradāt after a failed continuation and preserves focus move
   server.use(http.get(occurrence, () => retry.promise))
   await user.keyboard('{Enter}')
   await screen.findByText('Loading Mufradāt…')
-  const expand = screen.getByRole('button', { name: 'Read full Arabic entry' })
+  const expand = screen.getByRole('button', { name: 'Read more' })
   await user.click(expand)
   retry.resolve(new HttpResponse(null, { status: 503 }))
 
@@ -426,7 +526,7 @@ it('retries only the failed Mufradāt source and keeps Lane available', async ()
   expect(requests).toEqual(['grammar,lane,mufradat', 'mufradat'])
 })
 
-it('flags multiple Lane matches and adds entries in source order across pages and stems', async () => {
+it('labels the first Lane reading as provisional and adds entries in source order across pages and stems', async () => {
   const queries: URLSearchParams[] = []
   const cursor = ['a'.repeat(64), '1', 'b'.repeat(64), 'c'.repeat(64)].join('.')
   const { lane, ...details } = buildDictionaries()
@@ -474,7 +574,8 @@ it('flags multiple Lane matches and adds entries in source order across pages an
   await user.click(screen.getByRole('tab', { name: 'Lane’s' }))
   await screen.findByText('Entry n20831')
 
-  expect(screen.getByText('More than one Lane entry may match.')).toBeVisible()
+  expect(screen.getByText('1 reading match so far')).toBeVisible()
+  expect(screen.queryByText('More than one Lane entry may match.')).toBeNull()
   expect(queries).toHaveLength(1)
 
   const more = () =>
@@ -560,7 +661,10 @@ it('replaces stale Mufradāt articles from the first page without restarting Lan
     screen.getByRole('button', { name: 'Load more Mufradāt entries' }),
   )
 
-  expect(await screen.findByText('OpenITI original · jk-l5840')).toBeVisible()
+  await screen.findByRole('article', { name: 'رحم' })
+  await user.click(screen.getByText('Where this appears'))
+
+  expect(screen.getByText('OpenITI original · jk-l5840')).toBeVisible()
   expect(
     screen.queryByText('OpenITI original · jk-l7446'),
   ).not.toBeInTheDocument()

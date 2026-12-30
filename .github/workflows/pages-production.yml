@@ -2,6 +2,9 @@ name: Pages / Publish verified revision
 
 on:
   workflow_call:
+    secrets:
+      SUPABASE_ACCESS_TOKEN:
+        required: true
     inputs:
       force_backend:
         type: boolean
@@ -155,43 +158,13 @@ jobs:
       - id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5
 
-  verify:
-    name: Verify the published Pages site
+  hosted:
     needs: [selection, deploy]
     if: >-
       !cancelled() && needs.selection.result == 'success' &&
       needs.selection.outputs.eligible == 'true' &&
       needs.selection.outputs.pages == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - name: Require Pages publication to succeed
-        run: |
-          if [ "$DEPLOY_RESULT" != success ]; then
-            printf 'Pages publication was selected but ended with %s.\n' "$DEPLOY_RESULT" >&2
-            exit 1
-          fi
-        env:
-          DEPLOY_RESULT: ${{ needs.deploy.result }}
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        timeout-minutes: 3
-        with:
-          persist-credentials: false
-          sparse-checkout: |
-            .github/actions
-            apps/prototype/digitalkhatt
-            apps/prototype/src
-            apps/prototype/tests
-            packages
-            supabase/functions
-      - uses: ./.github/actions/setup-release-node
-        with:
-          node-version: "24"
-          install-scope: prototype
-      - uses: ./.github/actions/setup-prototype-chromium
-      - name: Verify the public Pages routes
-        run: PLAYWRIGHT_BASE_URL="${PLAYWRIGHT_BASE_URL%/}/" pnpm test:pages
-        env:
-          PLAYWRIGHT_BASE_URL: ${{ needs.deploy.outputs.page_url }}
-          VITE_PROTOTYPE_POLICY_EFFECTIVE_DATE: ${{ (vars.PROTOTYPE_POLICY_EFFECTIVE_DATE || vars.PLAYGROUND_POLICY_EFFECTIVE_DATE) }}
-          VITE_MUSHAF_READER_HOSTED_URL: ${{ vars.MUSHAF_READER_HOSTED_URL }}
+    uses: ./.github/workflows/pages-hosted.yml
+    with:
+      deploy_result: ${{ needs.deploy.result }}
+      page_url: ${{ needs.deploy.outputs.page_url }}

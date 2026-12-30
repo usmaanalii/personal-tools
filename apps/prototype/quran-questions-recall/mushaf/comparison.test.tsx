@@ -8,8 +8,38 @@ import { getQulAssetUrl } from '../../src/features/mushaf/mushaf.test-data'
 import { server } from '../../src/test-server'
 import {
   questions,
+  openStudyTool,
   renderQuranQuestionsRecallPage,
 } from '../test-utils/quran-questions-recall-testing'
+
+it('shows the aayah once beside Compare and Recall on demand and returns focus to the menu', async () => {
+  serveComparison()
+  const { user } = renderQuranQuestionsRecallPage(
+    '/quran-questions-recall/?page=171',
+  )
+  const menu = await screen.findByRole('button', { name: 'Page menu' })
+  await screen.findByRole('region', { name: 'Page 171' })
+
+  expect(screen.queryByRole('button', { name: 'Compare 7:161' })).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Recall 7:161' })).toBeNull()
+  expect(screen.queryByRole('heading', { name: 'Mistake history' })).toBeNull()
+  expect(screen.queryByRole('region', { name: 'Page notes' })).toBeNull()
+
+  await user.click(menu)
+  await user.click(screen.getByRole('button', { name: 'Compare and recall' }))
+
+  const compare = await screen.findByRole('button', { name: 'Compare 7:161' })
+  const recall = screen.getByRole('button', { name: 'Recall 7:161' })
+
+  expect(compare).toHaveTextContent(/^Compare$/)
+  expect(recall).toHaveTextContent(/^Recall$/)
+  expect(screen.getByText('7:161')).toBeVisible()
+
+  await user.click(screen.getByRole('button', { name: 'Close tools' }))
+
+  expect(menu).toHaveFocus()
+  expect(screen.queryByRole('button', { name: 'Compare 7:161' })).toBeNull()
+})
 
 it('opens the Arabic question from 7:161 and returns focus there after visiting 2:58', async () => {
   const question = serveComparison()
@@ -17,6 +47,7 @@ it('opens the Arabic question from 7:161 and returns focus there after visiting 
     '/quran-questions-recall/?page=171',
   )
 
+  await openStudyTool(user, 'Compare and recall')
   const cue = await screen.findByRole('button', { name: 'Compare 7:161' })
 
   await user.click(cue)
@@ -38,7 +69,7 @@ it('opens the Arabic question from 7:161 and returns focus there after visiting 
   expect(screen.getByRole('region', { name: 'Page 171' })).toBeVisible()
 })
 
-it('opens either reference when both linked aayahs share page 9', async () => {
+it('groups both page 9 references under each action and opens the chosen aayah', async () => {
   servePage()
   const example = buildReadingExample()
   const entry = {
@@ -87,7 +118,19 @@ it('opens either reference when both linked aayahs share page 9', async () => {
     '/quran-questions-recall/?page=9',
   )
 
+  await openStudyTool(user, 'Compare and recall')
+
+  expect(await screen.findByText('Compare')).toBeVisible()
+  expect(screen.getByText('Recall')).toBeVisible()
+
   for (const reference of [entry.data.left, entry.data.right]) {
+    expect(
+      screen.getByRole('button', { name: `Recall ${reference}` }),
+    ).toHaveTextContent(reference)
+    expect(
+      screen.getByRole('button', { name: `Compare ${reference}` }),
+    ).toHaveTextContent(reference)
+
     await user.click(
       await screen.findByRole('button', { name: `Compare ${reference}` }),
     )
@@ -106,6 +149,7 @@ it('marks only the changed words in the paired excerpts from 2:58', async () => 
     '/quran-questions-recall/?page=9',
   )
 
+  await openStudyTool(user, 'Compare and recall')
   await user.click(await screen.findByRole('button', { name: 'Compare 2:58' }))
 
   const panel = within(await screen.findByRole('dialog'))
@@ -147,6 +191,7 @@ it('keeps corrections and qualifications visible while opening memory, explanati
     '/quran-questions-recall/?page=9',
   )
 
+  await openStudyTool(user, 'Compare and recall')
   await user.click(await screen.findByRole('button', { name: 'Compare 2:58' }))
 
   const panel = within(await screen.findByRole('dialog'))
@@ -193,6 +238,7 @@ it('shows the corrected takeaway and the learner’s memory aid alone after an e
     '/quran-questions-recall/?page=9',
   )
 
+  await openStudyTool(user, 'Compare and recall')
   await user.click(await screen.findByRole('button', { name: 'Compare 2:58' }))
 
   const panel = within(await screen.findByRole('dialog'))
@@ -252,6 +298,7 @@ it('keeps page 9 on lookup failure and retries the aayah where the excerpt is ab
     '/quran-questions-recall/?page=9',
   )
 
+  await openStudyTool(user, 'Compare and recall')
   await user.click(await screen.findByRole('button', { name: 'Compare 2:58' }))
 
   const panel = within(await screen.findByRole('dialog'))
@@ -285,6 +332,7 @@ it('keeps the printed page when retrying a failed lookup returns no questions', 
     await screen.findByRole('button', { name: 'Retry questions' }),
   )
 
+  await openStudyTool(user, 'Page notes')
   expect(
     await screen.findByText('No questions on this page yet.'),
   ).toBeVisible()

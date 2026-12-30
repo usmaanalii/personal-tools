@@ -1,3 +1,4 @@
+import { useWordDescriptions } from '../src/features/mushaf/use-word-descriptions'
 import { Button } from '@scratch-pages/ui'
 import { useEffect, useId, useLayoutEffect, useState } from 'react'
 import type {
@@ -11,7 +12,11 @@ export type Word = AayahLine['tokens'][number]
 
 type AayahViewProps = Pick<
   MushafPageProps,
-  'onWordActivate' | 'onWordElement' | 'knownWords' | 'showKnownHighlights'
+  | 'onWordActivate'
+  | 'onWordElement'
+  | 'knownWords'
+  | 'practiceWords'
+  | 'showKnownHighlights'
 > & {
   readonly words: readonly Word[]
   readonly selected?: WordReference | undefined
@@ -23,12 +28,16 @@ export function AayahView({
   selected,
   aayah,
   knownWords,
+  practiceWords,
   showKnownHighlights,
   onWordActivate,
   onWordElement,
 }: AayahViewProps) {
   const helpId = useId()
-  const knownId = useId()
+  const { descriptions, getWordProps } = useWordDescriptions(
+    knownWords,
+    practiceWords,
+  )
   const aayahs = new Map<string, readonly Word[]>()
 
   for (const word of words) {
@@ -45,9 +54,7 @@ export function AayahView({
         look up a word.
       </p>
 
-      <span id={knownId} hidden>
-        Known
-      </span>
+      {descriptions}
 
       {Array.from(aayahs).map(([reference, tokens]) => (
         <section
@@ -93,9 +100,7 @@ export function AayahView({
                       dir="rtl"
                       variant="ghost"
                       aria-pressed={selected === ref}
-                      aria-describedby={
-                        knownWords?.has(ref) ? knownId : undefined
-                      }
+                      {...getWordProps(ref)}
                       className="min-h-12 w-full justify-start rounded-none text-2xl leading-relaxed data-[known=true]:bg-ui-primary/15"
                       data-known={
                         showKnownHighlights &&

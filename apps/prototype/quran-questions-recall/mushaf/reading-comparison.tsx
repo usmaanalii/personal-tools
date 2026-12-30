@@ -24,6 +24,7 @@ import {
 } from '@prototype/src/features/mushaf/mushaf-source'
 import { getQulPassagePage } from '@prototype/src/features/mushaf/qul-passage-page'
 import { getMatchingWords } from '../study-comparison-text'
+import { ReferenceButton } from '../reference-button'
 import { ComparisonAnswer, isDisputed } from '../comparison-answer'
 import { getRecallTargets } from './recall-targets'
 import {
@@ -43,7 +44,7 @@ function getExcerptWords(text: string | undefined) {
   return text?.split(' ').map((word, ref) => ({ text: word, ref })) ?? []
 }
 
-function Excerpts({
+export function Excerpts({
   pair,
   data,
 }: {
@@ -104,7 +105,7 @@ export function ReadingComparison(props: {
     StudyQuestion,
     'question' | 'answer' | 'passages' | 'answer_support' | 'capture_details'
   >
-  readonly origin: string
+  readonly origins: readonly string[]
   readonly page: number
   readonly source: MushafSource | undefined
 }) {
@@ -118,16 +119,53 @@ export function ReadingComparison(props: {
     props.question.answer === entry.answer &&
     !entry.details.some(isDisputed)
 
-  return (
-    <>
-      <ComparisonDialog {...props} action="Compare" />
+  const [origin] = props.origins
 
-      {canRecall && <ComparisonDialog {...props} action="Recall" />}
-    </>
+  if (!origin) return null
+
+  function actions(action: DialogProps['action']) {
+    return (
+      <div className="flex flex-wrap items-center gap-x-2 text-sm">
+        <span className="text-ui-muted">{action}</span>
+
+        {props.origins.map((reference) => (
+          <ComparisonDialog
+            key={reference}
+            {...props}
+            origin={reference}
+            action={action}
+          />
+        ))}
+      </div>
+    )
+  }
+
+  if (props.origins.length > 1)
+    return (
+      <>
+        {actions('Compare')}
+
+        {canRecall && actions('Recall')}
+      </>
+    )
+
+  return (
+    <div className="flex flex-wrap items-center gap-x-2 text-sm">
+      <bdi dir="ltr" className="text-ui-muted">
+        {origin}
+      </bdi>
+
+      <ComparisonDialog {...props} origin={origin} action="Compare" />
+
+      {canRecall && (
+        <ComparisonDialog {...props} origin={origin} action="Recall" />
+      )}
+    </div>
   )
 }
 
 type DialogProps = Parameters<typeof ReadingComparison>[0] & {
+  readonly origin: string
   readonly action: 'Compare' | 'Recall'
 }
 
@@ -137,9 +175,9 @@ function ComparisonDialog(props: DialogProps) {
   return (
     <DialogRoot>
       <DialogTrigger asChild>
-        <Button variant="outline" size="compact">
-          {props.action} <bdi dir="ltr">{props.origin}</bdi>
-        </Button>
+        <ReferenceButton aria-label={`${props.action} ${props.origin}`}>
+          {props.origins.length > 1 ? <bdi>{props.origin}</bdi> : props.action}
+        </ReferenceButton>
       </DialogTrigger>
 
       <DialogContent

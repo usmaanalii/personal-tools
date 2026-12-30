@@ -1,6 +1,24 @@
 import { expect, test } from '@playwright/test'
 import { chapters } from '@prototype/src/features/quran/quran-fixtures.test-data'
 
+test('guests can start a review of a page word and see when results disappear', async ({
+  page,
+}) => {
+  await page.goto('quran-vocabulary-tracker/?page=1')
+  await page.getByRole('button', { name: 'Show controls' }).press('Enter')
+  const review = page.getByRole('dialog', { name: 'Review' })
+
+  await page.getByRole('button', { name: 'Review', exact: true }).click()
+  await review.getByRole('checkbox', { name: /1:1:1 / }).check()
+  await review.getByRole('button', { name: 'Start review' }).click()
+
+  await expect(review.getByText('Word 1 of 1')).toBeVisible()
+  await expect(review.getByText('بِسۡمِ')).toBeVisible()
+  await expect(
+    review.getByText('Results disappear when you close Review.'),
+  ).toBeVisible()
+})
+
 test('the selected Adaptive word stays legible over its highlight and keeps arrow navigation after lookup', async ({
   page,
 }) => {
@@ -83,8 +101,8 @@ test('keeps Find beside the page controls and returns focus when the toolbar clo
   const find = page
     .getByRole('navigation', { name: 'Page navigation' })
     .getByRole('button', { name: 'Find' })
-  const read = controls.getByRole('button', { name: 'Read', exact: true })
-  const font = await read.evaluate((el) => getComputedStyle(el).fontSize)
+  const menu = controls.getByRole('button', { name: 'Page menu' })
+  const font = await menu.evaluate((el) => getComputedStyle(el).fontSize)
   const close = controls.getByRole('button', { name: 'Close reading controls' })
 
   await expect(find).toBeInViewport({ ratio: 1 })
@@ -353,9 +371,7 @@ test('opens Find from the Vocabulary navigation and closes it at the saved place
   await expect(find).toBeHidden()
 })
 
-test('shows reading layout in Settings and opens Aayah view', async ({
-  page,
-}) => {
+test('shows reading layout in the page menu', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('quran-vocabulary-tracker/?page=19')
 
@@ -367,10 +383,4 @@ test('shows reading layout in Settings and opens Aayah view', async ({
   await expect(settings.getByText('Reading layout')).toBeVisible({
     timeout: 3000,
   })
-  await settings.getByRole('button', { name: 'Aayah view' }).click()
-
-  await expect(settings).toBeHidden()
-  await expect(
-    page.getByRole('region', { name: 'Aayah 2:126', exact: true }),
-  ).toBeVisible()
 })

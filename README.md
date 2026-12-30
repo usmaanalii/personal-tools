@@ -28,7 +28,7 @@ Choose your edition once in [Profile](https://usmaanalii.github.io/personal-tool
 
 ### Platform and development
 
-- [Prototype home](https://usmaanalii.github.io/personal-tools/) — Browse all available prototypes.
+- <img src="apps/prototype/src/app/logos/home.svg" width="22" height="22" alt="" align="absmiddle"> [Prototype home](https://usmaanalii.github.io/personal-tools/) — Browse all available prototypes.
 - [Storybook](https://usmaanalii.github.io/personal-tools/storybook/) — Shared UI components, themes and Design History.
 - [API documentation](https://usmaanalii.github.io/personal-tools/api-docs/) — Edge Function API reference.
 

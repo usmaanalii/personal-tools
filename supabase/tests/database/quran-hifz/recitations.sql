@@ -71,8 +71,8 @@ select results_eq(
 );
 
 select throws_ok(
-  $$ update public.prototype_hifz_completions set mistakes = 0 $$,
-  '42501', null, 'Logging repetitions does not grant permission to change the original count'
+  $$ update public.prototype_hifz_completions set recorded_at = now() $$,
+  '42501', null, 'Logging repetitions does not grant permission to change the original save time'
 );
 
 set local request.jwt.claim.sub = '22800000-0000-4000-8000-000000000002';

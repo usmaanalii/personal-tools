@@ -15,9 +15,46 @@ runs:
       with:
         path: ~/.cache/ms-playwright
         key: playwright-chromium-${{ runner.os }}-${{ runner.arch }}-${{ steps.browser.outputs.platform }}-${{ steps.browser.outputs.version }}
+    - name: Cache Chromium package downloads
+      id: packages
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ runner.temp }}/chromium-apt/*.deb
+        key: chromium-apt-v1-${{ runner.arch }}-${{ steps.browser.outputs.platform }}-${{ steps.browser.outputs.version }}
+    - name: Verify cached packages against Ubuntu's package index
+      if: steps.packages.outputs.cache-hit == 'true'
+      shell: bash
+      run: |
+        sudo apt-get update -qq
+        for archive in "$RUNNER_TEMP"/chromium-apt/*.deb; do
+          [[ -f "$archive" && ! -L "$archive" ]] || continue
+          filename=${archive##*/}
+          package=${filename%%_*}
+          [[ $package =~ ^[a-z0-9][a-z0-9.+-]+$ ]] || continue
+
+          # APT can reuse an archive based on its size alone.
+          metadata=$(apt-cache show --no-all-versions "$package") || continue
+          expected=$(awk '
+            /^Package: / { name = $2 }
+            /^Version: / { version = $2; gsub(/:/, "%3a", version) }
+            /^Architecture: / { arch = $2 }
+            /^SHA256: / { hash = $2 }
+            END { print hash "  " name "_" version "_" arch ".deb" }
+          ' <<< "$metadata")
+          actual=$(cd "$RUNNER_TEMP/chromium-apt" && sha256sum -- "$filename")
+          [[ $actual == "$expected" ]] || continue
+
+          sudo install -m 0644 "$archive" /var/cache/apt/archives/
+        done
     - name: Install Chromium system dependencies
       shell: bash
       run: pnpm --filter prototype exec playwright install-deps chromium
+    - name: Save downloaded packages for the next run
+      if: steps.packages.outputs.cache-hit != 'true'
+      shell: bash
+      run: |
+        mkdir -p "$RUNNER_TEMP/chromium-apt"
+        find /var/cache/apt/archives -maxdepth 1 -type f -name '*.deb' -exec cp -t "$RUNNER_TEMP/chromium-apt" {} +
     - name: Ensure the pinned Chromium binaries are installed
       shell: bash
       run: pnpm --filter prototype exec playwright install chromium

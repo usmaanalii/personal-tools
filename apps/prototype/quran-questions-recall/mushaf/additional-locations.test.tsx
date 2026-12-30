@@ -15,6 +15,7 @@ import { http, HttpResponse } from 'msw'
 import { server } from '@prototype/src/test-server'
 import {
   questions,
+  openStudyTool,
   renderQuranQuestionsRecallPage,
 } from '../test-utils/quran-questions-recall-testing'
 
@@ -25,6 +26,7 @@ it('returns focus to Add location after removing the last extra location', async
     '/quran-questions-recall/?page=3',
   )
   await user.click(await screen.findByRole('button', { name: 'إِنَّ' }))
+  await user.click(screen.getByRole('button', { name: 'Ask' }))
   const add = screen.getByRole('button', { name: 'Add location' })
   await user.click(add)
   await user.click(await screen.findByRole('button', { name: 'ٱلَّذِينَ' }))
@@ -74,6 +76,7 @@ it('reopens each added location in its saved edition', async () => {
   const { user, unmount } = renderQuranQuestionsRecallPage(`${route}?page=3`)
   const qul = await screen.findByRole('region', { name: 'Page 3' })
   await user.click(within(qul).getByRole('button', { name: 'إِنَّ' }))
+  await user.click(screen.getByRole('button', { name: 'Ask' }))
   const question = screen.getByRole('textbox', { name: 'Question' })
   await user.type(question, title)
   const add = screen.getByRole('button', { name: 'Add location' })
@@ -122,6 +125,7 @@ it('reopens each added location in its saved edition', async () => {
   await user.clear(references)
   await user.type(references, '1:6–7')
   await user.click(screen.getByRole('button', { name: 'Save question' }))
+  await openStudyTool(user, 'Page notes')
   const notes = screen.getByRole('region', { name: 'Page notes' })
   expect(
     await within(notes).findAllByRole('link', { name: title }),
@@ -166,6 +170,7 @@ it('reopens each added location in its saved edition', async () => {
       pressed: true,
     }),
   ).toBeVisible()
+  await openStudyTool(direct.user, 'Page notes')
   const pageNotes = screen.getByRole('region', { name: 'Page notes' })
   expect(within(pageNotes).getAllByRole('link', { name: title })).toHaveLength(
     1,

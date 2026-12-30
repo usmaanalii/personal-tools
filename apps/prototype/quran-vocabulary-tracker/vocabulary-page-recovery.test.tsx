@@ -86,12 +86,20 @@ describe('Vocabulary reader', () => {
     ).toHaveFocus()
   })
 
-  it('opens the requested word on retry after Back reaches an unavailable Aayah page', async () => {
+  it('opens the linked word after Back and retry on an old Aayah view link', async () => {
     const user = userEvent.setup()
+    mockPageFontAndGetRegistry()
+    onTestFinished(() => {
+      vi.unstubAllGlobals()
+      Reflect.deleteProperty(document, 'fonts')
+    })
+
     const path =
       '/personal-tools/quran-vocabulary-tracker/?layout=aayah&view=word'
+
     window.history.pushState({}, '', `${path}&page=1&word=1%3A1%3A1`)
     server.use(
+      http.get(getQulAssetUrl('p2.woff2'), buildFontResponse),
       http.get(getQulAssetUrl('p2.json'), buildSecondPageResponse),
       http.get(
         getQulAssetUrl('p1.json'),
@@ -113,31 +121,6 @@ describe('Vocabulary reader', () => {
     ).not.toBeInTheDocument()
 
     server.use(http.get(getQulAssetUrl('p1.json'), buildQulPageResponse))
-    await user.click(retry)
-
-    expect(await screen.findByText('In the name')).toBeVisible()
-  })
-
-  it('opens the linked word after retrying a failed Aayah page', async () => {
-    const user = userEvent.setup()
-    server.use(
-      http.get(
-        getQulAssetUrl('p1.json'),
-        () => new HttpResponse(null, { status: 503 }),
-      ),
-    )
-
-    renderAtPath(
-      '/personal-tools/quran-vocabulary-tracker/?layout=aayah&page=1&view=word&word=1%3A1%3A1',
-    )
-    const retry = await screen.findByRole('button', { name: 'Retry' })
-    server.use(
-      http.get(getQulAssetUrl('p1.json'), buildQulPageResponse),
-      http.get('*/qul/english-wbw-translation.json', () =>
-        HttpResponse.json({ '1:1:1': 'In the name' }),
-      ),
-    )
-
     await user.click(retry)
 
     expect(await screen.findByText('In the name')).toBeVisible()

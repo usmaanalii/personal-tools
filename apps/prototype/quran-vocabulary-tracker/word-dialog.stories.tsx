@@ -44,7 +44,7 @@ function WordLearningExample({
     <LearningActions
       action={state === 'known' ? 'remove' : 'learn'}
       canUndo={state === 'removed'}
-      pending={state === 'pending'}
+      pending={state === 'pending' ? 'learn' : undefined}
       retryAction={retryAction}
       onAction={(action) => {
         if (state === 'pending') return

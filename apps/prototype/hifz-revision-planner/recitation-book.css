@@ -20,32 +20,12 @@
 
 @custom-variant book-focus (& :where(:focus-visible, [tabindex="-1"]:focus));
 
-.recitation-book summary {
-  list-style: none;
-}
-
 .recitation-book h2[tabindex="-1"]:focus:not(:focus-visible) {
   outline: none;
 }
 
-.recitation-book summary::-webkit-details-marker {
+:is(.recitation-book, .book-dialog) summary::-webkit-details-marker {
   display: none;
-}
-
-.recitation-book summary::before {
-  content: "";
-  float: inline-end;
-  margin: 0.3em 0.35em 0 0.8em;
-  width: 0.5em;
-  height: 0.5em;
-  border: solid var(--color-book-mark);
-  border-width: 0 2px 2px 0;
-  transform: rotate(45deg);
-}
-
-.recitation-book details[open] > summary::before {
-  transform: rotate(225deg);
-  margin-top: 0.55em;
 }
 
 .book-panel,

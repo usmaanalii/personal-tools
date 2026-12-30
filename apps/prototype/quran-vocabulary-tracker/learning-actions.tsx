@@ -1,4 +1,4 @@
-import { Button } from '@scratch-pages/ui'
+import { SaveButton } from './save-button'
 import { ReaderAlert } from './reader-alert'
 
 const labels = {
@@ -16,11 +16,11 @@ function getLearningStatus({
 }: {
   readonly action: LearningAction
   readonly canUndo: boolean
-  readonly pending: boolean
+  readonly pending: LearningAction | undefined
 }) {
   if (pending) return 'Saving…'
   if (canUndo) return 'Removed from known words'
-  if (action === 'remove') return 'Known'
+  if (action === 'remove') return 'Word marked as known'
 
   return ''
 }
@@ -34,39 +34,46 @@ export function LearningActions({
 }: {
   readonly action: LearningAction
   readonly canUndo: boolean
-  readonly pending: boolean
+  readonly pending: LearningAction | undefined
   readonly retryAction?: LearningAction | undefined
   readonly onAction: (action: LearningAction) => void
 }) {
+  const known = action === 'remove' && !retryAction
+  const label = known ? 'Known' : labels[action]
+
   return (
-    <>
-      <p role="status">{getLearningStatus({ action, canUndo, pending })}</p>
+    <div className="grid flex-1 basis-32 gap-2">
+      <p role="status" className="sr-only">
+        {getLearningStatus({ action, canUndo, pending })}
+      </p>
 
       {retryAction && <ReaderAlert>Could not save this change.</ReaderAlert>}
 
-      <div className="flex flex-wrap justify-center gap-2">
-        <Button
-          icon={retryAction === action ? 'retry' : undefined}
+      <SaveButton
+        busy={pending === action}
+        aria-label={known ? labels.remove : undefined}
+        title={known ? labels.remove : undefined}
+        icon={retryAction === action ? 'retry' : 'check'}
+        size="compact"
+        variant="outline"
+        aria-disabled={!!pending}
+        onClick={() => onAction(action)}
+      >
+        {retryAction === action ? 'Try again' : label}
+      </SaveButton>
+
+      {canUndo && action === 'learn' && (
+        <SaveButton
+          busy={pending === 'undo'}
+          icon={retryAction === 'undo' ? 'retry' : 'undo'}
           size="compact"
           variant="ghost"
-          aria-disabled={pending}
-          onClick={() => onAction(action)}
+          aria-disabled={!!pending}
+          onClick={() => onAction('undo')}
         >
-          {retryAction === action ? 'Try again' : labels[action]}
-        </Button>
-
-        {canUndo && action === 'learn' && (
-          <Button
-            icon={retryAction === 'undo' ? 'retry' : 'undo'}
-            size="compact"
-            variant="ghost"
-            aria-disabled={pending}
-            onClick={() => onAction('undo')}
-          >
-            {retryAction === 'undo' ? 'Try again' : labels.undo}
-          </Button>
-        )}
-      </div>
-    </>
+          {retryAction === 'undo' ? 'Try again' : labels.undo}
+        </SaveButton>
+      )}
+    </div>
   )
 }

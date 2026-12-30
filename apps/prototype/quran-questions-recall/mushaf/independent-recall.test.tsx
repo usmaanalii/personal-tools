@@ -13,6 +13,7 @@ import { servePage } from '../test-utils/comparison-reader'
 import {
   accountId,
   questions,
+  openStudyTool,
   renderQuranQuestionsRecallPage,
 } from '../test-utils/quran-questions-recall-testing'
 
@@ -33,6 +34,7 @@ function openReader(example = buildExplanationExample()) {
 
 it('covers both answers on return and records only the second prompt after switching', async () => {
   const { user, explanation, prompt } = openReader()
+  await openStudyTool(user, 'Compare and recall')
   const cue = await screen.findByRole('button', { name: 'Recall 2:58' })
 
   await user.click(cue)
@@ -109,6 +111,7 @@ it('keeps shared words covered and explains why the reveal would give away the o
     },
   })
 
+  await openStudyTool(user, 'Compare and recall')
   await user.click(await screen.findByRole('button', { name: 'Recall 2:58' }))
   const dialog = await screen.findByRole('dialog')
   const panel = within(dialog)
@@ -127,6 +130,7 @@ it('keeps shared words covered and explains why the reveal would give away the o
 
 it('uncovers one phrase for reading and opens only the selected study evidence without rating', async () => {
   const { user, prompt } = openReader()
+  await openStudyTool(user, 'Compare and recall')
   const cue = await screen.findByRole('button', { name: 'Recall 2:58' })
 
   await user.click(cue)
@@ -219,6 +223,7 @@ it('covers both occurrences of a repeated phrase and uncovers only the first for
     '/quran-questions-recall/?page=9',
   )
 
+  await openStudyTool(user, 'Compare and recall')
   await user.click(await screen.findByRole('button', { name: 'Recall 2:59' }))
 
   const panel = within(await screen.findByRole('dialog'))
@@ -242,6 +247,7 @@ it('keeps the explanation covered after crossing from 7:161 and rates the compar
     '/quran-questions-recall/?page=171',
   )
 
+  await openStudyTool(user, 'Compare and recall')
   await user.click(await screen.findByRole('button', { name: 'Recall 7:161' }))
   const panel = within(await screen.findByRole('dialog'))
   await user.click(panel.getByRole('button', { name: '2:58' }))
@@ -278,6 +284,7 @@ it('replaces a prompt that quotes the protected order with a neutral choice', as
     },
   })
 
+  await openStudyTool(user, 'Compare and recall')
   await user.click(await screen.findByRole('button', { name: 'Recall 2:58' }))
 
   const dialog = await screen.findByRole('dialog')
@@ -298,6 +305,7 @@ it('offers a return to reading when the only explanation needs correction', asyn
   const { user } = renderQuranQuestionsRecallPage(
     '/quran-questions-recall/?page=9',
   )
+  await openStudyTool(user, 'Compare and recall')
   const cue = await screen.findByRole('button', { name: 'Recall 2:58' })
 
   await user.click(cue)
