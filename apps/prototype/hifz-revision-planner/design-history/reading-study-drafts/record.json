@@ -1,0 +1,69 @@
+{
+  "id": "reading-study-drafts",
+  "title": "Review study questions from a saved Hifz reading",
+  "domain": "Quran",
+  "owner": "Hifz Revision Planner",
+  "target": "Reading results, Today, Mistake history and Quran Questions & Recall",
+  "date": "2026-12-30",
+  "status": "proposed",
+  "issue": "https://github.com/usmaanalii/personal-tools/pull/314",
+  "publication": "local",
+  "evidence": [
+    {
+      "id": "reading",
+      "kind": "mockup",
+      "phase": "alternative",
+      "capturedAt": "2026-12-30T17:27:15Z",
+      "revision": "452c93af89560c846fe6c4373de0a36ff23c02c4",
+      "state": "From Reading results to three drafts",
+      "alt": "A saved page 291 reading, the same result with a Study questions row and the three drafts in a planner dialog.",
+      "caption": "The first panel is the current app at the reference revision. The added row and review dialog are proposals.",
+      "viewport": "390 × 844 CSS px per panel",
+      "fixture": "Sample book, page 291, Al-Isra 17:87–96, QUL 1405H. Illustrative reading on 24 December 2026 at 07:15.",
+      "file": "evidence/Planner-1.png",
+      "publication": "local"
+    },
+    {
+      "id": "preview",
+      "kind": "mockup",
+      "phase": "alternative",
+      "capturedAt": "2026-12-30T17:27:15Z",
+      "revision": "452c93af89560c846fe6c4373de0a36ff23c02c4",
+      "state": "Recall, reveal and edit",
+      "alt": "Two outlined words on the printed page, a revealed comparison with a source and an editable personal note.",
+      "caption": "Keep the note and the quotation separate. Conceal other answers throughout.",
+      "viewport": "390 × 844 CSS px per panel",
+      "fixture": "Sample book, page 291, Al-Isra 17:87–96, QUL 1405H. Illustrative reading on 24 December 2026 at 07:15.",
+      "file": "evidence/Planner-2.png",
+      "publication": "local"
+    },
+    {
+      "id": "return",
+      "kind": "mockup",
+      "phase": "alternative",
+      "capturedAt": "2026-12-30T17:27:15Z",
+      "revision": "452c93af89560c846fe6c4373de0a36ff23c02c4",
+      "state": "Today, mistake history and the saved question",
+      "alt": "A daily drafts row, the same word marked on two dates and the saved comparison in Study.",
+      "caption": "Open the existing question from a recurring mark, then restore the original reading.",
+      "viewport": "390 × 844 CSS px per panel",
+      "fixture": "Sample book, page 291, Al-Isra 17:87–96, QUL 1405H. Illustrative reading on 24 December 2026 at 07:15.",
+      "file": "evidence/Planner-3.png",
+      "publication": "local"
+    },
+    {
+      "id": "research",
+      "kind": "mockup",
+      "phase": "alternative",
+      "capturedAt": "2026-12-30T17:27:15Z",
+      "revision": "452c93af89560c846fe6c4373de0a36ff23c02c4",
+      "state": "Research and partial acceptance",
+      "alt": "A Qaf request for two prompts, one saved comparison and the updated Reading results count.",
+      "caption": "The learner can leave the other two prompts for later. No background integration is running.",
+      "viewport": "390 × 844 CSS px per panel",
+      "fixture": "Sample book, page 291, Al-Isra 17:87–96, QUL 1405H. Illustrative reading on 24 December 2026 at 07:15.",
+      "file": "evidence/Planner-4.png",
+      "publication": "local"
+    }
+  ]
+}
