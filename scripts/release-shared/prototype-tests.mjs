@@ -57,6 +57,7 @@ const journeys = new Map([
     'quran/recitation-calendar.e2e.ts',
     ['hifz-revision-planner', 'mushaf-reader'],
   ],
+  ['quran/recitation-disclosures.e2e.ts', ['hifz-revision-planner']],
   ['quran/vocabulary.e2e.ts', ['quran-vocabulary-tracker']],
 ])
 
