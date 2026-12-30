@@ -145,7 +145,27 @@ Open a section with an invalid field and focus the error. Retry a failed save wi
 
 The exploration paired four question types with a copyable Qaf request, structured response, validation and preview. Retain plain notes and legacy answers. The request builder was a proposal. Direct transfer from a private chat remains outside v2.
 
-{{evidence: import}}
+### Importing Qaf conversations
+
+The [Qaf History story](https://usmaanalii.github.io/personal-tools/storybook/iframe.html?id=quran-questions-recall--qaf-history&viewMode=story) starts with a synthetic file and **Passage comparisons** selected. Preview the three turns and tick all three. The story fails the follow-up once. Retry it, then open **View saved questions**. The example keeps its questions in memory until reload.
+
+Compare the three panels with the rendered stages. The ivory surface (#fdf7eb), burnt sienna actions (#893615) and fine separators follow the board. The prototype keeps its own heading and body fonts, native file picker and labelled checkboxes. Each stage has one primary action. A single column leaves room for Arabic and long questions at 320 px and stays narrow on desktop.
+
+{{evidence: import, d7-choose, d7-review, d7-results}}
+
+The history file identifies an aayah. The review shows up to two lines from its page in the selected edition and labels the parent by turn number. Only a verified word match gets a word position. Compare the retry result with **Comparison Import**, which goes straight to the matched words in 2:58 and 7:161. The story isolates the preview. Library adds Save, Edit capture JSON and Cancel import.
+
+{{evidence: d7-retry, d7-paste}}
+
+### History review before and after
+
+The earlier screen kept the picker and Library filters beside the turns. The new screen keeps the conversation selection behind **Back to conversations**. These full-page captures use the same three prompts, a synthetic account and QUL 1405H. The revision identifies the base for the local #282 changes.
+
+{{evidence: d7-before-320, d7-after-320}}
+
+{{evidence: d7-before-390, d7-after-390}}
+
+{{evidence: d7-before-1280, d7-after-1280}}
 
 ## D8 Memorisation and transitions
 

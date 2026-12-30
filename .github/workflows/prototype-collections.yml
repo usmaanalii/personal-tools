@@ -35,10 +35,10 @@ jobs:
             expected: quran-questions-recall
           - scenario: shared-study
             changes: src/features/study/study-passages.ts
-            expected: quran,quran-questions-recall,quran-vocabulary-tracker
+            expected: hifz-revision-planner,quran,quran-com-content-explorer,quran-questions-recall,quran-vocabulary-tracker,recitation-library
           - scenario: shared-mushaf
             changes: src/features/mushaf/edition-source.ts
-            expected: hifz-revision-planner,mushaf-reader,qul-resource-browser,quran,quran-com-content-explorer,quran-questions-recall,quran-vocabulary-tracker
+            expected: digitalkhatt,hifdh-companion,hifz-revision-planner,mushaf-reader,qul-resource-browser,quran,quran-com-content-explorer,quran-questions-recall,quran-vocabulary-tracker,tilawa-lab
           - scenario: mixed
             changes: mushaf-reader/mushaf-reader.tsx hifz-revision-planner/recitation-book.tsx
             expected: hifz-revision-planner,mushaf-reader

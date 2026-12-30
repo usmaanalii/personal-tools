@@ -24,18 +24,18 @@ export function getProjectFilters(project, scope) {
 
   if (!plan) return []
 
-  const { vitest, browser } = getFilters(plan)
+  const { vitest, playwright } = getFilters(plan)
 
   if (project === 'ui')
     return vitest.filter((file) => !file.startsWith('tests/infrastructure/'))
 
-  return browser
+  return playwright
 }
 
 function getFilters(plan) {
   return {
     vitest: plan.vitest.map((file) => file.slice(root.length)),
-    browser: plan.browser.map(
+    playwright: plan.browser.map(
       (file) => `${file.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`,
     ),
   }

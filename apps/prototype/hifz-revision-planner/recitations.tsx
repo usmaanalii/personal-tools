@@ -1,9 +1,10 @@
 import { Icon } from '@scratch-pages/ui'
-import type { Ref } from 'react'
+import { useState, useLayoutEffect, useRef, type Ref } from 'react'
 import { canRestoreFormFocus } from '../src/components/form-focus'
 import type { UseMutationResult } from '@tanstack/react-query'
 import {
   type BookPage,
+  type Reading,
   type CompletedEntry,
   describePage,
   entry,
@@ -12,12 +13,21 @@ import {
   pageKey,
 } from './enrolment'
 import {
-  detail,
+  bookSection,
+  sectionSummary,
+  bookRow,
+  rowSummary,
+  summaryCount,
+  backButton,
   primaryButton,
-  subheading,
-  viewHeading,
+  panel,
 } from './recitation-styles'
+import { chapters } from '../src/features/mushaf/surah-names'
+import { getAssignedPassage } from './practice-passages'
 import { DailyPages } from './calendar/daily-pages'
+import { ReadingLink, dueLabel } from './reading-link'
+import { readingTime } from './reading-insights'
+import { mistakeLabel } from './practice'
 import { ReadingForm } from './reading-form'
 import { PagePreview } from './passage-preview'
 import { PassageExcerpt } from './passage-excerpt'
@@ -37,6 +47,12 @@ function getAction(status: CompletionSave['status']) {
   if (status === 'error') return 'Retry save'
 
   return 'Complete'
+}
+
+// The save timestamp only orders entries. It never supplies a recitation time.
+function loggedAt(read: Reading) {
+  const stamp = read.recorded_at ?? read.recited_at
+  return stamp ? Date.parse(stamp) : 0
 }
 
 function getDueStatus(date: string, today: string) {
@@ -91,11 +107,15 @@ export function getRecitationStatus(
 
 export function Recitations({
   heading,
+  picked,
+  setPicked,
   pages,
   today,
   save,
   onSaved,
 }: {
+  readonly picked: string
+  readonly setPicked: (id: string) => void
   readonly heading: Ref<HTMLHeadingElement>
   readonly pages: readonly BookPage[]
   readonly today: string
@@ -117,39 +137,134 @@ export function Recitations({
 
   const recitations = readings.filter(({ date }) => date <= today)
   const upcoming = readings.filter(({ date }) => date === tomorrow)
-  const read = pages
-    .flatMap((page) => page.completions)
-    .filter((item) => item.completed_date === today).length
-  const total = read + recitations.length
+  const completed = pages
+    .flatMap((page) =>
+      page.completions
+        .filter((item) => item.completed_date === today)
+        .map((read) => ({ page, read })),
+    )
+    .sort(
+      (a, b) =>
+        loggedAt(b.read) - loggedAt(a.read) ||
+        b.read.scheduled_date.localeCompare(a.read.scheduled_date),
+    )
+  const read = pages.reduce(
+    (sum, page) => sum + Number(Boolean(getCompletion(page, today))),
+    0,
+  )
+  const total = read + recitations.filter((item) => item.date === today).length
+  const savedPage = save.isSuccess
+    ? pages.find((page) => pageKey(page) === pageKey(save.variables))
+    : undefined
+  const saved =
+    savedPage &&
+    save.variables &&
+    getCompletion(savedPage, save.variables.scheduled_date)
+  const activate = useRef(false)
+  useLayoutEffect(() => {
+    if (picked && activate.current) {
+      activate.current = false
+      document.getElementById('active-reading')?.focus()
+    }
+  }, [picked])
+  const [visited, setVisited] = useState<string[]>([])
+  const current =
+    recitations.find(({ record, date }) => pageKey(record) + date === picked) ??
+    recitations.find((item) => item.date === today) ??
+    recitations[0]
+  function queue(title: string, items: typeof recitations) {
+    if (!items.length) return null
+    return (
+      <details className={bookRow}>
+        <summary className={rowSummary}>
+          {title}
+
+          <small className={summaryCount}>
+            {items.length} {items.length === 1 ? 'reading' : 'readings'}
+          </small>
+        </summary>
+
+        {items.map(({ record, date, repeated }) => {
+          const key = pageKey(record) + date
+          return (
+            <button
+              disabled={save.isPending}
+              key={key}
+              type="button"
+              className={`${backButton} mt-0! w-full flex-wrap justify-between text-start text-sm!`}
+              onClick={(e) => {
+                setVisited((old) => [
+                  ...new Set([
+                    ...old,
+                    ...(current
+                      ? [pageKey(current.record) + current.date]
+                      : []),
+                    key,
+                  ]),
+                ])
+                activate.current = true
+                setPicked(key)
+                e.currentTarget.closest('details')?.removeAttribute('open')
+              }}
+            >
+              <span>
+                {describePage(record)}
+
+                {repeated &&
+                  ` · Started ${formatBookDate(record.start_date, 'full')}`}
+              </span>
+
+              <span>{formatBookDate(date)}</span>
+            </button>
+          )
+        })}
+      </details>
+    )
+  }
 
   return (
     <>
-      <details open>
-        <summary className="mt-4 min-h-11 cursor-pointer">
-          <h2 ref={heading} tabIndex={-1} className={viewHeading}>
-            Today
+      <details open className={`${bookSection} mt-4`}>
+        <summary className={sectionSummary}>
+          <h2
+            ref={heading}
+            tabIndex={-1}
+            className="m-0 text-[length:inherit] font-extrabold"
+          >
+            <span>Today</span>
           </h2>
+
+          <small className={summaryCount}>
+            {`Scheduled · ${read} of ${total}`}
+          </small>
         </summary>
 
-        <time dateTime={today} className="block text-book-muted">
+        <time dateTime={today} className="block pt-2 text-book-muted">
           {formatBookDate(today, 'full')}
         </time>
 
-        <section aria-label="Recitations" className={detail}>
-          <div className="flex justify-between items-baseline">
-            <h3 className={subheading}>To recite</h3>
+        <div role="status" aria-atomic="true">
+          {saved && savedPage && (
+            <div className="mt-3 flex items-center justify-between gap-2 bg-book-wash px-3 text-sm text-book-ink">
+              <strong>
+                Page {savedPage.page} saved · {mistakeLabel(saved.mistakes)}
+              </strong>
 
-            {total > 0 && (
-              <span className="font-bold text-book-muted">
-                {read} of {total} read
-              </span>
-            )}
-          </div>
+              <ReadingLink page={savedPage} read={saved} editing>
+                Edit
+              </ReadingLink>
+            </div>
+          )}
+        </div>
 
+        <section aria-label="Recitations" className="mt-4">
           {recitations.length === 0 && <p>No outstanding recitations.</p>}
 
           <ul className="m-0 list-none p-0">
             {recitations.map(({ record, date, repeated }) => {
+              const open = current?.record === record && current.date === date
+              if (!open && !visited.includes(pageKey(record) + date))
+                return null
               const passage = describePage(record)
               const label = `${passage}, started ${record.start_date}, scheduled ${date}`
               const active =
@@ -161,10 +276,14 @@ export function Recitations({
               return (
                 <li
                   key={pageKey(record) + date}
-                  className="mt-3 border-0 border-y border-s-3 border-solid border-book-ink border-s-book-mark bg-book-paper p-4"
+                  hidden={!open}
+                  id={open ? 'active-reading' : undefined}
+                  tabIndex={-1}
+                  className={panel}
                 >
                   <ReadingForm
                     label={label}
+                    scheduled={date}
                     record={record}
                     disabled={save.isPending}
                     onComplete={(form, result) => {
@@ -172,12 +291,16 @@ export function Recitations({
                         {
                           ...entry.parse(record),
                           scheduled_date: date,
-                          completed_date: today,
+
                           ...result,
                         },
                         {
                           onSuccess: () => {
-                            if (canRestoreFormFocus(form)) onSaved(record, date)
+                            if (
+                              canRestoreFormFocus(form) ||
+                              form.parentElement === document.activeElement
+                            )
+                              onSaved(record, date)
                           },
                         },
                       )
@@ -204,6 +327,11 @@ export function Recitations({
                         </bdi>
                       </div>
 
+                      <small className="text-book-muted">
+                        {chapters[record.first_aayah[0] - 1]} ·{' '}
+                        {getAssignedPassage(record)}
+                      </small>
+
                       <PassageExcerpt record={record} client={client} />
 
                       {repeated && (
@@ -212,13 +340,15 @@ export function Recitations({
                         </span>
                       )}
 
-                      <span className="font-book-mono">
-                        <time dateTime={date}>{formatBookDate(date)}</time>
+                      {date < today && (
+                        <span className="font-book-mono">
+                          <time dateTime={date}>{formatBookDate(date)}</time>
 
-                        <strong className="ms-3 text-book-mark">
-                          {getDueStatus(date, today)}
-                        </strong>
-                      </span>
+                          <strong className="ms-3 text-book-mark">
+                            {getDueStatus(date, today)}
+                          </strong>
+                        </span>
+                      )}
                     </div>
 
                     {status === 'error' && (
@@ -232,18 +362,93 @@ export function Recitations({
               )
             })}
           </ul>
+
+          {queue(
+            'Up next',
+            recitations.filter(
+              (item) => item !== current && item.date === today,
+            ),
+          )}
+
+          {queue(
+            'Overdue',
+            recitations.filter((item) => item !== current && item.date < today),
+          )}
+
+          {completed.length > 0 && (
+            <details
+              open={!recitations.length}
+              className={`${bookRow} [&>button]:bg-book-paper [&>button]:hover:bg-book-wash [&>button]:py-3 [&>button+button]:border-t [&>button+button]:border-solid [&>button+button]:border-book-rule`}
+            >
+              <summary className={rowSummary}>
+                <span>Completed today</span>
+
+                <small className={summaryCount}>
+                  {completed.length}{' '}
+                  {completed.length === 1 ? 'reading' : 'readings'}
+                </small>
+              </summary>
+
+              {completed.map(({ page, read }) => {
+                const detail = [readingTime(read), dueLabel(read)]
+                  .filter(Boolean)
+                  .join(' · ')
+                return (
+                  <ReadingLink
+                    page={page}
+                    read={read}
+                    key={pageKey(page) + read.scheduled_date}
+                  >
+                    <Icon name="check" />
+
+                    <span className="me-auto">
+                      <strong className="block font-book-slab text-base">
+                        Page {page.page} · {chapters[page.first_aayah[0] - 1]}
+                      </strong>
+
+                      {pages.filter((p) => p.page === page.page).length > 1 && (
+                        <span className="block">
+                          {getAssignedPassage(page)}
+
+                          {hasRepeatedPassage(pages, page) &&
+                            ` · Started ${formatBookDate(page.start_date, 'full')}`}
+                        </span>
+                      )}
+
+                      {detail && (
+                        <span className="block text-book-muted">{detail}</span>
+                      )}
+                    </span>
+
+                    <span>
+                      {read.mistakes === 0
+                        ? 'No mistakes'
+                        : mistakeLabel(read.mistakes)}
+                    </span>
+                  </ReadingLink>
+                )
+              })}
+            </details>
+          )}
         </section>
       </details>
 
       <section aria-labelledby="tomorrow">
-        <details open>
-          <summary className="mt-4 min-h-11 cursor-pointer">
-            <h2 id="tomorrow" className={viewHeading}>
+        <details className={bookSection}>
+          <summary className={sectionSummary}>
+            <h2
+              id="tomorrow"
+              className="m-0 text-[length:inherit] font-extrabold"
+            >
               Tomorrow
             </h2>
+
+            <small className={summaryCount}>
+              {upcoming.length} {upcoming.length === 1 ? 'page' : 'pages'}
+            </small>
           </summary>
 
-          <time dateTime={tomorrow} className="block text-book-muted">
+          <time dateTime={tomorrow} className="block pt-2 text-book-muted">
             {formatBookDate(tomorrow, 'full')}
           </time>
 

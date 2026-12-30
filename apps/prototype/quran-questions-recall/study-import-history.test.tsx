@@ -77,23 +77,118 @@ function buildHistory(
   }
 }
 
-async function previewHistory(history = buildHistory()) {
+async function chooseConversations(history = buildHistory()) {
   mockPageFontAndGetRegistry()
   server.use(http.get(getQulAssetUrl('p1.json'), buildQulPageResponse))
 
   const { user } = renderQuranQuestionsRecallPage(
     '/quran-questions-recall/?view=library',
   )
-  const file = new File([JSON.stringify(history)], 'study.json', {
-    type: 'application/json',
-  })
 
-  await user.click(await screen.findByText('Import Qaf chats'))
-  await user.upload(screen.getByLabelText('Qaf history file'), file)
-  await user.click(await screen.findByRole('checkbox', { name: 'Openings' }))
+  await user.click(
+    await screen.findByRole('button', { name: 'Import Qaf chats' }),
+  )
+  await user.upload(
+    screen.getByLabelText('Qaf history file'),
+    buildHistoryFile(history),
+  )
 
   return user
 }
+
+function buildHistoryFile(history: ReturnType<typeof buildHistory>) {
+  return new File([JSON.stringify(history)], 'study.json', {
+    type: 'application/json',
+  })
+}
+
+async function previewHistory(history = buildHistory()) {
+  const user = await chooseConversations(history)
+
+  await previewOpenings(user)
+
+  return user
+}
+
+type Learner = Awaited<ReturnType<typeof chooseConversations>>
+
+async function previewOpenings(user: Learner) {
+  await user.click(await screen.findByRole('checkbox', { name: 'Openings' }))
+  await user.click(screen.getByRole('button', { name: 'Preview 6 turns' }))
+}
+
+async function reimportPair(user: Learner, history = buildHistory()) {
+  await user.click(screen.getByRole('button', { name: 'Clear preview' }))
+  await user.upload(
+    screen.getByLabelText('Qaf history file'),
+    buildHistoryFile(history),
+  )
+  await previewOpenings(user)
+  await user.click(
+    await screen.findByRole('checkbox', { name: 'Include turn 1' }),
+  )
+  await user.click(screen.getByRole('checkbox', { name: 'Include turn 2' }))
+  await user.click(screen.getByRole('button', { name: 'Save 2 turns' }))
+}
+
+it('previews only the chosen conversations after counting their turns', async () => {
+  server.use(http.get(questions, () => HttpResponse.json([])))
+  const user = await chooseConversations()
+  const openings = await screen.findByRole('checkbox', { name: 'Openings' })
+  const other = screen.getByRole('checkbox', { name: 'Other chat' })
+
+  expect(openings).toHaveAccessibleDescription('6 turns')
+  expect(other).toHaveAccessibleDescription('1 turn')
+  expect(screen.getByRole('button', { name: 'Preview 0 turns' })).toBeDisabled()
+  expect(
+    screen.queryByRole('button', { name: 'Paste a ChatGPT answer' }),
+  ).toBeNull()
+
+  await user.click(openings)
+  await user.click(other)
+
+  expect(screen.getByRole('button', { name: 'Preview 7 turns' })).toBeEnabled()
+  expect(screen.queryByRole('checkbox', { name: /Include turn/ })).toBeNull()
+
+  await user.click(other)
+  await user.click(screen.getByRole('button', { name: 'Preview 6 turns' }))
+
+  expect(screen.getByRole('heading', { name: 'Review turns' })).toHaveFocus()
+  expect(screen.queryByRole('checkbox', { name: 'Openings' })).toBeNull()
+  expect(
+    await screen.findByRole('checkbox', { name: 'Include turn 1' }),
+  ).toBeVisible()
+  expect(screen.queryByRole('checkbox', { name: 'Include turn 4' })).toBeNull()
+  expect(screen.queryByText('Other chat')).toBeNull()
+  const save = screen.getByRole('button', { name: 'Save 0 turns' })
+  expect(save).toBeDisabled()
+  expect(save).not.toHaveAttribute('aria-disabled', 'false')
+
+  await user.click(
+    screen.getByRole('button', { name: 'Back to conversations' }),
+  )
+
+  expect(screen.getByRole('checkbox', { name: 'Openings' })).toBeChecked()
+  expect(screen.getByRole('checkbox', { name: 'Other chat' })).not.toBeChecked()
+})
+
+it('describes each turn with its question, relationship and verified Arabic passage', async () => {
+  server.use(http.get(questions, () => HttpResponse.json([])))
+
+  await previewHistory()
+
+  const followUp = await screen.findByRole('checkbox', {
+    name: 'Include turn 2',
+  })
+  expect(followUp).toHaveAccessibleDescription(
+    'What follows? Follow-up to 1 1:1 · Page 1 بِسۡمِ',
+  )
+  expect(
+    screen.getByRole('checkbox', { name: 'Include turn 3' }),
+  ).toHaveAccessibleDescription(
+    'Check the attribution Correction to 2 1:1 · Page 1 بِسۡمِ',
+  )
+})
 
 it('previews the selected chat with page numbers, sources, table, missing image and review states', async () => {
   server.use(http.get(questions, () => HttpResponse.json([])))
@@ -370,12 +465,12 @@ it('clears the selected history and returns focus to the file picker', async () 
   expect(screen.getByLabelText('Qaf history file')).toHaveValue('')
   expect(screen.queryByText('Openings')).not.toBeInTheDocument()
   expect(
-    screen.queryByRole('button', { name: 'Save selected turns' }),
+    screen.queryByRole('button', { name: /Save \d+ turns?/ }),
   ).not.toBeInTheDocument()
 })
 
-function mockSavedTurns() {
-  const saved: StudyQuestion[] = []
+function mockSavedTurns(initial: readonly StudyQuestion[] = []) {
+  const saved = [...initial]
   server.use(
     http.get(questions, () => HttpResponse.json(saved)),
     http.post(questions, async ({ request }) => {
@@ -388,6 +483,46 @@ function mockSavedTurns() {
 
   return saved
 }
+
+async function getImportTotals() {
+  const results = await screen.findByRole('region', { name: 'Import results' })
+
+  return within(results).getByRole('status')
+}
+
+it('opens just the imported questions and returns to the full Library after clearing', async () => {
+  const earlier = buildQuestion()
+  mockSavedTurns([earlier])
+  const user = await previewHistory()
+
+  await user.click(
+    await screen.findByRole('checkbox', { name: 'Include turn 1' }),
+  )
+  await user.click(screen.getByRole('button', { name: 'Save 1 turn' }))
+  await user.click(
+    await screen.findByRole('button', { name: 'View saved questions' }),
+  )
+
+  const imported = screen.getByRole('link', { name: 'ما البداية؟' })
+  expect(imported).toBeVisible()
+  expect(screen.queryByRole('link', { name: earlier.question })).toBeNull()
+
+  await user.click(imported)
+  await user.click(
+    await screen.findByRole('button', { name: 'Close question' }),
+  )
+
+  expect(imported).toHaveFocus()
+
+  await user.click(screen.getByRole('button', { name: 'Clear preview' }))
+  await user.click(screen.getByRole('button', { name: 'Cancel import' }))
+
+  expect(
+    await screen.findByRole('link', { name: earlier.question }),
+  ).toBeVisible()
+  expect(screen.getByRole('link', { name: 'ما البداية؟' })).toBeVisible()
+  expect(screen.getByRole('button', { name: 'Import Qaf chats' })).toHaveFocus()
+})
 
 it('previews a supplied screenshot and saves it with the confirmed turn', async () => {
   const image: z.infer<typeof attachedImageSchema> = {
@@ -409,11 +544,11 @@ it('previews a supplied screenshot and saves it with the confirmed turn', async 
   expect(screenshot).toHaveAttribute('src', image.attachment)
 
   await user.click(screen.getByRole('checkbox', { name: 'Include turn 1' }))
-  await user.click(screen.getByRole('button', { name: 'Save selected turns' }))
+  await user.click(screen.getByRole('button', { name: 'Save 1 turn' }))
 
-  expect(
-    await screen.findByText('1 saved · 0 skipped · 0 failed'),
-  ).toBeVisible()
+  expect(await getImportTotals()).toHaveTextContent(
+    /Saved\s*1\s*Updated\s*0\s*Skipped\s*0\s*Failed\s*0$/,
+  )
   expect(saved[0]?.capture_details?.blocks).toContainEqual(image)
 })
 
@@ -450,19 +585,18 @@ it('reports a saved turn as updated only when it gains a screenshot, then skips 
     await screen.findByRole('checkbox', { name: 'Include turn 1' }),
   )
   await user.click(screen.getByRole('checkbox', { name: 'Include turn 2' }))
-  const save = screen.getByRole('button', { name: 'Save selected turns' })
 
-  await user.click(save)
+  await user.click(screen.getByRole('button', { name: 'Save 2 turns' }))
 
-  expect(
-    await screen.findByText('0 saved · 1 updated · 1 skipped · 0 failed'),
-  ).toBeVisible()
+  expect(await getImportTotals()).toHaveTextContent(
+    /Saved\s*0\s*Updated\s*1\s*Skipped\s*1\s*Failed\s*0$/,
+  )
 
-  await user.click(save)
+  await reimportPair(user, buildHistory(undefined, [image]))
 
-  expect(
-    await screen.findByText('0 saved · 2 skipped · 0 failed'),
-  ).toBeVisible()
+  expect(await getImportTotals()).toHaveTextContent(
+    /Saved\s*0\s*Updated\s*0\s*Skipped\s*2\s*Failed\s*0$/,
+  )
   const update = { turn_id: turns[0], images: [image] }
   expect(requests).toEqual([update, update])
 })
@@ -494,11 +628,11 @@ it('saves only confirmed turns with their source and parent, then skips them on 
     await screen.findByRole('checkbox', { name: 'Include turn 2' }),
   )
   await user.click(screen.getByRole('checkbox', { name: 'Include turn 1' }))
-  await user.click(screen.getByRole('button', { name: 'Save selected turns' }))
+  await user.click(screen.getByRole('button', { name: 'Save 2 turns' }))
 
-  expect(
-    await screen.findByText('2 saved · 0 skipped · 0 failed'),
-  ).toBeVisible()
+  expect(await getImportTotals()).toHaveTextContent(
+    /Saved\s*2\s*Updated\s*0\s*Skipped\s*0\s*Failed\s*0$/,
+  )
   const [first, second] = [...saved.values()]
 
   expect(first).toMatchObject({
@@ -521,15 +655,18 @@ it('saves only confirmed turns with their source and parent, then skips them on 
     question: 'What follows?',
     parent_id: first?.id,
   })
+
+  await user.click(screen.getByRole('button', { name: 'View saved questions' }))
+
   expect(
     await screen.findByRole('link', { name: 'What follows?' }),
   ).toBeVisible()
 
-  await user.click(screen.getByRole('button', { name: 'Save selected turns' }))
+  await reimportPair(user)
 
-  expect(
-    await screen.findByText('0 saved · 2 skipped · 0 failed'),
-  ).toBeVisible()
+  expect(await getImportTotals()).toHaveTextContent(
+    /Saved\s*0\s*Updated\s*0\s*Skipped\s*2\s*Failed\s*0$/,
+  )
   expect(saved.size).toBe(2)
 })
 
@@ -543,7 +680,11 @@ it('keeps the full Arabic prompt in the saved note when the question exceeds the
   await user.click(
     await screen.findByRole('checkbox', { name: 'Include turn 1' }),
   )
-  await user.click(screen.getByRole('button', { name: 'Save selected turns' }))
+  await user.click(screen.getByRole('button', { name: 'Save 1 turn' }))
+
+  await user.click(
+    await screen.findByRole('button', { name: 'View saved questions' }),
+  )
 
   expect(await screen.findByRole('link', { name: 'Openings' })).toBeVisible()
   expect(saved[0]?.personal_note).toBe(longPrompt)
@@ -568,18 +709,18 @@ it('keeps the citation label beside its source number and saves the correction a
   )
   await user.click(screen.getByRole('checkbox', { name: 'Include turn 2' }))
   await user.click(screen.getByRole('checkbox', { name: 'Include turn 3' }))
-  await user.click(screen.getByRole('button', { name: 'Save selected turns' }))
+  await user.click(screen.getByRole('button', { name: 'Save 3 turns' }))
 
-  expect(
-    await screen.findByText('3 saved · 0 skipped · 0 failed'),
-  ).toBeVisible()
+  expect(await getImportTotals()).toHaveTextContent(
+    /Saved\s*3\s*Updated\s*0\s*Skipped\s*0\s*Failed\s*0$/,
+  )
   expect(saved[0]?.answer).toContain('كتاب، ص١ [1]')
   expect(saved[0]?.capture_details?.qaf_works).toEqual(['كتاب، ص١'])
   expect(saved[2]?.parent_id).toBe(saved[1]?.id)
   expect(saved[2]?.capture_details?.summary).toContain('Correction to 2')
 })
 
-it('reports a failed follow-up and retries only that turn', async () => {
+it('retries only the failed follow-up and counts both saved turns', async () => {
   const attempts: string[] = []
   const saved: StudyQuestion[] = []
   server.use(
@@ -602,18 +743,29 @@ it('reports a failed follow-up and retries only that turn', async () => {
   await user.click(
     await screen.findByRole('checkbox', { name: 'Include turn 1' }),
   )
-  await user.click(screen.getByRole('checkbox', { name: 'Include turn 2' }))
-  await user.click(screen.getByRole('button', { name: 'Save selected turns' }))
+  expect(screen.getByRole('button', { name: 'Save 1 turn' })).toBeEnabled()
 
-  expect(
-    await screen.findByText('1 saved · 0 skipped · 1 failed'),
-  ).toBeVisible()
+  await user.click(screen.getByRole('checkbox', { name: 'Include turn 2' }))
+  await user.click(screen.getByRole('button', { name: 'Save 2 turns' }))
+
+  const results = await screen.findByRole('heading', { name: 'Import results' })
+  expect(results).toHaveFocus()
+  expect(screen.getByRole('status')).toHaveTextContent(
+    /Saved\s*1\s*Updated\s*0\s*Skipped\s*0\s*Failed\s*1/,
+  )
+  expect(screen.getByText(/Openings · Turn 2/)).toBeVisible()
+  expect(screen.queryByRole('checkbox', { name: 'Include turn 1' })).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Save 2 turns' })).toBeNull()
 
   await user.click(screen.getByRole('button', { name: 'Retry failed turns' }))
 
+  expect(await getImportTotals()).toHaveTextContent(
+    /Saved\s*2\s*Updated\s*0\s*Skipped\s*0\s*Failed\s*0$/,
+  )
+  expect(screen.getByRole('heading', { name: 'Import results' })).toHaveFocus()
   expect(
-    await screen.findByText('1 saved · 0 skipped · 0 failed'),
-  ).toBeVisible()
+    screen.queryByRole('button', { name: 'Retry failed turns' }),
+  ).toBeNull()
   expect(saved.map((row) => row.question)).toEqual([
     'ما البداية؟',
     'What follows?',

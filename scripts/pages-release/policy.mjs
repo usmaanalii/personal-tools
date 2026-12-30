@@ -60,7 +60,8 @@ async function selectChangedFunctions({ base, paths }, current, io) {
   const sharedBuild = runtime.some(
     (path) =>
       (workspaceInputs.includes(path) && path !== 'pnpm-lock.yaml') ||
-      sharedBackendInputs.some((prefix) => path.startsWith(prefix)),
+      (path !== 'scripts/release-shared/prototype-tests.mjs' &&
+        sharedBackendInputs.some((prefix) => path.startsWith(prefix))),
   )
   if (sharedBuild) return current.targets
 
@@ -133,6 +134,7 @@ export async function selectRelease({ manual, forceBackend, revision }, io) {
             workspaceInputs.includes(path) ||
             isApiDocsInput(path) ||
             path === '.github/workflows/pages-artifact.yml' ||
+            path === '.github/workflows/pages-hosted.yml' ||
             [
               'apps/prototype/',
               'scripts/pages-preview/',
