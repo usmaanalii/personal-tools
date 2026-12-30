@@ -4,7 +4,7 @@ Start here when resuming [PR #274](https://github.com/usmaanalii/personal-tools/
 
 Open [the interactive gallery](index.html) from a local checkout, or browse the images below directly on GitHub. Select a screen to enlarge it. For local Storybook, run `STORYBOOK_DESIGN_HISTORY_PREVIEW=1 corepack pnpm --filter @scratch-pages/ui storybook` from the repository root and open **Design History → Fitness → Workset**. Keep this record local to the preview catalogue.
 
-[See the phone sign-in screen](screens/sign-in.png) for the Vercel preview. Once signed in, the owner opens directly on the workout log.
+The Vercel preview offers [Google and email sign-in](screens/sign-in.png). The [confirmation screen](screens/email-confirmation.png) explains where to open the link and how to change the address. Returning owners go straight to the workout log.
 
 ## Log a workout
 

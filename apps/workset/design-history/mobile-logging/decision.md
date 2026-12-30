@@ -36,6 +36,6 @@ The production bundle was checked locally in Chromium with the imported archive 
 
 ## Open the preview on a second phone
 
-The Vercel preview uses the existing Supabase account for the owner. The sign-in form appears only when needed. A returning owner goes straight to the workout log. Each browser keeps its own unfinished draft.
+Workset shares the email link form and Google button with the other prototypes. The owner opens the newest sign-in link in the same browser that requested it. Workset checks which account owns the archive before showing any workouts. A returning owner goes straight to the workout log. Each browser keeps its own unfinished draft.
 
-{{evidence: sign-in}}
+{{evidence: sign-in, email-confirmation}}

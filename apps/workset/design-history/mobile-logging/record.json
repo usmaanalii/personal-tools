@@ -234,13 +234,26 @@
       "id": "sign-in",
       "kind": "screenshot",
       "phase": "final",
-      "capturedAt": "2026-12-30T00:01:35Z",
-      "revision": "cc3cf6a8f68031c5b53ed4dfe1130999d39515d3",
-      "state": "Sign in to the preview",
-      "alt": "Workset sign-in screen with empty email and password fields.",
-      "viewport": "390 × 800",
-      "fixture": "Local Vercel preview build on Chromium against an isolated Supabase instance, before entering any credentials.",
+      "capturedAt": "2026-12-30T00:25:02Z",
+      "revision": "590eda7e2097c73c30088a7021db215b382268c9",
+      "state": "Sign in to your training log",
+      "alt": "Workset offers Google sign-in, an email link and an optional password.",
+      "viewport": "390 × 844",
+      "fixture": "Local production preview in Chromium with a synthetic account and isolated test inbox.",
       "file": "screens/sign-in.png",
+      "publication": "local"
+    },
+    {
+      "id": "email-confirmation",
+      "kind": "screenshot",
+      "phase": "final",
+      "capturedAt": "2026-12-30T00:25:03Z",
+      "revision": "590eda7e2097c73c30088a7021db215b382268c9",
+      "state": "Check your email",
+      "alt": "The email confirmation shows the test address and options to resend the link or change the address.",
+      "viewport": "390 × 844",
+      "fixture": "Local production preview in Chromium with a synthetic account and isolated test inbox.",
+      "file": "screens/email-confirmation.png",
       "publication": "local"
     }
   ]
