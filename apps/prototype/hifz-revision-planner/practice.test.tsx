@@ -148,7 +148,11 @@ it('saves eight corrected events, shows two for 17:92 in history and limits prac
     '17:95 · 1 event',
   ])
   expect(form.getByText('8 mistakes')).toBeVisible()
-  expect(await form.findByText('وَقَالُواْ', { selector: 'mark' })).toBeVisible()
+  const highlight = await form.findByText('وَقَالُواْ', { selector: 'mark' })
+  expect(highlight).toBeVisible()
+  expect(highlight.closest('button')).toHaveAccessibleName(
+    /وَقَالُواْ.*Edit Mistake 17:90:1/,
+  )
 
   await user.click(form.getByText('Edit mark 17:92:3'))
   await user.selectOptions(form.getByLabelText('Mark 17:92:3'), 'Peek')

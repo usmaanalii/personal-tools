@@ -98,11 +98,14 @@ export function MarkedAayah({
             <button
               type="button"
               key={ref}
-              aria-label={`Edit ${mark.kind} ${ref}`}
               className="min-h-11 min-w-11 cursor-pointer border-0 bg-transparent p-0 font-[family-name:inherit] text-[length:inherit]"
               onClick={() => onEdit(mark)}
             >
               {highlight}
+
+              <span lang="en" dir="ltr" className="sr-only">
+                Edit {mark.kind} {ref}
+              </span>
             </button>
           ) : (
             <span key={ref}> {highlight} </span>
