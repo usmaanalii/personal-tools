@@ -31,6 +31,9 @@ import {
   tabButton,
   field,
   disclosure,
+  dialogSummary,
+  sectionSummary,
+  bookSection,
   panel,
   detail,
   subheading,
@@ -287,10 +290,8 @@ function Progression({
         </SurahRows>
       </table>
 
-      <details>
-        <summary className="cursor-pointer py-4 font-book-slab font-bold">
-          Compare stages
-        </summary>
+      <details className={bookSection}>
+        <summary className={sectionSummary}>Compare stages</summary>
 
         <section
           className={`${tableScroller} scroll-ps-16 scroll-pe-1`}
@@ -516,13 +517,13 @@ function PageReadings({
       <PassageHistory page={record} />
 
       <details>
-        <summary className={disclosure}>Future readings</summary>
+        <summary className={dialogSummary}>Future readings</summary>
 
         <PageFuture record={record} from={today} />
       </details>
 
       <details>
-        <summary className={disclosure}>All stages</summary>
+        <summary className={dialogSummary}>All stages</summary>
 
         <table className={ledgerTable}>
           <thead>

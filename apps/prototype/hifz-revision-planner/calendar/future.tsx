@@ -11,7 +11,16 @@ import { groupBy, mistakeLabel } from '../practice'
 import { PagePreview } from '../passage-preview'
 import { PracticeLog, type PracticeSave } from '../practice-log'
 import { intervalsFor, daysBetween } from '../reading-insights'
-import { disclosure, field, panel, tabButton } from '../recitation-styles'
+import {
+  disclosure,
+  field,
+  bookSection,
+  sectionSummary,
+  bookRow,
+  rowSummary,
+  summaryCount,
+  tabButton,
+} from '../recitation-styles'
 import { buildPageSchedule, getCalendarDate, getToday } from '../schedule'
 import { DailyPages } from './daily-pages'
 
@@ -122,19 +131,19 @@ export function FutureReadings({
           )
       : []
   const dates = [...groupBy(readings, (item) => item.date)]
-  function renderDay([day, items]: (typeof dates)[number]) {
+  function renderDay([day, items]: (typeof dates)[number], nested: boolean) {
     return (
       <details
         key={day}
         open={day === readings[0]?.date}
-        className="border-0 border-t border-solid border-book-rule open:bg-book-paper open:border-s-3 open:border-s-book-mark open:px-3"
+        className={nested ? undefined : bookRow}
       >
-        <summary className={disclosure}>
+        <summary className={nested ? disclosure : rowSummary}>
           {formatBookDate(day, 'weekday')}
 
-          <span className="float-end font-normal">
+          <small className={summaryCount}>
             {items.length} {items.length === 1 ? 'page' : 'pages'}
-          </span>
+          </small>
         </summary>
 
         <DailyPages readings={items} />
@@ -143,14 +152,14 @@ export function FutureReadings({
   }
   return (
     <details
-      className="mb-2 border-0 border-t border-solid border-book-rule"
+      className={bookSection}
       onToggle={(e) => setOpen(e.currentTarget.open)}
     >
-      <summary className={disclosure}>Future readings</summary>
+      <summary className={sectionSummary}>Future readings</summary>
 
       {open && (
-        <div className="grid gap-2 pb-3">
-          <div className="flex flex-wrap items-end justify-between">
+        <div className="grid min-w-0 pb-3">
+          <div className="flex flex-wrap items-end justify-between py-2">
             <div className="flex gap-3">
               {['By date', 'By page'].map((name, i) => (
                 <button
@@ -178,7 +187,7 @@ export function FutureReadings({
           </div>
 
           {byPage ? (
-            <div className={panel}>
+            <div>
               <BookSelect
                 label="Change page"
                 labelClassName={field}
@@ -212,26 +221,23 @@ export function FutureReadings({
             <>
               {dates.length === 0 && <p>No readings in this period.</p>}
 
-              {dates.slice(0, 4).map(renderDay)}
+              {dates.slice(0, 4).map((day) => renderDay(day, false))}
 
               {[
                 ...groupBy(dates.slice(4), ([day]) =>
                   month.format(new Date(day)),
                 ),
               ].map(([name, days]) => (
-                <details
-                  key={name}
-                  className="border-0 border-t border-solid border-book-rule"
-                >
-                  <summary className={disclosure}>
+                <details key={name} className={bookRow}>
+                  <summary className={rowSummary}>
                     {name}
 
-                    <span className="float-end font-normal">
+                    <small className={summaryCount}>
                       {days.length} {days.length === 1 ? 'date' : 'dates'}
-                    </span>
+                    </small>
                   </summary>
 
-                  {days.map(renderDay)}
+                  {days.map((day) => renderDay(day, true))}
                 </details>
               ))}
             </>

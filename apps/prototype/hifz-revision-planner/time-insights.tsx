@@ -6,7 +6,8 @@ import { getCalendarDate, getToday } from './schedule'
 import {
   disclosure,
   ledgerTable,
-  panel,
+  bookRow,
+  rowSummary,
   tabButton,
   primaryButton,
 } from './recitation-styles'
@@ -133,8 +134,11 @@ export function TimeInsights({
     )
   }
   return (
-    <details onToggle={(e) => setOpen(e.currentTarget.open)}>
-      <summary className={disclosure}>Mistakes by time of day</summary>
+    <details
+      className={bookRow}
+      onToggle={(e) => setOpen(e.currentTarget.open)}
+    >
+      <summary className={rowSummary}>Mistakes by time of day</summary>
 
       {open && (
         <div className="grid gap-3 py-3">
@@ -165,7 +169,7 @@ export function TimeInsights({
             ))}
           </div>
 
-          <div className={`${panel} grid gap-4`}>
+          <div className="grid gap-4 py-3">
             <strong>Average mistakes per full page</strong>
 
             {!same ? (

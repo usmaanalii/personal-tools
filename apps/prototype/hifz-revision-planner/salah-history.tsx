@@ -1,3 +1,4 @@
+import { dialogSummary } from './recitation-styles'
 import { formatBookDate } from './book-date'
 import { containsWord, type AayahRange, type BookPage } from './enrolment'
 import {
@@ -108,9 +109,7 @@ export function SalahHistory({ page }: { readonly page: BookPage }) {
 
   return (
     <details className="mb-3">
-      <summary className="cursor-pointer py-3 font-book-slab font-bold">
-        Practice history
-      </summary>
+      <summary className={dialogSummary}>Practice history</summary>
 
       {changes.length > 0 && (
         <div className="grid gap-1 pb-2">

@@ -16,7 +16,14 @@ import { CorrectionForm, dueLabel, type EditReading } from './reading-link'
 import { TimeInsights } from './time-insights'
 import { intervalsFor, readingTime, compareReadings } from './reading-insights'
 import { surahNames } from '../src/features/mushaf/surah-names'
-import { disclosure, panel, subheading } from './recitation-styles'
+import {
+  bookSection,
+  sectionSummary,
+  bookRow,
+  rowSummary,
+  summaryCount,
+  disclosure,
+} from './recitation-styles'
 import { getCalendarDate, getGraduation, getToday } from './schedule'
 
 export function ReadingResults({
@@ -71,6 +78,7 @@ export function ReadingResults({
       active,
       graduated,
       latest,
+      current: recent,
     }: (typeof results)[number],
     index: number,
   ) {
@@ -80,28 +88,32 @@ export function ReadingResults({
       <details
         key={pageKey(page) + read.scheduled_date}
         open={index === 0}
-        className="open:bg-book-paper border-0 border-t border-solid border-book-rule"
+        className={recent ? bookRow : undefined}
       >
-        <summary className={disclosure}>
-          <span className="inline-flex max-w-full flex-wrap items-baseline gap-x-2">
-            <strong className={subheading}>
+        <summary className={recent ? rowSummary : disclosure}>
+          <span>
+            <strong className="block font-book-slab text-[1.0625rem]">
               {pages.filter((item) => item.page === page.page).length > 1
                 ? describePage(page)
                 : `Page ${page.page}`}
             </strong>
 
-            <span className="text-sm font-normal text-book-muted">
-              {formatBookDate(read.completed_date)} {readingTime(read)}
+            <span className="block text-sm font-normal text-book-muted">
+              {[formatBookDate(read.completed_date), readingTime(read)]
+                .filter(Boolean)
+                .join(' · ')}
+
               {dueLabel(read) && ` · ${dueLabel(read)}`}
+
               {hasRepeatedPassage(pages, page) &&
                 ` · Started ${formatBookDate(page.start_date, 'full')}`}
             </span>
-
-            <span>{mistakeLabel(read.mistakes)}</span>
           </span>
+
+          <small className={summaryCount}>{mistakeLabel(read.mistakes)}</small>
         </summary>
 
-        <article aria-label={label} className={`${panel} grid gap-2`}>
+        <article aria-label={label} className="grid gap-2 py-3">
           <div className="flex justify-between">
             <span>{getAssignedPassage(page)}</span>
 
@@ -171,23 +183,30 @@ export function ReadingResults({
   return (
     <section
       aria-label="Reading results"
-      className="mb-3 border-0 border-y border-solid border-book-rule"
+      className="mb-3 border-0 border-solid border-book-ink has-[>details:not([open])]:border-b"
     >
-      <details open={initiallyOpen}>
-        <summary className={disclosure}>
+      <details open={initiallyOpen} className={bookSection}>
+        <summary className={sectionSummary}>
           <span>Reading results</span>
 
-          <span className="float-end font-sans text-sm text-book-muted">
+          <small className={summaryCount}>
             {results.length} {results.length === 1 ? 'reading' : 'readings'}
-          </span>
+          </small>
         </summary>
 
         {current.map(renderResult)}
 
         {earlier.length > 0 && (
-          <details onToggle={(event) => setHistory(event.currentTarget.open)}>
-            <summary className={disclosure}>
-              <span>Earlier readings</span> · {earlier.length}
+          <details
+            className={bookRow}
+            onToggle={(event) => setHistory(event.currentTarget.open)}
+          >
+            <summary className={rowSummary}>
+              <span>Earlier readings</span>
+
+              <small className={summaryCount}>
+                {earlier.length} {earlier.length === 1 ? 'reading' : 'readings'}
+              </small>
             </summary>
 
             {history && earlier.map(renderResult)}

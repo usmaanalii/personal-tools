@@ -15,7 +15,13 @@ import {
   mistakeLabel,
   type CurrentMark,
 } from './practice'
-import { backButton, disclosure, tabButton, meta } from './recitation-styles'
+import {
+  backButton,
+  dialogSummary,
+  disclosure,
+  tabButton,
+  meta,
+} from './recitation-styles'
 import { formatBookDate } from './book-date'
 import { SalahHistory } from './salah-history'
 import { MarkedAayah } from './marked-aayah'
@@ -90,7 +96,7 @@ function HistoryRows({
             open={read === (selected ?? sessions[0])}
             className="border-0 border-t border-solid border-book-rule"
           >
-            <summary className={disclosure}>
+            <summary className={dialogSummary}>
               {formatBookDate(read.completed_date, 'weekday')}{' '}
               {readingTime(read)} · {mistakeLabel(read.mistakes)}
             </summary>
@@ -166,7 +172,7 @@ function HistoryRows({
           {manual.length > 0 && (
             <section aria-label="Unassigned">
               <details>
-                <summary className={disclosure}>
+                <summary className={dialogSummary}>
                   Unassigned · {manual.length}
                 </summary>
 

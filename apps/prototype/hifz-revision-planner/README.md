@@ -88,6 +88,8 @@ A scheduled passage appears once per due date under **Today**, under the page nu
 
 These examples use a signed-in test book with simulated readings. The sample book above has its own review flow.
 
+Tap a section heading to open or close it. An open section has a navy heading. Short marks in the notebook margin connect its rows, and the open row has a pink background. A dashed rule separates further details such as **Marked words**. The headings and Arabic text stay aligned as you expand each level.
+
 1. Open **Today**. One passage is ready to review. Tap its page number for a preview or pick a different reading from **Up next** or **Overdue**. Switching between queued readings keeps your draft while you stay on this screen.
 2. Review a screenshot or choose **Enter mistakes manually**. For editions without screenshot recognition, use the manual fields directly. Enter `0` for a clean reading. Leave the count blank if you didn’t record mistakes.
 3. Optionally add the recitation time, then tap **Complete**. Check the saved page and count above the next passage. Tap **Edit** for a correction. If saving fails, your screenshot and marks stay in the form for **Retry save**.
@@ -105,7 +107,7 @@ These examples use a signed-in test book with simulated readings. The sample boo
 
 1. Copy a full QUL 1405H page including its printed number. On a phone, choose **Copy** or **Copy Photo** in the image viewer, return to the planner, tap **Paste image** and allow paste if prompted. On desktop you can also paste directly into the active review. Use **Upload image** to choose a PNG or JPEG if clipboard access is unavailable.
 2. Check the page number. If it’s unclear, confirm the page yourself. A different detected page must be corrected before recognition. **Zoom in** lets you scroll through the screenshot independently. **Fit full page** restores the whole image.
-3. Check each aayah with all its highlighted words together. Expand **Full aayah** for context. Open an individual mark to correct its type, history or grouping. Add missing words by reference. Adjacent marks in one aayah count as one mistake. Select **Count separately** to split them. A history colour carries no extra weight.
+3. Check each aayah with all its highlighted words together. Expand **Full aayah** for context. Open an individual mark to correct its type, history or grouping. Add missing words by reference. Adjacent marks in one aayah count as one mistake. On the second mark, open **Automatic** and select **Count separately** to split them. A history colour carries no extra weight.
 4. For the wrong screenshot, tap **Change image**, paste or upload the replacement and check **New marks** against the full page. **Cancel change** keeps the original marks. **Replace marks** uses the new highlights and keeps the recitation time. For a saved result, start with **Edit reading** and finish with **Save changes**.
 5. **Manual count** keeps the marks available while you switch modes. Return to the screenshot or **Mark words** to continue editing. If the count would replace marks, choose **Cancel** to keep them or **Remove marks and save** to save just the count.
 
@@ -167,7 +169,7 @@ These examples use a signed-in test book with simulated readings. The sample boo
 1. Open **Reading results**. Compare the count with the previous reading. Open **Marked words** for excerpts. A single mark appears directly. Use **Earlier readings** for older results.
 2. From the latest result or page details, check the practice range. Tap **Change passage** to adjust it within the assignment. Tap **In salah** or **Repeated** to log today’s date. You can record both independently and undo either today. Each action records a range once per day and leaves the schedule unchanged.
 3. Open the reading’s **History**. **By reading** groups all marks in each aayah. **By aayah** lists the most frequently marked aayaat first. Each word shows its latest mark type. Tap the reading count for dates and details.
-4. Open **Practice history** to see practice between readings and the next comparable result. A manual count covers the whole assignment. Smaller ranges need located marks or a recorded zero. If order or counts are uncertain, the comparison is omitted.
+4. In the **Mistake history** dialog, expand **Practice history** to see practice between readings and the next comparable result. A manual count covers the whole assignment. Smaller ranges need located marks or a recorded zero. If order or counts are uncertain, the comparison is omitted.
 
 ![Reading results with practice in the gap](screenshots/salah.png)
 

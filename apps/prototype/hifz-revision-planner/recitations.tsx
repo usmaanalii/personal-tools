@@ -13,11 +13,14 @@ import {
   pageKey,
 } from './enrolment'
 import {
-  disclosure,
+  bookSection,
+  sectionSummary,
+  bookRow,
+  rowSummary,
+  summaryCount,
   backButton,
   primaryButton,
   panel,
-  viewHeading,
 } from './recitation-styles'
 import { chapters } from '../src/features/mushaf/surah-names'
 import { getAssignedPassage } from './practice-passages'
@@ -172,13 +175,13 @@ export function Recitations({
   function queue(title: string, items: typeof recitations) {
     if (!items.length) return null
     return (
-      <details className="border-0 border-b border-solid border-book-rule">
-        <summary className={disclosure}>
+      <details className={bookRow}>
+        <summary className={rowSummary}>
           {title}
 
-          <span className="float-end text-sm font-normal text-book-muted">
+          <small className={summaryCount}>
             {items.length} {items.length === 1 ? 'reading' : 'readings'}
-          </span>
+          </small>
         </summary>
 
         {items.map(({ record, date, repeated }) => {
@@ -221,22 +224,22 @@ export function Recitations({
 
   return (
     <>
-      <details open>
-        <summary className="mt-4 min-h-11 cursor-pointer">
+      <details open className={`${bookSection} mt-4`}>
+        <summary className={sectionSummary}>
           <h2
             ref={heading}
             tabIndex={-1}
-            className={`${viewHeading} inline mt-0!`}
+            className="m-0 text-[length:inherit] font-extrabold"
           >
             <span>Today</span>
           </h2>
 
-          <span className="float-end font-sans text-sm font-semibold tracking-normal text-book-muted">
+          <small className={summaryCount}>
             {`Scheduled · ${read} of ${total}`}
-          </span>
+          </small>
         </summary>
 
-        <time dateTime={today} className="block text-book-muted">
+        <time dateTime={today} className="block pt-2 text-book-muted">
           {formatBookDate(today, 'full')}
         </time>
 
@@ -375,15 +378,15 @@ export function Recitations({
           {completed.length > 0 && (
             <details
               open={!recitations.length}
-              className="border-0 border-b border-solid border-book-rule [&>button]:bg-book-paper [&>button]:hover:bg-book-wash [&>button]:py-3 [&>button+button]:border-t [&>button+button]:border-solid [&>button+button]:border-book-rule"
+              className={`${bookRow} [&>button]:bg-book-paper [&>button]:hover:bg-book-wash [&>button]:py-3 [&>button+button]:border-t [&>button+button]:border-solid [&>button+button]:border-book-rule`}
             >
-              <summary className={disclosure}>
+              <summary className={rowSummary}>
                 <span>Completed today</span>
 
-                <span className="float-end text-sm font-normal text-book-muted">
+                <small className={summaryCount}>
                   {completed.length}{' '}
                   {completed.length === 1 ? 'reading' : 'readings'}
-                </span>
+                </small>
               </summary>
 
               {completed.map(({ page, read }) => {
@@ -431,18 +434,21 @@ export function Recitations({
       </details>
 
       <section aria-labelledby="tomorrow">
-        <details>
-          <summary className={disclosure}>
-            <h2 id="tomorrow" className="m-0 inline font-book-slab text-base">
+        <details className={bookSection}>
+          <summary className={sectionSummary}>
+            <h2
+              id="tomorrow"
+              className="m-0 text-[length:inherit] font-extrabold"
+            >
               Tomorrow
             </h2>
 
-            <span className="float-end font-sans text-sm font-semibold tracking-normal text-book-muted">
+            <small className={summaryCount}>
               {upcoming.length} {upcoming.length === 1 ? 'page' : 'pages'}
-            </span>
+            </small>
           </summary>
 
-          <time dateTime={tomorrow} className="block text-book-muted">
+          <time dateTime={tomorrow} className="block pt-2 text-book-muted">
             {formatBookDate(tomorrow, 'full')}
           </time>
 

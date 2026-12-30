@@ -12,7 +12,11 @@ import {
 } from '../enrolment'
 import {
   backButton,
-  disclosure,
+  bookSection,
+  sectionSummary,
+  bookRow,
+  rowSummary,
+  summaryCount,
   detail,
   gridButton,
   meta,
@@ -132,17 +136,14 @@ export function WeeklyCalendar({
   }, [save.isSuccess, grid])
 
   return (
-    <details
-      open={focusRow}
-      className="border-0 border-t border-solid border-book-rule"
-    >
-      <summary className={disclosure}>
+    <details open={focusRow} className={bookSection}>
+      <summary className={sectionSummary}>
         <span>This week</span>
 
-        <span className="float-end font-sans text-sm text-book-muted">
+        <small className={summaryCount}>
           {formatBookDate(monday)} –{' '}
           {formatBookDate(getCalendarDate(monday, 6))}
-        </span>
+        </small>
       </summary>
 
       <div>
@@ -168,26 +169,24 @@ export function WeeklyCalendar({
                   ? `${done.length} of ${total} read`
                   : total + (total === 1 ? ' page' : ' pages')
           return (
-            <details
-              key={date}
-              open={date === today}
-              className="border-0 border-t border-solid border-book-rule open:border-s-3 open:border-s-book-mark open:bg-book-paper open:px-3"
-            >
+            <details key={date} open={date === today} className={bookRow}>
               <summary
-                className={disclosure}
+                className={rowSummary}
                 aria-current={date === today ? 'date' : undefined}
               >
-                <span>{formatBookDate(date, 'weekday')}</span>
+                <span>
+                  {formatBookDate(date, 'weekday')}
 
-                <span
-                  className={`float-end text-sm font-normal ${date < today && remaining.length ? 'text-book-mark' : 'text-book-muted'}`}
-                >
-                  {status}
+                  {date === cycle && (
+                    <span className="block font-bold">New cycle</span>
+                  )}
                 </span>
 
-                {date === cycle && (
-                  <span className="block font-bold">New cycle</span>
-                )}
+                <small
+                  className={`${summaryCount} ${date < today && remaining.length ? 'text-book-mark!' : ''}`}
+                >
+                  {status}
+                </small>
               </summary>
 
               {!!remaining.length && <DailyPages readings={remaining} />}
@@ -249,8 +248,8 @@ export function WeeklyCalendar({
         </button>
       </div>
 
-      <details ref={grid}>
-        <summary className={disclosure}>Grid view</summary>
+      <details ref={grid} className={bookRow}>
+        <summary className={rowSummary}>Grid view</summary>
 
         <section
           aria-label="Weekly calendar"

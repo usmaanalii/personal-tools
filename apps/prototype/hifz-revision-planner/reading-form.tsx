@@ -20,7 +20,7 @@ import {
   mistakeLabel,
 } from './practice'
 import { categories } from './recognition'
-import { backButton, field } from './recitation-styles'
+import { backButton, field, disclosure } from './recitation-styles'
 
 function getAayah(mark: CurrentMark) {
   return mark.ref.slice(0, mark.ref.lastIndexOf(':'))
@@ -480,9 +480,7 @@ export function ReadingForm({
 
           {ready && (
             <details open={manualEntry} className="w-full">
-              <summary className="cursor-pointer py-3">
-                Add a word manually
-              </summary>
+              <summary className={disclosure}>Add a word manually</summary>
 
               <div className="flex flex-wrap items-end gap-3">
                 <label className={field}>
