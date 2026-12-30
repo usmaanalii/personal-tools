@@ -236,9 +236,7 @@ export default function QuranComContentExplorer() {
             />
 
             <span className="max-[23rem]:sr-only">
-              <span className="max-sm:sr-only lg:sr-only">
-                Quran.com Content{' '}
-              </span>
+              <span className="max-sm:sr-only lg:sr-only">Quran.com </span>
               Explorer
             </span>
           </h1>

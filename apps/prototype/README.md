@@ -6,24 +6,26 @@ Run the Quran reading and study tools locally or add a route to the static site.
 
 To save the whole collection on iPhone, open [Prototype home](https://usmaanalii.github.io/personal-tools/) in Safari and choose **Share → Add to Home Screen**. Look for the green and gold icon beside **Prototypes**. To save just one tool with its own icon, open that tool first.
 
-| Walkthrough                                                                                                                                               | Try it on your phone                                 | Developer reference                                                                            |
-| --------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| <img src="src/app/logos/translation.svg" width="22" height="22" alt="" align="absmiddle"> [Quran Translation & Grammar](quran/README.md)                  | Find a verse, read its translation and study a word. | [Reader](../../docs/prototype/reader.md)                                                       |
-| <img src="src/app/logos/page.svg" width="22" height="22" alt="" align="absmiddle"> [Mushaf Reader](mushaf-reader/README.md)                               | Read a printed page and identify a word.             | [Page assets](../../docs/prototype/mushaf.md)                                                  |
-| <img src="src/app/logos/explorer.svg" width="22" height="22" alt="" align="absmiddle"> [Quran.com Content Explorer](quran-com-content-explorer/README.md) | Read a translation and inspect its API response.     | [Explorer reads](../../docs/architecture/edge-function-contracts.md#qurancom-content-explorer) |
-| <img src="src/app/logos/qul.svg" width="22" height="22" alt="" align="absmiddle"> [QUL Resource Browser](qul-resource-browser/README.md)                  | Explore Arabic and English resources from a word.    | [Local exports](qul-resource-browser/README.md#local-exports)                                  |
-| <img src="src/app/logos/vocabulary.svg" width="22" height="22" alt="" align="absmiddle"> [Quran Vocabulary Tracker](quran-vocabulary-tracker/README.md)   | Look up a word and review saved vocabulary.          | [Learning](../../docs/prototype/vocabulary.md)                                                 |
-| <img src="src/app/logos/companion.svg" width="22" height="22" alt="" align="absmiddle"> [Hifdh Companion](hifdh-companion/README.md)                      | Recite with timed hints and review assisted words.   | [Offline setup](hifdh-companion/README.md#prepare-a-passage)                                   |
-| <img src="src/app/logos/recitation.svg" width="22" height="22" alt="" align="absmiddle"> [Hifz Revision Planner](hifz-revision-planner/README.md)         | Schedule a passage and record a reading.             | [Scheduling](../../docs/prototype/recitation.md)                                               |
-| <img src="src/app/logos/listening.svg" width="22" height="22" alt="" align="absmiddle"> [Recitation Library](recitation-library/README.md)                | Find recordings by aayah, words or reciter.          | [Import a Voice Memo](recitation-library/README.md#import-a-voice-memo)                        |
-| <img src="src/app/logos/library.svg" width="22" height="22" alt="" align="absmiddle"> [Quran Questions & Recall](quran-questions-recall/README.md)        | Save questions, practise recall and track mistakes.  | [Storage and behaviour](quran-questions-recall/reference.md)                                   |
-| <img src="src/app/logos/coverage.svg" width="22" height="22" alt="" align="absmiddle"> [Quran Word & Root Coverage](quran-word-root-coverage/README.md)   | Check an Arabic word or root across sources.         | [Source data](../../docs/prototype/reader.md#quran-word--root-coverage)                        |
+| Walkthrough                                                                                                                                             | Try it on your phone                                 | Developer reference                                                     |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- | ----------------------------------------------------------------------- |
+| <img src="src/app/logos/translation.svg" width="22" height="22" alt="" align="absmiddle"> [Quran Translation & Grammar](quran/README.md)                | Find a verse, read its translation and study a word. | [Reader](../../docs/prototype/reader.md)                                |
+| <img src="src/app/logos/page.svg" width="22" height="22" alt="" align="absmiddle"> [Mushaf Reader](mushaf-reader/README.md)                             | Read a printed page and identify a word.             | [Page assets](../../docs/prototype/mushaf.md)                           |
+| <img src="src/app/logos/vocabulary.svg" width="22" height="22" alt="" align="absmiddle"> [Quran Vocabulary Tracker](quran-vocabulary-tracker/README.md) | Look up a word and review saved vocabulary.          | [Learning](../../docs/prototype/vocabulary.md)                          |
+| <img src="src/app/logos/companion.svg" width="22" height="22" alt="" align="absmiddle"> [Hifdh Companion](hifdh-companion/README.md)                    | Recite with timed hints and review assisted words.   | [Offline setup](hifdh-companion/README.md#prepare-a-passage)            |
+| <img src="src/app/logos/recitation.svg" width="22" height="22" alt="" align="absmiddle"> [Hifz Revision Planner](hifz-revision-planner/README.md)       | Schedule a passage and record a reading.             | [Scheduling](../../docs/prototype/recitation.md)                        |
+| <img src="src/app/logos/listening.svg" width="22" height="22" alt="" align="absmiddle"> [Recitation Library](recitation-library/README.md)              | Find recordings by aayah, words or reciter.          | [Import a Voice Memo](recitation-library/README.md#import-a-voice-memo) |
+| <img src="src/app/logos/library.svg" width="22" height="22" alt="" align="absmiddle"> [Quran Questions & Recall](quran-questions-recall/README.md)      | Save questions, practise recall and track mistakes.  | [Storage and behaviour](quran-questions-recall/reference.md)            |
+| <img src="src/app/logos/coverage.svg" width="22" height="22" alt="" align="absmiddle"> [Quran Word & Root Coverage](quran-word-root-coverage/README.md) | Check an Arabic word or root across sources.         | [Source data](../../docs/prototype/reader.md#quran-word--root-coverage) |
 
 ## Technology investigations
 
 [DigitalKhatt](digitalkhatt/README.md) compares fixed Mushaf lines with text that reflows as you zoom. See the [design decision](digitalkhatt/design-history/page-resizing/decision.md).
 
 [Tilawa Lab](tilawa-lab/README.md) reveals the Mushaf as you recite from memory. Recordings stay in this browser. Mistake checks are optional and experimental.
+
+[Quran.com Explorer](quran-com-content-explorer/README.md) lets you compare translations and inspect the [API responses](../../docs/architecture/edge-function-contracts.md#qurancom-content-explorer).
+
+[QUL Explorer](qul-resource-browser/README.md) shows Arabic and English resources for a word you select on a Mushaf page. See [local exports](qul-resource-browser/README.md#local-exports).
 
 ## Development
 

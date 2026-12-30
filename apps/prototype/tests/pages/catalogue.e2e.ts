@@ -28,11 +28,7 @@ test('opens prototype documentation with working links to each app', async ({
 }) => {
   const destinations = [
     ['Mushaf Reader', 'mushaf-reader', 'prototypes-mushaf-reader'],
-    [
-      'QUL Resource Browser',
-      'qul-resource-browser',
-      'prototypes-qul-resource-browser',
-    ],
+    ['QUL Explorer', 'qul-resource-browser', 'prototypes-qul-resource-browser'],
     [
       'Quran Translation & Grammar',
       'quran-translation-grammar',
@@ -54,6 +50,17 @@ test('opens prototype documentation with working links to each app', async ({
   await expect(
     sidebar.getByRole('row', { name: /^(Foundations|Components)$/ }),
   ).toHaveText(['Foundations', 'Components'])
+
+  const qul = sidebar.getByRole('row', { name: 'QUL Explorer', exact: true })
+
+  await expect(qul).toBeVisible()
+  await sidebar
+    .getByRole('button', { name: 'Collapse Technology investigations' })
+    .click()
+  await expect(qul).toBeHidden()
+  await sidebar
+    .getByRole('button', { name: 'Expand Technology investigations' })
+    .click()
 
   const preview = page.frameLocator('iframe[title="storybook-preview-iframe"]')
 

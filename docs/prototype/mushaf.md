@@ -230,7 +230,7 @@ mounted word button by reference for focus restoration; unmounting reports
 `null` for that reference.
 
 Aayah numbers open the surah name and reference by default. Supply
-`onAyahActivate` to handle the selection yourself, as Quran.com Content Explorer does.
+`onAyahActivate` to handle the selection yourself, as Quran.com Explorer does.
 It receives the `surah:ayah` reference in `ayah`, the marker text in `text`,
 the `trigger` button and the `keyboard` flag.
 
@@ -239,8 +239,8 @@ this option, holding the number for half a second by touch or mouse, or
 pressing Enter, opens details or calls `onAyahActivate`.
 
 For a full-page reader with menus, use [ReadingPage](../../apps/prototype/src/features/mushaf/reading-page.tsx)
-inside a viewport-height flex column. QUL Resource Browser and Quran.com
-Content Explorer pass `controlsOpen` and `setControlsOpen` and use the same
+inside a viewport-height flex column. QUL Explorer and Quran.com Explorer
+pass `controlsOpen` and `setControlsOpen` and use the same
 state to hide their fixed menus. The wrapper toggles them from the page
 background, hides them on a short aayah tap and restores them on word
 selection. Set `--reading-sidebar` to the width of a fixed desktop panel
