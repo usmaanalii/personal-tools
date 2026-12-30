@@ -4,7 +4,13 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, expect, test, vi } from 'vitest'
 import { validateBackup } from './backup.ts'
 import { buildModel } from './data.ts'
-import { discardDraft } from './draft.ts'
+import {
+  createDraft,
+  discardDraft,
+  readDraft,
+  setDraftOwner,
+  storeDraft,
+} from './draft.ts'
 import { WorkoutLog } from './log.tsx'
 import type { Workout } from './model.ts'
 import { createState } from './storage.ts'
@@ -131,4 +137,21 @@ test('extended rest stays with the next set and only its target carries into pre
     restTargetSeconds: 120,
     drops: [],
   })
+})
+
+test('a draft stays on this device and reopens only for its owner', () => {
+  try {
+    setDraftOwner('first')
+    storeDraft({ ...createDraft(''), title: 'Unfinished push' })
+    setDraftOwner('second')
+    expect(readDraft()).toBeUndefined()
+    setDraftOwner()
+    expect(readDraft()).toBeUndefined()
+    setDraftOwner('first')
+    expect(readDraft()?.title).toBe('Unfinished push')
+  } finally {
+    setDraftOwner('first')
+    discardDraft()
+    setDraftOwner()
+  }
 })

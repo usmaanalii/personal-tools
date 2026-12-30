@@ -63,6 +63,7 @@ export function createOwnerClient(url: string, key: string) {
         signal: AbortSignal.timeout(30000),
       },
     )
+    if (response.status === 401) return 'signed-out'
     if (!response.ok) throw new Error('Could not check access.')
     const [row] = sources.parse(await response.json())
     if (!row) return 'denied'

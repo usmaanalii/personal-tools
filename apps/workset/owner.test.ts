@@ -75,3 +75,10 @@ test('owner bootstraps from the protected CSV and uses the shared revision proto
   expect(await write.json()).toEqual({ revision: 3 })
   expect(saved).toEqual([{ expected_revision: 2, payload: state }])
 })
+
+test('an expired session returns to sign-in without opening a cached archive', async () => {
+  const client = createOwnerClient(api, 'public-key')
+  server.use(http.get(seedPath, () => new Response(null, { status: 401 })))
+  await client.signIn('owner@example.test', 'test-password')
+  expect(await client.open()).toBe('signed-out')
+})

@@ -11,7 +11,8 @@ import {
 } from './model.ts'
 import { resolveRange } from './ranges.ts'
 
-const draftKey = 'workset.workout-draft.v1'
+const defaultDraftKey = 'workset.workout-draft.v1'
+let draftKey = defaultDraftKey
 export const purposes: Record<WorkoutPurpose, string> = {
   normal: 'Normal',
   deload: 'Deload',
@@ -63,6 +64,13 @@ export type DraftExercise = z.infer<typeof exerciseSchema>
 export type DraftSet = z.infer<typeof setSchema>
 export type DraftLoad = z.infer<typeof loadSchema>
 let memory: Draft | undefined
+
+// Bind the draft to the same owner as IndexedDB before mounting the logger.
+export function setDraftOwner(ownerId?: string) {
+  const key = ownerId ? defaultDraftKey + ':' + ownerId : defaultDraftKey
+  if (draftKey !== key) memory = undefined
+  draftKey = key
+}
 
 export function today(now: Date) {
   return [

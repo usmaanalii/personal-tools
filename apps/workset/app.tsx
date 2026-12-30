@@ -15,7 +15,7 @@ import {
 } from './sync.ts'
 import { createPrefill, recordWorkout } from './training.ts'
 import { buildModel, parseGymHeroCsv, updateSetup } from './data.ts'
-import { discardDraft } from './draft.ts'
+import { discardDraft, setDraftOwner } from './draft.ts'
 import {
   createState,
   openArchive,
@@ -90,6 +90,7 @@ function loadCsv(csv: Csv) {
 // One archive per tab. IndexedDB updates, network reconciliation and hash
 // navigation publish immutable snapshots to the same React subscription.
 async function openWorkset(owner?: OwnerAccess) {
+  setDraftOwner(owner?.id)
   let database: IDBDatabase | undefined
   let saved = createState()
   try {
