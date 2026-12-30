@@ -39,7 +39,13 @@ Omit the CSV option for a blank standalone file. Keep personal builds outside th
 
 ## Vercel preview
 
-[Open the Workset branch preview](https://personal-tools-preview-git-codex-workset-e84ac6-usyyys-projects.vercel.app/workset/). The Personal Tools preview builds Workset alongside Prototype when both `VITE_WORKSET_SUPABASE_URL` and `VITE_WORKSET_SUPABASE_PUBLISHABLE_KEY` are configured. These are public client settings, scoped to the Git branch in Vercel. Prototype uses a different QA database. Keep its environment variables unchanged. Workset uses Supabase Auth with email and password and checks the [archive owner](../../docs/database/README.md#workset) on the server before opening local storage. Use your existing Personal Tools account password. The Vercel account only identifies which email was provisioned.
+[Open the Workset branch preview](https://personal-tools-preview-git-codex-workset-e84ac6-usyyys-projects.vercel.app/workset/). The Personal Tools preview builds Workset alongside Prototype when both `VITE_WORKSET_SUPABASE_URL` and `VITE_WORKSET_SUPABASE_PUBLISHABLE_KEY` are configured. These are public client settings, scoped to the Git branch in Vercel. Prototype uses a different QA database. Keep its environment variables unchanged.
+
+**Sign in with email.** Enter the verified address linked to the archive and choose **Send sign-in link**. Open the newest message in the same browser on the same device. An email app’s built-in browser may need **Open in Safari** or **Open in Chrome**. If you start on your laptop, open the link there. **Sign in with Google** is also available for an identity linked to that same Supabase user. The password option remains available for an existing account.
+
+**Redirect setup.** In the workout project's Supabase Auth redirect list, include the exact branch address `https://personal-tools-preview-git-codex-workset-e84ac6-usyyys-projects.vercel.app/workset/` with the trailing slash. Keep the Site URL unchanged. Other prototypes use a different QA project, so their registration workflow does not manage this entry. Use the stable URL for login. Remove its entry when retiring the branch.
+
+Both apps use the shared Google button, email form and PKCE callback parser. Workset requests a link only for an existing account, removes sign-in parameters before exchanging the code, and checks the [archive owner](../../docs/database/README.md#workset) on the server before opening local storage. A different signed-in user sees a switch-account prompt. Signing into the QA tools does not sign you into Workset.
 
 Push to `codex/workset-workout-log` to update the branch preview. Open `/workset/` and sign in on each device. Use the same branch URL each time so the browser retains any unfinished draft. Check **Import & backup** for sync status and **Sign out on this device**. Signing out ends the session. Local records and the unfinished draft remain on the device, so use a trusted browser.
 

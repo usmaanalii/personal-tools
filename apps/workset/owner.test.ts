@@ -25,7 +25,7 @@ test('a valid login without an owner row cannot open the archive', async () => {
   const client = createOwnerClient(api, 'public-key')
   expect(await client.open()).toBe('signed-out')
   server.use(http.get(seedPath, () => Response.json([])))
-  await client.signIn('other@example.test', 'test-password')
+  await client.signInWithPassword('other@example.test', 'test-password')
   expect(await client.open()).toBe('denied')
 })
 
@@ -64,7 +64,7 @@ test('owner bootstraps from the protected CSV and uses the shared revision proto
     ),
   )
   const client = createOwnerClient(api, 'public-key')
-  await client.signIn('owner@example.test', 'test-password')
+  await client.signInWithPassword('owner@example.test', 'test-password')
   const access = await client.open()
   if (typeof access === 'string') throw new Error('Expected access')
   expect(access.seed).toBe(csv)
@@ -79,6 +79,6 @@ test('owner bootstraps from the protected CSV and uses the shared revision proto
 test('an expired session returns to sign-in without opening a cached archive', async () => {
   const client = createOwnerClient(api, 'public-key')
   server.use(http.get(seedPath, () => new Response(null, { status: 401 })))
-  await client.signIn('owner@example.test', 'test-password')
+  await client.signInWithPassword('owner@example.test', 'test-password')
   expect(await client.open()).toBe('signed-out')
 })

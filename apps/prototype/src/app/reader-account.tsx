@@ -10,7 +10,7 @@ import {
   AccountDeletionDialog,
   type AccountDeletion,
   Button,
-  EmailLinkForm,
+  type EmailLinkForm,
 } from '@scratch-pages/ui'
 import { SignInActions } from '@scratch-pages/ui/sign-in-actions'
 

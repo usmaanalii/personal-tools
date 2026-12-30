@@ -1,3 +1,4 @@
+import type { AuthCallback, CallbackResult } from '@scratch-pages/auth'
 import { AuthClient } from '@supabase/auth-js'
 import { z } from 'zod'
 import type { SyncRequest } from './sync.ts'
@@ -23,12 +24,17 @@ async function decompress(value: string) {
 
 // Authorization is enforced by Supabase RLS for each request. Opening the
 // protected source first also prevents showing a cached log to a different user.
-export function createOwnerClient(url: string, key: string) {
+export function createOwnerClient(
+  url: string,
+  key: string,
+  navigate = (destination: string) => window.location.assign(destination),
+) {
   const origin = new URL(url).origin
   const auth = new AuthClient({
     url: new URL('/auth/v1', origin).href,
     headers: { apikey: key },
     storageKey: 'workset-auth:' + origin,
+    flowType: 'pkce',
     detectSessionInUrl: false,
   })
   async function signOut() {
@@ -96,10 +102,55 @@ export function createOwnerClient(url: string, key: string) {
       },
     }
   }
+  // Pin both methods to this app. Never forward a query string, hash or
+  // caller-provided return URL to the identity provider.
+  function destination() {
+    if (!window.crypto?.subtle || !window.navigator.onLine)
+      throw new Error('Sign-in requires a secure connection.')
+    return new URL('/workset/', window.location.origin).href
+  }
+
   return {
     open,
     signOut,
-    async signIn(email: string, password: string) {
+    async finish(callback: AuthCallback): Promise<CallbackResult> {
+      if (callback.kind === 'error') return callback.result
+      if (callback.kind !== 'code') return 'failed'
+      try {
+        const { data, error } = await auth.exchangeCodeForSession(callback.code)
+        return !error && data.session ? 'complete' : 'failed'
+      } catch {
+        return 'failed'
+      }
+    },
+    // A phone mail app can open the callback in a new tab. Let the
+    // waiting tab re-check RLS before it displays any local records.
+    onSignIn(refresh: () => void) {
+      const { data } = auth.onAuthStateChange((event, session) => {
+        if (event === 'SIGNED_IN' && session) refresh()
+      })
+      return () => data.subscription.unsubscribe()
+    },
+    async requestEmailLink(
+      email: string,
+    ): Promise<'accepted' | 'rate-limited'> {
+      const { error } = await auth.signInWithOtp({
+        email: email.trim(),
+        options: { emailRedirectTo: destination(), shouldCreateUser: false },
+      })
+      if (error?.status === 429) return 'rate-limited'
+      if (error) throw new Error('Could not request an email link.')
+      return 'accepted'
+    },
+    async signIn() {
+      const { data, error } = await auth.signInWithOAuth({
+        provider: 'google',
+        options: { redirectTo: destination(), skipBrowserRedirect: true },
+      })
+      if (error || !data.url) throw new Error('Google sign-in unavailable.')
+      navigate(data.url)
+    },
+    async signInWithPassword(email: string, password: string) {
       const result = await auth.signInWithPassword({ email, password })
       if (result.error || !result.data.session)
         throw new Error('Sign-in failed.')

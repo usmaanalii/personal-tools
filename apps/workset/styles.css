@@ -812,3 +812,18 @@
   --theme-border: var(--color-line);
   --theme-background: var(--color-ground);
 }
+
+.workset-access {
+  --theme-font-body: var(--font-sans);
+  --theme-primary: var(--color-action);
+  --theme-primary-hover: var(--color-action-dark);
+  --theme-focus: var(--color-action);
+  --theme-muted: var(--color-muted);
+  --theme-foreground: var(--color-ink);
+  --theme-surface: white;
+}
+
+.workset-access .ui-button:has(img) {
+  display: flex;
+  margin-inline: auto;
+}
