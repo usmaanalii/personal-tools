@@ -35,6 +35,7 @@ import {
   getExplanationTargets,
   getOccurrenceTargets,
   exposesAnswer,
+  exposesOccurrence,
 } from './recall-targets'
 
 type Questions = readonly StudyQuestion[] | undefined
@@ -473,6 +474,7 @@ function Practice({
             >
               <bdi dir="auto">
                 {'steps' in choice ||
+                ('hits' in choice.saved && exposesOccurrence(choice.saved)) ||
                 wouldReveal(choice.saved.entry.recall.prompt, targets)
                   ? `Question ${index + 1} · Prompt hidden`
                   : choice.saved.entry.recall.prompt}
