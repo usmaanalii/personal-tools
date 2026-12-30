@@ -1,31 +1,28 @@
-# Workset handoff · 29 December 2026, 18:09 UTC
+# Workset handoff · 30 December 2026
 
-Check the branch, PR and deployment again before acting. This snapshot may be stale.
+[Open the Vercel branch preview](https://personal-tools-preview-git-codex-workset-e84ac6-usyyys-projects.vercel.app/workset/) · [Draft PR #274](https://github.com/usmaanalii/personal-tools/pull/274) · [Design archive](design-history/mobile-logging/README.md) · [Setup guide](README.md)
 
-Start in: /workspace/personal-tools
+## Resume on the PR branch
 
-In Cloud, run `cd /workspace/personal-tools && codex`. On another host, clone [usmaanalii/personal-tools](https://github.com/usmaanalii/personal-tools), fetch origin and switch to `codex/workset-workout-log`. Check [draft PR #274](https://github.com/usmaanalii/personal-tools/pull/274) against main. The React checkpoint is `71c70d0a`. The design evidence checkpoint is `84fa2dd6`. A separate Google consent change, `0c712ea6`, arrived on this same branch while Cloud was paused. It touches the Prototype app. Review it separately before merging. The user wants frequent pushes to this branch. Keep main unchanged unless they ask to merge.
+Use `/workspace/personal-tools` in Cloud or clone `usmaanalii/personal-tools`. Fetch origin and check out `codex/workset-workout-log`. Check the latest PR checks, branch head and Vercel deployment before working. Push completed checkpoints to that branch. Leave main unchanged.
 
-## Current continuation
+The user logs almost every workout on a phone. Keep **Log workout** first. Flat, incline, dumbbell and incline dumbbell bench are distinct exercises. Choose the movement before its rep range. Keep machine and gym identity with each lift. Rest targets, actual rest and fatigue notes belong to the set after the break. The [design notes](DESIGN.md) cover the Gym Hero reference.
 
-**Visual starting point.** Open the [design archive](design-history/mobile-logging/README.md) for both concept boards, the original interactive walkthrough and screenshots of the React logger. The checked-in capture set includes 14 phone screens, one desktop overview and two concept boards. A clean clone of the branch loaded all 17 captures. Open [the interactive gallery](design-history/mobile-logging/index.html) locally to browse and enlarge the images. The seven sections and image dialogs were tested at 390 and 1366 pixels. The four original walkthrough tabs opened at 390 and 1366 pixels. Run `STORYBOOK_DESIGN_HISTORY_PREVIEW=1 corepack pnpm --filter @scratch-pages/ui storybook` locally to see the Workset record. The public catalogue excludes it.
+Open [the gallery](design-history/mobile-logging/index.html) locally or browse [the captures](design-history/mobile-logging/README.md) on GitHub. There are 15 phone screens, a desktop overview, two early concept boards and a separate interactive walkthrough. The Storybook record is available with `STORYBOOK_DESIGN_HISTORY_PREVIEW=1 corepack pnpm --filter @scratch-pages/ui storybook`. It stays out of the published catalogue.
 
-The owner logs almost exclusively on a phone. Keep Log workout first. Choose the movement, then its rep range. Flat, incline, dumbbell and incline dumbbell bench are distinct. Keep gym and machine identity with each lift. A longer rest can change the next set’s reps. Record actual rest before that set against the planned seconds, including any fatigue note. Copy targets into plans and repeats. Keep actual rest with its original performance.
+## Hosting and data
 
-- Read [the app guide](README.md), [design notes](DESIGN.md) and [database notes](../../docs/database/README.md#workset). Use Node 24, the pinned pnpm and the repository hooks.
-- The Supabase migration in `supabase/migrations/20261229075206_workset_training_sync.sql` is already applied to Personal Tools. The historical import has 900 workouts, 17,573 sets, 915 source labels and 382 identified movements. Preserve it. The original CSV and generated personal HTML stay outside Git.
-- The installed Site has a separate source repository. Its URL is [Workset](https://workset-training-log.steelyhoneysuckle.chatgpt.site). The owner-only access policy is part of the security model. Three production environment variables are provisioned. Do not print keys, switch access modes or insert a second settings row.
-- Site version 2 deployed successfully at 11:36 UTC with the React logger, rest tracking and Supabase bindings. The separate Site source revision is `e791791`. Later Personal Tools commits do not automatically update that deployment. The additional dialog guard and component tests from `5b553e24` are on the branch. They were added after Site version 2.
+- The `personal-tools-preview` Vercel project deploys from Git. Commit `4bef2d38` added the separate Workset build at `/workset/`. The Prototype root still uses its QA project. Workset uses two public, branch-specific settings to reach the Personal Tools database. See [Vercel preview setup](README.md#vercel-preview).
+- Sign in with the verified Personal Tools Supabase account matching the owner's Vercel email. The preview needs no ChatGPT session. Opening the page requires a connection. After opening it, saves are local first. **Import & backup** shows sync status, retry, conflict resolution and sign-out. Drafts stay on the device. Commit `cc3cf6a8` separates drafts by owner and handles expired sessions.
+- Both [database migrations](../../docs/database/README.md#workset) are applied. The original CSV is stored compressed behind row-level security and matched the upload byte for byte. Keep the export, owner ID, credentials and personal standalone HTML out of Git. Preserve the singleton and 900 historical workout rows. The import contains 17,573 sets, 915 original exercise labels and 382 identified movements.
+- The [owner-only Site](https://workset-training-log.steelyhoneysuckle.chatgpt.site) remains a separate deployment, last verified at version 2, source revision `e791791`. It uses a Worker credential to reach the same archive. A branch push updates Vercel only. Keep the Site access policy and secrets in place.
+- Commit `a25f66a9` incorporated main through `54783205` and regenerated the database references. The Google QA consent and Quran test fixture changes were also present on main at that point. Use the PR diff for the remaining scope.
 
-## Evidence and pending checks
+## Verification
 
-- Workset passed all 33 Vitest tests, strict TypeScript, and the production Vite build. Vite reported a 527 kB JavaScript chunk before gzip. Compiler coverage across the five frontend configurations included all 609 tracked TypeScript and TSX sources. The design record suite passed 20 tests. The local Storybook generator includes Workset only in its preview output.
-- Local Chromium on production assets verified the bench picker, a 120-second target with 150 seconds of rest, a fatigue note, a drop, history and reload. Plans, machine changes and backup restore passed separate browser checks. The two-browser merge and conflict test used a simulated API.
-- Local PostgreSQL passed 23 pgTAP checks. A remote transaction saved and read a rep target before rolling back. The anonymous role could see zero workouts without the Site credential.
-- Live Worker logs showed two successful GET/PUT pairs at `/api/workset`. Supabase reported revision 2, 900 imported workouts and zero new workout rows at the check. This confirms the server path for saved changes. No real workout was added for testing.
+- Workset passed 37 Vitest tests, strict TypeScript and both build modes. All 661 tracked frontend TypeScript sources were covered by the five compiler configurations. Vite still warns about the main chunk at roughly 529 kB before compression.
+- Local Chromium at 390 and 1024 pixels used separate sessions with real local Supabase Auth, PostgREST and PostgreSQL. The phone saved Bench Press with an 8–10 range, 65 and 62.5 kg sets, a 40 kg drop, 120 seconds planned, 150 actual and a fatigue note. The second browser synced and exported those fields with the original fixture CSV. Signing out there left the first session active. An unrelated account was denied.
+- All 36 Workset pgTAP checks passed, including Site and owner interoperability. A hosted owner-role transaction saved and re-read a test workout and rolled back. The follow-up query found zero test rows, revision 2 and all 900 imported workouts. The deployed branch returned HTTP 200 at `/workset/`.
+- The remaining real-world check is to log a genuine session on the owner's phone, wait for **Up to date** and refresh **History** on a second signed-in device. Compare the exercise, machine, rep range, loads, drop and actual rest. The local test used synthetic credentials. No personal login was attempted.
 
-**Next live check.** With the owner’s next logged workout, compare the saved session on a second signed-in device. Check its movement, range, machine, drops and recorded rest. Keep drafts local. A fully offline page refresh requires a cached or downloaded build.
-
-## Suggested skills
-
-Use React, TypeScript strictness, frontend testing and React testing with the personal notes under `/workspace/skills/notes`. Use Supabase and Sites for deployment work. Keep the PR continuation updated with evidence and any limitations. Report decisions needed first, or say none, then give the latest pushed checkpoint.
+Run the [development checks](README.md#development) before pushing. See the [database guide](../../docs/database/README.md#workset) for schema regeneration and [PR checks](https://github.com/usmaanalii/personal-tools/pull/274/checks) for the current GitHub results.

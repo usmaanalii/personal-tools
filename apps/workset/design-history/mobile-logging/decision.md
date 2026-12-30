@@ -33,3 +33,9 @@ The desktop view gives charts more space. Unit and machine filters keep unlike l
 {{evidence: overview}}
 
 The production bundle was checked locally in Chromium with the imported archive and illustrative new entries. The screens document the implemented flows. Signed-in cross-device sync remains a separate verification step.
+
+## Open the preview on a second phone
+
+The Vercel preview uses the existing Supabase account for the owner. The sign-in form appears only when needed. A returning owner goes straight to the workout log. Each browser keeps its own unfinished draft.
+
+{{evidence: sign-in}}

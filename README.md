@@ -16,7 +16,7 @@ Choose your edition once in [Profile](https://usmaanalii.github.io/personal-tool
 
 ### Training
 
-- [Workset](https://workset-training-log.steelyhoneysuckle.chatgpt.site) — Log workouts and plan training blocks on the owner-only Site.
+- [Workset PR preview](https://personal-tools-preview-git-codex-workset-e84ac6-usyyys-projects.vercel.app/workset/) · [Owner-only Site](https://workset-training-log.steelyhoneysuckle.chatgpt.site) — Log workouts and plan training blocks.
 
 ### Technology investigations
 
