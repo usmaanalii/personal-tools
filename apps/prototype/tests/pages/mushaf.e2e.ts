@@ -24,6 +24,7 @@ for (const route of ['qul-resource-browser', 'quran-com-content-explorer']) {
     await button('Adaptive').click()
     await page.getByRole('slider', { name: 'Text size' }).press('End')
     await button('Done').click()
+    await expect(button('Page menu')).toBeFocused()
 
     await button('Hide page controls').press('Enter')
     const sheet = page.getByRole('region', { name: 'Page 3' })

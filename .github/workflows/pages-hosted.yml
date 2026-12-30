@@ -62,17 +62,35 @@ jobs:
       - *hosted-checkout
       - *hosted-node
       - uses: ./.github/actions/setup-prototype-chromium
-      - name: Run the 28 focused Pages checks
+      - name: Run the 29 focused Pages checks
         id: focused
         env: *hosted-env
         run: |
           export PLAYWRIGHT_JSON_OUTPUT_FILE="$RUNNER_TEMP/focused.json"
           PLAYWRIGHT_BASE_URL="${PLAYWRIGHT_BASE_URL%/}/" pnpm test:pages --test-list tests/pages/hosted-comparison.txt --reporter=list,json
-          jq -e '.stats | .expected == 28 and .skipped == 0' "$PLAYWRIGHT_JSON_OUTPUT_FILE"
+          jq -e '
+            .errors == [] and
+            (.stats | .expected == 29 and .skipped == 0 and .unexpected == 0 and .flaky == 0)
+          ' "$PLAYWRIGHT_JSON_OUTPUT_FILE"
       - name: Check the live Reader on desktop and mobile
         if: ${{ !cancelled() && steps.focused.outcome != 'skipped' }}
         env: *hosted-env
-        run: PLAYWRIGHT_BASE_URL="${PLAYWRIGHT_BASE_URL%/}/" pnpm --filter prototype test:smoke
+        run: |
+          export PLAYWRIGHT_JSON_OUTPUT_FILE="$RUNNER_TEMP/reader.json"
+          PLAYWRIGHT_BASE_URL="${PLAYWRIGHT_BASE_URL%/}/" pnpm --filter prototype test:smoke --reporter=list,json
+          jq -e '
+            .errors == [] and
+            (.stats | .expected == 4 and .skipped == 0 and .unexpected == 0 and .flaky == 0) and
+            ([.suites[].specs[] | .file as $file | .tests[] |
+              select(.status == "expected" and [.results[].status] == ["passed"]) |
+              [$file, .projectName]] | sort) ==
+            [
+              ["quran/reader-auth-deployment.e2e.ts", "desktop"],
+              ["quran/reader-auth-deployment.e2e.ts", "mobile"],
+              ["quran/reader-deployment.e2e.ts", "desktop"],
+              ["quran/reader-deployment.e2e.ts", "mobile"]
+            ]
+          ' "$PLAYWRIGHT_JSON_OUTPUT_FILE"
       - name: Flag an incomplete comparison
         if: failure()
         run: echo '::warning::Exclude this comparison from timing estimates. Inspect the failed step.'

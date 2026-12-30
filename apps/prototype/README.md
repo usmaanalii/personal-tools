@@ -158,4 +158,6 @@ Check an existing deployment against real services, including the trailing slash
 PLAYWRIGHT_BASE_URL=https://usmaanalii.github.io/personal-tools/ pnpm --filter prototype test:smoke
 ```
 
-The smoke checks include the live chapter catalogue, translation and word details after refresh. The manual [E2E workflow](../../.github/workflows/e2e.yml) accepts the same URL as `deployment_url`. Local outputs are `pages-test-results/` and `smoke-test-results/` under this app. Each suite clears its own directory on startup.
+Expect four passes. Desktop and emulated mobile each check the guest Google sign-in offer and the live chapter catalogue, translation, word details and data notices. If Lane’s dictionary is unavailable for `2:2:2`, inspect the word response in the trace. HTTP 200 can still carry `temporarily_unavailable` for grammar and both dictionaries.
+
+The [hosted comparison](../../.github/workflows/README.md#compare-hosted-checks) checks that both journeys ran on each device. The manual [E2E workflow](../../.github/workflows/e2e.yml) accepts the same URL as `deployment_url`. Local outputs are `pages-test-results/` and `smoke-test-results/` under this app. Each suite clears its own directory on startup.

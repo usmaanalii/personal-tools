@@ -50,6 +50,10 @@ test('shows verses, dictionary entries and the corpus notice after reloading the
   await page.getByRole('button', { name: /^2\s*Al-Baqarah/ }).click()
   await page.getByRole('button', { name: / · 2:2:2$/ }).click()
   await word.getByRole('tab', { name: 'Lane’s', exact: true }).click()
+
+  await expect(dictionary, 'Lane’s dictionary for 2:2:2').toContainText(
+    'Related entries (',
+  )
   await dictionary.getByText(/^Related entries \(/).click()
 
   await expect(
