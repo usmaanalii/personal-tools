@@ -147,6 +147,9 @@ export type QuestionUpdate = Partial<
   Pick<
     StudyQuestion,
     | 'display_title'
+    | 'image_data'
+    | 'image_description'
+    | 'passages'
     | 'answer'
     | 'answer_support'
     | 'favourite'

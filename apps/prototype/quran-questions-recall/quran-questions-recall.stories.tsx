@@ -6,6 +6,7 @@ import QuranQuestionsRecallPage, {
   studyShell,
 } from './quran-questions-recall-page'
 import { StudyHistoryForm } from './study-history-form'
+import { StudyQuestionEditor } from './study-question-editor'
 import { SavedAnswerText } from './qaf-answer'
 import history from './test-utils/qaf-history.json'
 import { StudyMemoryMap } from './study-memory-map'
@@ -45,6 +46,53 @@ type Story = StoryObj<typeof meta>
 export const Loading: Story = {}
 export const Empty: Story = { args: { questions: [] } }
 export const Failure: Story = { args: { failed: true } }
+
+function QuestionEditorExample() {
+  const [question, setQuestion] = useState<StudyQuestion>({
+    id: '9d24fbe5-d88e-47d6-81bb-4697d759d642',
+    question: 'How do these two openings differ?',
+    answer: 'Compare the first words.',
+    edition: 'qul-1405h',
+    page: 320,
+    surah: 20,
+    aayah: 118,
+    word: '20:118:1',
+  })
+  const failOnce = useRef(true)
+
+  return (
+    <div className={`${studyShell} mx-auto min-h-svh max-w-xl p-4`}>
+      <StudyQuestionEditor
+        question={question}
+        onStartEdit={() => {}}
+        onUpdate={async (changes) => {
+          if (failOnce.current) {
+            failOnce.current = false
+            throw new Error('Simulated save failure')
+          }
+
+          setQuestion({ ...question, ...changes })
+        }}
+      />
+    </div>
+  )
+}
+
+export const QuestionEditor: Story = {
+  parameters: {
+    layout: 'fullscreen',
+    docs: {
+      description: {
+        story:
+          'Add 20:119 to the question on 20:118. The first save fails. Retry and reopen the editor to see the saved passages. Reload to reset the example.',
+      },
+    },
+  },
+  render: () => <QuestionEditorExample />,
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Edit question' }))
+  },
+}
 
 const mapQuestion = {
   id: crypto.randomUUID(),

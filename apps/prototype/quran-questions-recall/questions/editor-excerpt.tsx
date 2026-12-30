@@ -1,0 +1,61 @@
+import { Fragment } from 'react'
+import type { WordReference } from '@prototype/src/features/mushaf/mushaf-source'
+import { arabicFontClassName } from '@prototype/src/features/quran/arabic-presentation'
+import {
+  getAayahReference,
+  type getReferencedWords,
+} from '@prototype/src/features/study/study-mushaf-location'
+
+export type ExcerptWords = Readonly<ReturnType<typeof getReferencedWords>>
+const excerptLength = 9
+
+export function EditorExcerpt({
+  reference,
+  words,
+  selected,
+}: {
+  readonly reference: string
+  readonly words: ExcerptWords
+  readonly selected: WordReference | null
+}) {
+  const aayah = words.filter(({ ref }) => getAayahReference(ref) === reference)
+  const position = aayah.findIndex(({ ref }) => ref === selected)
+  const start = Math.max(
+    0,
+    Math.min(
+      position - Math.floor(excerptLength / 2),
+      aayah.length - excerptLength,
+    ),
+  )
+  const end = start + excerptLength
+
+  return (
+    <section aria-label={reference} className="text-right">
+      <bdi className="font-semibold text-ui-primary">{reference}</bdi>
+
+      <p
+        dir="rtl"
+        lang="ar"
+        className={`${arabicFontClassName} m-0 wrap-anywhere text-2xl leading-loose`}
+      >
+        {start > 0 && '… '}
+
+        {aayah.slice(start, end).map(({ ref, text }, index) => (
+          <Fragment key={ref}>
+            {index > 0 && ' '}
+
+            {selected && ref !== selected ? (
+              text
+            ) : (
+              <mark className="bg-orange-200/60 text-ui-foreground underline decoration-orange-400 decoration-2 underline-offset-8">
+                {text}
+              </mark>
+            )}
+          </Fragment>
+        ))}
+
+        {end < aayah.length && ' …'}
+      </p>
+    </section>
+  )
+}

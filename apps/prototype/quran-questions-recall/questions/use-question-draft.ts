@@ -12,6 +12,7 @@ import {
   studyPassageKey,
 } from '@prototype/src/features/study/study-passages'
 import { findRelatedQuestions } from '../study-search'
+import type { EditorLocation } from './location-picker'
 
 export type DraftComparison = {
   readonly content: QuestionContent
@@ -43,7 +44,13 @@ export function useQuestionDraft({
   readonly onExpired: () => void
   readonly mushaf: Pick<
     ReturnType<typeof useStudyMushaf>,
-    'shownEdition' | 'shownPage' | 'highlightAayah' | 'pageHeading'
+    | 'shownEdition'
+    | 'shownPage'
+    | 'highlightAayah'
+    | 'highlightWord'
+    | 'openOriginalPage'
+    | 'pageHeading'
+    | 'visibleWords'
   >
 }) {
   const { shownEdition, shownPage } = mushaf
@@ -55,9 +62,10 @@ export function useQuestionDraft({
     readonly origin?: {
       readonly page: number
       readonly edition: NonNullable<StudyQuestion['edition']>
+      readonly words: typeof mushaf.visibleWords
     }
     readonly trigger: HTMLButtonElement
-    readonly locations: readonly CapturedStudyPassage[]
+    readonly locations: readonly EditorLocation[]
   }>()
   const [addingLocation, setAddingLocation] = useState(false)
   const [captureAayah, setCaptureAayah] = useState(false)
@@ -94,18 +102,41 @@ export function useQuestionDraft({
       locations: [],
       ...options,
       ...(options.word && {
-        origin: { page: shownPage, edition: shownEdition },
+        origin: {
+          page: shownPage,
+          edition: shownEdition,
+          words: mushaf.visibleWords,
+        },
       }),
     })
   }
 
   function closeDraft() {
+    finishDraft(false)
+  }
+
+  function finishDraft(wholeAayah: boolean) {
     if (!draft) return
 
     comparisonTrigger.current = null
     setDraft(undefined)
 
     setAddingLocation(false)
+
+    if (draft.word && draft.origin && draft.origin.page !== shownPage) {
+      const [surah, aayah] = draft.word.ref.split(':').map(Number)
+
+      void mushaf.openOriginalPage({
+        page: draft.origin.page,
+        edition: draft.origin.edition,
+        surah: surah ?? null,
+        aayah: aayah ?? null,
+        word: wholeAayah ? null : draft.word.ref,
+      })
+      return
+    }
+
+    if (draft.word && !wholeAayah) mushaf.highlightWord(draft.word.ref)
 
     requestAnimationFrame(() => {
       if (document.activeElement !== document.body) return
@@ -149,7 +180,10 @@ export function useQuestionDraft({
         id: importId ?? draft.id,
         question: content.question,
         answer: content.answer,
-        passages: [...draft.locations, ...(content.passages ?? [])],
+        passages: [
+          ...draft.locations.map((item) => item.passage),
+          ...(content.passages ?? []),
+        ],
         surah: surah ?? null,
         aayah: aayah ?? null,
       },
@@ -182,7 +216,10 @@ export function useQuestionDraft({
     if (!draft || !signal || saving) return
 
     const [surah, aayah] = draft.word?.ref.split(':').map(Number) ?? []
-    const passages = [...draft.locations, ...(content.passages ?? [])]
+    const passages = [
+      ...draft.locations.map((item) => item.passage),
+      ...(content.passages ?? []),
+    ]
     setSaving(true)
     setSaveFailed(false)
 
@@ -205,7 +242,7 @@ export function useQuestionDraft({
       await reload()
       if (signal.aborted) return
 
-      closeDraft()
+      finishDraft(wholeAayah)
       setComparison(undefined)
       const highlightAayah =
         wholeAayah &&
@@ -245,16 +282,23 @@ export function useQuestionDraft({
       draft.word?.ref === word.ref &&
       draft.origin?.edition === shownEdition &&
       draft.origin.page === shownPage
-    if (
-      !alreadyAttached &&
-      !draft.locations.some(
-        (location) => studyPassageKey(location) === studyPassageKey(passage),
-      )
-    ) {
-      setDraft({ ...draft, locations: [...draft.locations, passage] })
-    }
+    if (!alreadyAttached) addLocation({ passage, words: mushaf.visibleWords })
+
     setAddingLocation(false)
     requestAnimationFrame(() => addLocationButton.current?.focus())
+  }
+
+  function addLocation(item: EditorLocation) {
+    if (
+      !draft ||
+      draft.locations.some(
+        ({ passage }) =>
+          studyPassageKey(passage) === studyPassageKey(item.passage),
+      )
+    )
+      return
+
+    setDraft({ ...draft, locations: [...draft.locations, item] })
   }
 
   function returnToDraft() {
@@ -296,7 +340,7 @@ export function useQuestionDraft({
     setDraft({
       ...draft,
       locations: draft.locations.filter(
-        (passage) => studyPassageKey(passage) !== key,
+        ({ passage }) => studyPassageKey(passage) !== key,
       ),
     })
     addLocationButton.current?.focus()
@@ -329,6 +373,8 @@ export function useQuestionDraft({
       closeDraft,
       addingLocation,
       addLocationButton,
+      addLocation,
+      shownEdition,
       toggleLocation,
       removeLocation,
     },
