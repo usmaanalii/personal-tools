@@ -40,7 +40,7 @@ This inventory describes selection options, not verified coverage or permission 
 
 Resource **origin** is the publisher and version of the content; **delivery** is how an application receives it. A pinned, downloaded QUL dataset may be transformed and served through our infrastructure if its terms permit the intended use. Alternatively, use an authorised provider API or a permitted local asset. Record the actual delivery location and version separately from the origin. Quran Foundation credentials stay in server-side secrets; clients use our authorised backend, not embedded credentials. See [function setup](../../supabase/functions/quran-reader/README.md).
 
-## Hans Wehr in Quran Translation & Grammar
+## Hans Wehr in Quran Word Sources
 
 The [fourth edition](https://www.harrassowitz-verlag.de/titel_2675.ahtml) of Hans Wehr’s _A Dictionary of Modern Written Arabic_ is an Arabic–English dictionary edited by J. Milton Cowan (Harrassowitz, 1979, ISBN 978-3-447-02002-2). [Arabic Almanac 6.1](https://ejtaal.net/aa/readme.html) hosts scans identified as the fourth edition. Its [index credits](https://github.com/ejtaal/mr/blob/master/README.rst) name Abd Shomad for this edition. The site uses Mawrid Reader 3.1. Its GPL notice covers the code. We found no grant to redistribute the dictionary text or scans.
 

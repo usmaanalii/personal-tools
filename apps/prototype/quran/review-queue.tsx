@@ -9,13 +9,14 @@ import {
   IconButton,
 } from '@scratch-pages/ui'
 import { usePrototypeSession } from '../src/app/prototype-layout'
-import { useAccountFlags } from './dictionary-flags'
+import { type Flag, useAccountFlags } from './dictionary-flags'
+import type { WordReference } from '@scratch-pages/api-contracts/quran-word-details'
 import { DownloadFlags, FlagLoadError } from './dictionary-review'
 
 const names = { 'hans-wehr': 'Hans Wehr', lane: 'Lane’s', mufradat: 'Mufradāt' }
 
-type VerseLink = {
-  readonly onOpenVerse: (chapter: number, verse: number) => void
+type FlagLink = {
+  readonly onOpenFlag: (reference: WordReference, flag: Flag) => void
 }
 
 function getResultLabel(status: string) {
@@ -33,7 +34,7 @@ function getResultLabel(status: string) {
   }
 }
 
-export function ReviewQueue({ onOpenVerse }: VerseLink) {
+export function ReviewQueue({ onOpenFlag }: FlagLink) {
   const session = usePrototypeSession()
 
   if (session?.status !== 'authenticated') return null
@@ -55,7 +56,7 @@ export function ReviewQueue({ onOpenVerse }: VerseLink) {
           </DialogClose>
         </header>
 
-        <FlagList account={session.identity.id} onOpenVerse={onOpenVerse} />
+        <FlagList account={session.identity.id} onOpenFlag={onOpenFlag} />
       </DialogContent>
     </DialogRoot>
   )
@@ -63,8 +64,8 @@ export function ReviewQueue({ onOpenVerse }: VerseLink) {
 
 function FlagList({
   account,
-  onOpenVerse,
-}: VerseLink & { readonly account: string }) {
+  onOpenFlag,
+}: FlagLink & { readonly account: string }) {
   const { query, change } = useAccountFlags(account)
   const [resolved, setResolved] = useState(false)
 
@@ -186,7 +187,16 @@ function FlagList({
                   <Button
                     variant="ghost"
                     size="compact"
-                    onClick={() => onOpenVerse(Number(chapter), Number(verse))}
+                    onClick={() =>
+                      onOpenFlag(
+                        {
+                          chapter: Number(chapter),
+                          verse: Number(verse),
+                          position: Number(word),
+                        },
+                        flag,
+                      )
+                    }
                   >
                     Open aayah {chapter}:{verse}, word {word}
                   </Button>

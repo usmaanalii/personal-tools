@@ -4,7 +4,6 @@
 
 ### Quran tools
 
-- <img src="apps/prototype/src/app/logos/translation.svg" width="22" height="22" alt="" align="absmiddle"> [Quran Translation & Grammar](https://usmaanalii.github.io/personal-tools/quran-translation-grammar/) — Read English translations and explore Arabic grammar.
 - <img src="apps/prototype/src/app/logos/page.svg" width="22" height="22" alt="" align="absmiddle"> [Mushaf Reader](https://usmaanalii.github.io/personal-tools/mushaf-reader/) — Read a printed page and select a word to see its reference.
 - <img src="apps/prototype/src/app/logos/vocabulary.svg" width="22" height="22" alt="" align="absmiddle"> [Quran Vocabulary Tracker](https://usmaanalii.github.io/personal-tools/quran-vocabulary-tracker/) — Learn and track Quranic vocabulary (QA preview).
 - <img src="apps/prototype/src/app/logos/companion.svg" width="22" height="22" alt="" align="absmiddle"> [Hifdh Companion](https://usmaanalii.github.io/personal-tools/hifdh-companion/) — Recite with hands-free hints and review assisted words by aayah. [Setup guide](apps/prototype/hifdh-companion/README.md)
@@ -15,6 +14,8 @@
 Choose your edition once in [Profile](https://usmaanalii.github.io/personal-tools/profile/) under **Reading**.
 
 ### Technology investigations
+
+- <img src="apps/prototype/src/app/logos/translation.svg" width="22" height="22" alt="" align="absmiddle"> [Quran Word Sources](https://usmaanalii.github.io/personal-tools/quran-translation-grammar/) — Compare grammar, dictionary entries, translations and tafsir for a Quran word. Test how each source should appear in other prototypes.
 
 - <img src="apps/prototype/src/app/logos/digitalkhatt.svg" width="22" height="22" alt="" align="absmiddle"> [DigitalKhatt](https://usmaanalii.github.io/personal-tools/digitalkhatt/) — Compare fixed Mushaf lines with Arabic text that reflows as you zoom.
 - <img src="apps/prototype/src/app/logos/tilawa.svg" width="22" height="22" alt="" align="absmiddle"> [Tilawa Lab](https://usmaanalii.github.io/personal-tools/tilawa-lab/) — Recite from memory and reveal the Mushaf word by word.

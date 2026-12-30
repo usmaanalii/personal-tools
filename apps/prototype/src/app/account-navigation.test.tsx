@@ -218,7 +218,7 @@ describe('Prototype navigation', () => {
       />,
     )
 
-    await screen.findByRole('heading', { name: 'Al-Fātiḥah' })
+    await screen.findByRole('textbox', { name: 'Arabic word' })
     await userEvent.click(screen.getByRole('button', { name: 'Page menu' }))
 
     const profile = screen.getByRole('link', { name: 'Profile' })

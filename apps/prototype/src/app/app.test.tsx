@@ -156,37 +156,29 @@ describe('Prototype navigation', () => {
     )
   })
 
-  it('shows the Quran Translation & Grammar menu while loading and reveals its account links', async () => {
+  it('opens the word investigation at the previous reader address with account links and a search example', async () => {
     renderAtPath('/personal-tools/quran-translation-grammar/')
 
     expect(screen.getByRole('status')).toHaveTextContent(
-      'Loading Quran Translation & Grammar…',
+      'Loading Quran Word Sources…',
     )
     expect(
-      screen.getByRole('heading', { name: 'Quran Translation & Grammar' }),
+      screen.getByRole('heading', { name: 'Quran Word Sources' }),
     ).toBeVisible()
-    expect(
-      screen.getByRole('region', { name: 'Current chapter' }),
-    ).toHaveAttribute('aria-busy', 'true')
-
+    expect(screen.getByText('Tech investigation')).toBeVisible()
     expect(screen.getByRole('button', { name: 'Page menu' })).toBeVisible()
+    expect(await screen.findByRole('button', { name: 'Try بسم' })).toBeVisible()
     expect(
-      await screen.findByRole('heading', { name: 'Al-Fātiḥah' }),
-    ).toBeVisible()
-    expect(
-      screen.queryByText('Loading Quran Translation & Grammar…'),
-    ).not.toBeInTheDocument()
-    const controls = screen.getByRole('navigation', { name: 'Reader controls' })
+      screen.queryByRole('navigation', { name: 'Reader controls' }),
+    ).toBeNull()
 
-    await userEvent.click(
-      within(controls).getByRole('button', { name: 'Page menu' }),
-    )
+    await userEvent.click(screen.getByRole('button', { name: 'Page menu' }))
 
     expect(screen.getByRole('link', { name: 'Home' })).toBeVisible()
     expect(screen.getByRole('link', { name: 'Sign in' })).toBeVisible()
   })
 
-  it('links to Quran.com Content Explorer alongside the prototypes separately from developer tools', () => {
+  it('lists Quran Word Sources under Technology investigations and keeps the other home links grouped by purpose', () => {
     renderAtPath(import.meta.env.BASE_URL)
 
     const destinations = (name: string) =>
@@ -194,18 +186,27 @@ describe('Prototype navigation', () => {
         .getAllByRole('link')
         .map((link) => link.getAttribute('href'))
 
+    const investigations = screen.getByRole('navigation', {
+      name: 'Technology investigations',
+    })
+
     expect(
       screen.getByRole('link', { name: /Quran\.com Content Explorer/ }),
     ).toHaveAttribute(
       'href',
       `${import.meta.env.BASE_URL}quran-com-content-explorer/`,
     )
+    expect(
+      within(investigations).getByRole('link', { name: /Quran Word Sources/ }),
+    ).toHaveAttribute(
+      'href',
+      `${import.meta.env.BASE_URL}quran-translation-grammar/`,
+    )
     expect(destinations('Prototypes')).toEqual(
       [
         'mushaf-reader/',
         'quran-com-content-explorer/',
         'qul-resource-browser/',
-        'quran-translation-grammar/',
         'quran-vocabulary-tracker/',
         'hifdh-companion/',
         'hifz-revision-planner/',

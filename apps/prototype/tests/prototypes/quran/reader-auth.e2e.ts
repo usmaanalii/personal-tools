@@ -5,9 +5,7 @@ import { mockQuranContent } from './content-fixture'
 import { mockGoogleSignIn } from './sign-in-fixture'
 
 async function openReaderPageMenu(page: Page) {
-  await expect(
-    page.getByRole('navigation', { name: 'Reader controls' }),
-  ).toBeVisible()
+  await expect(page.getByRole('textbox', { name: 'Arabic word' })).toBeVisible()
   await page.getByRole('button', { name: 'Page menu' }).click()
 }
 
@@ -65,7 +63,7 @@ test('keeps the reader signed in after the Google redirect and reload', async ({
   await openReaderPageMenu(page)
   await expect(page.getByRole('link', { name: 'Profile' })).toBeVisible()
   await page.keyboard.press('Escape')
-  await expect(page.getByRole('region', { name: 'Verses' })).toBeVisible()
+  await expect(page.getByRole('textbox', { name: 'Arabic word' })).toBeVisible()
 })
 
 test('opens and refreshes Profile after signing in from the vocabulary reader', async ({
@@ -115,9 +113,7 @@ test('opens and refreshes Profile after signing in from the vocabulary reader', 
   await openReaderPageMenu(page)
   await expect(page.getByRole('link', { name: 'Profile' })).toBeVisible()
   await page.keyboard.press('Escape')
-  await expect(
-    page.getByRole('navigation', { name: 'Reader controls' }),
-  ).toBeVisible()
+  await expect(page.getByRole('textbox', { name: 'Arabic word' })).toBeVisible()
   await page.goto('./quran-word-root-coverage/')
   await page.getByRole('button', { name: 'Page menu' }).click()
   await expect(page.getByRole('link', { name: 'Profile' })).toBeVisible()

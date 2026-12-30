@@ -1,6 +1,6 @@
 import { expect, test } from '../infrastructure/accessibility'
 
-test('reloads both public policies with links to Quran Translation & Grammar under the Pages prefix', async ({
+test('reloads both public policies with links to Quran Word Sources under the Pages prefix', async ({
   page,
   expectNoAxeViolations,
 }) => {
@@ -8,7 +8,7 @@ test('reloads both public policies with links to Quran Translation & Grammar und
 
   await page.setViewportSize({ width: 390, height: 844 })
   const readerLink = page.getByRole('link', {
-    name: 'Quran Translation & Grammar',
+    name: 'Quran Word Sources',
     exact: true,
   })
 

@@ -15,7 +15,7 @@ hifz-revision-planner.e2e.ts › shows the Hifz Revision Planner examples and re
 mushaf.e2e.ts › the 1421H surah title switches to local V2 calligraphy in QUL Resource Browser
 mushaf.e2e.ts › the 1405H surah title uses local V1 calligraphy without a Foundation request
 mushaf.e2e.ts › returns focus after closing word details and keeps page 303 open on reload
-policies.e2e.ts › reloads both public policies with links to Quran Translation & Grammar under the Pages prefix
+policies.e2e.ts › reloads both public policies with links to Quran Word Sources under the Pages prefix
 prototype-logos.e2e.ts › Prototype home and the Quran tools use their homepage logos as favicons and distinct 180px PNGs for the iPhone Home Screen
 prototype-logos.e2e.ts › Mushaf Reader and Quran Vocabulary Tracker show their logo beside Close only while controls are open at 320px
 quran-com-content-explorer.e2e.ts › reopens page 19 on a phone and reveals the selected word and API catalogue in view

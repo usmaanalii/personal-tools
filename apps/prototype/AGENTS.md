@@ -10,7 +10,7 @@ Read the relevant guide even when the change starts in shared code, a route entr
 - [Mushaf Reader](mushaf-reader/AGENTS.md) for QUL page layout.
 - [Hifz Revision Planner](hifz-revision-planner/PRODUCT.md) for the learner’s workflow, exercise-book identity and reading constraints. From `apps/prototype`, use `context --target hifz-revision-planner` and check that the [planner brief](.impeccable/surfaces/hifz-revision-planner.md) loads.
 - [Quran Questions & Recall](quran-questions-recall/AGENTS.md) for answer concealment and Qaf rendering.
-- [Quran Translation & Grammar](quran/AGENTS.md) for dictionary lookups on the `quran-translation-grammar` route.
+- [Quran Word Sources](quran/AGENTS.md) for dictionary lookups on the `quran-translation-grammar` route.
 - [Quran Vocabulary Tracker](quran-vocabulary-tracker/AGENTS.md) for reading layout and grammar filters.
 
 ## Shared interface

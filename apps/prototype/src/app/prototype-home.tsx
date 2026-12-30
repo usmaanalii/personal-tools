@@ -26,13 +26,6 @@ const destinations = [
     description: 'Explore Arabic and English QUL resources from a Mushaf page.',
   },
   {
-    path: 'quran-translation-grammar/',
-    logo: 'translation',
-    title: 'Quran Translation & Grammar',
-    description:
-      'Read English translations and explore the grammar of individual Arabic words.',
-  },
-  {
     path: 'quran-vocabulary-tracker/',
     logo: 'vocabulary',
     title: 'Quran Vocabulary Tracker',
@@ -68,6 +61,13 @@ const destinations = [
 ] as const
 
 const investigations = [
+  {
+    path: 'quran-translation-grammar/',
+    logo: 'translation',
+    title: 'Quran Word Sources',
+    description:
+      'Look up an Arabic word and compare grammar, dictionaries, translations and tafsir.',
+  },
   {
     path: 'tilawa-lab/',
     logo: 'tilawa',

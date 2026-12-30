@@ -23,7 +23,8 @@ import {
 import { PrototypeHome } from './prototype-home'
 import { AccountReading, ReadingSettings } from './reading-settings'
 import { RouteLoading } from './route-loading'
-import { ReaderLoading } from '../../quran/reader-loading'
+import { ReaderLayout } from '../../quran/reader-layout'
+import { WordSourcesHeader } from '../../quran/word-sources-header'
 import { ReaderAccount, type ReaderAuth } from './reader-account'
 import { prototypeShellClassName } from './prototype-shell'
 
@@ -39,7 +40,7 @@ const Surahs = lazy(
 const VocabularySearch = lazy(
   () => import('../../quran-vocabulary-tracker/search/search'),
 )
-const QuranReader = lazy(() => import('../../quran/quran-reader'))
+const WordSources = lazy(() => import('../../quran/word-sources'))
 const VocabularyReader = lazy(
   () => import('../../quran-vocabulary-tracker/vocabulary-reader'),
 )
@@ -471,18 +472,17 @@ function PrototypeRoute({
   }
 
   if (route === 'quran-translation-grammar') {
-    const toolbar = <PrototypePageMenu />
-
     return (
       <Suspense
         fallback={
-          <ReaderLoading
-            message="Loading Quran Translation & Grammar…"
-            toolbar={toolbar}
-          />
+          <ReaderLayout showSources={false}>
+            <WordSourcesHeader />
+
+            <p role="status">Loading Quran Word Sources…</p>
+          </ReaderLayout>
         }
       >
-        <QuranReader toolbar={toolbar} />
+        <WordSources />
 
         {(auth?.callback || auth?.deletionCallback) && (
           <ReaderAccount auth={auth} session={session} />
