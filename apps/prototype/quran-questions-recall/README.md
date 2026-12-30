@@ -197,11 +197,18 @@ To add missing screenshots, import the new file and select the same turns again.
 
 ## Memorise a sequence
 
-1. Open **Memorisation map** on a saved question. Enter a theme and range such as `19:65–66`, then tap **Save section**. Hide and reveal themes to test the order.
-2. On an answered question, open **Practise transitions**. Enter `19:65`, tap **Save transition**, then tap **19:65–66** beside **Review**.
-3. Recite the next opening and tap **Reveal next opening**. Check the first three words and rate your recall.
+1. Open **Memorisation map** on a saved question. Tap **Add section**, enter a theme and a range such as `19:65–66`, then tap **Save section**. If the range is invalid, correct it and save again. Your draft stays in place.
+2. Tap **Hide themes** to practise with just the ranges and any cues. **Reveal themes** restores the themes in the order you saved them.
+3. On an answered question, tap **Add transition**. Enter `19:65` and tap **Save transition**. Under **Saved transitions**, tap **Review 19:65–66**. If the text is unavailable, tap that entry again.
+4. Read the ending and recite the next opening. Tap **Reveal next opening** to check the underlined words. Choose **Try again** or **Recalled**, then **Back**. The result appears beside that transition.
 
-The map and transition fields stay read-only while the app checks the reference. If you move to the page menu while a section saves or a cue loads, focus stays there.
+The fields stay read-only while the app checks the reference. If you move to **Page menu** during the check, focus stays there. Reopen the question in the same browser to see your saved map and results.
+
+![Maryam map with three themes and Review 19:65–66 under Saved transitions](screenshots/memorisation-map.png)
+
+![The end of 19:65 and the prompt to recite the next opening](screenshots/transition-cue.png)
+
+![The underlined opening of 19:66 above Try again and Recalled](screenshots/transition-reveal.png)
 
 ## Track a recitation mistake
 

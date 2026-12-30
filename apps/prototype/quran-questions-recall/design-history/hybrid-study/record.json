@@ -364,6 +364,45 @@
       "publication": "approved"
     },
     {
+      "id": "d8-map",
+      "kind": "screenshot",
+      "phase": "final",
+      "capturedAt": "2026-12-29T22:01:39Z",
+      "revision": "913479fa2015b607dcb37847cbfb960b6f859a49",
+      "state": "D8 · Saved map",
+      "viewport": "390 × 844 px",
+      "fixture": "Local #283 changes on the recorded base · Chromium · Storybook · synthetic map · QUL 1405H page 310",
+      "file": "evidence/d8-map.png",
+      "alt": "Maryam with three ordered themes and Review 19:65–66 below the ranges.",
+      "publication": "local"
+    },
+    {
+      "id": "d8-cue",
+      "kind": "screenshot",
+      "phase": "final",
+      "capturedAt": "2026-12-29T22:01:39Z",
+      "revision": "913479fa2015b607dcb37847cbfb960b6f859a49",
+      "state": "D8 · Covered opening",
+      "viewport": "390 × 844 px",
+      "fixture": "Local #283 changes on the recorded base · Chromium · Storybook · synthetic map · QUL 1405H page 310",
+      "file": "evidence/d8-cue.png",
+      "alt": "Maryam 19:65 ends above the prompt and Reveal next opening.",
+      "publication": "local"
+    },
+    {
+      "id": "d8-reveal",
+      "kind": "screenshot",
+      "phase": "final",
+      "capturedAt": "2026-12-29T22:01:39Z",
+      "revision": "913479fa2015b607dcb37847cbfb960b6f859a49",
+      "state": "D8 · Revealed opening",
+      "viewport": "390 × 844 px",
+      "fixture": "Local #283 changes on the recorded base · Chromium · Storybook · synthetic map · QUL 1405H page 310",
+      "file": "evidence/d8-reveal.png",
+      "alt": "Maryam 19:66 opens below the ending with an apricot underline and two rating choices.",
+      "publication": "local"
+    },
+    {
       "id": "d2-before-320",
       "kind": "screenshot",
       "phase": "baseline",
