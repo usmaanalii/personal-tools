@@ -1,7 +1,7 @@
 import { Button, Input } from '@scratch-pages/ui'
 import { PassageLink } from './reference-button'
 import { StudyTransitions } from './study-transitions'
-import { chapterNames } from '../src/features/mushaf/surah-names'
+import { chapters as chapterNames } from '../src/features/mushaf/surah-names'
 import { canRestoreFormFocus } from '../src/components/form-focus'
 import { useState, useRef, type FormEvent } from 'react'
 import { z } from 'zod'

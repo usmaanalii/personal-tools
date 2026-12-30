@@ -184,16 +184,23 @@ test('selects Pages when a documented function or its configuration changes', as
   }
 })
 
-test('selects Pages and reuses the verified backend when the artifact workflow changes', async () => {
-  const result = await selectRelease(
-    {},
-    {
-      latest: async () => verified,
-      changedSince: async () => ['.github/workflows/pages-artifact.yml'],
-    },
-  )
+test('selects only Pages for artifact or hosted check workflow changes', async () => {
+  for (const path of [
+    '.github/workflows/pages-artifact.yml',
+    '.github/workflows/pages-hosted.yml',
+  ]) {
+    const result = await selectFunctionChanges([path])
 
-  assert.deepEqual(result, { functions: [], pages: true })
+    assert.deepEqual(result, { functions: [], pages: true }, path)
+  }
+})
+
+test('selects neither deployment for Prototype test collection rules alone', async () => {
+  const result = await selectFunctionChanges([
+    'scripts/release-shared/prototype-tests.mjs',
+  ])
+
+  assert.deepEqual(result, { functions: [], pages: false })
 })
 
 test('selects only Pages when the shared auth package changes', async () => {

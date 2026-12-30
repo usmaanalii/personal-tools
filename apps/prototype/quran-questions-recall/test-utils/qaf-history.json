@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "project": "Qaf",
+  "conversations": [
+    {
+      "id": "comparison",
+      "title": "Passage comparisons",
+      "turns": [
+        {
+          "id": "0",
+          "kind": "Question",
+          "question": "Which instruction comes first?",
+          "answer": "In 2:58 the instruction to enter the gate comes first.",
+          "references": ["2:58"]
+        },
+        {
+          "id": "1",
+          "kind": "Follow-up",
+          "parentId": "0",
+          "question": "What about the conjunction?",
+          "answer": "Compare the start of the command to eat in each passage.",
+          "references": ["2:58"]
+        },
+        {
+          "id": "2",
+          "kind": "Correction",
+          "parentId": "0",
+          "question": "Revised comparison",
+          "answer": "Compare the order of the two instructions after the command to eat.",
+          "references": ["2:58"]
+        }
+      ]
+    },
+    {
+      "id": "notes",
+      "title": "Revision notes",
+      "turns": [
+        {
+          "id": "0",
+          "kind": "Question",
+          "question": "Which passage should I revisit?",
+          "answer": "Review the order in 7:161.",
+          "references": ["7:161"]
+        }
+      ]
+    }
+  ]
+}

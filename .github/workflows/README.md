@@ -94,9 +94,9 @@ The [collection rules](../../scripts/release-shared/prototype-tests.mjs) always 
 
 The [full verification workflow](e2e.yml) runs nightly at 03:17 UTC and on manual dispatch. It runs all Prototype tests, Edge Function and Deno checks, and database verification without publishing. Only manual runs with a deployment URL add live smoke checks.
 
-Run [Verify test collections](prototype-collections.yml) manually to exercise six individual routes, two shared features, a mixed change and a full fallback. This diagnostic workflow also tries narrower selections for shared Study and Mushaf changes. Routine CI keeps full coverage for both.
+Run [Verify test collections](prototype-collections.yml) manually to exercise six individual routes, two shared features, a mixed change and a full fallback. Only this diagnostic narrows shared Study and Mushaf changes. It keeps full coverage for the reading layout used by the app shell and the search text helpers shared by Study and Mushaf. Routine CI keeps full coverage for all shared features.
 
-When a journey crosses routes, list every affected route in its entry. Review shared imports when moving code and update any manual workflow examples that reference moved paths. Run `node --test scripts/prototype-e2e/collections.test.mjs` and `pnpm test:release:pages` after editing the rules. If a nightly test fails, compare it with the exclusion lists on recent pushes.
+When a journey crosses routes, list every affected route in its entry. Check direct and indirect imports when changing shared code. Update the manual examples when consumers or paths change. Run `node --test scripts/prototype-e2e/collections.test.mjs` and `pnpm test:release:pages` after editing the rules. The latter checks every manual scenario against the tracked files. If a nightly test fails, compare it with the exclusion lists on recent pushes.
 
 ## Shared release setup
 
@@ -171,15 +171,25 @@ Both Storybook modes write to `packages/ui/storybook-static/`. Rebuild standalon
 
 Before reporting a release as live, confirm that both `deploy` and **Verify the published Pages site** succeeded on a revision containing the intended changes. If publication was skipped, follow the newer queued release through verification.
 
-**Verify the published Pages site** fails if a selected publication failed or was skipped. It checks out the test dependencies and loads public assets from the deployed site. To repeat the check locally, run `PLAYWRIGHT_BASE_URL=https://usmaanalii.github.io/personal-tools/ pnpm test:pages`. Hosted Quran requests use the live service. The coverage keyboard case still supplies data, the font failure case blocks Google Fonts and Foundation stories use fixtures.
+The [hosted workflow](pages-hosted.yml) receives the deployment result and URL with read-only access. **Verify the published Pages site** fails if a selected publication failed or was skipped. It checks out the test dependencies and loads public assets from the deployed site. To repeat the check locally, run `PLAYWRIGHT_BASE_URL=https://usmaanalii.github.io/personal-tools/ pnpm test:pages`. Hosted Quran requests use the live service. The coverage keyboard case still supplies data, the font failure case blocks Google Fonts and Foundation stories use fixtures.
 
 Pages uses three workers in CI and two locally. Pages and catalogue checks skip trace recording in CI. Run them locally with `CI` unset to retain traces on failure.
 
 For a smoke-only retry confirm the same revision is live, then rerun just **Verify the published Pages site**. For recovery, fix or revert through the approved workflow or dispatch a fresh run on `main`. Verify public routes afterwards. Keep Prototype, Storybook and the API reference together.
 
+### Compare hosted checks
+
+On the first attempt after a successful publication, **Compare focused Pages checks** runs alongside the required hosted job. It runs [28 existing cases](../../apps/prototype/tests/pages/hosted-comparison.txt) and then the [Reader smoke checks](../../apps/prototype/README.md#deployment-smoke) on desktop and emulated mobile. It has read-only access and a five-minute timeout. The production queue waits for both jobs to finish. Only the full hosted job determines whether live verification passed.
+
+Compare the browser step times for the same revision. Record the Reader step separately and include it in the candidate total. Inspect failed steps even on a green release. A missing or skipped case invalidates the comparison. If a title changes, update the list and check `pnpm test:pages --test-list tests/pages/hosted-comparison.txt --list` from the repository root. Retain the Storybook audit link and the 320px logo check. Both have caught failures after publication.
+
+Keep the full artifact and hosted suites required until the owner approves a separate change. If the trial delays releases, remove the comparison job through the normal review process.
+
 ## Edge Function releases
 
 Pages and Supabase have separate deployment histories. Only a fully verified backend advances its baseline. Missing history, a failed latest attempt or an unavailable comparison selects all eligible functions. A frontend-only change can reuse a verified backend. Changes to `deploy-pages.yml`, `pages-verification.yml` or `pages-production.yml` select both releases. The Reader asset build also depends on the functions manifest and workspace lockfile.
+
+Keep post-publication browser checks in [pages-hosted.yml](pages-hosted.yml). Changes there select Pages alone. Changes to [Prototype test collection rules](../../scripts/release-shared/prototype-tests.mjs) alone still run verification and select neither Pages nor Edge Functions. Both decisions preserve any pending production changes since the last verified deployment.
 
 Before enabling the workflow on `main`, configure the GitHub Actions environment `supabase-production` and restrict it to `main`. Confirm the existing `github-pages` environment permits `main`. Check that older Pages runs have finished before cutover.
 

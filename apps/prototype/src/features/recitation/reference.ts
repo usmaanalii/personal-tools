@@ -1,6 +1,7 @@
+import { chapters } from '../mushaf/surah-names'
+export { chapters }
 import type { MemorizationPassage, ReferenceAssetV6 } from '@tilawa/core'
 import source from '@tilawa/core/assets/ref-v6-45.json?raw'
-import { chapterNames as chapters } from '../mushaf/surah-names'
 
 function isPackedReference(
   value: unknown,
@@ -27,8 +28,6 @@ function parseReference() {
 }
 
 export const reference = parseReference()
-
-export { chapters }
 
 export function getAayahs(surah: number) {
   return reference.packedAyahs.filter(([chapter]) => chapter === surah)

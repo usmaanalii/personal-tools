@@ -57,12 +57,21 @@ export function ComparisonPreview({
 }) {
   return (
     <div className="min-w-0 space-y-3 wrap-anywhere">
-      <h3 dir="auto" ref={heading} tabIndex={-1} className="font-semibold">
+      <h3
+        dir="auto"
+        ref={heading}
+        tabIndex={-1}
+        className="m-0 text-lg font-semibold"
+      >
         {comparison.entry.question}
       </h3>
 
       {comparison.entry.type !== 'sequence' && (
-        <p dir="auto">{comparison.entry.answer}</p>
+        <details>
+          <summary className={disclosure}>Full answer</summary>
+
+          <p dir="auto">{comparison.entry.answer}</p>
+        </details>
       )}
 
       <ComparisonAnswer comparison={comparison} />

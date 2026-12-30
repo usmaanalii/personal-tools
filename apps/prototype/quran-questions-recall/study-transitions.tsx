@@ -7,7 +7,7 @@ import {
   DialogClose,
   IconButton,
 } from '@scratch-pages/ui'
-import { chapterNames } from '../src/features/mushaf/surah-names'
+import { chapters as chapterNames } from '../src/features/mushaf/surah-names'
 import { ReferenceButton } from './reference-button'
 import { useReadingEdition } from '../src/app/reading-settings'
 import { canRestoreFormFocus } from '../src/components/form-focus'

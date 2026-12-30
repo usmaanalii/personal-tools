@@ -36,6 +36,9 @@ test('shows verses, dictionary entries and the corpus notice after reloading the
   // Release gate: the published reader must consume the live backend's provenance.
   await expect(entry.getByText(/Lemma match/)).toHaveText('Lemma match · ٱسْم')
   await expect(entry.getByRole('button', { name: 'Read more' })).toHaveCount(0)
+
+  await entry.getByText('More from Lane', { exact: true }).click()
+
   await expect(entry.getByText('name', { exact: true }).first()).toBeVisible()
   // Confirms the published client can read the Mufradat files bundled on Supabase.
   await word.getByRole('tab', { name: 'Mufradāt', exact: true }).click()
@@ -47,8 +50,10 @@ test('shows verses, dictionary entries and the corpus notice after reloading the
   await page.getByRole('button', { name: /^2\s*Al-Baqarah/ }).click()
   await page.getByRole('button', { name: / · 2:2:2$/ }).click()
   await word.getByRole('tab', { name: 'Lane’s', exact: true }).click()
+  await dictionary.getByText(/^Related entries \(/).click()
+
   await expect(
-    word
+    dictionary
       .getByRole('article')
       .last()
       .getByText(/Related to root/),

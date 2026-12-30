@@ -43,8 +43,8 @@ For the approved redesign, see [Hybrid study and recall](design-history/hybrid-s
    - If saving fails, your edits stay in the form. Focus moves to **Retry changes** unless you moved elsewhere.
 3. To import instead, tap **Paste a ChatGPT answer** in **Library**. Follow the capture instructions, paste the JSON and tap **Preview answer**.
 4. If the JSON is invalid, focus returns to **Capture JSON**. Edit the text to clear the error and try again. A successful preview focuses the question field for version 1 or the question heading for version 2. If you moved to another control while waiting, focus stays there.
-5. Check the matched words and image descriptions, then tap **Save imported answer**.
-6. If saving fails, your edits stay in the preview. Focus returns to **Save imported answer** unless you moved elsewhere. Try saving again, or preview another answer to clear the error.
+5. Check the matches. For version 1, open **Answer, sources and visuals** to edit the explanation or attach images. If a reference cannot be verified, use **Edit capture JSON** to correct it or tick **Keep unverified references unlinked** before saving.
+6. Tap **Save imported answer**. If saving fails, your edits stay in the preview. Focus returns to **Save imported answer** unless you moved elsewhere. Try again or use **Edit capture JSON** to return to the original text.
 
 To delete an entry, open it and tap **Remove question**. Tap **Undo removal** before leaving the view to restore it.
 
@@ -52,7 +52,7 @@ To delete an entry, open it and tap **Remove question**. Tap **Undo removal** be
 
 1. In **Library**, tap **Paste a ChatGPT answer**. Paste the [sample comparison](test-utils/comparison.json) into **Capture JSON** and tap **Preview answer**.
 2. Check the Arabic under `2:58` and `7:161`. With QUL 1405H, both excerpts start at word 11 on pages 9 and 171. Open **More differences** to see where رَغَدٗا occurs. If a phrase matches twice, include more words in the JSON and preview again.
-3. Tap **Save imported answer** to confirm both passages. Reload **Library** and open the question. Tap either passage to see its first matched word in the Mushaf.
+3. Open **Full answer** to check the explanation. Tap **Save imported answer** to confirm both passages. If Library finds a related question, choose **Keep both** to save a separate entry. Reload **Library** and open the question. Tap either passage to see its first matched word in the Mushaf.
 4. Open **Reading order** and **Sources and works**. Citations start unchecked. Use **I checked this source** after checking it yourself. **Original response** keeps the pasted JSON even after you edit the answer.
 
 ![Comparison preview with the two Arabic excerpts and their matched word positions](screenshots/comparison-preview.png)
@@ -126,11 +126,15 @@ If the saved answer has changed or the comparison needs correction, use **Compar
 ## Import Qaf chats
 
 1. Ask an assistant with ChatGPT history access to “Prepare my Qaf project for Quran Questions & Recall as version 2. Keep the original answers and put the blocks in reading order.” Keep the [history file](reference.md#prepare-qaf-history-on-request) private. It can contain all accessible conversations in that project. You can still open version 1 files and saved answers.
-2. In **Library**, open **Import Qaf chats** and choose the file. Select conversations to preview. Check the page and passage matches.
-3. Expand each answer to check sources and visuals. Supplied screenshots appear at the end of the answer. Image search descriptions stay separate. A draft or rejected turn cannot be saved. Select the parent before saving a new follow-up or correction with it.
-4. Tick the turns to keep and tap **Save selected turns**. Check the totals and use **Retry failed turns** after a failure. **Clear preview** removes the file from the form. It leaves the file on your device and keeps saved questions.
+2. In **Library**, tap **Import Qaf chats** and choose the file. To practise, use the [synthetic history](test-utils/qaf-history.json). Tick **Passage comparisons**. The preview count changes to three. If the file is rejected, correct the JSON and choose the file again.
+3. Tap **Preview 3 turns**. Check the Arabic and page number under each question. Turn 2 follows up on turn 1 and turn 3 corrects it. Use **Back to conversations** to change the selection.
+4. Open **Read answer and sources** for a turn to check its answer and visuals. Supplied screenshots appear at the end. Image search descriptions stay separate. Only eligible turns have checkboxes. Include the parent when saving a new follow-up or correction.
+5. Tick all three turns and tap **Save 3 turns**. Check the four totals. If a turn fails, **Retry failed turns** tries just those listed and keeps earlier successes in the totals.
+6. Tap **View saved questions**, open a question and close it. **Back to import results** returns to the totals. **Clear preview** resets the file picker and leaves both the saved questions and the file on your device intact. **Cancel import** returns to the full Library.
 
-![Mobile preview with one synthetic Arabic question selected and its follow-up unchecked](screenshots/qaf-history.png)
+![Passage comparisons selected for a three-turn preview](screenshots/qaf-choose.png)
+![Three selected turns with the passage, follow-up and correction for 2:58](screenshots/qaf-history.png)
+![Two saves and one failed follow-up ready to retry](screenshots/qaf-results.png)
 
 To add missing screenshots, import the new file and select the same turns again. **Updated** counts saved turns that gained screenshots. **Skipped** counts turns with no new screenshots. Your edits, notes and review history stay in place.
 
@@ -138,10 +142,10 @@ To add missing screenshots, import the new file and select the same turns again.
 
 ### Check the order of an Arabic answer
 
-1. Try the [two synthetic chats](test-utils/qaf-v2.json) with **Import Qaf chats**. Select **ترتيب القراءة** and expand turn 1. The steps numbered ١ and ٢ sit between two headings that both say **لنتأمّل**. One table follows. Open **عرض النص الأصلي** to compare the original wording and formatted table. Close it to return to the timeline alone.
-2. Select **خريطة البطاقات**. This answer starts with a table. Read the connection from right to left. The label says which card points to which example. The quotation links to a synthetic source. Check the attribution yourself.
+1. Try the [two synthetic chats](test-utils/qaf-v2.json) with **Import Qaf chats**. Select both and tap **Preview 2 turns**. Expand turn 1 under **ترتيب القراءة**. The steps numbered ١ and ٢ sit between two headings that both say **لنتأمّل**. One table follows. Open **عرض النص الأصلي** to compare the original wording and formatted table. Close it to return to the timeline alone.
+2. Expand turn 1 under **خريطة البطاقات**. This answer starts with a table. Read the connection from right to left. The label says which card points to which example. The quotation links to a synthetic source. Check the attribution yourself.
 3. **أصلي** marks original material and **مستعاد** marks a reconstruction. **تمرين بديل مولّد** is a replacement exercise. Choose **اثنان** to see the correction, tap **إعادة الاختبار**, then choose **واحد** for a full score. A warning beside plain text means part of the answer needs review.
-4. Save the turns, clear the preview and reopen each question. In **Recall**, tap **Start recall** then **Reveal answer**. Check that the table and diagram appear in the same places as in the preview.
+4. Save the turns, tap **View saved questions** and reopen each question. In **Recall**, tap **Start recall** then **Reveal answer**. Check that the table and diagram appear in the same places as in the preview.
 
 ![Numbered Arabic reading steps and a right-to-left table above the expanded original answer](screenshots/qaf-timeline.png)
 
