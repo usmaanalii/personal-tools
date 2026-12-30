@@ -1,6 +1,6 @@
 # Hifdh Companion
 
-Recite from memory with the aayaat hidden. The next word appears in amber after a quiet interval. A hint can also mean you paused for breath or the tracker lost your place. It does not establish that you made a mistake.
+Recite from memory with the aayaat hidden. When you pause, the next word appears in amber after your chosen delay. A hint can also mean you paused for breath or the tracker lost your place. It does not establish that you made a mistake.
 
 The default Mushaf is QUL 1405H. If you have a saved edition, Companion uses your choice under **Profile → Reading**.
 
@@ -19,16 +19,18 @@ The default Mushaf is QUL 1405H. If you have a saved edition, Companion uses you
 1. Tap the delay (initially **5s**) or **Off** to set a delay of 1 to 60 seconds. This browser remembers the delay and both **Automatic hints** and **Practise after hints** switches across sessions, including offline. If storage is unavailable, changes last for the current session. Tap **Done**.
 2. Tap **Start reciting** and allow microphone access. Both bars disappear. Tap anywhere on the page to show them and tap again to hide them. The printed words stay in place.
 3. Repeat a phrase within the current aayah. When Tilawa recognises it, the underline moves back and later words in that aayah disappear. Once you reach the next aayah, repeating an earlier one leaves completed aayaat visible.
-4. Skip from the first aayah to the third. The page should hold at the gap. Return to the missing words, or pause for the configured delay to see one word. Each further quiet interval reveals one more word. Background noise can delay hints.
+4. Skip from the first aayah to the third. The page should hold at the gap. Return to the missing words, or pause for the configured delay to see one word. Each further pause of that length reveals one more word.
 5. Tap the page and choose **Hint** for immediate help, even with automatic hints off. Opening the delay settings pauses the timer. Returning from a hidden tab starts a fresh interval.
 
 Companion tells Tilawa the first and last aayaat of your selection, even when a page spans several surahs. To try it, choose **Page** and enter **604**. When you start, the decorated surah names and unnumbered basmalahs appear in their printed positions. Recite Al-Ikhlas, then the basmalah and Al-Falaq. The tracker waits at the end of Al-Ikhlas until it recognises the opening of Al-Falaq. If you need a hint here, it reveals the first word of Al-Falaq. In Al-Fatihah, the basmalah is aayah 1 and appears word by word.
 
 ### If the page stops following you
 
-Keep reciting in order. If Tilawa misses a word and then picks up a later word in the expected aayah, Companion waits for the next word to confirm your place. A weak first match needs two more consecutive words. The page catches up without adding a hint to your review. If the first match is in a later aayah, the page holds so you can return to the one you missed.
+Keep reciting in order. Companion checks how closely the sounds match the expected word. If Tilawa misses part of a phrase, the page may wait for another word or two and then catch up without adding a hint to your review. If Tilawa only recognises a later aayah, the page holds so you can return to the one you missed.
 
-Another voice can still prevent Tilawa from finding your place. Try moving closer to the microphone or lowering the other audio, then repeat the current aayah. Tap **Hint** if you need the next word.
+With a video playing nearby, pause after aayah 1 of Al-Ikhlas. Steady background sound should let the hint timer run. Recognised recitation and sudden increases in volume restart the delay.
+
+Companion cannot separate two voices. If the other voice is loud, tracking can stall or a hint can appear while you’re still reciting. Move closer to the microphone or turn down the other audio, then repeat the current aayah. Tap **Hint** if you need the next word.
 
 <img src="screenshots/settings.png" width="250" alt="Delay controls and automatic hints switch">
 <img src="screenshots/following.png" width="250" alt="Page 604 with Al-Ikhlas and the first aayah of Al-Falaq revealed, and the heading and basmalah of An-Nas visible">
