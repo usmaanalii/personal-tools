@@ -104,9 +104,13 @@ test('adaptive results leave space above the Arabic and keep retry in view on a 
   const top = await arabic.evaluate((node) => node.getBoundingClientRect().top)
 
   expect(top - bottom).toBeGreaterThanOrEqual(16)
-  await expect(
-    review.getByRole('button', { name: 'Retry 1 word' }),
-  ).toBeInViewport({ ratio: 1 })
+  const retry = review.getByRole('button', { name: 'Retry 1 word' })
+  await expect(retry).toBeInViewport({ ratio: 1 })
+
+  await review.getByText('Recognised word', { exact: true }).click()
+
+  await expect(review.getByText('their hearts')).toBeVisible()
+  await expect(retry).toBeInViewport({ ratio: 1 })
 })
 
 test('keyboard feedback describes both the chosen meaning and the correction', async ({

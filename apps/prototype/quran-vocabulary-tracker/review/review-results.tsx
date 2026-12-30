@@ -37,7 +37,7 @@ export function ResultWord({
     <div
       className={
         featured
-          ? 'grid min-w-0 gap-3 text-center'
+          ? 'grid min-w-0 gap-3 text-center [@media(max-height:40rem)]:gap-1'
           : 'flex min-w-0 flex-1 flex-wrap-reverse items-center justify-between gap-x-3'
       }
     >
@@ -46,8 +46,8 @@ export function ResultWord({
         dir="rtl"
         className={
           featured
-            ? 'max-w-full font-serif text-5xl leading-loose wrap-anywhere'
-            : 'order-last max-w-full font-serif text-3xl leading-loose wrap-anywhere'
+            ? 'max-w-full font-serif text-5xl leading-loose wrap-anywhere [@media(max-height:40rem)]:font-[family-name:Amiri,serif] [@media(max-height:40rem)]:text-[2.5rem]'
+            : 'order-last max-w-full font-serif text-3xl leading-loose wrap-anywhere [@media(max-height:40rem)]:text-2xl'
         }
       >
         {word.text}
@@ -81,7 +81,10 @@ function WordList({
       className="m-0 max-h-64 list-none overflow-y-auto border-b border-ui-border p-0"
     >
       {words.map((item) => (
-        <li key={item.ref} className="border-t border-ui-border py-2">
+        <li
+          key={item.ref}
+          className="border-t border-ui-border py-2 [@media(max-height:40rem)]:py-1"
+        >
           {item.render(false)}
 
           <span className="flex items-center gap-2 text-sm font-semibold text-ui-muted">
@@ -162,7 +165,7 @@ export function ReviewResults({
   const single = missed.length === 1 && missed[0]
 
   return (
-    <section className="my-auto grid min-w-0 shrink-0 grid-cols-1 gap-5 py-3 [@media(max-height:40rem)]:gap-3 [@media(max-height:40rem)]:py-0">
+    <section className="my-auto grid min-w-0 shrink-0 grid-cols-1 gap-5 py-3 [@media(max-height:40rem)]:gap-2 [@media(max-height:40rem)]:py-0">
       <div className="flex items-start gap-3">
         <span className="grid size-10 shrink-0 place-items-center rounded-full bg-emerald-100 text-emerald-900">
           <Icon name="check" />
@@ -180,7 +183,7 @@ export function ReviewResults({
       {single && (
         <section
           aria-label="Try this word again"
-          className="relative grid grid-cols-1 gap-5 overflow-hidden rounded-xl bg-ui-primary/7 px-4 py-5 text-center"
+          className="relative grid grid-cols-1 gap-5 overflow-hidden rounded-xl bg-ui-primary/7 px-4 py-5 text-center [@media(max-height:40rem)]:gap-9 [@media(max-height:40rem)]:py-3"
         >
           {['-top-10 -left-10', '-bottom-10 -right-10'].map((corner) => (
             <svg
