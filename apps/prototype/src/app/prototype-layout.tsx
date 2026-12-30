@@ -120,7 +120,7 @@ function LibraryLink() {
   const page = Number(new URL(window.location.href).searchParams.get('page'))
   const href = validPage(page) ? `${path}?page=${page}` : path
 
-  return <AccountLink href={href}>QUL Resource Browser</AccountLink>
+  return <AccountLink href={href}>QUL Explorer</AccountLink>
 }
 
 export function PrototypePageMenu({

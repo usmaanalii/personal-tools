@@ -29,7 +29,9 @@ Reader admits up to 60 attempts per isolate per minute after origin, method and 
 
 Service failures use 503 `CONTENT_UNAVAILABLE` when a required capability is unavailable, or 502 `UPSTREAM_UNAVAILABLE` when required provider content fails or violates the provider contract. The sections below specify when to return a successful partial result.
 
-### Quran.com Content Explorer
+<a id="qurancom-content-explorer"></a>
+
+### Quran.com Explorer
 
 All five reads require an allowed origin and return `Cache-Control: no-store`. The server chooses the provider host and paths. It pauses Explorer reads on that isolate after an upstream 429 for the supplied delay in seconds (1–86400, otherwise 60).
 

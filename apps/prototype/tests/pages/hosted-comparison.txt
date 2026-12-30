@@ -12,7 +12,7 @@ digitalkhatt.e2e.ts › fits the complete printed page after refresh and reflows
 digitalkhatt.e2e.ts › fits the complete printed page after refresh and reflows the comparison at 390 × 844
 hifz-revision-planner.e2e.ts › opens the highlighted partial passage from practice without signing in
 hifz-revision-planner.e2e.ts › shows the Hifz Revision Planner examples and recovers a failed save on retry
-mushaf.e2e.ts › the 1421H surah title switches to local V2 calligraphy in QUL Resource Browser
+mushaf.e2e.ts › the 1421H surah title switches to local V2 calligraphy in QUL Explorer
 mushaf.e2e.ts › the 1405H surah title uses local V1 calligraphy without a Foundation request
 mushaf.e2e.ts › returns focus after closing word details and keeps page 303 open on reload
 policies.e2e.ts › reloads both public policies with links to Quran Translation & Grammar under the Pages prefix

@@ -96,9 +96,7 @@ it('links to the private library from the shared page menu without copying priva
 
   await user.click(screen.getByRole('button', { name: 'Page menu' }))
 
-  expect(
-    screen.getByRole('link', { name: 'QUL Resource Browser' }),
-  ).toHaveAttribute(
+  expect(screen.getByRole('link', { name: 'QUL Explorer' })).toHaveAttribute(
     'href',
     `${import.meta.env.BASE_URL}qul-resource-browser/?page=19`,
   )

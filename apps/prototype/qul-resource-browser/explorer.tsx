@@ -101,7 +101,7 @@ function Reader() {
           />
 
           <span>
-            QUL<span className="max-sm:sr-only"> Resource Browser</span>
+            QUL<span className="max-sm:sr-only"> Explorer</span>
           </span>
         </h1>
 
