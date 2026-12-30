@@ -161,7 +161,7 @@ Both Storybook modes write to `packages/ui/storybook-static/`. Rebuild standalon
 
 ### Assemble and publish
 
-1. [Pages assembly](pages-artifact.yml) downloads Prototype and the embedded catalogue by artifact ID from the same run. A separate job builds and verifies the standalone catalogue in parallel. Both jobs must pass before publication. If an input expired, rerun all jobs.
+1. [Pages assembly](pages-artifact.yml) builds Prototype and the embedded catalogue on one runner. It copies the catalogue into `dist/storybook/` before adding the API reference. Release policy and standalone catalogue checks run in parallel with assembly. All three jobs must pass before publication.
 2. Keep `install-scope: pages` for root OpenAPI dependencies. Build only the approved reference with the frozen viewer under `dist/api-docs/`. Compare it with the published JSON using checksum-pinned oasdiff. An error blocks both releases. For an owner-approved retirement record the exact exception and approval in [approved-breaking-changes.txt](../../scripts/api-docs/approved-breaking-changes.txt).
 3. Test static entries and refresh without SPA fallback, including nested Storybook assets. Upload the checked directory intact. Verify required backend changes and the deletion preflight before publication. A failure before publication leaves the previous site live.
 4. **Recheck production releases** compares the same revision with both deployment histories again after entering the queue, even for a planned skip. A newer successful deployment can remove work. A newly required Pages artifact, function or JWT setting outside the verified plan blocks the release. Inspect the summaries and request a fresh approved dispatch on current `main`.
