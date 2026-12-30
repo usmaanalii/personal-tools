@@ -2,6 +2,8 @@
 
 Import reusable controls from `@scratch-pages/ui` and load `@scratch-pages/ui/styles.css` in the app stylesheet. See [theme setup](../../docs/style-guide/README.md) for source registration and [component development](../../docs/component-development.md) for new stories and design records.
 
+Prototype and Workset use `SignInActions` from `@scratch-pages/ui/sign-in-actions`. It presents the Google button and shared email form. Each app owns the callback destination, account access rules and Supabase session. Both parse and remove callback parameters with `takeAuthCallback` from `@scratch-pages/auth`.
+
 ## Development
 
 Use Node 24 and the [workspace setup](../../README.md#run-locally). Run from the root.

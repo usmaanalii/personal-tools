@@ -1,14 +1,18 @@
 import { type ComponentProps, useEffect, useRef, useState } from 'react'
 import type { DeletionVerificationFailure } from '@scratch-pages/api-contracts/account-deletion'
-import type { Auth, EmailLinkAuth, Session } from '@scratch-pages/auth'
+import type {
+  Auth,
+  CallbackResult,
+  EmailLinkAuth,
+  Session,
+} from '@scratch-pages/auth'
 import {
   AccountDeletionDialog,
   type AccountDeletion,
   Button,
   EmailLinkForm,
 } from '@scratch-pages/ui'
-import type { CallbackResult } from './auth-callback'
-import googleSignInArtwork from '@scratch-pages/ui/google-sign-in.png'
+import { SignInActions } from '@scratch-pages/ui/sign-in-actions'
 
 type VerificationFailure = DeletionVerificationFailure | 'session-required'
 
@@ -189,9 +193,11 @@ export function ReaderAccount({
         )}
 
         {session?.status === 'guest' && callbackState !== 'pending' && (
-          <GuestActions
+          <SignInActions
             auth={auth}
-            presentation={presentation}
+            emailPresentation={
+              presentation === 'sign-in' ? 'inline' : 'disclosure'
+            }
             emailConfirmed={emailConfirmed}
             emailConfirmation={emailConfirmation}
             onStart={() => setCallbackState(undefined)}
@@ -199,84 +205,6 @@ export function ReaderAccount({
         )}
       </div>
     </section>
-  )
-}
-
-function GuestActions({
-  auth,
-  presentation,
-  emailConfirmed,
-  emailConfirmation,
-  onStart,
-}: Omit<ComponentProps<typeof ReaderAccount>, 'session'> & {
-  readonly onStart: () => void
-}) {
-  const [signInState, setSignInState] = useState<ActionStatus>()
-  const { requestEmailLink } = auth
-
-  useEffect(() => {
-    function resetRedirect(event: PageTransitionEvent) {
-      if (event.persisted) setSignInState(undefined)
-    }
-
-    window.addEventListener('pageshow', resetRedirect)
-
-    return () => window.removeEventListener('pageshow', resetRedirect)
-  }, [])
-
-  async function signIn() {
-    onStart()
-    setSignInState('pending')
-
-    try {
-      await auth.signIn()
-    } catch {
-      setSignInState('failed')
-    }
-  }
-
-  return (
-    <>
-      {!emailConfirmed && (
-        <Button
-          variant="ghost"
-          size="compact"
-          className="max-w-full"
-          disabled={signInState === 'pending'}
-          onClick={() => void signIn()}
-        >
-          <img
-            className="h-auto min-w-0"
-            src={googleSignInArtwork}
-            width={180}
-            height={40}
-            alt="Sign in with Google"
-          />
-        </Button>
-      )}
-
-      {signInState === 'pending' && (
-        <p role="status">Opening Google sign-in…</p>
-      )}
-
-      {signInState === 'failed' && (
-        <p role="alert">Could not start sign-in. Try again.</p>
-      )}
-
-      {requestEmailLink && (
-        <EmailLinkForm
-          requestLink={(email) => {
-            onStart()
-            setSignInState(undefined)
-
-            return requestEmailLink(email)
-          }}
-          disabled={signInState === 'pending'}
-          presentation={presentation === 'sign-in' ? 'inline' : 'disclosure'}
-          confirmation={emailConfirmation}
-        />
-      )}
-    </>
   )
 }
 

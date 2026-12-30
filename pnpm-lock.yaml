@@ -222,6 +222,9 @@ importers:
 
   apps/workset:
     dependencies:
+      '@scratch-pages/auth':
+        specifier: workspace:*
+        version: link:../../packages/auth
       '@scratch-pages/design-tokens':
         specifier: workspace:*
         version: link:../../packages/design-tokens

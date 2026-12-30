@@ -6,10 +6,10 @@ import App from '../src/app/app'
 import {
   createAuthenticatedSession,
   type Auth,
+  type CallbackResult,
   type EmailLinkAuth,
   type Session,
 } from '@scratch-pages/auth'
-import type { CallbackResult } from '../src/app/auth-callback'
 import { createSupabaseAuth } from '../src/app/supabase-auth'
 import { server, chapterCatalogueEndpoint } from '../src/test-server'
 

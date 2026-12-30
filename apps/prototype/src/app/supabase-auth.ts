@@ -23,16 +23,14 @@ import {
 } from '../features/mushaf/mushaf-source'
 import {
   type Auth,
+  type AuthCallback,
+  type CallbackResult,
+  takeAuthCallback,
   createAuthenticatedSession,
   type EmailLinkAuth,
   type Session,
 } from '@scratch-pages/auth'
 import { z } from 'zod'
-import {
-  type AuthCallback,
-  type CallbackResult,
-  takeAuthCallback,
-} from './auth-callback'
 import type { AccountDeletion } from '@scratch-pages/ui'
 import type { DeletionCallbackResult } from './reader-account'
 

@@ -29,6 +29,7 @@
     "msw": "^3.0.10"
   },
   "dependencies": {
+    "@scratch-pages/auth": "workspace:*",
     "@supabase/auth-js": "2.121.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
