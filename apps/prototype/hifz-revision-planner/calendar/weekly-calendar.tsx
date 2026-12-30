@@ -1,6 +1,7 @@
+import { ReadingLink } from '../reading-link'
 import { BookSelect } from '../book-select'
 import { mistakeLabel } from '../practice'
-import { useLayoutEffect, useRef } from 'react'
+import { useLayoutEffect, useRef, type RefObject } from 'react'
 import { PassageHistory } from '../passage-history'
 import {
   type BookPage,
@@ -44,6 +45,7 @@ export function WeeklyCalendar({
   pages,
   selected,
   onSelect,
+  grid,
   focusRow,
   save,
 }: {
@@ -52,6 +54,7 @@ export function WeeklyCalendar({
   readonly pages: readonly BookPage[]
   readonly selected: BookPage
   readonly onSelect: (record: BookPage) => void
+  readonly grid: RefObject<HTMLDetailsElement | null>
   readonly focusRow: boolean
   readonly save: CompletionSave
 }) {
@@ -119,9 +122,14 @@ export function WeeklyCalendar({
   }, [focusRow])
 
   useLayoutEffect(() => {
-    if (save.isSuccess && document.activeElement === document.body)
+    if (
+      save.isSuccess &&
+      grid.current?.open &&
+      grid.current.parentElement?.closest('details[open]') &&
+      document.activeElement === document.body
+    )
       row.current?.focus()
-  }, [save.isSuccess])
+  }, [save.isSuccess, grid])
 
   return (
     <details
@@ -145,9 +153,10 @@ export function WeeklyCalendar({
           const remaining = scheduled
             .filter(({ record }) => !getCompletion(record, date))
             .sort((a, b) => a.record.page - b.record.page)
-          const done = scheduled.filter(({ record }) =>
-            getCompletion(record, date),
-          )
+          const done = scheduled.flatMap(({ record }) => {
+            const read = getCompletion(record, date)
+            return read ? [{ record, read }] : []
+          })
           const total = scheduled.length
           const status = !total
             ? 'Rest day'
@@ -183,19 +192,12 @@ export function WeeklyCalendar({
 
               {!!remaining.length && <DailyPages readings={remaining} />}
 
-              {done.map(({ record }) => (
-                <div
-                  className="flex justify-between py-2 text-sm"
-                  key={pageKey(record)}
-                >
-                  <span>✓ Page {record.page}</span>
+              {done.map(({ record, read }) => (
+                <ReadingLink key={pageKey(record)} page={record} read={read}>
+                  <span className="me-auto">✓ {rowLabel(record)}</span>
 
-                  <span>
-                    {mistakeLabel(
-                      getCompletion(record, date)?.mistakes ?? null,
-                    )}
-                  </span>
-                </div>
+                  <span>{mistakeLabel(read.mistakes)}</span>
+                </ReadingLink>
               ))}
 
               {!total && <small>No recitations scheduled.</small>}
@@ -247,7 +249,7 @@ export function WeeklyCalendar({
         </button>
       </div>
 
-      <details>
+      <details ref={grid}>
         <summary className={disclosure}>Grid view</summary>
 
         <section

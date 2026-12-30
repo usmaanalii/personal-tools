@@ -275,6 +275,7 @@ test('the former page 291 link opens the account book, records salah from the pr
   await page.getByRole('button', { name: /Full aayah 90/ }).click()
   await expect(page.getByText('وَقَالُواْ')).toBeVisible()
   await page.getByRole('button', { name: /Complete Page 291/ }).click()
+  await page.getByText('Reading results', { exact: true }).click()
   await page.getByRole('button', { name: 'Preview passage 17:89–96' }).click()
   const preview = page.getByRole('dialog')
   await preview.getByRole('button', { name: 'Reading settings' }).click()
@@ -842,7 +843,59 @@ test('keeps a local screenshot visible at the last mark and clears it on cancel 
   await expect(preview).toHaveCount(0)
 })
 
-test('rejects a mismatched screenshot, sends only the manual reading and clears the image on a failed save', async ({
+test('keeps the original full-page preview through a cancelled replacement and a failed save', async ({
+  page,
+  baseURL,
+}) => {
+  await page.clock.setFixedTime(new Date('2026-12-21T12:00:00'))
+  await mockGoogleSignIn(
+    page,
+    new URL('quran-translation-grammar/', baseURL).href,
+    'retry-fixture',
+  )
+  const passage = buildBookPage({
+    edition: 'qul-1405h',
+    page: 291,
+    first_aayah: [17, 87],
+    last_aayah: [17, 96],
+  })
+  await page.route('**/rest/v1/prototype_hifz_pages?**', (route) =>
+    route.fulfill({ headers: bookHeaders, json: [passage] }),
+  )
+  await page.route('**/rest/v1/prototype_hifz_completions', (route) =>
+    route.fulfill({ status: 503 }),
+  )
+  await openSignedInBook(page)
+  const form = page.getByRole('form', { name: /Page 291/ })
+  const preview = form.getByRole('img', { name: 'Screenshot preview' })
+  async function upload() {
+    await form
+      .getByLabel('Screenshot', { exact: true })
+      .setInputFiles(join(dirname(test.info().file), 'sample-291.png'))
+    const confirm = form.getByRole('button', { name: 'Use page 291' })
+    await confirm
+      .or(form.getByText('Check the highlighted words before saving.'))
+      .waitFor()
+    if (await confirm.isVisible()) await confirm.click()
+  }
+  await upload()
+  await form.getByText('Edit mark 17:90:6').click()
+  await form.getByRole('button', { name: 'Remove 17:90:6' }).click()
+  await form.getByRole('button', { name: 'Change image' }).click()
+  await upload()
+  await expect(form.getByText('New marks · 3 words')).toBeVisible()
+  await expect(form.getByRole('button', { name: /Edit mark/ })).toHaveCount(0)
+  await form.getByRole('button', { name: 'Cancel change' }).click()
+  await expect(form.getByText('2 mistakes')).toBeVisible()
+  await form.getByRole('button', { name: 'Manual count' }).click()
+  await form.getByRole('button', { name: 'Back to screenshot' }).click()
+  await form.getByRole('button', { name: /Complete Page/ }).click()
+  await expect(form.getByRole('button', { name: /Retry save/ })).toBeVisible()
+  await expect(preview).toBeVisible()
+  await expect(form.getByText('2 mistakes')).toBeVisible()
+})
+
+test('rejects a mismatched screenshot and sends only the manual reading', async ({
   page,
   baseURL,
 }) => {

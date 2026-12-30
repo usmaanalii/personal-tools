@@ -22,7 +22,8 @@ import {
 import { NewPage } from './enrolment/new-page'
 import { Recitations } from './recitations'
 import { formatBookDate } from './book-date'
-import { ReadingResults, type EditReading } from './reading-results'
+import { ReadingActions, type EditReading } from './reading-link'
+import { ReadingResults } from './reading-results'
 import { getGraduation, getToday, getNextCycle } from './schedule'
 import { primaryButton, tabButton, viewHeading } from './recitation-styles'
 
@@ -47,6 +48,9 @@ export function AccountBook({ accountId, getToken }: BookAccount) {
   }))
   const [adding, setAdding] = useState(false)
   const [view, setView] = useState('Today')
+  const [picked, setPicked] = useState('')
+  const starting = useRef(false)
+  const grid = useRef<HTMLDetailsElement>(null)
   const heading = useRef<HTMLHeadingElement>(null)
   const previousView = useRef(view)
 
@@ -54,6 +58,13 @@ export function AccountBook({ accountId, getToken }: BookAccount) {
     if (previousView.current === view) return
 
     previousView.current = view
+    if (starting.current) {
+      starting.current = false
+      const today = heading.current?.closest('details')
+      if (today) today.open = true
+      document.getElementById('active-reading')?.focus()
+      return
+    }
     heading.current?.focus()
   }, [view])
   const retrying = useRef(false)
@@ -161,9 +172,9 @@ export function AccountBook({ accountId, getToken }: BookAccount) {
   }
 
   useLayoutEffect(() => {
-    if (save.isSuccess && !selected && document.activeElement === document.body)
+    if (save.isSuccess && document.activeElement === document.body)
       heading.current?.focus()
-  }, [save.isSuccess, selected])
+  }, [save.isSuccess])
 
   if (failed)
     return (
@@ -217,7 +228,16 @@ export function AccountBook({ accountId, getToken }: BookAccount) {
   )
 
   return (
-    <>
+    <ReadingActions
+      value={{
+        edit,
+        start: (page, date) => {
+          starting.current = true
+          setPicked(pageKey(page) + date)
+          setView('Today')
+        },
+      }}
+    >
       {newPage}
 
       {!adding && view === 'Progression' && (
@@ -275,10 +295,17 @@ export function AccountBook({ accountId, getToken }: BookAccount) {
         {pages.length > 0 && (
           <Recitations
             heading={heading}
+            picked={picked}
+            setPicked={setPicked}
             pages={pages}
             today={getToday()}
             save={save}
             onSaved={(record, date) => {
+              if (
+                !grid.current?.open ||
+                !grid.current.parentElement?.closest('details[open]')
+              )
+                return
               setSelection(pageKey(record))
               setAnchor(date)
             }}
@@ -287,6 +314,7 @@ export function AccountBook({ accountId, getToken }: BookAccount) {
 
         {selected && (
           <WeeklyCalendar
+            grid={grid}
             pages={scheduled}
             anchor={anchor}
             setAnchor={setAnchor}
@@ -306,12 +334,7 @@ export function AccountBook({ accountId, getToken }: BookAccount) {
           />
         )}
 
-        <ReadingResults
-          edit={edit}
-          pages={pages}
-          save={salah}
-          completed={save.isSuccess}
-        />
+        <ReadingResults edit={edit} pages={pages} save={salah} />
 
         <div className="flex items-center justify-between">
           {pages.length > 0 && (
@@ -339,6 +362,6 @@ export function AccountBook({ accountId, getToken }: BookAccount) {
           </button>
         </div>
       </Activity>
-    </>
+    </ReadingActions>
   )
 }

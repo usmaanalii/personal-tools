@@ -1,3 +1,4 @@
+import { formatBookDate } from './book-date'
 import { BookSelect } from './book-select'
 import { useState } from 'react'
 import { periods, type Timing, type Reading } from './enrolment'
@@ -38,9 +39,10 @@ export function RecitationTime({
   )
   const today = getToday()
   const exact = new Date(`${date}T${time}`)
+  const [touched, setTouched] = useState(false)
+  const dateValid = date >= scheduled && date <= today
   const valid =
-    date >= scheduled &&
-    date <= today &&
+    dateValid &&
     (approx
       ? Boolean(period)
       : exact.getTime() <= Date.now() &&
@@ -50,9 +52,9 @@ export function RecitationTime({
     scheduled_date: scheduled,
     mistakes: null,
   })
-  function clear() {
+  function clear(date: string) {
     onChange({
-      completed_date: value.completed_date,
+      completed_date: date,
       recited_at: null,
       recited_period: null,
       recited_timezone: null,
@@ -78,7 +80,10 @@ export function RecitationTime({
                 type="button"
                 className={tabButton}
                 aria-current={approx === Boolean(i) ? 'page' : undefined}
-                onClick={() => setApprox(Boolean(i))}
+                onClick={() => {
+                  setTouched(false)
+                  setApprox(Boolean(i))
+                }}
               >
                 {name}
               </button>
@@ -93,7 +98,13 @@ export function RecitationTime({
                 min={scheduled}
                 max={today}
                 value={date}
-                onChange={(e) => setDate(e.target.value)}
+                onChange={(e) => {
+                  setTouched(false)
+                  setDate(e.target.value)
+                }}
+                onBlur={() => {
+                  if (!dateValid) setTouched(true)
+                }}
               />
             </label>
 
@@ -102,9 +113,11 @@ export function RecitationTime({
                 label="Part of day"
                 labelClassName={field}
                 value={period ?? ''}
-                onChange={(e) =>
+                onBlur={() => setTouched(true)}
+                onChange={(e) => {
+                  setTouched(true)
                   setPeriod(periods.find((p) => p === e.target.value))
-                }
+                }}
               >
                 <option value="">Choose</option>
 
@@ -118,7 +131,11 @@ export function RecitationTime({
                 <input
                   type="time"
                   value={time}
-                  onChange={(e) => setTime(e.target.value)}
+                  onBlur={() => setTouched(true)}
+                  onChange={(e) => {
+                    setTime(e.target.value)
+                    setTouched(true)
+                  }}
                 />
               </label>
             )}
@@ -126,9 +143,30 @@ export function RecitationTime({
 
           <small>{zone.replaceAll('_', ' ')}</small>
 
-          {!valid && (
+          {dateValid && date !== value.completed_date && !time && !period && (
+            <button
+              type="button"
+              className={backButton}
+              onClick={() => {
+                clear(date)
+                setEditing(false)
+              }}
+            >
+              Use {formatBookDate(date)} without a time
+            </button>
+          )}
+
+          {touched && !valid && (
             <small role="status">
-              Choose a valid past time on or after {scheduled}.
+              {!dateValid
+                ? scheduled === today
+                  ? 'Choose today’s date.'
+                  : `Choose a date from ${formatBookDate(scheduled)} to ${formatBookDate(today)}.`
+                : approx
+                  ? 'Choose a part of day.'
+                  : !time
+                    ? 'Enter a time.'
+                    : 'Choose a valid time in the past.'}
             </small>
           )}
 
@@ -162,10 +200,21 @@ export function RecitationTime({
         </div>
       ) : (
         <>
+          {!display && value.completed_date !== today && (
+            <span>
+              Recited on {formatBookDate(value.completed_date, 'weekday')} ·
+              Time unknown
+            </span>
+          )}
+
           {display && (
             <div className="flex items-center justify-between">
-              {value.completed_date} · {display}
-              <button type="button" className={backButton} onClick={clear}>
+              {formatBookDate(value.completed_date, 'weekday')} · {display}
+              <button
+                type="button"
+                className={backButton}
+                onClick={() => clear(value.completed_date)}
+              >
                 Clear time
               </button>
             </div>
@@ -194,6 +243,7 @@ export function RecitationTime({
               type="button"
               className={outlineButton}
               onClick={() => {
+                setTouched(false)
                 setEditing(true)
                 setDate(value.completed_date)
                 setZone(Intl.DateTimeFormat().resolvedOptions().timeZone)

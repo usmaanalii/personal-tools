@@ -16,7 +16,8 @@ import {
   DialogClose,
   IconButton,
 } from '@scratch-pages/ui'
-import { useRef, useState } from 'react'
+import { ReadingActions, ReadingLink, dueLabel } from '../reading-link'
+import { useContext, useRef, useState } from 'react'
 import { getNextDue, getRecitationStatus } from '../recitations'
 import { PassageHistory } from '../passage-history'
 import {
@@ -387,7 +388,7 @@ function Progression({
 
       <DialogRoot open={open} onOpenChange={setOpen}>
         <DialogContent
-          className="bg-book-paper! text-book-ink! px-3 pb-3"
+          className="book-dialog bg-book-paper! text-book-ink! px-3 pb-3"
           onCloseAutoFocus={(event) => {
             event.preventDefault()
             origin.current?.focus()
@@ -410,6 +411,13 @@ function PageReadings({
   readonly today: string
 }) {
   const schedule = buildPageSchedule(record, today)
+  const actions = useContext(ReadingActions)
+  const overdue = schedule.find(
+    (day) =>
+      day.date < today &&
+      day.activity === 'Recite' &&
+      !getCompletion(record, day.date),
+  )
   const due = getNextDue(record, schedule, today)
   const stage = schedule.find((item) => item.date === today)?.stage ?? ''
   const index = columns.indexOf(stage)
@@ -417,16 +425,16 @@ function PageReadings({
   const recent = intervalsFor(record).reverse()
   function reading({ read }: (typeof recent)[number]) {
     return (
-      <div
-        key={read.scheduled_date}
-        className="flex flex-wrap items-center justify-between border-0 border-b border-solid border-book-rule py-3"
-      >
-        <span>
+      <ReadingLink key={read.scheduled_date} page={record} read={read}>
+        <span className="me-auto">
           {formatBookDate(read.completed_date, 'weekday')} {readingTime(read)}
+          {dueLabel(read) && (
+            <small className="block text-book-muted">{dueLabel(read)}</small>
+          )}
         </span>
 
         <span>{mistakeLabel(read.mistakes)}</span>
-      </div>
+      </ReadingLink>
     )
   }
 
@@ -447,6 +455,16 @@ function PageReadings({
       </p>
 
       <div className={panel}>
+        {overdue && actions && (
+          <button
+            className={`${tabButton} text-book-mark! underline underline-offset-4`}
+            type="button"
+            onClick={() => actions.start(record, overdue.date)}
+          >
+            Read overdue · {formatBookDate(overdue.date)}
+          </button>
+        )}
+
         <p className="font-book-slab text-xl font-bold text-book-mark">
           {due
             ? `Next due · ${formatBookDate(due.date)}`

@@ -1,3 +1,4 @@
+import { AayahRows } from './passage-history'
 import { Icon } from '@scratch-pages/ui'
 import { useLayoutEffect, useRef, useState, useEffectEvent } from 'react'
 import {
@@ -87,7 +88,7 @@ export function ScreenshotReview({
       if (Number(page) === record.page) return setAligning(true)
 
       setBusy(false)
-      onChecking(false)
+      onChecking(replacing)
       setMessage(
         page
           ? `Screenshot shows page ${page}. Choose page ${record.page} or enter marks manually.`
@@ -144,7 +145,7 @@ export function ScreenshotReview({
 
     setAligning(false)
     setBusy(false)
-    onChecking(false)
+    onChecking(replacing)
 
     try {
       const pixels = context.getImageData(0, 0, canvas.width, canvas.height)
@@ -161,7 +162,6 @@ export function ScreenshotReview({
       const unique = new Map(marks.map((mark) => [mark.ref, mark]))
       if (replacing) {
         setPending([...unique.values()])
-        onChecking(true)
       } else {
         setChoosing(false)
         onMarks([...unique.values()], added)
@@ -295,7 +295,7 @@ export function ScreenshotReview({
               device.
             </small>
 
-            {replacing && (
+            {replacing && !pending && (
               <button type="button" className={backButton} onClick={cancel}>
                 Cancel change
               </button>
@@ -381,26 +381,35 @@ export function ScreenshotReview({
       </div>
 
       {pending && (
-        <div className="grid gap-2">
+        <div className="grid w-full gap-2">
           <strong>
-            Replace the current marks with {pending.length} detected words?
+            New marks · {pending.length}{' '}
+            {pending.length === 1 ? 'word' : 'words'}
           </strong>
 
-          <small>Check the full page. This keeps your recitation time.</small>
+          <AayahRows page={record} marks={pending} />
 
-          <button
-            type="button"
-            className={primaryButton}
-            onClick={() => {
-              onMarks(pending, added)
-              setPending(undefined)
-              setChoosing(false)
-              onChecking(false)
-              backup.current = null
-            }}
-          >
-            Replace marks
-          </button>
+          <small>Replacing the marks keeps your recitation time.</small>
+
+          <div className="flex flex-wrap items-center justify-between">
+            <button type="button" className={backButton} onClick={cancel}>
+              Cancel change
+            </button>
+
+            <button
+              type="button"
+              className={primaryButton}
+              onClick={() => {
+                onMarks(pending, added)
+                setPending(undefined)
+                setChoosing(false)
+                onChecking(false)
+                backup.current = null
+              }}
+            >
+              Replace marks
+            </button>
+          </div>
         </div>
       )}
 

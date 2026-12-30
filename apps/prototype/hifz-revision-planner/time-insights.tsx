@@ -12,7 +12,7 @@ import {
 } from './recitation-styles'
 import { formatBookDate } from './book-date'
 import { RecitationTime, type Recital } from './recitation-time'
-import type { EditReading } from './reading-results'
+import type { EditReading } from './reading-link'
 import type { Reading } from './enrolment'
 
 function MissingTime({
@@ -234,8 +234,8 @@ export function TimeInsights({
                     <strong>Mistakes in the {first.toLowerCase()}</strong>
 
                     <div>
-                      {fewer} fewer · {pairs.length - fewer - more} same ·{' '}
-                      {more} more
+                      Fewer mistakes on {fewer} {fewer === 1 ? 'page' : 'pages'}{' '}
+                      · Same on {pairs.length - fewer - more} · More on {more}
                     </div>
 
                     <table className={ledgerTable}>

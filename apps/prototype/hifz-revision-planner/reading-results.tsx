@@ -6,104 +6,24 @@ import {
   type BookPage,
   describePage,
   pageKey,
-  type Correction,
-  type Reading,
+  hasRepeatedPassage,
 } from './enrolment'
 import { mistakeLabel } from './practice'
 import { getAssignedPassage } from './practice-passages'
 import { PracticeLog, type PracticeSave } from './practice-log'
 import { AayahRows, PassageHistory } from './passage-history'
-import { ReadingForm } from './reading-form'
+import { CorrectionForm, dueLabel, type EditReading } from './reading-link'
 import { TimeInsights } from './time-insights'
 import { intervalsFor, readingTime, compareReadings } from './reading-insights'
 import { surahNames } from '../src/features/mushaf/surah-names'
-import {
-  backButton,
-  disclosure,
-  panel,
-  primaryButton,
-  subheading,
-} from './recitation-styles'
+import { disclosure, panel, subheading } from './recitation-styles'
 import { getCalendarDate, getGraduation, getToday } from './schedule'
-
-export type EditReading = (
-  page: BookPage,
-  read: Reading,
-  changes: Partial<Correction>,
-) => Promise<void>
-
-function CorrectionForm({
-  page,
-  read,
-  edit,
-}: {
-  readonly page: BookPage
-  readonly read: Reading
-  readonly edit: EditReading
-}) {
-  const [state, setState] = useState<'idle' | 'editing' | 'pending' | 'error'>(
-    'idle',
-  )
-  const pending = state === 'pending'
-  if (state === 'idle')
-    return (
-      <button
-        type="button"
-        className={backButton}
-        onClick={() => setState('editing')}
-      >
-        Edit reading
-      </button>
-    )
-  return (
-    <div className="w-full border-0 border-t border-solid border-book-rule pt-2">
-      <ReadingForm
-        initial={read}
-        scheduled={read.scheduled_date}
-        label={`Edit ${describePage(page)}`}
-        record={page}
-        disabled={pending}
-        onComplete={async (_, changes) => {
-          setState('pending')
-          try {
-            await edit(page, read, changes)
-            setState('idle')
-          } catch {
-            setState('error')
-          }
-        }}
-        submit={
-          <button type="submit" disabled={pending} className={primaryButton}>
-            {pending ? 'Saving…' : 'Save changes'}
-          </button>
-        }
-      >
-        <button
-          type="button"
-          className={backButton}
-          disabled={pending}
-          onClick={() => setState('idle')}
-        >
-          Cancel edit
-        </button>
-
-        {state === 'error' && (
-          <p role="alert">
-            Couldn’t confirm this change. Check your connection and try again.
-          </p>
-        )}
-      </ReadingForm>
-    </div>
-  )
-}
 
 export function ReadingResults({
   pages,
   save,
-  completed,
   edit,
 }: {
-  readonly completed: boolean
   readonly pages: readonly BookPage[]
   readonly save: PracticeSave
   readonly edit: EditReading
@@ -138,6 +58,7 @@ export function ReadingResults({
     )
   const current = results.filter((item) => item.current)
   const earlier = results.filter((item) => !item.current)
+  const [initiallyOpen] = useState(() => current.some((item) => item.active))
   if (!results.length) return null
 
   function renderResult(
@@ -163,10 +84,17 @@ export function ReadingResults({
       >
         <summary className={disclosure}>
           <span className="inline-flex max-w-full flex-wrap items-baseline gap-x-2">
-            <strong className={subheading}>Page {page.page}</strong>
+            <strong className={subheading}>
+              {pages.filter((item) => item.page === page.page).length > 1
+                ? describePage(page)
+                : `Page ${page.page}`}
+            </strong>
 
             <span className="text-sm font-normal text-book-muted">
               {formatBookDate(read.completed_date)} {readingTime(read)}
+              {dueLabel(read) && ` · ${dueLabel(read)}`}
+              {hasRepeatedPassage(pages, page) &&
+                ` · Started ${formatBookDate(page.start_date, 'full')}`}
             </span>
 
             <span>{mistakeLabel(read.mistakes)}</span>
@@ -245,7 +173,7 @@ export function ReadingResults({
       aria-label="Reading results"
       className="mb-3 border-0 border-y border-solid border-book-rule"
     >
-      <details open={current.some((item) => item.active) || completed}>
+      <details open={initiallyOpen}>
         <summary className={disclosure}>
           <span>Reading results</span>
 

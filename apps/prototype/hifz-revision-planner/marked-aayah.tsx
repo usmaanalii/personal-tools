@@ -82,10 +82,20 @@ export function MarkedAayah({
         className="text-start font-serif text-2xl leading-[2.1] text-book-ink"
       >
         {words.map(({ ref, text }, i) => {
-          if (!include(i))
-            return i === 0 || include(i - 1) ? <span key={ref}> … </span> : null
+          if (!include(i)) return null
           const mark = ref && byRef.get(ref)
-          if (!mark) return <span key={ref}> {text} </span>
+          if (!mark) {
+            const before = i > 0 && i === (indices[0] ?? 0) - 2 && !expanded
+            const after = i < words.length - 1 && !include(i + 1)
+            return (
+              <span key={ref}>
+                {' '}
+                {before && '…\u00a0'}
+                {text}
+                {after && '\u00a0…'}{' '}
+              </span>
+            )
+          }
           const highlight = (
             <mark
               key={ref}

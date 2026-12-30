@@ -90,9 +90,14 @@ These examples use a signed-in test book with simulated readings. The sample boo
 
 1. Open **Today**. One passage is ready to review. Tap its page number for a preview or pick a different reading from **Up next** or **Overdue**. Switching between queued readings keeps your draft while you stay on this screen.
 2. Review a screenshot or choose **Enter mistakes manually**. For editions without screenshot recognition, use the manual fields directly. Enter `0` for a clean reading. Leave the count blank if you didn’t record mistakes.
-3. Optionally add the recitation time, then tap **Complete**. Check the result under **Reading results**. A late reading keeps its scheduled date. If saving fails, check the count and tap **Retry save**.
+3. Optionally add the recitation time, then tap **Complete**. Check the saved page and count above the next passage. Tap **Edit** for a correction. If saving fails, your screenshot and marks stay in the form for **Retry save**.
+4. **Scheduled** counts only readings due today. Expand **Completed today** to see everything recited today, including catch-up readings with their original due date. The list opens when the last outstanding reading is complete. Tap a row to see its marks or edit it. Close the reading to return to that row.
 
 ![Today with one open passage and the queue below](screenshots/today.png)
+
+![The saved page, mistake count and Edit action above the next passage](screenshots/saved.png)
+
+![Completed today with the recitation time, original due date and mistake count](screenshots/completed.png)
 
 ![The collapsed sections of the planner](screenshots/days-closed.png)
 
@@ -100,26 +105,31 @@ These examples use a signed-in test book with simulated readings. The sample boo
 
 1. Copy a full QUL 1405H page including its printed number. On a phone, choose **Copy** or **Copy Photo** in the image viewer, return to the planner, tap **Paste image** and allow paste if prompted. On desktop you can also paste directly into the active review. Use **Upload image** to choose a PNG or JPEG if clipboard access is unavailable.
 2. Check the page number. If it’s unclear, confirm the page yourself. A different detected page must be corrected before recognition. **Zoom in** lets you scroll through the screenshot independently. **Fit full page** restores the whole image.
-3. Check each aayah with all its highlighted words together. Expand **Full aayah** for context. Open an individual mark to correct its type, history or grouping. Add missing words by reference. Adjacent marks in one aayah count as one mistake unless you split them. A history colour carries no extra weight.
-4. For the wrong screenshot, tap **Change image**, paste or upload the replacement and check it. **Cancel change** keeps the original marks. **Replace marks** uses the new highlights and keeps the recitation time. For a saved result, start with **Edit reading** and finish with **Save changes**.
+3. Check each aayah with all its highlighted words together. Expand **Full aayah** for context. Open an individual mark to correct its type, history or grouping. Add missing words by reference. Adjacent marks in one aayah count as one mistake. Select **Count separately** to split them. A history colour carries no extra weight.
+4. For the wrong screenshot, tap **Change image**, paste or upload the replacement and check **New marks** against the full page. **Cancel change** keeps the original marks. **Replace marks** uses the new highlights and keeps the recitation time. For a saved result, start with **Edit reading** and finish with **Save changes**.
+5. **Manual count** keeps the marks available while you switch modes. Return to the screenshot or **Mark words** to continue editing. If the count would replace marks, choose **Cancel** to keep them or **Remove marks and save** to save just the count.
 
 ![A whole printed page and its editable aayaat](screenshots/screenshot-review.png)
 
 ![Change image with paste, upload and cancel actions](screenshots/change.png)
 
+![Proposed replacement marks grouped by aayah below the full page](screenshots/replacement.png)
+
+![Editing a saved reading with its original marks and Change image action](screenshots/edit-reading.png)
+
 ## Record the recitation time
 
-1. Use **Just now** when you finish reciting. Otherwise, choose **Earlier** and enter the local date and either the exact time or a part of the day. The editor shows the device time zone.
+1. Use **Just now** when you finish reciting. Otherwise, choose **Earlier** and enter the local date and either the exact time or a part of the day. The editor shows the device time zone. When catching up, you can choose another date without a time. Clearing a time keeps the selected date.
 2. Confirm your choice. You can change or clear the time before saving. If you leave it blank, the planner won’t infer it from the screenshot or save time.
 
 ![Exact time entry with the image timestamp shown separately](screenshots/timing.png)
 
-![Mark and history selections with the part of day set to Afternoon](screenshots/period.png)
+![Part of day set to Afternoon with the image time shown separately](screenshots/period.png)
 
 ## Prepare for tomorrow or check this week
 
 1. Expand **Tomorrow** to find pages by surah. Tap a page number to preview its passage and past word marks. Closing the preview leaves your schedule unchanged.
-2. Expand **This week** and tap a day for its remaining and completed pages. **Grid view** shows the whole week. Use **Previous week** and **Next week** to move between weeks.
+2. Expand **This week** and tap a day for its remaining and completed pages. Tap a completed row to review or edit that reading. **Grid view** shows the whole week. Use **Previous week** and **Next week** to move between weeks.
 
 ![Tomorrow’s preview with earlier marks](screenshots/day-preview.png)
 
@@ -132,7 +142,7 @@ These examples use a signed-in test book with simulated readings. The sample boo
 ## Check a page’s progress
 
 1. Choose **All pages**. Search by page or surah and check the next due date. **Compare stages** opens the wider table.
-2. Select a page for its current stage, next date and recent readings. Expand **All stages**, **Future readings** or **Practice history** for more detail. Close the panel to return to the selected page.
+2. Select a page for its current stage, next date and recent readings. Tap **Read overdue** to open the oldest outstanding reading in Today. Tap a recent reading to see or edit it. Expand **All stages**, **Future readings** or **Practice history** for more detail. Close the panel to return to the selected page.
 3. Check **Graduated** for completed passages. Without a cycle, a passage graduates after the last reading in 1–9. With a ten-day cycle, it stays in 1–9 until the next cycle starts. Its subsequent reviews repeat every ten days from the previous due date, even after a late reading.
 
 ![Search and grouped pages](screenshots/pages.png)
@@ -145,7 +155,7 @@ These examples use a signed-in test book with simulated readings. The sample boo
 
 ## Plan future readings
 
-1. In **Today**, open **Future readings**. **By date** shows daily totals for the next 90 days and skips rest days. Tap a date to see its pages grouped by surah.
+1. In **Today**, open **Future readings**. **By date** shows daily totals for the next 90 days and skips rest days. The first four reading dates are visible. Expand a month for later dates. Tap a date to see its pages grouped by surah.
 2. Choose **By page** and select a passage. Check the next three dates, gaps and stages. Expand **Later dates** to see the rest. **Go to date** changes where the list starts.
 
 ![The first upcoming day with pages grouped by surah](screenshots/future.png)
@@ -156,7 +166,7 @@ These examples use a signed-in test book with simulated readings. The sample boo
 
 1. Open **Reading results**. Compare the count with the previous reading. Open **Marked words** for excerpts. A single mark appears directly. Use **Earlier readings** for older results.
 2. From the latest result or page details, check the practice range. Tap **Change passage** to adjust it within the assignment. Tap **In salah** or **Repeated** to log today’s date. You can record both independently and undo either today. Each action records a range once per day and leaves the schedule unchanged.
-3. Open the reading’s **History**. **By reading** groups all marks in each aayah. **By aayah** lists the most frequently marked aayaat first. Tap the reading count for dates and details.
+3. Open the reading’s **History**. **By reading** groups all marks in each aayah. **By aayah** lists the most frequently marked aayaat first. Each word shows its latest mark type. Tap the reading count for dates and details.
 4. Open **Practice history** to see practice between readings and the next comparable result. A manual count covers the whole assignment. Smaller ranges need located marks or a recorded zero. If order or counts are uncertain, the comparison is omitted.
 
 ![Reading results with practice in the gap](screenshots/salah.png)

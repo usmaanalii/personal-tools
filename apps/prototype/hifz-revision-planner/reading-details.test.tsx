@@ -59,7 +59,14 @@ it('stores actual recitation time independently from save time and corrects the 
   fireEvent.change(form.getByLabelText('Time'), { target: { value: '07:15' } })
   await user.click(form.getByText('Use 07:15'))
   await user.click(form.getByRole('button', { name: /Complete/ }))
-  await user.click(await screen.findByText('Edit reading'))
+  expect(await screen.findByText('Page 2 saved · 0 mistakes')).toBeVisible()
+  expect(screen.getByText('This week').closest('details')).not.toHaveAttribute(
+    'open',
+  )
+  expect(
+    screen.getByText('Reading results').closest('details'),
+  ).not.toHaveAttribute('open')
+  await user.click(screen.getByRole('button', { name: 'Edit' }))
   expect(saved).toEqual([
     expect.objectContaining({
       mistakes: 0,
@@ -73,7 +80,9 @@ it('stores actual recitation time independently from save time and corrects the 
   await user.selectOptions(edit.getByRole('combobox'), 'Morning')
   await user.click(edit.getByText('Use Morning'))
   await user.click(edit.getByText('Save changes'))
-  expect(await screen.findByText(/21 Dec Morning/)).toBeVisible()
+  expect(
+    await within(screen.getByRole('dialog')).findByText(/21 Dec Morning/),
+  ).toBeVisible()
   expect(patch).toMatchObject({
     mistakes: 0,
     recited_at: null,
@@ -219,6 +228,10 @@ it('opens the next dated group and follows its page through the upcoming gaps', 
   expect(future.getByLabelText('Change page')).toHaveDisplayValue(/Page 2/)
   expect(future.getByText('Tue 22 Dec')).toBeVisible()
   expect(future.getAllByText('1 day later')[0]).toBeVisible()
+  fireEvent.change(future.getByLabelText('Go to date'), {
+    target: { value: '2026-12-24' },
+  })
+  expect(future.getByText('In 3 days')).toBeVisible()
 })
 
 it('shows reading counts and holds back sparse time comparisons', async () => {
@@ -237,4 +250,108 @@ it('shows reading counts and holds back sparse time comparisons', async () => {
   expect(insights.getAllByText('Too few readings to compare')).toHaveLength(4)
   await user.click(insights.getByText('Same pages'))
   expect(insights.getByText(/At least five matched pages/)).toBeVisible()
+})
+
+it('separates catch-up readings from scheduled work and opens the completed reading', async () => {
+  setToday('2026-12-22')
+  const page = buildBookPage({
+    completions: [{ ...read, completed_date: '2026-12-22' }],
+  })
+  server.use(http.get(endpoint, () => bookResponse([page])))
+  const { user } = openBook()
+  const summary = await screen.findByText('Completed today')
+  expect(screen.getByText('Scheduled · 0 of 1')).toBeVisible()
+  expect(summary.closest('details')).not.toHaveAttribute('open')
+  await user.click(summary)
+  const section = summary.closest('details')
+  if (!section) throw new Error('Missing completed readings')
+  const row = within(section).getByRole('button', {
+    name: /Page 2.*Due 21 Dec/i,
+  })
+  await user.click(row)
+  expect(
+    within(await screen.findByRole('dialog')).getByText(/Due 21 Dec/),
+  ).toBeVisible()
+  await user.keyboard('{Escape}')
+  expect(row).toHaveFocus()
+})
+
+it('waits for input before validating an earlier recitation', async () => {
+  setToday(day)
+  server.use(http.get(endpoint, () => bookResponse([buildBookPage()])))
+  const { user } = openBook()
+  const form = within(await screen.findByRole('form'))
+  await user.click(form.getByText('Earlier'))
+  expect(form.queryByText(/valid.*time/i)).not.toBeInTheDocument()
+  await user.click(form.getByLabelText('Time'))
+  await user.tab()
+  expect(form.getByText('Enter a time.')).toBeVisible()
+})
+
+it('retains a count and word draft separately and asks before removing saved marks', async () => {
+  setToday(day)
+  const page = buildBookPage({
+    completions: [{ ...read, marks: [{ ref: '2:2:1', kind: 'Peek' }] }],
+  })
+  const updates: unknown[] = []
+  server.use(
+    http.get(endpoint, () => bookResponse([page])),
+    http.patch(path, async ({ request }) => {
+      updates.push(await request.json())
+      return HttpResponse.json([{ ...read, mistakes: 0 }])
+    }),
+  )
+  const { user } = openBook()
+  const section = (await screen.findByText('Completed today')).closest(
+    'details',
+  )
+  if (!section) throw new Error('Missing completed readings')
+  expect(section).toHaveAttribute('open')
+  await user.click(
+    within(section).getByRole('button', { name: /Page 2.*1 mistake/ }),
+  )
+  const dialog = within(screen.getByRole('dialog'))
+  await user.click(dialog.getByText('Edit reading'))
+  await user.click(dialog.getByText('Manual count'))
+  const count = dialog.getByRole('spinbutton')
+  await user.clear(count)
+  await user.type(count, '0')
+  await user.click(dialog.getByText('Mark words'))
+  expect(dialog.getByText('Edit mark 2:2:1')).toBeVisible()
+  await user.click(dialog.getByText('Manual count'))
+  expect(dialog.getByRole('spinbutton')).toHaveValue(0)
+  await user.click(dialog.getByText('Save changes'))
+  expect(updates).toEqual([])
+  await user.click(dialog.getByText('Cancel'))
+  await user.click(dialog.getByText('Save changes'))
+  await user.click(dialog.getByText('Remove marks and save'))
+  expect(await dialog.findByText('Edit reading')).toBeVisible()
+  expect(updates).toEqual([
+    expect.objectContaining({ marks: [], mistakes: 0, image_added_at: null }),
+  ])
+})
+
+it('opens the oldest missed reading from page details, keeping the next date distinct', async () => {
+  setToday('2026-12-23')
+  server.use(http.get(endpoint, () => bookResponse([buildBookPage()])))
+  const { user } = openBook()
+  await user.click(await screen.findByText('All pages'))
+  await user.click(screen.getByRole('button', { name: /Page 2.*Overdue/ }))
+  const dialog = within(screen.getByRole('dialog'))
+  expect(dialog.getByText('Next due · 23 Dec')).toBeVisible()
+  await user.click(dialog.getByText('Read overdue · 21 Dec'))
+  const form = within(
+    await screen.findByRole('form', { name: /scheduled 2026-12-21/ }),
+  )
+  await user.click(form.getByText('Earlier'))
+  fireEvent.change(form.getByLabelText('Recited on'), {
+    target: { value: '2026-12-22' },
+  })
+  await user.click(form.getByText('Use 22 Dec without a time'))
+  expect(form.getByText('Recited on Tue 22 Dec · Time unknown')).toBeVisible()
+  await user.click(form.getByText('Earlier'))
+  fireEvent.change(form.getByLabelText('Time'), { target: { value: '09:15' } })
+  await user.click(form.getByText('Use 09:15'))
+  await user.click(form.getByText('Clear time'))
+  expect(form.getByText('Recited on Tue 22 Dec · Time unknown')).toBeVisible()
 })

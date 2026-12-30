@@ -25,7 +25,7 @@ export function AayahRows({
   page,
   marks,
 }: {
-  readonly page: BookPage
+  readonly page: Pick<BookPage, 'edition'>
   readonly marks: readonly CurrentMark[]
 }) {
   return [...groupMarks(marks)].map(([aayah, words]) => (
@@ -53,7 +53,9 @@ function HistoryRows({
   )
   if (!sessions.length)
     return <p>No confirmed readings for this passage yet.</p>
-  const groups = groupMarks(sessions.flatMap((read) => read.marks ?? []))
+  const groups = groupMarks(
+    [...sessions].reverse().flatMap((read) => read.marks ?? []),
+  )
   const rows = [...groups]
     .map(([aayah, marks]) => {
       const readings = sessions.flatMap((read) => {
@@ -108,7 +110,7 @@ function HistoryRows({
         <>
           <p className={meta}>
             {rows.length} {rows.length === 1 ? 'aayah' : 'aayaat'} · Most
-            frequent first
+            frequent first. Each word shows its latest mark.
           </p>
 
           {rows.map(({ aayah, words, readings }) => (
@@ -200,7 +202,7 @@ export function PassageHistory({
         </button>
       </DialogTrigger>
 
-      <DialogContent className="bg-book-paper! text-book-ink! px-3 pb-3">
+      <DialogContent className="book-dialog bg-book-paper! text-book-ink! px-3 pb-3">
         <header className="sticky top-0 z-10 flex items-center justify-between gap-2 bg-book-paper py-2">
           <DialogTitle className="m-0! font-book-slab! text-lg! text-book-ink!">
             Mistake history

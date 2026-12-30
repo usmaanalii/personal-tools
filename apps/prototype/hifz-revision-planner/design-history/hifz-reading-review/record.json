@@ -75,6 +75,62 @@
       "publication": "local",
       "command": "/impeccable audit hifz-revision-planner",
       "skillVersion": "4.13.21"
+    },
+    {
+      "id": "local-saved",
+      "kind": "screenshot",
+      "phase": "final",
+      "capturedAt": "2026-12-30T14:03:11Z",
+      "revision": "117ca0ab0a030a6b4863c4b3e56b853eb0ac91ea",
+      "state": "Local implementation · A1.4 · After saving",
+      "viewport": "390 × 844 CSS px",
+      "fixture": "Synthetic 24 December 2026 with two scheduled completions and one catch-up",
+      "file": "evidence/local-saved.png",
+      "publication": "local",
+      "alt": "Page 295 saved with three mistakes. Edit is beside the count and Completed today is collapsed.",
+      "caption": "Built planner with synthetic readings. Local changes on top of the recorded base revision."
+    },
+    {
+      "id": "local-completed",
+      "kind": "screenshot",
+      "phase": "final",
+      "capturedAt": "2026-12-30T14:03:12Z",
+      "revision": "117ca0ab0a030a6b4863c4b3e56b853eb0ac91ea",
+      "state": "Local implementation · A1.5 · Completed today",
+      "viewport": "390 × 844 CSS px · full scroll height",
+      "fixture": "Synthetic 24 December 2026 with two scheduled completions and one catch-up",
+      "file": "evidence/local-completed.png",
+      "publication": "local",
+      "alt": "Two of five scheduled readings are complete. The three completed rows include a reading due yesterday.",
+      "caption": "Built planner with synthetic readings. Local changes on top of the recorded base revision."
+    },
+    {
+      "id": "local-critique",
+      "kind": "critique",
+      "phase": "review",
+      "capturedAt": "2026-12-30T14:01:12Z",
+      "revision": "117ca0ab0a030a6b4863c4b3e56b853eb0ac91ea",
+      "state": "Local implementation · Reading, practice and planning journeys",
+      "viewport": "390 × 844 mobile, layout checks at 320 and 1280 CSS px",
+      "fixture": "Synthetic signed-in readings and mobile guide examples",
+      "file": "evidence/local-critique.md",
+      "publication": "local",
+      "command": "/impeccable critique hifz-revision-planner",
+      "skillVersion": "4.13.21"
+    },
+    {
+      "id": "local-audit",
+      "kind": "audit",
+      "phase": "review",
+      "capturedAt": "2026-12-30T14:03:42Z",
+      "revision": "117ca0ab0a030a6b4863c4b3e56b853eb0ac91ea",
+      "state": "Local implementation · Accessibility, performance, theming, layout and consistency",
+      "viewport": "390 × 844 mobile, layout checks at 320 and 1280 CSS px",
+      "fixture": "Synthetic signed-in readings and mobile guide examples",
+      "file": "evidence/local-audit.md",
+      "publication": "local",
+      "command": "/impeccable audit hifz-revision-planner",
+      "skillVersion": "4.13.21"
     }
   ]
 }

@@ -38,12 +38,11 @@ export function PageFuture({
   readonly from: string
 }) {
   const today = getToday()
-  const days = upcoming(record, today)
-  const rows = days.flatMap((day, index) => {
-    if (day.date < from) return []
+  const days = upcoming(record, today).filter((day) => day.date >= from)
+  const rows = days.map((day, index) => {
     const previous = days[index - 1]?.date
     const gap = daysBetween(previous ?? today, day.date)
-    return [
+    return (
       <li
         key={day.date}
         className="border-0 border-s-2 border-solid border-book-rule ps-4 py-2 marker:text-book-mark"
@@ -64,8 +63,8 @@ export function PageFuture({
               (gap === 1 ? ' day' : ' days') +
               (previous ? ' later' : '')}
         </small>
-      </li>,
-    ]
+      </li>
+    )
   })
   return (
     <>
@@ -81,7 +80,9 @@ export function PageFuture({
             Later dates · {rows.length - 3}
           </summary>
 
-          <ol className="ps-5">{rows.slice(3)}</ol>
+          <ol start={4} className="ps-5">
+            {rows.slice(3)}
+          </ol>
         </details>
       )}
 
@@ -120,7 +121,26 @@ export function FutureReadings({
               a.date.localeCompare(b.date) || a.record.page - b.record.page,
           )
       : []
-  const dates = groupBy(readings, (item) => item.date)
+  const dates = [...groupBy(readings, (item) => item.date)]
+  function renderDay([day, items]: (typeof dates)[number]) {
+    return (
+      <details
+        key={day}
+        open={day === readings[0]?.date}
+        className="border-0 border-t border-solid border-book-rule open:bg-book-paper open:border-s-3 open:border-s-book-mark open:px-3"
+      >
+        <summary className={disclosure}>
+          {formatBookDate(day, 'weekday')}
+
+          <span className="float-end font-normal">
+            {items.length} {items.length === 1 ? 'page' : 'pages'}
+          </span>
+        </summary>
+
+        <DailyPages readings={items} />
+      </details>
+    )
+  }
   return (
     <details
       className="mb-2 border-0 border-t border-solid border-book-rule"
@@ -190,32 +210,29 @@ export function FutureReadings({
             </div>
           ) : (
             <>
-              {dates.size === 0 && <p>No readings in this period.</p>}
+              {dates.length === 0 && <p>No readings in this period.</p>}
+
+              {dates.slice(0, 4).map(renderDay)}
 
               {[
-                ...groupBy([...dates], ([day]) => month.format(new Date(day))),
+                ...groupBy(dates.slice(4), ([day]) =>
+                  month.format(new Date(day)),
+                ),
               ].map(([name, days]) => (
-                <section key={name}>
-                  <h3 className="my-2 font-book-slab text-base">{name}</h3>
+                <details
+                  key={name}
+                  className="border-0 border-t border-solid border-book-rule"
+                >
+                  <summary className={disclosure}>
+                    {name}
 
-                  {days.map(([day, items]) => (
-                    <details
-                      key={day}
-                      open={day === readings[0]?.date}
-                      className="border-0 border-t border-solid border-book-rule open:bg-book-paper open:border-s-3 open:border-s-book-mark open:px-3"
-                    >
-                      <summary className={disclosure}>
-                        {formatBookDate(day, 'weekday')}
+                    <span className="float-end font-normal">
+                      {days.length} {days.length === 1 ? 'date' : 'dates'}
+                    </span>
+                  </summary>
 
-                        <span className="float-end font-normal">
-                          {items.length} {items.length === 1 ? 'page' : 'pages'}
-                        </span>
-                      </summary>
-
-                      <DailyPages readings={items} />
-                    </details>
-                  ))}
-                </section>
+                  {days.map(renderDay)}
+                </details>
               ))}
             </>
           )}

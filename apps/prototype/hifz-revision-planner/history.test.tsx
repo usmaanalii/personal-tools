@@ -103,7 +103,10 @@ it('shows three events across two same-day sessions and groups highlights by aay
         scheduled_date: today,
         completed_date: today,
         mistakes: 1,
-        marks: [{ ref: '2:2:3', kind: 'Mistake' }],
+        marks: [
+          { ref: '2:2:1', kind: 'Mistake' },
+          { ref: '2:2:3', kind: 'Mistake', grouping: 'Join previous' },
+        ],
       },
     ],
   })
@@ -121,6 +124,9 @@ it('shows three events across two same-day sessions and groups highlights by aay
     screen.getByRole('dialog', { name: /Mistake history/ }),
   )
   const aayah = within(history.getByRole('region', { name: '2:2' }))
+  expect(
+    await aayah.findByRole('button', { name: /Full aayah 2 .*Mistake/ }),
+  ).not.toHaveAccessibleName(/Peek/)
   await user.click(aayah.getByText('Marked in 2 readings'))
   expect(history.getByRole('region', { name: '2:3' })).toHaveTextContent(
     'Marked in 1 reading',

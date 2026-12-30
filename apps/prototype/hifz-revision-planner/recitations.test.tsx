@@ -112,7 +112,7 @@ it('opens today’s page without submitting and returns focus to its number on E
   await user.keyboard('{Escape}')
 
   expect(preview).toHaveFocus()
-  expect(screen.getAllByText('0 of 1 read')[0]).toBeVisible()
+  expect(screen.getByText('Scheduled · 0 of 1')).toBeVisible()
 })
 
 it('previews only tomorrow’s scheduled reading by surah across a week boundary without a completion action', async () => {

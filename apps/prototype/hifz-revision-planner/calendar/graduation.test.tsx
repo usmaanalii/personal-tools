@@ -206,11 +206,13 @@ it('returns focus to Today and shows one graduation after retrying a lost final 
   expect(screen.getByRole('region', { name: 'Weekly calendar' })).toBeVisible()
 
   await user.click(retry)
+  await screen.findByText('Page 2 saved · Mistakes not recorded')
+  expect(screen.getByRole('heading', { name: 'Today' })).toHaveFocus()
+  await user.click(screen.getByText('Reading results'))
 
   expect(
     await screen.findByText('Graduated · Wednesday 18 March 2026'),
   ).toBeVisible()
-  expect(screen.getByRole('heading', { name: 'Today' })).toHaveFocus()
 
   await user.click(
     screen.getByRole('button', { name: /All pages.*Progression/ }),
@@ -298,6 +300,7 @@ it('moves a weak final reading out of the calendar but keeps missed readings and
 
   await user.type(final.getByRole('spinbutton'), '4')
   await user.click(final.getByRole('button', { name: /Complete/ }))
+  await user.click(await screen.findByText('Reading results'))
 
   expect(
     await screen.findByText('Graduated · Friday 13 March 2026'),
