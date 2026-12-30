@@ -6,6 +6,7 @@ Keep guidance shared by several prototypes here. Put durable rules specific to o
 
 Read the relevant guide even when the change starts in shared code, a route entry point or browser tests.
 
+- [Hifdh Companion](hifdh-companion/AGENTS.md) for recitation tracking and timed hints.
 - [Mushaf Reader](mushaf-reader/AGENTS.md) for QUL page layout.
 - [Quran Questions & Recall](quran-questions-recall/AGENTS.md) for answer concealment and Qaf rendering.
 - [Quran Translation & Grammar](quran/AGENTS.md) for dictionary lookups on the `quran-translation-grammar` route.
