@@ -5,11 +5,11 @@ import { afterEach, expect, test } from 'vitest'
 import { http, HttpResponse } from 'msw'
 import { server } from '@prototype/src/test-server'
 import {
-  buildFontResponse,
   fontIntegrity,
   getQulAssetUrl,
 } from '@prototype/src/features/mushaf/mushaf.test-data'
 import {
+  mockChoicePage,
   mockVocabularyPage,
   learnedWordsUrl,
   readerAuth,
@@ -101,30 +101,8 @@ test('reveals the meaning on request, counts a remembered word and returns focus
   expect(window.location.search).toContain('page=1')
 })
 
-async function startGuidedReviewOnPageThree() {
-  mockVocabularyPage({
-    meanings: { '2:7:4': 'their hearts', '2:7:6': 'their hearing' },
-  })
-
-  server.use(
-    http.get(getQulAssetUrl('p3.woff2'), buildFontResponse),
-    http.get(getQulAssetUrl('p3.json'), () =>
-      HttpResponse.json({
-        page: 3,
-        fontIntegrity,
-        lines: [
-          {
-            type: 'ayah',
-            centered: false,
-            tokens: [
-              { glyph: '', ref: '2:7:4', text: 'قُلُوبِهِمۡ' },
-              { glyph: '', ref: '2:7:6', text: 'سَمۡعِهِمۡۖ' },
-            ],
-          },
-        ],
-      }),
-    ),
-  )
+async function startGuestReviewOnPageThree() {
+  mockChoicePage()
 
   const { user, review } = await openReview(undefined, 3)
   const press = (name: string) =>
@@ -138,7 +116,7 @@ async function startGuidedReviewOnPageThree() {
 }
 
 test('counts a correct choice as recognised and hides choices on the next word', async () => {
-  const { press, review } = await startGuidedReviewOnPageThree()
+  const { press, review } = await startGuestReviewOnPageThree()
   expect(review.queryByText('their hearts')).toBeNull()
 
   await press('Show choices')
@@ -164,7 +142,7 @@ test('counts a correct choice as recognised and hides choices on the next word',
 })
 
 test('shows the correction for a wrong choice and keeps the first miss after retry', async () => {
-  const { press, review } = await startGuidedReviewOnPageThree()
+  const { press, review } = await startGuestReviewOnPageThree()
   await press('Show the aayah')
   await press('Show choices')
 
@@ -190,7 +168,7 @@ test('shows the correction for a wrong choice and keeps the first miss after ret
 })
 
 test('counts “I don’t know” as missed and shows the answer', async () => {
-  const { press, review } = await startGuidedReviewOnPageThree()
+  const { press, review } = await startGuestReviewOnPageThree()
   await press('Skip')
   await press('Show choices')
 

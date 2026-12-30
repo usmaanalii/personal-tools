@@ -67,9 +67,9 @@ Choose a QUL edition in **Reading settings** to review words. Guests lose their 
 
 [Choose words](screenshots/review-picker.png) · [Guided recall](screenshots/review-guided.png) · [Round results](screenshots/review-results.png) · [In the Mushaf](screenshots/review-mushaf.png)
 
-### Ask for choices during guest review
+### Ask for choices during Guided recall
 
-In **Guided recall**, try to remember the meaning first. **Show choices** appears when the word’s translation has two checked alternatives. You can always use **Reveal meaning** instead. This exercise is available to guests on QUL pages.
+Try to remember the meaning first. **Show choices** appears when the word’s translation has two checked alternatives. You can also use **Reveal meaning** instead. Guests can practise on QUL pages. With account learning connected, you can also ask for choices from **Vocabulary** and **Practise now**.
 
 1. On page 3, open **Review**. Select **قُلُوبِهِمۡ** and **سَمۡعِهِمۡۖ** in aayah 7, then tap **Start review**.
 2. Tap **Show choices**. Choose “their vision” for the first word. The card shows your answer and the correct meaning, “their hearts”. **I don’t know** also counts as a miss. **Skip** leaves the word out of the retry.
@@ -87,7 +87,9 @@ Sign in and mark at least one word as Known. This exercise saves results to your
 3. Choose **Start review**. In **Guided recall**, check that the Arabic word appears before you ask for a hint. Reveal the first meaning and choose **Review again**. Once the second card appears, close it. Sign in to the same account on another device, open **Vocabulary** and choose **Choose for review** → **Resume review**. You should see the second Arabic word with its meaning still hidden.
 4. Reveal the meaning and choose **I remembered**. Check both results and their due dates. After a retry, the first miss should still appear under **Needs practice**. If a save fails, use **Retry save** to send the same answer again.
 
-Use **Due today** for scheduled practice. Each successful scheduled recall increases the gap from 1 day to 3, 7, 14 and then 30 days. A miss resets the gap to one day. An early success leaves the date alone. **End round** keeps your saved answers and leaves the rest unrated.
+When you choose a meaning, the app saves your answer straight away. Wait for **Next word** or **See results** to become available before closing. A correct choice counts as **Recognised**. It leaves your recall streak, due date and any **Needs practice** reminder unchanged. A new word is eligible for **Suggested** immediately. A wrong choice or **I don’t know** counts as a miss.
+
+Use **Due today** for scheduled practice. To clear a reminder, recall the meaning in a fresh round when the word is due. Choose **Reveal meaning** and **I remembered**. Each successful scheduled recall increases the gap from 1 day to 3, 7, 14 and then 30 days. A miss resets the gap to one day. An early success leaves the date alone. **End round** keeps your saved answers and leaves the rest unrated.
 
 [Add a word](screenshots/review-add.png) · [Choose from Vocabulary](screenshots/review-selection.png) · [Resume a round](screenshots/review-resume.png) · [See the next dates](screenshots/review-schedule.png)
 

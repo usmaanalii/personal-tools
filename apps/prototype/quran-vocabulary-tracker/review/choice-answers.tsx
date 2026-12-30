@@ -1,7 +1,11 @@
 import { useId } from 'react'
 import { Button, Icon } from '@scratch-pages/ui'
+import { SaveButton } from '../save-button'
+import { focusTitle } from './focus-title'
 
 export function ChoiceAnswers({
+  busy,
+  locked,
   answer,
   choices,
   selected,
@@ -9,6 +13,8 @@ export function ChoiceAnswers({
   onContinue,
   continueLabel,
 }: {
+  readonly busy: boolean
+  readonly locked: boolean
   readonly answer: string
   readonly choices: readonly string[]
   readonly selected: string | null | undefined
@@ -24,6 +30,7 @@ export function ChoiceAnswers({
         {choices.map((choice, index) => (
           <Button
             key={choice}
+            disabled={locked}
             variant="outline"
             onClick={() => onSelect(choice)}
           >
@@ -38,7 +45,11 @@ export function ChoiceAnswers({
           </Button>
         ))}
 
-        <Button variant="ghost" onClick={() => onSelect(null)}>
+        <Button
+          disabled={locked}
+          variant="ghost"
+          onClick={() => onSelect(null)}
+        >
           I don’t know
         </Button>
       </div>
@@ -74,14 +85,20 @@ export function ChoiceAnswers({
 
       <h2
         tabIndex={-1}
-        ref={(element) => element?.focus()}
+        ref={focusTitle}
         aria-describedby={feedbackId}
         className="m-0 text-center text-xl"
       >
         {correct ? 'You recognised it' : 'Review again'}
       </h2>
 
-      <Button onClick={() => onContinue(correct)}>{continueLabel}</Button>
+      <SaveButton
+        busy={busy}
+        disabled={locked}
+        onClick={() => onContinue(correct)}
+      >
+        {continueLabel}
+      </SaveButton>
     </>
   )
 }

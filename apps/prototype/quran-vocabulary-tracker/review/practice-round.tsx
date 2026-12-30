@@ -6,10 +6,7 @@ import type { Word } from './practice-words'
 import { type Attempt, useReviewRound } from './use-review-round'
 import { SaveButton } from '../save-button'
 import { getMeaningChoices, orderChoices } from './meaning-choices'
-
-function focusTitle(element: HTMLElement | null) {
-  element?.focus()
-}
+import { focusTitle } from './focus-title'
 
 export function Results({
   attempts,
@@ -104,10 +101,12 @@ export function PracticeRound({
       position={attempts.length + 1}
       total={total}
       rate={rate}
-      onChoice={renderPassage ? undefined : rate}
+      choices={renderPassage ? undefined : { advance: rate }}
     />
   )
 }
+
+type RateChoice = (rating: 'recognised' | 'missed', hinted: boolean) => void
 
 type Prompt =
   | { readonly stage: 'recall' | 'revealed' }
@@ -126,7 +125,7 @@ export function Card({
   position,
   total,
   rate,
-  onChoice,
+  choices: choiceActions,
   passage,
 }: {
   readonly passage: ReactNode
@@ -140,8 +139,8 @@ export function Card({
     rating: Exclude<Attempt<Word>['rating'], 'recognised'>,
     hinted: boolean,
   ) => void
-  readonly onChoice?:
-    | ((rating: 'recognised' | 'missed', hinted: boolean) => void)
+  readonly choices?:
+    | { readonly select?: RateChoice; readonly advance: RateChoice }
     | undefined
 }) {
   const [prompt, setPrompt] = useState<Prompt>({ stage: 'recall' })
@@ -150,7 +149,7 @@ export function Card({
   const choices = prompt.stage === 'choices'
   const answered = choices && prompt.selected !== undefined
   const answer = word.meaning
-  const options = onChoice && getMeaningChoices(answer)
+  const options = choiceActions && getMeaningChoices(answer)
   const [surah, verse, number] = word.ref.split(':')
   const question = (
     <p
@@ -232,7 +231,12 @@ export function Card({
         )}
 
         {!passage && !revealed && !hinted && !answered && (
-          <Button variant="outline" icon="read" onClick={() => setHinted(true)}>
+          <Button
+            disabled={locked}
+            variant="outline"
+            icon="read"
+            onClick={() => setHinted(true)}
+          >
             Show the aayah
           </Button>
         )}
@@ -260,14 +264,22 @@ export function Card({
         )}
       </div>
 
-      {choices && onChoice && (
+      {choices && choiceActions && (
         <ChoiceAnswers
+          busy={!!saving}
+          locked={locked}
           answer={prompt.answer}
           choices={prompt.choices}
           selected={prompt.selected}
-          onSelect={(selected) => setPrompt({ ...prompt, selected })}
+          onSelect={(selected) => {
+            setPrompt({ ...prompt, selected })
+            choiceActions.select?.(
+              selected === prompt.answer ? 'recognised' : 'missed',
+              hinted,
+            )
+          }}
           onContinue={(correct) =>
-            onChoice(correct ? 'recognised' : 'missed', hinted)
+            choiceActions.advance(correct ? 'recognised' : 'missed', hinted)
           }
           continueLabel={position === total ? 'See results' : 'Next word'}
         />
@@ -301,6 +313,7 @@ export function Card({
 
           {answer && options && (
             <Button
+              disabled={locked}
               variant="outline"
               onClick={() =>
                 setPrompt({
