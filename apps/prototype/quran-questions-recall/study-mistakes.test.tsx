@@ -31,28 +31,59 @@ function button(name: string) {
   return screen.getByRole('button', { name })
 }
 
-it('shows both dates and the explanation when the reader reopens a forgotten word', async () => {
-  const { user, unmount } = renderReader()
+async function startLogging() {
+  const reader = renderReader()
   const word = await screen.findByRole('button', { name: /بِسۡمِ/ })
-  const explanation = 'Skipped the opening'
+  await openStudyTool(reader.user, 'Mistake history')
+  await reader.user.click(
+    await screen.findByRole('button', { name: 'Log mistakes' }),
+  )
 
-  await openStudyTool(user, 'Mistake history')
-  await user.click(button('Log mistakes'))
+  return { ...reader, word }
+}
+
+it('shows the selected word and its saved edition in the mistake sheet', async () => {
+  const { user, word } = await startLogging()
+
+  await user.click(word)
+
+  const sheet = screen.getByRole('dialog', { name: 'Log mistake' })
+
+  expect(within(sheet).getByText('1:1:1')).toBeVisible()
+  expect(within(sheet).getByText('QUL 1405H · Page 1')).toBeVisible()
+  expect(within(sheet).getByText('بِسۡمِ')).toBeVisible()
+  expect(within(sheet).getByRole('heading')).toHaveFocus()
+  expect(
+    within(sheet).getByRole('button', { name: 'Save mistake' }),
+  ).toBeVisible()
+})
+
+it('shows the dated entries and optional note when the reader expands a forgotten word after reload', async () => {
+  const { user, unmount, word } = await startLogging()
+  const explanation = 'Skipped the opening'
+  const earlier = '2026-12-20'
+  const later = '2026-12-21'
+
   await user.click(word)
   await user.click(screen.getByRole('radio', { name: 'Forgotten word' }))
   await user.clear(screen.getByLabelText('Date'))
-  await user.type(screen.getByLabelText('Date'), '2026-12-20')
+  await user.type(screen.getByLabelText('Date'), earlier)
+
+  expect(screen.queryByRole('textbox', { name: /Explanation/ })).toBeNull()
+
+  await user.click(button('Add a note'))
   await user.type(screen.getByLabelText(/Explanation/), explanation)
   await user.click(button('Save mistake'))
 
-  expect(screen.getByText(explanation)).toBeVisible()
+  expect(word).toHaveFocus()
 
   await user.click(word)
   await user.click(screen.getByRole('radio', { name: 'Forgotten word' }))
   await user.clear(screen.getByLabelText('Date'))
-  await user.type(screen.getByLabelText('Date'), '2026-12-21')
+  await user.type(screen.getByLabelText('Date'), later)
   await user.click(button('Save mistake'))
   unmount()
+
   const reopened = renderReader()
   await openStudyTool(reopened.user, 'Mistake history')
 
@@ -60,21 +91,149 @@ it('shows both dates and the explanation when the reader reopens a forgotten wor
     name: /Forgotten word.*1:1:1/,
   })
 
-  const table = screen.getByRole('table', { name: 'Mistakes by date' })
+  const group = within(history).getByRole('button', {
+    name: /Forgotten word.*1:1:1/,
+    expanded: false,
+  })
 
   expect(history).toHaveTextContent('2 occurrences')
+  expect(
+    within(history).queryByRole('button', { name: /Open word/ }),
+  ).toBeNull()
+  expect(screen.queryByRole('table', { name: 'Mistakes by date' })).toBeNull()
+
+  await reopened.user.click(button('Daily counts'))
+
+  const table = screen.getByRole('table', { name: 'Mistakes by date' })
+  expect(
+    within(table).getByRole('row', { name: '20 Dec 2026 1' }),
+  ).toBeVisible()
+  expect(
+    within(table).getByRole('row', { name: '21 Dec 2026 1' }),
+  ).toBeVisible()
+
+  await reopened.user.click(button('Daily counts'))
+
+  expect(screen.queryByRole('table', { name: 'Mistakes by date' })).toBeNull()
+
+  await reopened.user.click(group)
+
   expect(within(history).getByText(explanation)).toBeVisible()
-  expect(within(table).getByRole('row', { name: '2026-12-20 1' })).toBeVisible()
-  expect(within(table).getByRole('row', { name: '2026-12-21 1' })).toBeVisible()
+  expect(button('Mark resolved')).toHaveAccessibleDescription(
+    'Keeps both dates',
+  )
+  expect(
+    within(history).getByRole('button', { name: /Open word.*20 Dec 2026/ }),
+  ).toHaveTextContent('20 Dec 2026')
+  expect(
+    within(history).getByRole('button', { name: /Open word.*21 Dec 2026/ }),
+  ).toHaveTextContent('21 Dec 2026')
+
+  await reopened.user.click(
+    within(history).getByRole('button', { expanded: true }),
+  )
+
+  expect(within(history).queryByText(explanation)).toBeNull()
+})
+
+it('lists same-day entries newest first and returns focus to the first saved entry', async () => {
+  const { user, word } = await startLogging()
+
+  for (const note of ['Opening', 'Repeat']) {
+    await user.click(word)
+    await user.click(screen.getByRole('radio', { name: 'Vowel error' }))
+    await user.clear(screen.getByLabelText('Date'))
+    await user.type(screen.getByLabelText('Date'), '2026-12-21')
+    await user.click(button('Add a note'))
+    await user.type(screen.getByLabelText(/Explanation/), note)
+    await user.click(button('Save mistake'))
+  }
+
+  await user.click(button('Done logging'))
+  await user.click(screen.getByRole('button', { name: /Vowel error/ }))
+
+  const entries = screen.getAllByRole('button', {
+    name: /Open word.*21 Dec 2026/,
+  })
+  expect(entries).toHaveLength(2)
+  expect(entries[0]).toHaveTextContent(/Second entry.*Repeat/)
+  expect(entries[0]).toHaveAccessibleName(/21 Dec 2026 Second entry Repeat/)
+  expect(entries[1]).toHaveTextContent(/First entry.*Opening/)
+
+  const original = screen.getByRole('button', {
+    name: /Open word.*First entry/,
+  })
+
+  await user.click(original)
+  await user.click(button('Return to Mistake history 21 Dec 2026'))
+
+  expect(original).toHaveFocus()
+})
+
+it('confirms a saved mistake at the word and clears that confirmation on Cancel', async () => {
+  const { user, word } = await startLogging()
+
+  await user.click(word)
+  await user.click(screen.getByRole('radio', { name: 'Wrong wording' }))
+  await user.click(button('Save mistake'))
+
+  expect(screen.getByRole('status')).toHaveTextContent('Saved on this device')
+  expect(word).toHaveFocus()
+
+  await user.click(word)
+  await user.click(button('Cancel'))
+
+  expect(screen.getByRole('status')).toHaveTextContent('Select a word')
+  expect(screen.queryByText('Saved on this device')).toBeNull()
+})
+
+it('confirms a one-off save and keeps normal word actions available', async () => {
+  const { user } = renderReader()
+  const word = await screen.findByRole('button', { name: /بِسۡمِ/ })
+  await user.click(word)
+  await user.click(button('More actions'))
+  await user.click(button('Log mistake'))
+  await user.click(screen.getByRole('radio', { name: 'Vowel error' }))
+
+  await user.click(button('Save mistake'))
+
+  expect(screen.getByRole('status')).toHaveTextContent('Saved on this device')
+  expect(word).toHaveFocus()
+  expect(screen.queryByRole('button', { name: 'Done logging' })).toBeNull()
+
+  await user.click(word)
+
+  expect(screen.getByRole('group', { name: 'Word actions' })).toBeVisible()
+})
+
+it('restores normal word actions after logging ends with a cancelled entry', async () => {
+  const { user, word } = await startLogging()
+
+  expect(button('Done logging')).toHaveFocus()
+  expect(
+    screen.queryByRole('complementary', { name: 'Mistake history' }),
+  ).toBeNull()
+
+  await user.click(word)
+  await user.click(screen.getByRole('radio', { name: 'Wrong wording' }))
+  await user.click(button('Cancel'))
+  await user.click(button('Done logging'))
+
+  expect(screen.getByRole('heading', { name: 'Mistake history' })).toHaveFocus()
+  expect(screen.getByText('No mistakes saved in this browser.')).toBeVisible()
+  expect(screen.getByText('Choose a word on the page to start.')).toBeVisible()
+  expect(button('Log mistakes')).toBeVisible()
+
+  await user.click(button('Close tools'))
+  await user.click(word)
+
+  expect(screen.getByRole('group', { name: 'Word actions' })).toBeVisible()
 })
 
 it('counts a retried mistake once after resolving and reopening it', async () => {
-  const { user } = renderReader()
-  const word = await screen.findByRole('button', { name: /بِسۡمِ/ })
+  const { user, word } = await startLogging()
   const write = Storage.prototype.setItem
 
-  await openStudyTool(user, 'Mistake history')
-  await user.click(button('Log mistakes'))
   await user.click(word)
   await user.click(screen.getByRole('radio', { name: 'Wrong wording' }))
 
@@ -91,7 +250,12 @@ it('counts a retried mistake once after resolving and reopening it', async () =>
   expect(screen.getByRole('alert')).toHaveTextContent(/Could not save mistake/)
 
   await user.click(button('Save mistake'))
-  await user.click(button('Resolve'))
+  await user.click(button('Done logging'))
+  await user.click(
+    screen.getByRole('button', { name: /Wrong wording/, expanded: false }),
+  )
+  expect(screen.getByText('Keeps this entry')).toBeVisible()
+  await user.click(button('Mark resolved'))
 
   const history = screen.getByRole('region', { name: /Wrong wording/ })
 
@@ -110,11 +274,11 @@ it('focuses the recorded occurrence of a repeated word and returns to its histor
   server.use(
     http.get(getQulAssetUrl('p1.woff2'), () =>
       HttpResponse.arrayBuffer(
-        new Uint8Array(readFileSync('public/qul/p1.woff2')).buffer,
+        new Uint8Array(readFileSync('public/qul-1405h/p1.woff2')).buffer,
       ),
     ),
     http.get(getQulAssetUrl('p1.json'), () =>
-      HttpResponse.text(readFileSync('public/qul/p1.json', 'utf8')),
+      HttpResponse.text(readFileSync('public/qul-1405h/p1.json', 'utf8')),
     ),
     http.get(questions, () => HttpResponse.json([])),
   )
@@ -136,35 +300,42 @@ it('focuses the recorded occurrence of a repeated word and returns to its histor
   await user.click(first)
   await user.click(screen.getByRole('radio', { name: 'Vowel error' }))
   await user.click(button('Save mistake'))
+  await user.click(button('Done logging'))
 
   const history = screen.getByRole('region', { name: /Vowel error.*1:3:2/ })
+  await user.click(within(history).getByRole('button', { expanded: false }))
+
   const entry = within(history).getByRole('button', {
     name: /^Open word · Page 1.*1:3:2/,
   })
 
   expect(within(history).getByText('1 occurrence')).toBeVisible()
+
+  await user.click(button('Daily counts'))
+
   expect(screen.getByRole('cell', { name: '2' })).toBeVisible()
 
+  await user.click(button('Daily counts'))
   await user.click(entry)
 
   expect(second).toHaveFocus()
   expect(second).toHaveAttribute('aria-pressed', 'true')
   expect(first).toHaveAttribute('aria-pressed', 'false')
 
-  await user.click(button('Return to mistake history'))
+  await user.click(
+    screen.getByRole('button', { name: /Return to Mistake history/ }),
+  )
 
   expect(entry).toHaveFocus()
 })
 
-it('keeps the explanation after a history error and returns focus to the word on Cancel', async () => {
-  const { user } = renderReader()
-  const word = await screen.findByRole('button', { name: /بِسۡمِ/ })
+it('keeps the draft ready for retry and restores word focus on Cancel after a save error', async () => {
+  const { user, word } = await startLogging()
   const explanation = 'Check this vowel'
 
-  await openStudyTool(user, 'Mistake history')
-  await user.click(button('Log mistakes'))
   await user.click(word)
   await user.click(screen.getByRole('radio', { name: 'Vowel error' }))
+  await user.click(button('Add a note'))
   await user.type(screen.getByLabelText(/Explanation/), explanation)
 
   const storage = vi
@@ -177,6 +348,8 @@ it('keeps the explanation after a history error and returns focus to the word on
   await user.click(button('Save mistake'))
 
   expect(screen.getByRole('alert')).toBeVisible()
+  expect(button('Save mistake')).toHaveFocus()
+  expect(screen.getByRole('radio', { name: 'Vowel error' })).toBeChecked()
   expect(screen.getByLabelText(/Explanation/)).toHaveValue(explanation)
 
   await user.click(button('Cancel'))

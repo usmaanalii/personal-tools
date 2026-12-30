@@ -398,6 +398,26 @@ test('keeps independent recall prompts and Study in view and restores keyboard f
   await expect(cue).toBeFocused()
 })
 
+test('returns focus to the older date in the expanded Mistake History story', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 640 })
+  await page.goto(
+    'iframe.html?id=quran-questions-recall--mistake-history&viewMode=story',
+  )
+  const entry = page.getByRole('button', {
+    name: /Open word.*1:3:2 on 20 Dec 2026/,
+  })
+
+  await entry.press('Enter')
+  await page
+    .getByRole('button', { name: 'Return to mistake history' })
+    .press('Enter')
+
+  await expect(entry).toBeFocused()
+  await expect(entry).toBeInViewport({ ratio: 1 })
+})
+
 test('returns keyboard focus to the saved transition after a failed load and a narrow-screen review', async ({
   page,
 }) => {
