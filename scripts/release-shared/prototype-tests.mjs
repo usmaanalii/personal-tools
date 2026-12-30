@@ -19,9 +19,12 @@ const routes = [
   'quran-questions-recall',
 ]
 const studyConsumers = [
+  'hifz-revision-planner',
   'quran',
+  'quran-com-content-explorer',
   'quran-vocabulary-tracker',
   'quran-questions-recall',
+  'recitation-library',
 ]
 const mushafConsumers = routes.filter(
   (route) =>
@@ -60,7 +63,7 @@ const journeys = new Map([
   ['quran/vocabulary.e2e.ts', ['quran-vocabulary-tracker']],
 ])
 
-const shellInputs = new Set(
+const globalInputs = new Set(
   [
     'quran-vocabulary-tracker/paths.ts',
     'quran-vocabulary-tracker/vocabulary-sign-in.tsx',
@@ -68,11 +71,13 @@ const shellInputs = new Set(
     'quran/reader-loading.tsx',
     'src/features/mushaf/mushaf-pages.ts',
     'src/features/mushaf/mushaf-source.ts',
+    'src/features/mushaf/reading-layout.ts',
+    'src/features/study/study-search-text.ts',
   ].map((path) => root + path),
 )
 
 function getOwners(path) {
-  if (shellInputs.has(path) || path.includes('/test-utils/')) return
+  if (globalInputs.has(path) || path.includes('/test-utils/')) return
   if (path.startsWith(`${root}src/features/study/`)) return studyConsumers
   if (path.startsWith(`${root}src/features/mushaf/`)) return mushafConsumers
   if (path.startsWith(browserRoot))

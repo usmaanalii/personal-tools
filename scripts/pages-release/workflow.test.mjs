@@ -11,10 +11,24 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import test from 'node:test'
 import { load } from 'js-yaml'
+import { getCollectionRun } from '../prototype-e2e/run-collection.mjs'
 
 function readReleaseWorkflow(file = 'deploy-pages.yml') {
   return load(readFileSync(`.github/workflows/${file}`, 'utf8'))
 }
+
+test('every manual scenario selects Vitest and Playwright files for its expected routes or fallback', () => {
+  const { jobs } = readReleaseWorkflow('prototype-collections.yml')
+
+  for (const { changes, expected } of jobs.verify.strategy.matrix.include) {
+    const inputs = changes.split(/\s+/)
+
+    const { vitest, playwright } = getCollectionRun(inputs, expected)
+
+    assert.ok(vitest.length > 0, changes)
+    assert.ok(playwright.length > 0, changes)
+  }
+})
 
 test('passes the publication gate when the versioned deletion preflight is available', () => {
   const endpoint = 'https://igcpdfceijwqescflyub.supabase.co'

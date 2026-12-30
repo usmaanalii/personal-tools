@@ -94,9 +94,9 @@ The [collection rules](../../scripts/release-shared/prototype-tests.mjs) always 
 
 The [full verification workflow](e2e.yml) runs nightly at 03:17 UTC and on manual dispatch. It runs all Prototype tests, Edge Function and Deno checks, and database verification without publishing. Only manual runs with a deployment URL add live smoke checks.
 
-Run [Verify test collections](prototype-collections.yml) manually to exercise six individual routes, two shared features, a mixed change and a full fallback. This diagnostic workflow also tries narrower selections for shared Study and Mushaf changes. Routine CI keeps full coverage for both.
+Run [Verify test collections](prototype-collections.yml) manually to exercise six individual routes, two shared features, a mixed change and a full fallback. Only this diagnostic narrows shared Study and Mushaf changes. It keeps full coverage for the reading layout used by the app shell and the search text helpers shared by Study and Mushaf. Routine CI keeps full coverage for all shared features.
 
-When a journey crosses routes, list every affected route in its entry. Review shared imports when moving code and update any manual workflow examples that reference moved paths. Run `node --test scripts/prototype-e2e/collections.test.mjs` and `pnpm test:release:pages` after editing the rules. If a nightly test fails, compare it with the exclusion lists on recent pushes.
+When a journey crosses routes, list every affected route in its entry. Check direct and indirect imports when changing shared code. Update the manual examples when consumers or paths change. Run `node --test scripts/prototype-e2e/collections.test.mjs` and `pnpm test:release:pages` after editing the rules. The latter checks every manual scenario against the tracked files. If a nightly test fails, compare it with the exclusion lists on recent pushes.
 
 ## Shared release setup
 
