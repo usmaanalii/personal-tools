@@ -177,6 +177,14 @@ Pages uses three workers in CI and two locally. Pages and catalogue checks skip 
 
 For a smoke-only retry confirm the same revision is live, then rerun just **Verify the published Pages site**. For recovery, fix or revert through the approved workflow or dispatch a fresh run on `main`. Verify public routes afterwards. Keep Prototype, Storybook and the API reference together.
 
+### Compare hosted checks
+
+On the first attempt after a successful publication, **Compare focused Pages checks** runs alongside the required hosted job. It runs [28 existing cases](../../apps/prototype/tests/pages/hosted-comparison.txt) and then the [Reader smoke checks](../../apps/prototype/README.md#deployment-smoke) on desktop and emulated mobile. It has read-only access and a five-minute timeout. The production queue waits for both jobs to finish. Only the full hosted job determines whether live verification passed.
+
+Compare the browser step times for the same revision. Record the Reader step separately and include it in the candidate total. Inspect failed steps even on a green release. A missing or skipped case invalidates the comparison. If a title changes, update the list and check `pnpm test:pages --test-list tests/pages/hosted-comparison.txt --list` from the repository root. Retain the Storybook audit link and the 320px logo check. Both have caught failures after publication.
+
+Keep the full artifact and hosted suites required until the owner approves a separate change. If the trial delays releases, remove the comparison job through the normal review process.
+
 ## Edge Function releases
 
 Pages and Supabase have separate deployment histories. Only a fully verified backend advances its baseline. Missing history, a failed latest attempt or an unavailable comparison selects all eligible functions. A frontend-only change can reuse a verified backend. Changes to `deploy-pages.yml`, `pages-verification.yml` or `pages-production.yml` select both releases. The Reader asset build also depends on the functions manifest and workspace lockfile.
