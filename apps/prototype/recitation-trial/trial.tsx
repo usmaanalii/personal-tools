@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useFilePaste } from '@prototype/src/components/use-file-paste'
 import { PrototypePageMenu } from '@prototype/src/app/prototype-layout'
 import { PrototypeLogo } from '@prototype/src/app/prototype-logo'
 import { prototypeShellClassName } from '@prototype/src/app/prototype-shell'
@@ -6,10 +7,20 @@ import dusk from '@prototype/src/features/recitation/dusk.svg'
 import { type Quote, source } from './download'
 import { recognition } from './recognition'
 import type { Passage } from './matcher'
-import { button, primary, Editor, Review } from './review'
+import { button, field, primary, Editor, Review } from './review'
 
 type Job = 'Checking size' | 'Downloading' | 'Analysing' | 'Removing'
 type Item = Passage & { id: string; manual?: boolean }
+
+const pasteError =
+  'Could not paste this clip. Copy one M4A file or use Choose M4A.'
+
+function isM4A(file: File) {
+  if (!file.name)
+    return file.type === 'audio/mp4' || file.type === 'audio/x-m4a'
+
+  return /\.m4a$/i.test(file.name)
+}
 
 export function Trial({
   service = recognition,
@@ -30,6 +41,7 @@ export function Trial({
   const [editor, setEditor] = useState<Item | 'new'>()
   const [restart, setRestart] = useState(false)
   const active = useRef<AbortController>(undefined)
+  const selectionDisabled = !!job || !!editor
 
   useEffect(() => {
     if (!file) return
@@ -78,6 +90,24 @@ export function Trial({
     setError('')
     setRestart(false)
   }
+
+  useEffect(() => {
+    if (url) audio.current?.focus()
+  }, [url])
+
+  useFilePaste((files, event) => {
+    if (file || selectionDisabled) return
+
+    event.preventDefault()
+    const [memo] = files
+
+    if (files.length !== 1 || !memo?.size || !isM4A(memo)) {
+      setError(pasteError)
+      return
+    }
+
+    choose(memo)
+  })
 
   async function run(task: Job) {
     const controller = new AbortController()
@@ -197,12 +227,13 @@ export function Trial({
 
           {file ? (
             <div className="grid gap-2">
-              <strong>{file.name}</strong>
+              <strong>{file.name || 'Pasted memo.m4a'}</strong>
 
               {url && (
                 // biome-ignore lint/a11y/useMediaCaption: Local originals have no supplied transcript.
                 <audio
                   aria-label="Original audio"
+                  tabIndex={0}
                   controls
                   className="w-full min-w-0"
                   ref={audio}
@@ -233,29 +264,57 @@ export function Trial({
               )}
             </div>
           ) : (
-            <label
-              className={`${button} cursor-pointer focus-within:outline-2`}
-            >
-              Choose M4A
-              <input
-                className="sr-only"
-                type="file"
-                accept=".m4a,audio/mp4,audio/x-m4a"
-                disabled={!!job || !!editor}
-                onChange={(event) => {
-                  const selected = event.target.files?.[0]
-                  if (!selected) return
-                  if (!/\.m4a$/i.test(selected.name)) {
-                    setError('Choose an M4A from Files.')
-                    event.target.value = ''
-                  } else choose(selected)
-                }}
-              />
-            </label>
+            <>
+              <label
+                className={`${button} cursor-pointer focus-within:outline-2`}
+              >
+                Choose M4A
+                <input
+                  className="sr-only"
+                  type="file"
+                  accept=".m4a,audio/mp4,audio/x-m4a"
+                  disabled={selectionDisabled}
+                  onChange={(event) => {
+                    const selected = event.target.files?.[0]
+                    if (!selected) return
+                    if (!isM4A(selected)) {
+                      setError('Choose an M4A from Files.')
+                      event.target.value = ''
+                    } else choose(selected)
+                  }}
+                />
+              </label>
+
+              <label className="min-w-0 font-semibold">
+                Paste M4A
+                <input
+                  className={`${field} font-normal placeholder:text-current focus:outline-2`}
+                  inputMode="none"
+                  disabled={selectionDisabled}
+                  placeholder="Touch and hold, then tap Paste"
+                  value=""
+                  onChange={() => setError(pasteError)}
+                  aria-invalid={error === pasteError}
+                  aria-describedby={
+                    error === pasteError ? 'paste-error' : undefined
+                  }
+                  onPaste={(event) => {
+                    if (event.clipboardData.files.length) return
+
+                    event.preventDefault()
+                    setError(pasteError)
+                  }}
+                />
+              </label>
+            </>
           )}
 
           {error && (
-            <p role="alert" className="m-0 font-semibold text-red-900">
+            <p
+              id="paste-error"
+              role="alert"
+              className="m-0 font-semibold text-red-900"
+            >
               {error}
             </p>
           )}

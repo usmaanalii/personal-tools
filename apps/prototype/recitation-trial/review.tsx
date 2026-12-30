@@ -12,7 +12,7 @@ export const button =
   control +
   ' border border-solid border-[#b994c3] bg-transparent text-[#43184b]'
 export const primary = `${control} border-none bg-[#502256] text-white`
-const field =
+export const field =
   'mt-1 block min-h-12 w-full min-w-0 rounded-xl border border-solid border-[#b994c3] bg-white px-2 text-base text-[#36173f]'
 
 export function Editor({

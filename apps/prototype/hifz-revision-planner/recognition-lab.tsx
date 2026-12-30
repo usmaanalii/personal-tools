@@ -1,4 +1,5 @@
 import { useCallback, useLayoutEffect, useRef, useState } from 'react'
+import { useFilePaste } from '@prototype/src/components/use-file-paste'
 import {
   pageCount,
   validPage,
@@ -97,22 +98,14 @@ export function RecognitionLab() {
     [discard, entered],
   )
 
-  useLayoutEffect(() => {
-    function paste(event: ClipboardEvent) {
-      const file = Array.from(event.clipboardData?.files ?? []).find((file) =>
-        file.type.startsWith('image/'),
-      )
+  useFilePaste((files, event) => {
+    const file = files.find((file) => file.type.startsWith('image/'))
 
-      if (!file) return
+    if (!file) return
 
-      event.preventDefault()
-      void inspect(file)
-    }
-
-    window.addEventListener('paste', paste)
-
-    return () => window.removeEventListener('paste', paste)
-  }, [inspect])
+    event.preventDefault()
+    void inspect(file)
+  })
 
   const analyse = useCallback(() => {
     const canvas = preview.current
