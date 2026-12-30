@@ -155,6 +155,13 @@ select throws_ok(
   'Another account cannot replay or retrieve an answer using the round ID'
 );
 
+select throws_ok(
+  $$ select public.prototype_quran_vocabulary__rate_review(
+    '28500000-0000-4000-8000-000000000011', '1:1:7', 'recognised', false
+  ) $$, 'P0002', 'query returned no rows',
+  'Another account cannot submit recognition to the owner’s round'
+);
+
 select public.prototype_quran_vocabulary__add_review_word('1:1:3');
 reset role;
 delete from auth.users where id = '28500000-0000-4000-8000-000000000001';
@@ -163,6 +170,122 @@ select results_eq(
     min(user_id::text) from quran_vocabulary_private.prototype_quran_vocabulary__reviews $$,
   $$ values (1::bigint, 0::bigint, '28500000-0000-4000-8000-000000000002'::text) $$,
   'Deleting an account clears its history and leaves the other account’s review list intact'
+);
+
+set local role authenticated;
+select public.prototype_quran_vocabulary__start_review(
+  '30600000-0000-4000-8000-000000000001', array['1:1:4','1:1:5'], 'guided', 'UTC', null
+);
+
+select results_eq(
+  $$ select result->'attempts'->0->>'rating', result->'attempts'->0->>'recognised',
+            result->'attempts'->0 ? 'due'
+     from public.prototype_quran_vocabulary__rate_review(
+       '30600000-0000-4000-8000-000000000001', '1:1:4', 'recognised', false
+     ) result $$,
+  $$ values ('skipped'::text, 'true'::text, false) $$,
+  'A first recognition returns a neutral legacy rating and explicit recognition without a due date'
+);
+
+select results_eq(
+  $$ select state->'suggested' @> '["1:1:4"]', item->'due', item->'difficult'
+     from public.prototype_quran_vocabulary__review_state() state,
+          jsonb_array_elements(state->'items') item
+     where item->>'word' = '1:1:4' $$,
+  $$ values (true, 'null'::jsonb, 'false'::jsonb) $$,
+  'Recognising a new occurrence leaves it available in Suggested immediately with no due date or miss'
+);
+
+select public.prototype_quran_vocabulary__rate_review(
+  '30600000-0000-4000-8000-000000000001', '1:1:4', 'missed', true
+);
+
+select results_eq(
+  $$ select jsonb_array_length(attempts), attempts->0->>'word',
+            attempts->0->'recognised', attempts->0->'hinted'
+     from (select public.prototype_quran_vocabulary__review_state()->'active'->'attempts' as attempts) r $$,
+  $$ values (1, '1:1:4'::text, 'true'::jsonb, 'false'::jsonb) $$,
+  'Resuming after a conflicting replay returns only the original recognition'
+);
+
+select public.prototype_quran_vocabulary__rate_review(
+  '30600000-0000-4000-8000-000000000001', '1:1:5', 'missed', false
+);
+
+select public.prototype_quran_vocabulary__start_review(
+  '30600000-0000-4000-8000-000000000002', array['1:1:5'], 'guided', 'UTC',
+  '30600000-0000-4000-8000-000000000001'
+);
+
+select results_eq(
+  $$ select result->'first'->0->'recognised', result->'first'->1->>'rating',
+            result->'attempts'->0->'recognised'
+     from public.prototype_quran_vocabulary__rate_review(
+       '30600000-0000-4000-8000-000000000002', '1:1:5', 'recognised', true
+     ) result $$,
+  $$ values ('true'::jsonb, 'missed'::text, 'true'::jsonb) $$,
+  'A recognition on retry keeps the earlier recognition and miss in order'
+);
+
+update quran_vocabulary_private.prototype_quran_vocabulary__reviews
+  set due = (now() at time zone 'UTC')::date where occurrence in ('1:1:4','1:1:5');
+update quran_vocabulary_private.prototype_quran_vocabulary__reviews
+  set streak = 2 where occurrence = '1:1:4';
+
+select public.prototype_quran_vocabulary__start_review(
+  '30600000-0000-4000-8000-000000000003', array['1:1:4','1:1:5'], 'guided', 'UTC', null
+);
+select public.prototype_quran_vocabulary__rate_review(
+  '30600000-0000-4000-8000-000000000003', '1:1:4', 'recognised', false
+);
+select public.prototype_quran_vocabulary__rate_review(
+  '30600000-0000-4000-8000-000000000003', '1:1:5', 'recognised', false
+);
+
+select results_eq(
+  $$ select item->>'word', item->'difficult', item->>'due' = state->>'today'
+     from public.prototype_quran_vocabulary__review_state() state,
+          jsonb_array_elements(state->'items') item
+     where item->>'word' in ('1:1:4','1:1:5') order by 1 $$,
+  $$ values ('1:1:4'::text, 'false'::jsonb, true), ('1:1:5', 'true'::jsonb, true) $$,
+  'Recognition leaves both due today with only the missed occurrence marked difficult'
+);
+
+select public.prototype_quran_vocabulary__start_review(
+  '30600000-0000-4000-8000-000000000004', array['1:1:4','1:1:5'], 'guided', 'UTC', null
+);
+select public.prototype_quran_vocabulary__rate_review(
+  '30600000-0000-4000-8000-000000000004', '1:1:4', 'remembered', false
+);
+select public.prototype_quran_vocabulary__rate_review(
+  '30600000-0000-4000-8000-000000000004', '1:1:5', 'remembered', false
+);
+
+select results_eq(
+  $$ select item->>'word', item->'difficult', (item->>'due')::date - (state->>'today')::date
+     from public.prototype_quran_vocabulary__review_state() state,
+          jsonb_array_elements(state->'items') item
+     where item->>'word' in ('1:1:4','1:1:5') order by 1 $$,
+  $$ values ('1:1:4'::text, 'false'::jsonb, 7), ('1:1:5', 'false'::jsonb, 1) $$,
+  'Scheduled recall after recognition advances the existing streak to seven days and clears the miss at one day'
+);
+
+select public.prototype_quran_vocabulary__start_review(
+  '30600000-0000-4000-8000-000000000005', array['1:1:4'], 'mushaf', 'UTC', null
+);
+select throws_ok(
+  $$ select public.prototype_quran_vocabulary__rate_review(
+    '30600000-0000-4000-8000-000000000005', '1:1:4', 'recognised', false
+  ) $$, '22023', 'Invalid review answer',
+  'Mushaf practice rejects a recognition rating'
+);
+
+set local role anon;
+select throws_ok(
+  $$ select public.prototype_quran_vocabulary__rate_review(
+    '30600000-0000-4000-8000-000000000001', '1:1:4', 'recognised', false
+  ) $$, '42501', 'permission denied for function prototype_quran_vocabulary__rate_review',
+  'Unauthenticated callers cannot submit recognition or retrieve a saved answer'
 );
 
 select * from finish();

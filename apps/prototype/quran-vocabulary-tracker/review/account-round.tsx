@@ -9,6 +9,7 @@ import { getAayahReference } from '@prototype/src/features/study/study-mushaf-lo
 import { getLibraryOrigin } from '../library/library-origin'
 import { loadPracticeWords, PracticePassage } from './practice-words'
 import { Card, Results } from './practice-round'
+import { focusTitle } from './focus-title'
 import type { ReviewClient, Round } from './client'
 import { formatReviewDate } from './review-date'
 import { SaveButton } from '../save-button'
@@ -16,6 +17,7 @@ import { SaveButton } from '../save-button'
 const outcomes = {
   missed: 'Missed',
   remembered: 'Remembered',
+  recognised: 'Recognised',
   skipped: 'Skipped',
 }
 
@@ -61,10 +63,15 @@ export function AccountRound({
   )
   const save = useMutation(
     {
-      mutationFn: (answer: Parameters<ReviewClient['rate']>[1]) =>
-        client.rate(round.id, answer),
-      onSuccess: (next) => {
-        setRound(next)
+      mutationFn: ({
+        answer,
+      }: {
+        readonly answer: Parameters<ReviewClient['rate']>[1]
+        readonly choice?: boolean
+      }) => client.rate(round.id, answer),
+      onSuccess: (next, { choice }) => {
+        if (!choice) setRound(next)
+
         onSaved?.()
       },
       networkMode: 'always',
@@ -97,7 +104,7 @@ export function AccountRound({
   if (!current)
     return (
       <section className="my-auto text-center">
-        <h2 tabIndex={-1} ref={(element) => element?.focus()}>
+        <h2 tabIndex={-1} ref={focusTitle}>
           Round complete
         </h2>
 
@@ -185,7 +192,7 @@ export function AccountRound({
             page && <PracticePassage page={page} source={source} word={word} />
           }
           locked={locked}
-          saving={save.isPending ? save.variables.rating : undefined}
+          saving={save.isPending ? save.variables.answer.rating : undefined}
           aayah={
             words.data?.filter(
               (item) =>
@@ -195,7 +202,21 @@ export function AccountRound({
           position={round.attempts.length + 1}
           total={round.words.length}
           rate={(rating, hinted) =>
-            save.mutate({ word: current, rating, hinted })
+            save.mutate({ answer: { word: current, rating, hinted } })
+          }
+          choices={
+            round.mode === 'guided'
+              ? {
+                  select: (rating, hinted) =>
+                    save.mutate({
+                      answer: { word: current, rating, hinted },
+                      choice: true,
+                    }),
+                  advance: () => {
+                    if (save.data) setRound(save.data)
+                  },
+                }
+              : undefined
           }
         />
       ) : (
@@ -214,7 +235,9 @@ export function AccountRound({
             disabled={locked}
             variant="outline"
             onClick={() =>
-              save.mutate({ word: current, rating: 'skipped', hinted: false })
+              save.mutate({
+                answer: { word: current, rating: 'skipped', hinted: false },
+              })
             }
           >
             Skip

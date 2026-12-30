@@ -1,5 +1,8 @@
 import userEvent from '@testing-library/user-event'
-import { reviewRpc } from '../test-utils/review-rpc'
+import {
+  reviewRpc,
+  startGuidedReviewOnPageThree,
+} from '../test-utils/review-rpc'
 import { z } from 'zod'
 import {
   VocabularyStatusRequestSchema,
@@ -29,6 +32,7 @@ const path = '/quran-vocabulary-tracker/?page=1'
 
 function mockReadingStatus(
   practice: VocabularyStatusResponse['items'][number]['practice'],
+  target = occurrence,
 ) {
   server.use(
     http.post(`${learnedWordsUrl}/status`, async ({ request }) => {
@@ -39,8 +43,7 @@ function mockReadingStatus(
         items: occurrences.map((ref) => ({
           occurrence: ref,
           status: 'known',
-          practice:
-            includePractice && ref === occurrence ? practice : undefined,
+          practice: includePractice && ref === target ? practice : undefined,
         })),
       })
     }),
@@ -229,6 +232,90 @@ test('marks a new miss on returning from a page round without reloading the read
       description: 'Known Needs practice',
     }),
   ).toBeVisible()
+})
+
+test('retries the same failed choice and keeps Needs practice after recognising the word from its details', async () => {
+  const target = '2:7:4'
+  const round = { words: [target], mode: 'guided', first: null }
+  const answers: unknown[] = []
+  mockReadingStatus(undefined, target)
+  server.use(
+    http.post(`${reviewRpc}rate_review`, async ({ request }) => {
+      const answer = z
+        .object({
+          round_id: z.uuid(),
+          word: z.literal(target),
+          rating: z.enum(['missed', 'recognised']),
+          hinted: z.boolean(),
+        })
+        .parse(await request.json())
+      answers.push(answer)
+
+      if (answers.length === 1) return new HttpResponse(null, { status: 503 })
+
+      if (answer.rating === 'missed')
+        mockReadingStatus({ word: target }, target)
+
+      const saved =
+        answer.rating === 'recognised'
+          ? { ...answer, rating: 'skipped', recognised: true }
+          : answer
+
+      return HttpResponse.json({
+        ...round,
+        id: answer.round_id,
+        attempts: [saved],
+      })
+    }),
+  )
+
+  const { user, press } = await startGuidedReviewOnPageThree()
+
+  await press('Show the aayah')
+  await press('Show choices')
+  await press('their vision')
+
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    'Could not confirm',
+  )
+  expect(screen.getByRole('button', { name: 'See results' })).toBeDisabled()
+  expect(screen.getByText('their hearts')).toBeVisible()
+
+  await press('Retry save')
+  await user.click(
+    await screen.findByRole('button', { name: 'See results', busy: false }),
+  )
+  await press('Back to reading')
+
+  const missed = await screen.findByRole('button', {
+    name: 'قُلُوبِهِمۡ',
+    description: 'Known Needs practice',
+  })
+  expect(answers).toEqual([
+    {
+      round_id: expect.any(String),
+      word: target,
+      rating: 'missed',
+      hinted: true,
+    },
+    answers[0],
+  ])
+
+  await user.click(missed)
+  await press('Practise now')
+  await press('Show choices')
+  await press('their hearts')
+  await user.click(
+    await screen.findByRole('button', { name: 'See results', busy: false }),
+  )
+
+  expect(await screen.findByText('1 recognised')).toBeVisible()
+
+  await press('Back to word')
+
+  const panel = within(screen.getByRole('dialog', { name: 'Word meaning' }))
+  expect(await panel.findByText('Needs practice')).toBeVisible()
+  expect(missed).toHaveAccessibleDescription('Known Needs practice')
 })
 
 test('keeps Known visible and retries an unavailable practice lookup from word details', async () => {

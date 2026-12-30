@@ -19,6 +19,51 @@ test('guests can start a review of a page word and see when results disappear', 
   ).toBeVisible()
 })
 
+test('a short phone shows all choices and the “I don’t know” action', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  await page.goto('quran-vocabulary-tracker/?page=3')
+  await page.getByRole('button', { name: 'Show controls' }).press('Enter')
+  await page.getByRole('button', { name: 'Review', exact: true }).click()
+  const review = page.getByRole('dialog', { name: 'Review' })
+  await review.getByRole('checkbox', { name: /2:7:4 / }).check()
+  await review.getByRole('button', { name: 'Start review' }).click()
+
+  await review.getByRole('button', { name: 'Show choices' }).click()
+
+  for (const name of [
+    'their hearts',
+    'their hearing',
+    'their vision',
+    'I don’t know',
+  ]) {
+    await expect(review.getByRole('button', { name })).toBeInViewport({
+      ratio: 1,
+    })
+  }
+})
+
+test('keyboard feedback describes both the chosen meaning and the correction', async ({
+  page,
+}) => {
+  await page.goto('quran-vocabulary-tracker/?page=3')
+  await page.getByRole('button', { name: 'Show controls' }).press('Enter')
+  await page.getByRole('button', { name: 'Review', exact: true }).press('Enter')
+  const review = page.getByRole('dialog', { name: 'Review' })
+  await review.getByRole('checkbox', { name: /2:7:4 / }).press('Space')
+  await review.getByRole('button', { name: 'Start review' }).press('Enter')
+  await review.getByRole('button', { name: 'Show choices' }).press('Enter')
+
+  await review.getByRole('button', { name: 'their hearing' }).press('Enter')
+
+  const feedback = review.getByRole('heading', { name: 'Review again' })
+  await expect(feedback).toBeFocused()
+  await expect(feedback).toHaveAccessibleDescription(
+    'Your answer their hearing Correct answer their hearts',
+  )
+})
+
 test('the selected Adaptive word stays legible over its highlight and keeps arrow navigation after lookup', async ({
   page,
 }) => {

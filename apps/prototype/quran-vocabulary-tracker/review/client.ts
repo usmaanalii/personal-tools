@@ -1,12 +1,22 @@
 import { z } from 'zod'
 import { wordReferenceSchema } from '@prototype/src/features/mushaf/mushaf-source'
+import type { Attempt } from './use-review-round'
 
-const attempt = z.object({
-  word: wordReferenceSchema,
-  rating: z.enum(['remembered', 'missed', 'skipped']),
-  hinted: z.boolean(),
-  due: z.iso.date().optional(),
-})
+const attempt = z
+  .object({
+    word: wordReferenceSchema,
+    rating: z.enum(['remembered', 'missed', 'skipped']),
+    recognised: z.literal(true).optional(),
+    hinted: z.boolean(),
+    due: z.iso.date().optional(),
+  })
+  .transform(({ recognised, ...answer }) => {
+    const rating: Attempt<unknown>['rating'] = recognised
+      ? 'recognised'
+      : answer.rating
+
+    return { ...answer, rating }
+  })
 
 const round = z.object({
   id: z.uuid(),
