@@ -1,0 +1,80 @@
+{
+  "id": "hifz-reading-review",
+  "title": "Hifz reading review and Completed today",
+  "domain": "Quran",
+  "owner": "Hifz Revision Planner",
+  "target": "Today, corrections, practice and reading history",
+  "date": "2026-12-30",
+  "status": "proposed",
+  "issue": "https://github.com/usmaanalii/personal-tools/pull/310",
+  "publication": "local",
+  "evidence": [
+    {
+      "id": "baseline",
+      "kind": "screenshot",
+      "phase": "baseline",
+      "capturedAt": "2026-12-30T13:27:40.060Z",
+      "revision": "e7cb98995fd220c341b14cfd6ee5acba6dba645b",
+      "state": "Current Today",
+      "viewport": "390 × 877 CSS px",
+      "fixture": "Synthetic 24 December 2026 with two scheduled completions and one catch-up",
+      "file": "evidence/baseline.png",
+      "publication": "local",
+      "alt": "Today reports three of six read and has no list of completed readings."
+    },
+    {
+      "id": "saved",
+      "kind": "mockup",
+      "phase": "alternative",
+      "capturedAt": "2026-12-30T13:27:40.472Z",
+      "revision": "e7cb98995fd220c341b14cfd6ee5acba6dba645b",
+      "state": "A1.4 · After saving",
+      "viewport": "390 × 877 CSS px",
+      "fixture": "Synthetic 24 December 2026 with two scheduled completions and one catch-up",
+      "file": "evidence/saved.png",
+      "publication": "local",
+      "alt": "Page 295 saved with three mistakes. Edit is beside the count and Completed today is collapsed."
+    },
+    {
+      "id": "completed",
+      "kind": "mockup",
+      "phase": "alternative",
+      "capturedAt": "2026-12-30T13:27:40.976Z",
+      "revision": "e7cb98995fd220c341b14cfd6ee5acba6dba645b",
+      "state": "A1.5 · Completed today",
+      "viewport": "390 × 877 CSS px",
+      "fixture": "Synthetic 24 December 2026 with two scheduled completions and one catch-up",
+      "file": "evidence/completed.png",
+      "publication": "local",
+      "alt": "Two of five scheduled readings are complete. The three completed rows include a reading due yesterday."
+    },
+    {
+      "id": "critique",
+      "kind": "critique",
+      "phase": "review",
+      "capturedAt": "2026-12-30T13:28:53Z",
+      "revision": "e7cb98995fd220c341b14cfd6ee5acba6dba645b",
+      "state": "Reading, practice and planning journeys",
+      "viewport": "390 × 844 mobile, layout checks at 320 and 1280 CSS px",
+      "fixture": "Synthetic signed-in readings and mobile guide examples",
+      "file": "evidence/critique.md",
+      "publication": "local",
+      "command": "/impeccable critique hifz-revision-planner",
+      "skillVersion": "4.13.21"
+    },
+    {
+      "id": "audit",
+      "kind": "audit",
+      "phase": "review",
+      "capturedAt": "2026-12-30T13:28:53Z",
+      "revision": "e7cb98995fd220c341b14cfd6ee5acba6dba645b",
+      "state": "Accessibility, performance, theming, layout and consistency",
+      "viewport": "390 × 844 mobile, layout checks at 320 and 1280 CSS px",
+      "fixture": "Synthetic signed-in readings and mobile guide examples",
+      "file": "evidence/audit.md",
+      "publication": "local",
+      "command": "/impeccable audit hifz-revision-planner",
+      "skillVersion": "4.13.21"
+    }
+  ]
+}
