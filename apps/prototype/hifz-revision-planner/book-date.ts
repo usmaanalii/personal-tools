@@ -14,7 +14,11 @@ const weekday = new Intl.DateTimeFormat('en-GB', {
   month: 'short',
   timeZone: 'UTC',
 })
-const formats = { short, full, weekday }
+const medium = new Intl.DateTimeFormat('en-GB', {
+  dateStyle: 'medium',
+  timeZone: 'UTC',
+})
+const formats = { short, full, weekday, medium }
 
 export function formatBookDate(
   date: string,

@@ -175,6 +175,18 @@ Tap a section heading to open or close it. An open section has a navy heading. S
 
 ![Arabic excerpts with individually marked words](screenshots/marked.png)
 
+### Review Study questions from a reading
+
+1. In **Reading results**, open a saved reading with marked words. Tap **Study questions** below the marks. A manual count alone gives no word locations, so the row stays hidden.
+2. Check the page and date. For a catch-up reading, **Due** shows the original assignment date. Each draft asks for a marked word by its position in the aayah. The example shows two mistakes and a peek on page 291. Changing the salah range leaves all three prompts in place.
+3. Tap **Review later** to return to the same row. To correct a mark, choose **Edit reading**, make the correction and tap **Save changes**. Reopen **Study questions** to see the updated prompts.
+
+The planner builds these prompts from the saved marks. Reviewing them leaves your schedule, practice log and Study library unchanged.
+
+![Three Arabic word prompts for 17:90:6, 17:92:8 and 17:95:5 from the 24 December reading](screenshots/study-questions.png)
+
+### Mistake history
+
 ![Mistakes by reading](screenshots/reading-history.png)
 
 ![Recurring mistakes by aayah with dates](screenshots/marks.png)

@@ -12,6 +12,7 @@ import {
 } from '@prototype/src/features/mushaf/mushaf.test-data'
 import pageTwo from '@prototype/public/qul-1405h/p2.json'
 import secondEditionPage from '@prototype/public/qul/p2.json'
+import type { BookPage } from '../enrolment'
 
 export const backend = 'https://book.example.test'
 export const endpoint = `${backend}/rest/v1/prototype_hifz_pages`
@@ -38,6 +39,28 @@ export function setToday(date: string) {
   onTestFinished(() => {
     vi.useRealTimers()
   })
+}
+
+export function openBookForTwoLearners(first: BookPage, second: BookPage) {
+  const other = '22600000-0000-4000-8000-000000000002'
+  server.use(
+    http.get(endpoint, ({ request }) => {
+      const id = new URL(request.url).searchParams.get('user_id')
+      const token = request.headers.get('authorization')
+
+      if (id === `eq.${account}` && token === 'Bearer learner-token')
+        return bookResponse([first])
+
+      if (id === `eq.${other}` && token === 'Bearer other-token')
+        return bookResponse([second])
+
+      return new HttpResponse(null, { status: 403 })
+    }),
+  )
+
+  const { user, switchAccount } = openBook()
+
+  return { user, switchLearner: () => switchAccount(other, 'other-token') }
 }
 
 export function openBook(

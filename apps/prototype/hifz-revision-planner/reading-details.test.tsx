@@ -2,6 +2,8 @@ import { fireEvent, screen, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { expect, it, vi, onTestFinished } from 'vitest'
 import { server } from '../src/test-server'
+import pageThree from '../public/qul/p3.json'
+import { getQulAssetUrl } from '../src/features/mushaf/mushaf.test-data'
 import {
   account,
   backend,
@@ -23,6 +25,133 @@ const read = {
   repeats: [],
 }
 const path = `${backend}/rest/v1/prototype_hifz_completions`
+
+it('returns focus to the saved mistake’s Study questions with practice and the next page intact', async () => {
+  setToday(day)
+  const page = buildBookPage()
+  const next = buildBookPage({
+    page: 3,
+    first_aayah: [2, 6],
+    last_aayah: [2, 16],
+  })
+
+  const word = '2:2:1'
+  server.use(
+    http.get(getQulAssetUrl('p3.json', 'qul'), () =>
+      HttpResponse.json(pageThree),
+    ),
+    http.get(endpoint, () => bookResponse([page, next])),
+    http.post(path, async ({ request }) => {
+      const saved = completion.parse(await request.json())
+
+      server.use(
+        http.get(endpoint, () =>
+          bookResponse([{ ...page, completions: [saved] }, next]),
+        ),
+      )
+
+      return new HttpResponse(null, { status: 201 })
+    }),
+  )
+
+  const { user } = openBook()
+  const form = within(await screen.findByRole('form', { name: /Page 2 / }))
+
+  await user.click(form.getByText('Mark words'))
+  await user.type(form.getByLabelText('Word reference'), word)
+  await user.click(form.getByRole('button', { name: 'Add mark' }))
+  await user.click(form.getByRole('button', { name: /Complete/ }))
+  await user.click(await screen.findByText('Reading results'))
+
+  const result = within(await screen.findByRole('article', { name: /Page 2 / }))
+  const questions = result.getByRole('button', {
+    name: /Study questions.*1 draft/,
+  })
+
+  await user.click(questions)
+
+  const review = within(screen.getByRole('dialog', { name: 'Study questions' }))
+  expect(review.getByText(`${word} · Mistake`)).toBeVisible()
+  expect(review.getByText('ما الكلمة رقم 1 في الآية 2؟')).toBeVisible()
+
+  await user.click(review.getByRole('button', { name: 'Review later' }))
+
+  expect(questions).toHaveFocus()
+  expect(result.getByText('Edit reading')).toBeVisible()
+  expect(result.getByText('ذَٰلِكَ', { selector: 'mark' })).toBeVisible()
+  expect(
+    result.getByRole('button', { name: /^Recited in salah for/ }),
+  ).toHaveAttribute('aria-pressed', 'false')
+  expect(result.getByRole('button', { name: /^Repeated for/ })).toHaveAttribute(
+    'aria-pressed',
+    'false',
+  )
+  expect(screen.getByRole('form', { name: /Page 3 / })).toBeVisible()
+})
+
+it('keeps the other word prompt when a mark is removed from a saved reading', async () => {
+  setToday(day)
+  const page = buildBookPage({
+    completions: [
+      {
+        ...read,
+        mistakes: 2,
+        marks: [
+          { ref: '2:2:1', kind: 'Mistake' },
+          { ref: '2:2:4', kind: 'Peek' },
+        ],
+      },
+    ],
+  })
+
+  server.use(
+    http.get(endpoint, () => bookResponse([page])),
+    http.patch(path, async ({ request }) => {
+      const changes = completion.partial().parse(await request.json())
+
+      return HttpResponse.json([{ ...read, ...changes }])
+    }),
+  )
+
+  const { user } = openBook()
+  await user.click(await screen.findByText('Reading results'))
+  await user.click(
+    screen.getByRole('button', { name: /Study questions.*2 drafts/ }),
+  )
+
+  expect(screen.getByText('2:2:1 · Mistake')).toBeVisible()
+  expect(screen.getByText('2:2:4 · Peek')).toBeVisible()
+
+  await user.keyboard('{Escape}')
+  await user.click(screen.getByText('Edit reading'))
+  await user.click(screen.getByText('Edit mark 2:2:1'))
+  await user.click(screen.getByRole('button', { name: 'Remove 2:2:1' }))
+  await user.click(screen.getByText('Save changes'))
+  await user.click(
+    await screen.findByRole('button', { name: /Study questions.*1 draft/ }),
+  )
+
+  const review = within(screen.getByRole('dialog', { name: 'Study questions' }))
+  expect(review.queryByText('2:2:1 · Mistake')).toBeNull()
+  expect(review.getByText('2:2:4 · Peek')).toBeVisible()
+  expect(review.getByText('ما الكلمة رقم 4 في الآية 2؟')).toBeVisible()
+})
+
+it.each([2, 0, null])(
+  'omits Study questions for an unmarked reading with mistakes recorded as %s',
+  async (mistakes) => {
+    setToday(day)
+    const page = buildBookPage({ completions: [{ ...read, mistakes }] })
+    server.use(http.get(endpoint, () => bookResponse([page])))
+    const { user } = openBook()
+
+    await user.click(await screen.findByText('Reading results'))
+
+    const result = within(screen.getByRole('article', { name: /Page 2 / }))
+    expect(result.getByText('Edit reading')).toBeVisible()
+    expect(result.queryByRole('button', { name: /Study questions/ })).toBeNull()
+  },
+)
 
 it('stores actual recitation time independently from save time and corrects the same record', async () => {
   setToday(day)

@@ -14,6 +14,7 @@ import { PracticeLog, type PracticeSave } from './practice-log'
 import { AayahRows, PassageHistory } from './passage-history'
 import { CorrectionForm, dueLabel, type EditReading } from './reading-link'
 import { TimeInsights } from './time-insights'
+import { ReadingStudyQuestions } from './reading-study-questions'
 import { intervalsFor, readingTime, compareReadings } from './reading-insights'
 import { surahNames } from '../src/features/mushaf/surah-names'
 import {
@@ -166,6 +167,8 @@ export function ReadingResults({
               </details>
             )
           )}
+
+          <ReadingStudyQuestions page={page} read={read} />
 
           <div className="flex flex-wrap justify-between">
             <PassageHistory page={page} selected={read} />
