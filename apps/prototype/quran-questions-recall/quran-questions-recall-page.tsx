@@ -72,7 +72,7 @@ export default function QuranQuestionsRecallPage({
   return (
     <main className={studyShell}>
       {session?.status === 'authenticated' && getAccessToken ? (
-        <div className="mx-auto grid max-w-xl grid-cols-1 gap-4 px-4 pb-4">
+        <div className="mx-auto grid max-w-xl grid-cols-1 gap-4 px-4">
           <AccountStudy
             reading={reading}
             key={session.identity.id}
@@ -246,17 +246,29 @@ function AccountStudy({
     if (document.activeElement === document.body) notesHeading.current?.focus()
   }, [removalActions.changingQuestions])
 
+  const returning = useRef<OpenQuestion>(null)
+
+  useLayoutEffect(() => {
+    const previous = returning.current
+
+    if (open || !previous) return
+
+    returning.current = null
+    const target = previous.trigger.isConnected
+      ? previous.trigger
+      : notesHeading.current
+    target?.focus({ preventScroll: true })
+    const scrolling = document.scrollingElement
+
+    if (scrolling) scrolling.scrollTop = previous.scrollTop
+  }, [open])
+
   function closeQuestion() {
     if (!open) return
 
+    returning.current = open
     changeQuestion(undefined)
     mushaf.restoreSelection(open)
-    const returnTarget = open.trigger.isConnected
-      ? open.trigger
-      : notesHeading.current
-    returnTarget?.focus({ preventScroll: true })
-    const scrolling = document.scrollingElement
-    if (scrolling) scrolling.scrollTop = open.scrollTop
   }
 
   if (sessionExpired) {
@@ -375,24 +387,52 @@ function AccountStudy({
         </Button>
       )}
 
+      {!directView && !library && !questions && !loadFailed && (
+        <p role="status">Loading your questions…</p>
+      )}
+
       <StudyReader
-        notes={notesHeading}
+        readingNote={Boolean(detail)}
         reading={reading}
         questions={questions}
         accountId={accountId}
         visible={!directView && !library && Boolean(questions || loadFailed)}
         mushaf={mushaf}
         editor={editor}
-      />
+        notes={
+          <>
+            <StudyQuestionList
+              key={page}
+              questions={questions}
+              getLocation={(question) =>
+                getVisibleStudyLocation(question, visibleWords, shownEdition)
+                  ?.label
+              }
+              library={false}
+              failed={loadFailed}
+              headingRef={notesHeading}
+              onOpen={(question, trigger) => {
+                changeQuestion({
+                  id: question.id,
+                  trigger,
+                  scrollTop: document.scrollingElement?.scrollTop ?? 0,
+                  previousWord: open ? open.previousWord : selected,
+                  previousAyah: open ? open.previousAyah : selectedAyah,
+                  previousAlternate: open?.previousAlternate ?? alternate,
+                })
+                mushaf.highlightQuestion(question)
+              }}
+            />
 
-      {!directView && !library && (
-        <a
-          className="min-h-11 py-2 text-ui-primary underline"
-          href={`${studyPath}?page=${shownPage}`}
-        >
-          Reader
-        </a>
-      )}
+            <a
+              className="inline-flex min-h-11 items-center text-ui-primary underline"
+              href={`${studyPath}?page=${shownPage}`}
+            >
+              Reader
+            </a>
+          </>
+        }
+      />
 
       {library && !directView && !historyOpen && !draft?.importing && (
         <Button
@@ -475,30 +515,6 @@ function AccountStudy({
             onOpen={openLibraryQuestion}
           />
         </div>
-      )}
-
-      {!directView && !library && (
-        <StudyQuestionList
-          key={page}
-          questions={questions}
-          getLocation={(question) =>
-            getVisibleStudyLocation(question, visibleWords, shownEdition)?.label
-          }
-          library={false}
-          failed={loadFailed}
-          headingRef={notesHeading}
-          onOpen={(question, trigger) => {
-            changeQuestion({
-              id: question.id,
-              trigger,
-              scrollTop: document.scrollingElement?.scrollTop ?? 0,
-              previousWord: open ? open.previousWord : selected,
-              previousAyah: open ? open.previousAyah : selectedAyah,
-              previousAlternate: open?.previousAlternate ?? alternate,
-            })
-            mushaf.highlightQuestion(question)
-          }}
-        />
       )}
 
       <UndoRemoval actions={removalActions} />

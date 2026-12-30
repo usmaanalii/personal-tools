@@ -44,7 +44,7 @@ function getExcerptWords(text: string | undefined) {
   return text?.split(' ').map((word, ref) => ({ text: word, ref })) ?? []
 }
 
-function Excerpts({
+export function Excerpts({
   pair,
   data,
 }: {
@@ -105,7 +105,7 @@ export function ReadingComparison(props: {
     StudyQuestion,
     'question' | 'answer' | 'passages' | 'answer_support' | 'capture_details'
   >
-  readonly origin: string
+  readonly origins: readonly string[]
   readonly page: number
   readonly source: MushafSource | undefined
 }) {
@@ -119,20 +119,53 @@ export function ReadingComparison(props: {
     props.question.answer === entry.answer &&
     !entry.details.some(isDisputed)
 
+  const [origin] = props.origins
+
+  if (!origin) return null
+
+  function actions(action: DialogProps['action']) {
+    return (
+      <div className="flex flex-wrap items-center gap-x-2 text-sm">
+        <span className="text-ui-muted">{action}</span>
+
+        {props.origins.map((reference) => (
+          <ComparisonDialog
+            key={reference}
+            {...props}
+            origin={reference}
+            action={action}
+          />
+        ))}
+      </div>
+    )
+  }
+
+  if (props.origins.length > 1)
+    return (
+      <>
+        {actions('Compare')}
+
+        {canRecall && actions('Recall')}
+      </>
+    )
+
   return (
     <div className="flex flex-wrap items-center gap-x-2 text-sm">
       <bdi dir="ltr" className="text-ui-muted">
-        {props.origin}
+        {origin}
       </bdi>
 
-      <ComparisonDialog {...props} action="Compare" />
+      <ComparisonDialog {...props} origin={origin} action="Compare" />
 
-      {canRecall && <ComparisonDialog {...props} action="Recall" />}
+      {canRecall && (
+        <ComparisonDialog {...props} origin={origin} action="Recall" />
+      )}
     </div>
   )
 }
 
 type DialogProps = Parameters<typeof ReadingComparison>[0] & {
+  readonly origin: string
   readonly action: 'Compare' | 'Recall'
 }
 
@@ -143,7 +176,7 @@ function ComparisonDialog(props: DialogProps) {
     <DialogRoot>
       <DialogTrigger asChild>
         <ReferenceButton aria-label={`${props.action} ${props.origin}`}>
-          {props.action}
+          {props.origins.length > 1 ? <bdi>{props.origin}</bdi> : props.action}
         </ReferenceButton>
       </DialogTrigger>
 

@@ -1,5 +1,8 @@
 import { createEditionSource } from '../src/features/mushaf/edition-source'
-import type { WordReference } from '../src/features/mushaf/mushaf-source'
+import type {
+  MushafSource,
+  WordReference,
+} from '../src/features/mushaf/mushaf-source'
 import { getPassagePages } from '../src/features/study/study-mushaf-location'
 import { getAayahReference } from '@prototype/src/features/study/study-mushaf-location'
 import {
@@ -82,13 +85,16 @@ export function getComparisonMatches([first, second]: readonly [
   ] as const
 }
 
+export type ComparisonSource = ReturnType<typeof createEditionSource>
+
 export async function loadComparisonText(
   first: StudyPassage,
   second: StudyPassage,
   signal: AbortSignal,
-  edition: Parameters<typeof createEditionSource>[0],
+  edition: MushafSource['edition'] | ComparisonSource,
 ) {
-  const source = createEditionSource(edition)
+  const source =
+    typeof edition === 'string' ? createEditionSource(edition) : edition
   const ranges = await Promise.all(
     [first, second].map((passage) => getPassagePages(source, passage, signal)),
   )

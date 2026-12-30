@@ -8,6 +8,8 @@ import QuranQuestionsRecallPage, {
 import { StudyHistoryForm } from './study-history-form'
 import { SavedAnswerText } from './qaf-answer'
 import history from './test-utils/qaf-history.json'
+import { StudyPage } from './mushaf/study-page'
+import { useReadingControls } from '../src/features/mushaf/reading-controls'
 import { StudyQuestionList } from './study-question-list'
 import { ComparisonAnswer, ComparisonPreview } from './comparison-answer'
 import {
@@ -260,7 +262,7 @@ export const ReadingComparison: Story = {
           question={question}
           onRecalled={() => {}}
           comparison={question.capture_details.comparison}
-          origin="2:58"
+          origins={['2:58']}
           page={9}
           source={source}
         />
@@ -269,6 +271,37 @@ export const ReadingComparison: Story = {
       </div>
     )
   },
+}
+
+function WordStudyExample() {
+  const reading = useReadingControls('Quran Questions & Recall')
+  const [page, setPage] = useState(9)
+  const [question] = useState(() => ({
+    ...buildReadingExample(),
+    id: crypto.randomUUID(),
+    word: null,
+    edition: null,
+    page: null,
+    surah: null,
+    aayah: null,
+  }))
+
+  return (
+    <main className={studyShell}>
+      <StudyPage
+        reading={reading}
+        number={page}
+        questions={[question]}
+        assetBaseUrl={import.meta.env.STORYBOOK_QUL_ASSETS}
+        onPageChange={setPage}
+      />
+    </main>
+  )
+}
+
+export const WordStudy: Story = {
+  parameters: { layout: 'fullscreen' },
+  render: () => <WordStudyExample />,
 }
 
 export const SignedOut: Story = {

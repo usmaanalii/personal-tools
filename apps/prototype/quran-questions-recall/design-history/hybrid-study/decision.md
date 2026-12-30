@@ -53,7 +53,43 @@ Select a word. Apricot tint and an underline mark the exact span. Find similar, 
 
 Compare the existing [reading comparison](https://usmaanalii.github.io/personal-tools/storybook/iframe.html?id=quran-questions-recall--reading-comparison&viewMode=story), [occurrences](https://usmaanalii.github.io/personal-tools/storybook/iframe.html?id=quran-questions-recall--occurrences&viewMode=story) and [occurrence recall](https://usmaanalii.github.io/personal-tools/storybook/iframe.html?id=quran-questions-recall--occurrence-recall&viewMode=story) stories. These are starting points for the redesign.
 
-{{evidence: answers}}
+### D2 reader and word study
+
+Start the **Word Study** story on QUL 1405H page 9. Select **ٱلۡبَابَ** in 2:58. **Find similar** opens 4:154. Close it, select the word again and choose **More actions → Study**. Expand **Memory aid**. The story uses one synthetic comparison and guest account controls. Use the signed-in prototype to write a question or record a mistake.
+
+Compare the middle and right panels of **Read, select and discover** with the selected word and first match. The reader keeps the printed glyphs in place and uses D1’s ivory, ink and burnt sienna. The apricot tint and underline mark the exact word. The preview takes only the space its contents need. On a phone it opens opposite the selected line. On desktop it sits to the right. Match arrows run from Previous on the left to Next on the right. Page arrows follow Arabic reading order.
+
+{{evidence: reader, d2-selected-390, d2-preview-390}}
+
+{{evidence: d2-selected-320, d2-preview-320}}
+
+{{evidence: d2-selected-1440, d2-preview-1440}}
+
+Compare **Corrected answer, comparison and quiz** with the first difference and the expanded memory aid. The sheet shows one saved answer. It keeps qualifications and linked corrections visible and folds longer material into disclosures. The sample uses verified excerpts from 2:58 and 7:161. Expanding the answer scrolls inside the sheet.
+
+{{evidence: answers, d2-short-390, d2-expanded-390}}
+
+{{evidence: d2-short-320, d2-expanded-320}}
+
+{{evidence: d2-short-1440, d2-expanded-1440}}
+
+### Where the reader ends
+
+Compare the left panel of **Read, select and discover** with the signed-in pages before and after #277. The old pages continued past navigation. The new pages end at the bar, even with saved prompts. **Page menu → Compare and recall** opens the references above the bar. At 320 px each action appears once and the individual buttons keep names such as “Recall 19:65”. The first opening and the next one stay covered when practice starts.
+
+{{evidence: d2-before-320, d2-rest-320, d2-group-9}}
+
+{{evidence: d2-sequence-before-320, d2-sequence-rest-320, d2-group-310}}
+
+{{evidence: d2-before-390, d2-rest-390}}
+
+{{evidence: d2-sequence-before-390, d2-sequence-rest-390}}
+
+{{evidence: d2-before-1440, d2-rest-1440}}
+
+{{evidence: d2-sequence-before-1440, d2-sequence-rest-1440}}
+
+The local Chromium review used synthetic data on base `96c1f82b`. The review captures include the local #277 changes. At 320, 390 and 1440 px, the word kept its position through selection and dismissal. The action and match controls measured at least 44 × 44 px. Strict Mushaf retains the smaller printed word boxes. The browser accessibility tree exposed each reference and the neutral missing-word cues. Spoken output still needs a screen reader check.
 
 **Long answers and corrections.** Start with the essential distinction. For a seven-part comparison, show one difference at a time on a phone and make the full RTL table available. Keep a correction beside the affected explanation, retain earlier wording and connect each follow-up to its parent. Distinguish structured tables, diagrams and timelines from original images with descriptions. A quiz about two passages that share a phrase should ask about order, not simply which contains it.
 

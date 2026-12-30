@@ -21,7 +21,7 @@ type Suggestions = {
   readonly focusIndex?: number | undefined
 }
 
-async function loadSuggestions(query: string) {
+export async function loadSuggestions(query: string) {
   const { passageIndex } = await import('./study-passage-index')
   const phrase = normalizePassageText(query === 'ضيزا' ? 'ضيزى' : query)
 

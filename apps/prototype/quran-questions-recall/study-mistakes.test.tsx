@@ -10,6 +10,7 @@ import {
 import { server } from '../src/test-server'
 import {
   questions,
+  openStudyTool,
   renderQuranQuestionsRecallPage,
 } from './test-utils/quran-questions-recall-testing'
 
@@ -35,6 +36,7 @@ it('shows both dates and the explanation when the reader reopens a forgotten wor
   const word = await screen.findByRole('button', { name: /بِسۡمِ/ })
   const explanation = 'Skipped the opening'
 
+  await openStudyTool(user, 'Mistake history')
   await user.click(button('Log mistakes'))
   await user.click(word)
   await user.click(screen.getByRole('radio', { name: 'Forgotten word' }))
@@ -51,7 +53,8 @@ it('shows both dates and the explanation when the reader reopens a forgotten wor
   await user.type(screen.getByLabelText('Date'), '2026-12-21')
   await user.click(button('Save mistake'))
   unmount()
-  renderReader()
+  const reopened = renderReader()
+  await openStudyTool(reopened.user, 'Mistake history')
 
   const history = await screen.findByRole('region', {
     name: /Forgotten word.*1:1:1/,
@@ -70,6 +73,7 @@ it('counts a retried mistake once after resolving and reopening it', async () =>
   const word = await screen.findByRole('button', { name: /بِسۡمِ/ })
   const write = Storage.prototype.setItem
 
+  await openStudyTool(user, 'Mistake history')
   await user.click(button('Log mistakes'))
   await user.click(word)
   await user.click(screen.getByRole('radio', { name: 'Wrong wording' }))
@@ -124,6 +128,7 @@ it('focuses the recorded occurrence of a repeated word and returns to its histor
 
   if (!first || !second) throw new Error('Expected two repeated words')
 
+  await openStudyTool(user, 'Mistake history')
   await user.click(button('Log mistakes'))
   await user.click(second)
   await user.click(screen.getByRole('radio', { name: 'Vowel error' }))
@@ -156,6 +161,7 @@ it('keeps the explanation after a history error and returns focus to the word on
   const word = await screen.findByRole('button', { name: /بِسۡمِ/ })
   const explanation = 'Check this vowel'
 
+  await openStudyTool(user, 'Mistake history')
   await user.click(button('Log mistakes'))
   await user.click(word)
   await user.click(screen.getByRole('radio', { name: 'Vowel error' }))

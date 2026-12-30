@@ -19,7 +19,6 @@ test('shows the original page and highlighted word, then restores the dated entr
   await page.getByRole('button', { name: 'Page menu' }).click()
   await page.getByRole('link', { name: 'Sign in' }).click()
   await page.getByRole('button', { name: 'Sign in with Google' }).click()
-  await page.getByRole('button', { name: 'Log mistakes' }).waitFor()
   await page.getByRole('button', { name: 'Page menu' }).click()
   await page.getByRole('button', { name: 'Mistake history' }).click()
   await expect(
@@ -41,13 +40,13 @@ test('shows the original page and highlighted word, then restores the dated entr
   const entry = page.getByRole('button', {
     name: new RegExp(`Open word.*1:3:2 on ${earlier}`),
   })
-  await page
-    .getByRole('heading', { name: 'Page notes' })
-    .scrollIntoViewIfNeeded()
-  await page.evaluate(() => window.scrollBy(0, -80))
+  await page.getByRole('button', { name: 'Page menu' }).click()
+  await page.getByRole('button', { name: 'Mistake history' }).click()
+  await entry.scrollIntoViewIfNeeded()
   await expect(entry).toBeInViewport({ ratio: 1 })
 
-  const position = await page.evaluate(() => window.scrollY)
+  const history = page.getByRole('complementary', { name: 'Mistake history' })
+  const position = await history.evaluate((panel) => panel.scrollTop)
   const box = await entry.boundingBox()
 
   if (!box) throw new Error('The dated entry must be visible')
@@ -71,5 +70,7 @@ test('shows the original page and highlighted word, then restores the dated entr
   await back.click()
 
   await expect(entry).toBeFocused()
-  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(position)
+  await expect
+    .poll(() => history.evaluate((panel) => panel.scrollTop))
+    .toBe(position)
 })

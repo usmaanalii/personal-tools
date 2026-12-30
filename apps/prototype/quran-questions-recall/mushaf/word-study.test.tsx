@@ -1,0 +1,303 @@
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { useReadingControls } from '../../src/features/mushaf/reading-controls'
+import { StudyPage } from './study-page'
+import { expect, it } from 'vitest'
+import { http, HttpResponse } from 'msw'
+import { server } from '../../src/test-server'
+import {
+  buildFontResponse,
+  fontIntegrity,
+  getQulAssetUrl,
+  mockPageFontAndGetRegistry,
+} from '../../src/features/mushaf/mushaf.test-data'
+import baqarah from '../../public/qul-1405h/p9.json'
+import nisa from '../../public/qul-1405h/p102.json'
+import maidah from '../../public/qul-1405h/p111.json'
+import { serveComparison, servePage } from '../test-utils/comparison-reader'
+import { buildQuestion } from '../test-utils/study-recall-testing'
+import { comparison } from '../test-utils/saved-comparison'
+import {
+  openStudyTool,
+  questions,
+  renderQuranQuestionsRecallPage,
+} from '../test-utils/quran-questions-recall-testing'
+
+async function selectWord(name = 'ٱلۡبَابَ') {
+  const question = serveComparison()
+  const { user } = renderQuranQuestionsRecallPage(
+    '/quran-questions-recall/?page=9',
+  )
+
+  const word = await screen.findByRole('button', { name })
+  await user.click(word)
+
+  return { user, word, question }
+}
+
+function EmbeddedReader() {
+  const reading = useReadingControls('Quran Questions & Recall')
+
+  return (
+    <StudyPage
+      reading={reading}
+      number={9}
+      assetBaseUrl="/embedded/"
+      onPageChange={() => {}}
+    />
+  )
+}
+
+it('previews the match from the embedded reader’s edition assets', async () => {
+  mockPageFontAndGetRegistry()
+  server.use(
+    http.get('/embedded/p9.json', () =>
+      HttpResponse.json({ ...baqarah, fontIntegrity }),
+    ),
+    http.get('/embedded/p9.woff2', buildFontResponse),
+    http.get('/embedded/p102.json', () => HttpResponse.json(nisa)),
+  )
+
+  const user = userEvent.setup()
+  render(<EmbeddedReader />)
+
+  await user.click(await screen.findByRole('button', { name: 'ٱلۡبَابَ' }))
+  await user.click(screen.getByRole('button', { name: 'Find similar' }))
+
+  expect(await screen.findByText('4:154')).toBeVisible()
+})
+
+it('replaces navigation with word actions and returns focus to the word on close', async () => {
+  const { user, word } = await selectWord()
+
+  const actions = within(screen.getByRole('group', { name: 'Word actions' }))
+
+  expect(word).toHaveAttribute('aria-pressed', 'true')
+  expect(actions.getByRole('button', { name: 'Find similar' })).toHaveFocus()
+  expect(actions.getByRole('button', { name: 'Ask' })).toBeVisible()
+  expect(actions.getByRole('button', { name: 'More actions' })).toBeVisible()
+  expect(screen.queryByRole('textbox', { name: 'Question' })).toBeNull()
+  expect(
+    screen.queryByRole('navigation', { name: 'Page navigation' }),
+  ).toBeNull()
+
+  await user.click(actions.getByRole('button', { name: 'Close selection' }))
+
+  expect(word).toHaveFocus()
+  expect(word).toHaveAttribute('aria-pressed', 'false')
+  expect(
+    screen.getByRole('navigation', { name: 'Page navigation' }),
+  ).toBeVisible()
+})
+
+it('focuses each new match and shows the chosen passage beside the selected one in Compare', async () => {
+  server.use(
+    http.get(getQulAssetUrl('p102.json'), () => HttpResponse.json(nisa)),
+    http.get(getQulAssetUrl('p111.json'), () => HttpResponse.json(maidah)),
+  )
+
+  const { user, word } = await selectWord()
+
+  await user.click(screen.getByRole('button', { name: 'Find similar' }))
+
+  const preview = within(
+    await screen.findByRole('dialog', { name: 'Similar passages' }),
+  )
+
+  expect(await preview.findByText('4:154')).toBeVisible()
+  expect(preview.getByRole('mark')).toHaveTextContent('ٱلۡبَابَ')
+  expect(preview.queryByText('5:23')).toBeNull()
+
+  await user.click(preview.getByRole('button', { name: 'Next match' }))
+
+  expect(await preview.findByText('5:23')).toHaveFocus()
+  expect(preview.queryByText('4:154')).toBeNull()
+
+  await user.click(preview.getByRole('button', { name: 'All matches' }))
+  await user.click(preview.getByRole('button', { name: '4:154' }))
+  await user.click(await preview.findByRole('button', { name: 'Compare' }))
+
+  expect(await preview.findByRole('region', { name: '2:58' })).toBeVisible()
+  expect(preview.getByRole('heading', { name: 'Compare 4:154' })).toHaveFocus()
+  expect(preview.getByRole('region', { name: '4:154' })).toBeVisible()
+
+  await user.keyboard('{Escape}')
+
+  expect(word).toHaveFocus()
+})
+
+it('offers retry when the other passage fails to load and shows its reference on recovery', async () => {
+  const url = getQulAssetUrl('p102.json')
+  server.use(
+    http.get(url, () => HttpResponse.error(), { once: true }),
+    http.get(url, () => HttpResponse.json(nisa)),
+  )
+
+  const { user } = await selectWord()
+
+  await user.click(screen.getByRole('button', { name: 'Find similar' }))
+
+  expect(await screen.findByRole('alert')).toHaveTextContent('Could not verify')
+
+  await user.click(screen.getByRole('button', { name: 'Retry' }))
+
+  expect(await screen.findByText('4:154')).toBeVisible()
+  expect(screen.queryByRole('alert')).toBeNull()
+})
+
+it('reports no other matches for a unique word and returns to it on close', async () => {
+  const { user, word } = await selectWord('وَفُومِهَا')
+
+  await user.click(screen.getByRole('button', { name: 'Find similar' }))
+
+  expect(await screen.findByText('No other matching passages.')).toBeVisible()
+
+  await user.click(screen.getByRole('button', { name: 'Close preview' }))
+
+  expect(word).toHaveFocus()
+})
+
+it('opens the selected passage’s question and takeaway before disclosing the memory aid', async () => {
+  const { user, word, question } = await selectWord()
+
+  await user.click(screen.getByRole('button', { name: 'More actions' }))
+  await user.click(
+    screen.getByRole('button', { name: `Study ${question.question}` }),
+  )
+
+  const sheet = within(
+    await screen.findByRole('dialog', { name: 'Study 2:58' }),
+  )
+
+  expect(sheet.getByRole('heading', { name: question.question })).toBeVisible()
+  expect(sheet.getByText(comparison.entry.answer)).toBeVisible()
+  expect(sheet.getByText('ٱلۡبَابَ')).toBeVisible()
+  expect(sheet.getByText(comparison.entry.recall.reveal)).not.toBeVisible()
+
+  await user.click(sheet.getByText('Memory aid'))
+
+  expect(sheet.getByText(comparison.entry.recall.reveal)).toBeVisible()
+
+  await user.click(sheet.getByRole('button', { name: 'Close study' }))
+
+  expect(word).toHaveFocus()
+})
+
+it('keeps a linked correction visible alongside the short answer while the longer text stays folded', async () => {
+  servePage()
+  const takeaway = 'Start with the instruction.'
+  const question = buildQuestion({
+    surah: 2,
+    aayah: 58,
+    page: 9,
+    edition: 'qul-1405h',
+    word: '2:58:12',
+    answer: `${takeaway} ${'More context. '.repeat(15)}`,
+  })
+
+  const correction = buildQuestion({
+    parent_id: question.id,
+    question: 'Which instruction?',
+    answer: 'Check the order in both passages.',
+    capture_details: {
+      summary: 'Qaf · Example · Correction to 1 · a · b',
+      qaf_works: [],
+    },
+  })
+
+  server.use(
+    http.get(questions, () => HttpResponse.json([question, correction])),
+  )
+  const { user } = renderQuranQuestionsRecallPage(
+    '/quran-questions-recall/?page=9',
+  )
+
+  await user.click(await screen.findByRole('button', { name: 'ٱلۡبَابَ' }))
+  await user.click(screen.getByRole('button', { name: 'More actions' }))
+  await user.click(
+    screen.getByRole('button', { name: `Study ${question.question}` }),
+  )
+
+  expect(screen.getByText(takeaway)).toBeVisible()
+  expect(screen.getByText('Check the order in both passages.')).toBeVisible()
+  expect(screen.queryByText(/More context/)).toBeNull()
+
+  await user.click(screen.getByText('Full answer'))
+
+  expect(await screen.findByText(/More context/)).toBeVisible()
+})
+
+it('opens the mistake form at the selected occurrence from More actions', async () => {
+  const { user, word } = await selectWord('وَفُومِهَا')
+
+  await user.click(screen.getByRole('button', { name: 'More actions' }))
+  await user.click(screen.getByRole('button', { name: 'Log mistake' }))
+
+  expect(
+    screen.getByRole('heading', { name: /Record mistake.*2:61:/ }),
+  ).toHaveFocus()
+
+  await user.click(screen.getByRole('button', { name: 'Cancel' }))
+
+  expect(word).toHaveFocus()
+})
+
+it('folds a long sentence, its memory aid and reported works behind separate controls', async () => {
+  servePage()
+  const answer = 'Read the words in order '.repeat(12).trim()
+  const question = buildQuestion({
+    surah: 2,
+    aayah: 58,
+    page: 9,
+    edition: 'qul-1405h',
+    word: '2:58:12',
+    answer,
+    answer_support: {
+      memory_cue: 'Start with the gate',
+      quotation: '',
+      sources: [],
+    },
+    capture_details: { summary: 'Qaf · Example', qaf_works: ['Sample work'] },
+  })
+
+  server.use(http.get(questions, () => HttpResponse.json([question])))
+  const { user } = renderQuranQuestionsRecallPage(
+    '/quran-questions-recall/?page=9',
+  )
+
+  await user.click(await screen.findByRole('button', { name: 'ٱلۡبَابَ' }))
+  await user.click(screen.getByRole('button', { name: 'More actions' }))
+  await user.click(
+    screen.getByRole('button', { name: `Study ${question.question}` }),
+  )
+
+  expect(screen.queryByText(answer)).toBeNull()
+  expect(screen.getByText('Start with the gate')).not.toBeVisible()
+  expect(screen.getByText('Sample work')).not.toBeVisible()
+
+  await user.click(screen.getByText('Full answer'))
+  await user.click(screen.getByText('Memory aid'))
+  await user.click(screen.getByText('Sources and works'))
+
+  expect(await screen.findByText(answer)).toBeVisible()
+  expect(screen.getByText('Start with the gate')).toBeVisible()
+  expect(screen.getByText('Sample work')).toBeVisible()
+})
+
+it('dismisses Page notes when a reader selects a word and keeps it closed on return', async () => {
+  serveComparison()
+  const { user } = renderQuranQuestionsRecallPage(
+    '/quran-questions-recall/?page=9',
+  )
+  const word = await screen.findByRole('button', { name: 'ٱلۡبَابَ' })
+  await openStudyTool(user, 'Page notes')
+
+  await user.click(word)
+
+  expect(screen.queryByRole('complementary', { name: 'Page notes' })).toBeNull()
+
+  await user.click(screen.getByRole('button', { name: 'Close selection' }))
+
+  expect(word).toHaveFocus()
+  expect(screen.queryByRole('complementary', { name: 'Page notes' })).toBeNull()
+})

@@ -7,6 +7,7 @@ import { http, HttpResponse } from 'msw'
 import { server } from '@prototype/src/test-server'
 import {
   questions,
+  openStudyTool,
   renderQuranQuestionsRecallPage,
 } from '../test-utils/quran-questions-recall-testing'
 
@@ -73,6 +74,7 @@ it('focuses the first word of a saved map section', async () => {
     `${import.meta.env.BASE_URL}quran-questions-recall/?page=3`,
   )
 
+  await openStudyTool(user, 'Page notes')
   await user.click(
     await screen.findByRole('link', { name: 'What is the first word?' }),
   )
