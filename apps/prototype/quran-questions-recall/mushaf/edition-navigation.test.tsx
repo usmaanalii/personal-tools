@@ -11,6 +11,7 @@ import { server } from '@prototype/src/test-server'
 import { buildQuestion } from '../test-utils/study-recall-testing'
 import {
   questions,
+  openStudyTool,
   renderQuranQuestionsRecallPage,
 } from '../test-utils/quran-questions-recall-testing'
 
@@ -33,6 +34,7 @@ it('saves the default edition privately and links to the page by number', async 
   )
 
   await user.click(await screen.findByRole('button', { name: 'بِسۡمِ' }))
+  await user.click(screen.getByRole('button', { name: 'Ask' }))
   await user.type(
     screen.getByRole('textbox', { name: 'Question' }),
     'Where does this word occur?',
@@ -40,6 +42,7 @@ it('saves the default edition privately and links to the page by number', async 
   await user.click(screen.getByRole('button', { name: 'Save question' }))
 
   expect(screen.queryByLabelText('Mushaf source')).not.toBeInTheDocument()
+  await openStudyTool(user, 'Page notes')
   expect(screen.getByRole('link', { name: 'Reader' })).toHaveAttribute(
     'href',
     `${base}quran-questions-recall/?page=1`,
@@ -143,9 +146,10 @@ it('links to the current page without the legacy source parameter', async () => 
   server.use(...buildPageHandlers('qul/p120'))
   const href = `${import.meta.env.BASE_URL}quran-questions-recall/?page=120&source=tarteel`
 
-  renderQuranQuestionsRecallPage(href, 'qul-1421h')
+  const { user } = renderQuranQuestionsRecallPage(href, 'qul-1421h')
 
   expect(await screen.findByRole('heading', { name: 'Page 120' })).toBeVisible()
+  await openStudyTool(user, 'Page notes')
   expect(screen.getByRole('link', { name: 'Reader' })).toHaveAttribute(
     'href',
     `${import.meta.env.BASE_URL}quran-questions-recall/?page=120`,
@@ -166,6 +170,7 @@ it('returns to the original 1405H page after browsing another page for a locatio
   )
 
   await user.click(await screen.findByRole('button', { name: 'بِسۡمِ' }))
+  await user.click(screen.getByRole('button', { name: 'Ask' }))
   await user.click(screen.getByRole('button', { name: 'Add location' }))
   const input = screen.getByRole('spinbutton', { name: 'Page' })
   await user.clear(input)
@@ -226,6 +231,7 @@ it('saves a word from Quran Foundation with its own edition and page', async () 
   })
 
   await user.click(within(foundation).getByRole('button', { name: 'إِنَّ' }))
+  await user.click(screen.getByRole('button', { name: 'Ask' }))
   await user.type(
     screen.getByRole('textbox', { name: 'Question' }),
     'A question saved from Quran Foundation',
@@ -447,6 +453,7 @@ it('restores the previous word and keeps focus on the note after a quick draft c
   const first = within(foundation).getByRole('button', { name: 'إِنَّ' })
   const second = within(foundation).getByRole('button', { name: 'ٱلَّذِينَ' })
   await user.click(first)
+  await user.click(screen.getByRole('button', { name: 'Ask' }))
   vi.useFakeTimers({
     toFake: ['requestAnimationFrame', 'cancelAnimationFrame'],
   })
@@ -455,6 +462,7 @@ it('restores the previous word and keeps focus on the note after a quick draft c
   })
 
   await user.click(screen.getByRole('button', { name: 'Cancel' }))
+  await openStudyTool(user, 'Page notes')
   const note = screen.getByRole('link', { name: nextQuestion })
 
   await user.click(note)

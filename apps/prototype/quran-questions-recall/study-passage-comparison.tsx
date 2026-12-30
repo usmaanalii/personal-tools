@@ -101,7 +101,7 @@ function PassageText({
   )
 }
 
-function ComparedPassages({ texts }: { readonly texts: ComparedTexts }) {
+export function ComparedPassages({ texts }: { readonly texts: ComparedTexts }) {
   const [concealed, setConcealed] = useState(false)
   const textId = useId()
   const [firstMatches, secondMatches] = getComparisonMatches(texts)
