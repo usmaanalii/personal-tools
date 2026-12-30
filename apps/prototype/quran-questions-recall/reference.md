@@ -34,7 +34,7 @@ Open a saved question to add a follow-up with its own title and link. The parent
 
 Use **Edit question** to add a quotation, memory cue, book citation or source URL. Choose **I checked this source** after checking a citation yourself. Editing the supported answer or quotation clears the check and leaves the citation attached.
 
-In Library, choose **Paste a ChatGPT answer** for the version 1 capture instruction and sample. Preview the JSON, check the matched QUL positions and edit the question or summary. For a missing or ambiguous word, correct the JSON or choose **Keep unverified references unlinked**. Open **Answer, sources and visuals** to edit the explanation and check the order of tables, diagrams, shapes, charts and image references. Attach images privately or keep their descriptions. Use a text fallback for unsupported blocks. Pasting the same submission again keeps its existing saved entry.
+In Library, choose **Paste a ChatGPT answer** for capture instructions and samples. Preview the JSON, check the matched QUL positions and edit the question or summary. For a missing or ambiguous word, correct the JSON or choose **Keep unverified references unlinked**. Open **Answer, sources and visuals** to edit the explanation and check the order of tables, diagrams, shapes, charts and image references. Attach images privately or keep their descriptions. Use a text fallback for unsupported blocks. Pasting the same submission again keeps its existing saved entry.
 
 When a manual or pasted draft shares a phrase or passage with a saved question, you can open the existing entry, save the draft as its follow-up, or keep both. If the lookup fails, you can return and retry or save without comparing.
 
@@ -48,7 +48,11 @@ For `type: "sequence"`, supply at least one entry in `data.steps`. Each step nee
 
 The saved question keeps the original JSON and parsed entry in `capture_details.sequence`. Each time you open it, the reader checks the selected edition against the Quran index before showing the words. Study and recall share the same steps. The rating belongs to the whole question and stays in this browser for the signed-in learner.
 
-For `type: "occurrences"`, supply an Arabic `query`, inclusive `from` and `to` references, `coverage` and a list of `matches` in `data`. Each match needs a `ref` and a consecutive `context` that identifies one occurrence. The reader checks whole words in the selected edition and counts each span once, even when several contexts identify it.
+For `type: "occurrences"`, follow the [Qaf export instructions](occurrence-instructions.md). Use exactly one of `"query": "ثم لا تجدوا"` or `"queries": ["ثم لا تجدوا", "ثم لا تجد"]` inside `data`. Alternatives require at least two phrases. A slash is invalid. Existing single-query imports and saved entries still work. Update all devices before saving alternatives because older clients use a strict single-query schema and can reject a list containing a new entry.
+
+The interval includes both endpoints. Each `ref` needs a consecutive `context` that occurs once in the aayah and identifies one match. The reader compares whole words after removing vowel marks, tatweel and recitation marks and mapping ٱ to ا. Equivalent alternatives and repeated evidence count once. Distinct alternatives sharing a word position in a checked aayah cause a validation error.
+
+The reader checks the interval against local chapter lengths audited against both QUL editions. It loads and validates the selected edition’s pages without requesting the live chapter catalogue. A page or word-reference error blocks saving. Keep the draft and retry. If it persists, report the edition, page or reference and message without sharing credentials.
 
 Use `examples` for one or more selected matches. With `complete`, the reader checks every aayah and asks for any missing contexts. An empty list is valid only when the complete search finds nothing. The original JSON, parsed entry and verified contexts stay together in `capture_details.occurrences`. Each passage points to the first word of its match. All links share the question’s review history.
 

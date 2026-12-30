@@ -134,3 +134,18 @@ it('starts Study at the middle occurrence and steps to the preceding and followi
 
   expect(panel.getByText('17:63 · Word 1')).toBeVisible()
 })
+
+it('keeps a quoted match out of the library prompt until reveal', async () => {
+  const example = buildOccurrencesExample()
+  const { recall } = example.capture_details.occurrences.entry
+  recall.prompt = 'Where does «قال» appear?'
+  server.use(
+    http.get(questions, () => HttpResponse.json([buildQuestion(example)])),
+  )
+  const { user } = openRecall()
+  await user.click(await screen.findByRole('button', { name: 'Start recall' }))
+  expect(screen.getByText('Question 1 of 1')).toBeVisible()
+  expect(screen.queryByText(recall.prompt)).toBeNull()
+  await user.click(screen.getByRole('button', { name: 'Reveal answer' }))
+  expect(screen.getByText(recall.reveal)).toBeVisible()
+})

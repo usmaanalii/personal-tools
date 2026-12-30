@@ -1,4 +1,6 @@
 import { render, screen, within } from '@testing-library/react'
+// Build the full passage index before the first Find similar query starts its timeout.
+import '../study-passage-index'
 import userEvent from '@testing-library/user-event'
 import { useReadingControls } from '../../src/features/mushaf/reading-controls'
 import { StudyPage } from './study-page'

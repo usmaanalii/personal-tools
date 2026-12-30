@@ -54,7 +54,7 @@ async function loadPageData(
 
   const page = qulPageSchema.parse(await response.json())
   if (page.page !== number)
-    throw new Error('Mushaf page does not match its URL')
+    throw new RangeError('Mushaf page does not match its URL')
 
   const refs = page.lines.flatMap((line) =>
     line.type === 'ayah'
@@ -62,10 +62,10 @@ async function loadPageData(
       : [],
   )
 
-  if (!refs.length) throw new Error('QUL page has no selectable words')
+  if (!refs.length) throw new RangeError('QUL page has no selectable words')
 
   if (new Set(refs).size !== refs.length)
-    throw new Error('Duplicate word reference on QUL page')
+    throw new RangeError('Duplicate word reference on QUL page')
 
   return page
 }

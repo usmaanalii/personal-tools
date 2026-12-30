@@ -2,8 +2,18 @@ import { screen, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { expect, it } from 'vitest'
 import { server } from '../src/test-server'
-import { chapters } from '../src/features/quran/quran-fixtures.test-data'
-import { getQulAssetUrl } from '../src/features/mushaf/mushaf.test-data'
+import prefix from './test-utils/al-isra-occurrence-variants.json'
+import variants from './test-utils/al-isra-alternatives.json'
+import early from '../public/qul-1405h/p289.json'
+import late from '../public/qul-1405h/p290.json'
+import secondEarly from '../public/qul/p289.json'
+import secondLate from '../public/qul/p290.json'
+import {
+  getQulAssetUrl,
+  buildFontResponse,
+  fontIntegrity,
+  mockPageFontAndGetRegistry,
+} from '../src/features/mushaf/mushaf.test-data'
 import isra from '../public/qul-1405h/p288.json'
 import entry from './test-utils/occurrences.json'
 import {
@@ -13,7 +23,12 @@ import {
 
 const library = '/quran-questions-recall/?view=library'
 
-async function preview(data = entry.data, initialPage = isra) {
+async function preview(
+  data: unknown = entry.data,
+  initialPage = isra,
+  capture: typeof entry | typeof variants = entry,
+  edition?: 'qul-1405h' | 'qul-1421h',
+) {
   const rows: unknown[] = []
   server.use(
     http.get(questions, () => HttpResponse.json(rows)),
@@ -24,31 +39,19 @@ async function preview(data = entry.data, initialPage = isra) {
     }),
     http.get(
       'https://study.example.test/functions/v1/quran-reader/v3/chapters',
-      () =>
-        HttpResponse.json({
-          items: [
-            ...chapters,
-            {
-              ...chapters[0],
-              id: 17,
-              verses: 111,
-              name: 'Al-Isrāʾ',
-              arabic: 'الإسراء',
-            },
-          ],
-        }),
+      () => new HttpResponse(null, { status: 403 }),
     ),
     http.get(getQulAssetUrl('p288.json'), () => HttpResponse.json(initialPage)),
   )
 
-  const page = renderQuranQuestionsRecallPage(library)
+  const page = renderQuranQuestionsRecallPage(library, edition)
   const { user } = page
 
   await user.click(
     await screen.findByRole('button', { name: 'Paste a ChatGPT answer' }),
   )
   await user.click(screen.getByRole('textbox', { name: 'Capture JSON' }))
-  await user.paste(JSON.stringify({ ...entry, data }))
+  await user.paste(JSON.stringify({ ...capture, data }))
   await user.click(screen.getByRole('button', { name: 'Preview answer' }))
 
   return page
@@ -174,7 +177,43 @@ it('shows two distinct positions once each in reading order despite overlapping 
   expect(screen.getByText('17:59 · Word 7')).toBeVisible()
 })
 
+const { from, to, coverage, matches } = entry.data
+const range = { from, to, coverage, matches }
+
 it.each([
+  [
+    { ...range, queries: ['قال', 'اذهب'] },
+    'data.matches.2.context · Include only one matching phrase.',
+  ],
+  [
+    { ...range, query: 'ثم لا تجدوا / ثم لا تجد' },
+    'data.query · Use data.queries for alternatives instead of a slash.',
+  ],
+  [range, 'data · Provide either query or queries, never both.'],
+  [
+    { ...entry.data, queries: ['قال', 'اذهب'] },
+    'data · Provide either query or queries, never both.',
+  ],
+  [
+    { ...range, queries: [] },
+    'data.queries · Provide at least two phrases or use query.',
+  ],
+  [
+    { ...range, queries: ['قال', 'abc'] },
+    'data.queries.1 · Enter Arabic words.',
+  ],
+  [
+    { ...range, queries: ['قال', 'قال اذهب'] },
+    'data.queries · Phrases overlap at 17:63:1. Use distinct alternatives.',
+  ],
+  [
+    { ...range, queries: ['قال', 'طينا'] },
+    'data.matches · Missing match at 17:61:13. Add its context or choose examples.',
+  ],
+  [
+    { ...entry.data, to: '17:112' },
+    'data.to · Enter a valid aayah such as 17:68.',
+  ],
   [
     { ...entry.data, from: '17:64' },
     'data.to · End the interval at or after its start.',
@@ -220,7 +259,7 @@ it('offers retry for an incomplete page and reports zero only after checking the
     ...isra,
     lines: isra.lines.map((line) => ({
       ...line,
-      tokens: line.tokens.filter((token) => !token.ref?.startsWith('17:62:')),
+      tokens: line.tokens.filter((token) => token.ref !== '17:62:2'),
     })),
   }
 
@@ -231,7 +270,7 @@ it('offers retry for an incomplete page and reports zero only after checking the
 
   expect(
     await screen.findByText(
-      'Could not check the full passage. Preview again to retry.',
+      'Incomplete word references for 17:62 (qul-1405h). Preview again to retry.',
     ),
   ).toBeVisible()
   expect(screen.queryByText(/0 matches/)).toBeNull()
@@ -255,4 +294,124 @@ it('shows the only complete match with its full marked phrase and no navigation'
   expect(await screen.findByText('1 match · 17:61–17:63')).toBeVisible()
   expect(screen.getByText('قَالَ ٱذۡهَبۡ', { selector: 'mark' })).toBeVisible()
   expect(screen.queryByRole('button', { name: 'Next match' })).toBeNull()
+})
+
+it.each([
+  ['qul-1405h', 'qul-1405h', early, late],
+  ['qul-1421h', 'qul', secondEarly, secondLate],
+] as const)(
+  'checks all four prefix examples in %s without a live catalogue',
+  async (edition, folder, first, last) => {
+    server.use(
+      http.get(getQulAssetUrl('p289.json', folder), () =>
+        HttpResponse.json(first),
+      ),
+      http.get(getQulAssetUrl('p290.json', folder), () =>
+        HttpResponse.json(last),
+      ),
+    )
+    const { user } = await preview(prefix.data, isra, prefix, edition)
+    await user.click(
+      await screen.findByRole('button', { name: 'Show all matches' }),
+    )
+    expect(screen.getAllByText('ثُمَّ لَا', { selector: 'mark' })).toHaveLength(4)
+    for (const ref of [
+      '17:68 · Word 11',
+      '17:69 · Word 16',
+      '17:75 · Word 7',
+      '17:86 · Word 7',
+    ])
+      expect(screen.getByText(ref)).toBeVisible()
+  },
+)
+
+it('identifies a failed second page and verifies both forms on retry before saving and reopening', async () => {
+  server.use(
+    http.get(getQulAssetUrl('p289.json'), () => HttpResponse.json(early)),
+    http.get(
+      getQulAssetUrl('p290.json'),
+      () => new HttpResponse(null, { status: 503 }),
+    ),
+  )
+  const page = await preview(variants.data, isra, variants)
+  expect(
+    await screen.findByText(
+      'Could not load page 290 (qul-1405h). Preview again to retry.',
+    ),
+  ).toBeVisible()
+  expect(
+    screen.queryByRole('button', { name: 'Save imported answer' }),
+  ).toBeNull()
+  server.use(
+    http.get(getQulAssetUrl('p290.json'), () => HttpResponse.json(late)),
+  )
+  await page.user.click(screen.getByRole('button', { name: 'Preview answer' }))
+  await page.user.click(
+    await screen.findByRole('button', { name: 'Save imported answer' }),
+  )
+  await screen.findByRole('link', { name: variants.question })
+  page.unmount()
+  const { user } = renderQuranQuestionsRecallPage(library)
+  await user.click(await screen.findByRole('link', { name: variants.question }))
+  const panel = within(
+    await screen.findByRole('region', { name: 'Occurrences' }),
+  )
+  expect(panel.getByText('ثُمَّ لَا تَجِدُواْ', { selector: 'mark' })).toBeVisible()
+  await user.click(panel.getByRole('button', { name: 'Show all matches' }))
+  expect(panel.getAllByText('ثُمَّ لَا تَجِدُواْ', { selector: 'mark' })).toHaveLength(
+    2,
+  )
+  expect(panel.getAllByText('ثُمَّ لَا تَجِدُ', { selector: 'mark' })).toHaveLength(2)
+  mockPageFontAndGetRegistry()
+  server.use(
+    http.get(getQulAssetUrl('p290.json'), () =>
+      HttpResponse.json({ ...late, fontIntegrity }),
+    ),
+    http.get(getQulAssetUrl('p290.woff2'), buildFontResponse),
+  )
+  await user.click(
+    panel.getByRole('button', {
+      name: 'Open passage 17:86 · Page 290 · Word 7',
+    }),
+  )
+  await user.click(await screen.findByRole('button', { name: 'Recall 17:86' }))
+  const dialog = within(await screen.findByRole('dialog'))
+  const sheet = await dialog.findByRole('region', { name: 'Page 290' })
+  expect(within(sheet).getAllByText('Missing word')).toHaveLength(3)
+  expect(dialog.getByText(variants.recall.prompt)).toBeVisible()
+  expect(dialog.queryByText(variants.recall.reveal)).toBeNull()
+  await user.click(dialog.getByRole('button', { name: 'Reveal answer' }))
+  expect(dialog.getByText(variants.recall.reveal)).toBeVisible()
+  expect(within(sheet).queryByText('Missing word')).toBeNull()
+})
+
+it('counts equivalent alternatives once and checks complete coverage of both forms in 1421H', async () => {
+  server.use(
+    http.get(getQulAssetUrl('p289.json', 'qul'), () =>
+      HttpResponse.json(secondEarly),
+    ),
+    http.get(getQulAssetUrl('p290.json', 'qul'), () =>
+      HttpResponse.json(secondLate),
+    ),
+  )
+  await preview(
+    {
+      ...variants.data,
+      coverage: 'complete',
+      queries: [...variants.data.queries, 'ثُمَّ   لَا تَجِدُ'],
+    },
+    isra,
+    variants,
+    'qul-1421h',
+  )
+  expect(await screen.findByText('4 matches · 17:68–17:86')).toBeVisible()
+})
+
+it('rejects a malformed page before matching', async () => {
+  await preview(entry.data, { ...isra, lines: [] })
+  expect(
+    await screen.findByText(
+      'Invalid data for page 288 (qul-1405h). Preview again to retry.',
+    ),
+  ).toBeVisible()
 })

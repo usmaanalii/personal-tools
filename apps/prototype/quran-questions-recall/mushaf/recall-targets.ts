@@ -11,6 +11,7 @@ import {
   getStudyPassageWord,
 } from '@prototype/src/features/study/study-mushaf-location'
 import type { StudyQuestion } from '@prototype/src/features/study/study-question-client'
+import { occurrenceMatcher } from '../verify-occurrences'
 import { openingWordLimit } from '../verify-sequence'
 import {
   getExcerptSpans,
@@ -26,7 +27,7 @@ export function getOccurrenceTargets(
   const hits = saved.hits.filter(
     (hit) => getAayahReference(hit.start) === reference,
   )
-  const spans = getExcerptSpans(words, saved.entry.data.query)
+  const spans = occurrenceMatcher(saved.entry.data)(words)
   const refs = hits.flatMap((hit) => {
     const span = spans.find(([word]) => word?.ref === hit.start)
 
@@ -96,6 +97,15 @@ export function exposesAnswer(
     answers.some((answer) =>
       normalized.includes(normalizeExcerpt(answer).toLowerCase()),
     )
+  )
+}
+
+export function exposesOccurrence(saved: SavedOccurrences) {
+  const { prompt, reveal } = saved.entry.recall
+  return exposesAnswer(
+    prompt,
+    saved.hits.flatMap((hit) => hit.text.split(' ').map((text) => ({ text }))),
+    [reveal],
   )
 }
 
