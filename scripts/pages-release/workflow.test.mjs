@@ -64,7 +64,7 @@ test('forwards only the Supabase production token and confines its use to the pr
   const token = `\${{ secrets.SUPABASE_ACCESS_TOKEN }}`
 
   const consumers = Object.values(release.jobs)
-    .flatMap((job) => job.steps)
+    .flatMap((job) => job.steps ?? [])
     .filter((step) =>
       JSON.stringify(step).includes('secrets.SUPABASE_ACCESS_TOKEN'),
     )
@@ -76,6 +76,7 @@ test('forwards only the Supabase production token and confines its use to the pr
   )
   assert.notEqual(verification.secrets, 'inherit')
   assert.doesNotMatch(JSON.stringify(verification), /SUPABASE_ACCESS_TOKEN/)
+  assert.equal(release.jobs.hosted.secrets, undefined)
   assert.equal(backend.environment, 'supabase-production')
   assert.equal(consumers.length, 1)
   assert.ok(backend.steps.includes(consumers[0]))
@@ -110,7 +111,8 @@ test('configures policy contact details for the main-branch Pages build', () => 
 })
 
 test('enables hosted Mushaf build and checks only when main has a hosted URL', () => {
-  const { jobs } = readReleaseWorkflow('pages-production.yml')
+  const { hosted: checks } = readReleaseWorkflow('pages-production.yml').jobs
+  const { jobs } = load(readFileSync(checks.uses, 'utf8'))
   const { build: site } = readReleaseWorkflow('pages-verification.yml').jobs
   const artifact = load(readFileSync(site.uses, 'utf8'))
   const build = artifact.jobs.prototype.steps.find(

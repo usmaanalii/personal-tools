@@ -171,7 +171,7 @@ Both Storybook modes write to `packages/ui/storybook-static/`. Rebuild standalon
 
 Before reporting a release as live, confirm that both `deploy` and **Verify the published Pages site** succeeded on a revision containing the intended changes. If publication was skipped, follow the newer queued release through verification.
 
-**Verify the published Pages site** fails if a selected publication failed or was skipped. It checks out the test dependencies and loads public assets from the deployed site. To repeat the check locally, run `PLAYWRIGHT_BASE_URL=https://usmaanalii.github.io/personal-tools/ pnpm test:pages`. Hosted Quran requests use the live service. The coverage keyboard case still supplies data, the font failure case blocks Google Fonts and Foundation stories use fixtures.
+The [hosted workflow](pages-hosted.yml) receives the deployment result and URL with read-only access. **Verify the published Pages site** fails if a selected publication failed or was skipped. It checks out the test dependencies and loads public assets from the deployed site. To repeat the check locally, run `PLAYWRIGHT_BASE_URL=https://usmaanalii.github.io/personal-tools/ pnpm test:pages`. Hosted Quran requests use the live service. The coverage keyboard case still supplies data, the font failure case blocks Google Fonts and Foundation stories use fixtures.
 
 Pages uses three workers in CI and two locally. Pages and catalogue checks skip trace recording in CI. Run them locally with `CI` unset to retain traces on failure.
 
@@ -188,6 +188,8 @@ Keep the full artifact and hosted suites required until the owner approves a sep
 ## Edge Function releases
 
 Pages and Supabase have separate deployment histories. Only a fully verified backend advances its baseline. Missing history, a failed latest attempt or an unavailable comparison selects all eligible functions. A frontend-only change can reuse a verified backend. Changes to `deploy-pages.yml`, `pages-verification.yml` or `pages-production.yml` select both releases. The Reader asset build also depends on the functions manifest and workspace lockfile.
+
+Keep post-publication browser checks in [pages-hosted.yml](pages-hosted.yml). Changes there select Pages alone. Changes to [Prototype test collection rules](../../scripts/release-shared/prototype-tests.mjs) alone still run verification and select neither Pages nor Edge Functions. Both decisions preserve any pending production changes since the last verified deployment.
 
 Before enabling the workflow on `main`, configure the GitHub Actions environment `supabase-production` and restrict it to `main`. Confirm the existing `github-pages` environment permits `main`. Check that older Pages runs have finished before cutover.
 
