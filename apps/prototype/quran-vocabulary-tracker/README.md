@@ -62,10 +62,29 @@ Choose a QUL edition in **Reading settings** to review words. Guests lose their 
 
 1. Open page 3, tap the margin and choose **Review**. Select `2:8:2`. Choose **Guided recall** and tap **Start review**.
 2. Read **ٱلنَّاسِ** above the reference and try to remember its meaning. **Show the aayah** adds context and counts as a hint. **Reveal meaning** shows “the people”.
-3. Choose **Review again**, then **Retry missed words**. Reveal the answer and choose **I remembered**. The first attempt still shows one miss. The retry shows one remembered word. **Skip** leaves a word out of the retry.
+3. Choose **Review again**, then **Retry 1 word**. Reveal the answer and choose **I remembered**. The first attempt still shows one miss. The retry shows one remembered word. **Skip** leaves a word out of the retry.
 4. Choose **Back to reading**. Page 3 stays open. Select the same word and start another round with **In the Mushaf**. Look for the highlight on the printed page between the progress bar and the question. On a phone in landscape, scroll to see the rest of the page and the answer controls.
 
-[Choose words](screenshots/review-picker.png) · [Guided recall](screenshots/review-guided.png) · [Round results](screenshots/review-results.png) · [In the Mushaf](screenshots/review-mushaf.png)
+[Choose words](screenshots/review-picker.png) · [Guided recall](screenshots/review-guided.png) · [In the Mushaf](screenshots/review-mushaf.png)
+
+### Read your results
+
+All three modes show only the counts that apply to your round. If you miss one word, **Try this word again** appears above the Arabic and its meaning. On a small phone, check that even the highest marks on **سَمۡعِهِمۡۖ** sit clear of the heading. If you miss several words, you’ll see a list of those words and their meanings. Expand the row below to check your other answers.
+
+Retry brings back only the missed words. **Latest retry** and **First attempt** appear together after a retry. When you have no misses, you can go straight back to reading or Vocabulary.
+
+[One miss](screenshots/review-results.png) · [Two misses](screenshots/review-misses.png) · [After a retry](screenshots/review-retry.png)
+
+### Use Multiple choice for the whole round
+
+Guided recall is the default. Choose **Multiple choice** to see three meanings as soon as each word appears. You can start from a QUL page or, when signed in, from **Vocabulary → Choose for review**.
+
+1. On page 3, open **Review**. Choose **Multiple choice** and select **قُلُوبِهِمۡ**, **سَمۡعِهِمۡۖ** and **أَبۡصَٰرِهِمۡ** in aayah 7.
+2. Also select **وَعَلَىٰ** immediately before **أَبۡصَٰرِهِمۡ**. Only three of the four words have checked choices. Switch to **Guided recall** to practise all four, or stay in **Multiple choice** and tap **Start with 3 words**. If none have choices, switch modes or change your selection.
+3. Choose “their hearts”, tap **Next word** and choose “their hearing”. On the last card choose “their vision” and tap **See results**. Expect **All correct** and **3 recognised**. Expand **Reviewed words (3)** to check the meanings. If you miss a word, the retry also starts with choices visible.
+4. To test account sync, close a signed-in round after the second word appears. On another device, sign in to the same account. Open **Vocabulary → Choose for review**, check that the saved mode is **Multiple choice** and tap **Resume review**. The next unanswered word opens with its choices.
+
+[Partial selection on page 3](screenshots/review-choice-coverage.png) · [First card with three choices](screenshots/review-choice-round.png)
 
 ### Ask for choices during Guided recall
 
@@ -73,8 +92,8 @@ Try to remember the meaning first. **Show choices** appears when the word’s tr
 
 1. On page 3, open **Review**. Select **قُلُوبِهِمۡ** and **سَمۡعِهِمۡۖ** in aayah 7, then tap **Start review**.
 2. Tap **Show choices**. Choose “their vision” for the first word. The card shows your answer and the correct meaning, “their hearts”. **I don’t know** also counts as a miss. **Skip** leaves the word out of the retry.
-3. Tap **Next word**. The choices are hidden again. Tap **Show choices** and choose “their hearing”. Tap **See results**. The first attempt shows one recognised word, one miss and zero remembered words.
-4. Choose **Retry missed words**. Only the first word returns. You can still use **Show the aayah** for context. On short screens, scroll to reach the answers below the passage.
+3. Tap **Next word**. The choices are hidden again. Tap **Show choices** and choose “their hearing”. Tap **See results**. Check for one recognised word and one miss. Expand **Recognised word** to see the second word.
+4. Choose **Retry 1 word**. Only the first word returns. You can still use **Show the aayah** for context. On short screens, scroll to reach the answers below the passage.
 
 [Try from memory](screenshots/review-choice-prompt.png) · [Show choices](screenshots/review-choices.png) · [Check a miss](screenshots/review-choice-miss.png) · [Recognise a meaning](screenshots/review-recognised.png)
 
@@ -85,7 +104,7 @@ Sign in and mark at least one word as Known. This exercise saves results to your
 1. Open a word you’re learning and choose **Add to review** beside **Mark as known**. A progress indicator appears inside the button while the account saves your choice. Check that **In review** appears and you can still mark the word Known.
 2. Open **Vocabulary** and choose **Choose for review**. Expand **In review** and tick that word. Tick a Known word in the list below. Search or load more words and check that the count stays at two. You can also start with **Suggested** for up to five words.
 3. Choose **Start review**. In **Guided recall**, check that the Arabic word appears before you ask for a hint. Reveal the first meaning and choose **Review again**. Once the second card appears, close it. Sign in to the same account on another device, open **Vocabulary** and choose **Choose for review** → **Resume review**. You should see the second Arabic word with its meaning still hidden.
-4. Reveal the meaning and choose **I remembered**. Check both results and their due dates. After a retry, the first miss should still appear under **Needs practice**. If a save fails, use **Retry save** to send the same answer again.
+4. Reveal the meaning and choose **I remembered**. Check the first word and its due date, then expand **Remembered word** to check the second. After a retry, the first miss should still appear under **Needs practice**. If a save fails, use **Retry save** to send the same answer again.
 
 When you choose a meaning, the app saves your answer straight away. Wait for **Next word** or **See results** to become available before closing. A correct choice counts as **Recognised**. It leaves your recall streak, due date and any **Needs practice** reminder unchanged. A new word is eligible for **Suggested** immediately. A wrong choice or **I don’t know** counts as a miss.
 

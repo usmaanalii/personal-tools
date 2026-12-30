@@ -19,6 +19,34 @@ test('guests can start a review of a page word and see when results disappear', 
   ).toBeVisible()
 })
 
+test('a narrow phone shows Multiple choice and the partial round action above the fold', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  await page.goto('quran-vocabulary-tracker/?page=3')
+  await page.getByRole('button', { name: 'Show controls' }).press('Enter')
+  await page.getByRole('button', { name: 'Review', exact: true }).click()
+  const review = page.getByRole('dialog', { name: 'Review' })
+
+  await review.getByRole('checkbox', { name: /2:7:1 / }).check()
+  await review.getByRole('checkbox', { name: /2:7:4 / }).check()
+  const mode = review.getByRole('button', { name: 'Multiple choice' })
+
+  await mode.press('Enter')
+
+  await expect(mode).toBeInViewport({ ratio: 1 })
+  await expect(
+    review.getByRole('button', { name: 'Start with 1 word' }),
+  ).toBeInViewport({ ratio: 1 })
+
+  await review.getByRole('button', { name: 'Start with 1 word' }).press('Enter')
+
+  await expect(review.getByText('Which meaning fits here?')).toBeFocused()
+  await expect(
+    review.getByRole('button', { name: 'their hearts' }),
+  ).toBeInViewport({ ratio: 1 })
+})
+
 test('a short phone shows all choices and the “I don’t know” action', async ({
   page,
 }) => {
@@ -42,6 +70,43 @@ test('a short phone shows all choices and the “I don’t know” action', asyn
       ratio: 1,
     })
   }
+})
+
+test('adaptive results leave space above the Arabic and keep retry in view on a short phone', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  await page.goto('quran-vocabulary-tracker/?page=3')
+  await page.getByRole('button', { name: 'Show controls' }).press('Enter')
+  await page.getByRole('button', { name: 'Review', exact: true }).click()
+  const review = page.getByRole('dialog', { name: 'Review' })
+  const press = (name: string) =>
+    review.getByRole('button', { name, exact: true }).click()
+  await press('Multiple choice')
+  await review.getByRole('checkbox', { name: /2:7:4 / }).check()
+  await review.getByRole('checkbox', { name: /2:7:6 / }).check()
+  await press('Start review')
+  await press('their hearts')
+  await press('Next word')
+  await press('their vision')
+
+  await press('See results')
+
+  const prompt = review.getByRole('heading', { name: 'Try this word again' })
+  const arabic = review.getByText('سَمۡعِهِمۡۖ', { exact: true })
+
+  await expect(prompt).toBeVisible()
+  await expect(arabic).toBeInViewport({ ratio: 1 })
+  await page.evaluate(() => document.fonts.ready)
+  const bottom = await prompt.evaluate(
+    (node) => node.getBoundingClientRect().bottom,
+  )
+  const top = await arabic.evaluate((node) => node.getBoundingClientRect().top)
+
+  expect(top - bottom).toBeGreaterThanOrEqual(16)
+  await expect(
+    review.getByRole('button', { name: 'Retry 1 word' }),
+  ).toBeInViewport({ ratio: 1 })
 })
 
 test('keyboard feedback describes both the chosen meaning and the correction', async ({

@@ -103,7 +103,11 @@ export function mockVocabularyPage({
 
 export function mockChoicePage() {
   mockVocabularyPage({
-    meanings: { '2:7:4': 'their hearts', '2:7:6': 'their hearing' },
+    meanings: {
+      '1:1:1': 'In the name',
+      '2:7:4': 'their hearts',
+      '2:7:6': 'their hearing',
+    },
   })
 
   server.use(

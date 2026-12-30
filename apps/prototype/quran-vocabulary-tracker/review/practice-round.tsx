@@ -3,56 +3,24 @@ import { type ReactNode, useState } from 'react'
 import { ChoiceAnswers } from './choice-answers'
 import { getAayahReference } from '@prototype/src/features/study/study-mushaf-location'
 import type { Word } from './practice-words'
+import type { ReviewMode } from './review-mode'
 import { type Attempt, useReviewRound } from './use-review-round'
 import { SaveButton } from '../save-button'
 import { getMeaningChoices, orderChoices } from './meaning-choices'
 import { focusTitle } from './focus-title'
 
-export function Results({
-  attempts,
-  title,
-}: {
-  readonly attempts: readonly Pick<Attempt<Word>, 'rating' | 'hinted'>[]
-  readonly title: string
-}) {
-  const recognised = attempts.filter((item) => item.rating === 'recognised')
-
-  return (
-    <section aria-label={title} className="my-6 border-y border-ui-border py-4">
-      <h3 className="mt-0">{title}</h3>
-
-      <div className="flex flex-wrap justify-center gap-4 text-sm">
-        <span>
-          {attempts.filter((item) => item.rating === 'remembered').length}{' '}
-          remembered
-        </span>
-
-        {recognised.length > 0 && <span>{recognised.length} recognised</span>}
-
-        <span>
-          {attempts.filter((item) => item.rating === 'missed').length} missed
-        </span>
-
-        <span>
-          {attempts.filter((item) => item.rating === 'skipped').length} skipped
-        </span>
-      </div>
-
-      <p className="mb-0 text-sm text-ui-muted">
-        Hints used: {attempts.filter((item) => item.hinted).length}
-      </p>
-    </section>
-  )
-}
+import { ResultWord, ReviewResults } from './review-results'
 
 export function PracticeRound({
   selection,
   words,
+  mode,
   renderPassage,
   onFinish,
 }: {
   readonly onFinish: () => void
-  readonly renderPassage: ((word: Word) => ReactNode) | undefined
+  readonly mode: ReviewMode
+  readonly renderPassage: (word: Word) => ReactNode
   readonly selection: readonly Word[]
   readonly words: readonly Word[]
 }) {
@@ -61,31 +29,18 @@ export function PracticeRound({
 
   if (!current)
     return (
-      <section className="my-auto text-center">
-        <h2 tabIndex={-1} ref={focusTitle}>
-          Round complete
-        </h2>
-
-        <Results title="First attempt" attempts={first ?? attempts} />
-
-        {first && <Results title="Latest retry" attempts={attempts} />}
-
-        <div className="grid gap-3">
-          {retry && (
-            <Button icon="retry" onClick={retry}>
-              Retry missed words
-            </Button>
-          )}
-
-          <Button
-            icon="read"
-            variant={retry ? 'outline' : 'primary'}
-            onClick={onFinish}
-          >
-            Back to reading
-          </Button>
-        </div>
-      </section>
+      <ReviewResults
+        first={first}
+        attempts={attempts.map(({ item, rating, hinted }) => ({
+          ref: item.ref,
+          rating,
+          hinted,
+          render: (featured) => <ResultWord word={item} featured={featured} />,
+        }))}
+        retry={retry}
+        finish={onFinish}
+        backLabel="Back to reading"
+      />
     )
 
   const aayah = words.filter(
@@ -96,12 +51,12 @@ export function PracticeRound({
     <Card
       key={current.ref}
       word={current}
-      passage={renderPassage?.(current)}
+      passage={mode === 'mushaf' && renderPassage(current)}
       aayah={aayah}
       position={attempts.length + 1}
       total={total}
       rate={rate}
-      choices={renderPassage ? undefined : { advance: rate }}
+      choices={mode === 'mushaf' ? undefined : { mode, advance: rate }}
     />
   )
 }
@@ -140,16 +95,35 @@ export function Card({
     hinted: boolean,
   ) => void
   readonly choices?:
-    | { readonly select?: RateChoice; readonly advance: RateChoice }
+    | {
+        readonly mode: Exclude<ReviewMode, 'mushaf'>
+        readonly select?: RateChoice
+        readonly advance: RateChoice
+      }
     | undefined
 }) {
-  const [prompt, setPrompt] = useState<Prompt>({ stage: 'recall' })
+  const answer = word.meaning
+  const options = choiceActions && getMeaningChoices(answer)
+
+  function buildChoicePrompt(): Prompt {
+    if (!answer || !options) return { stage: 'recall' }
+
+    return {
+      stage: 'choices',
+      answer,
+      choices: orderChoices(options, Math.random()),
+    }
+  }
+
+  const [prompt, setPrompt] = useState<Prompt>(() =>
+    choiceActions?.mode === 'choice'
+      ? buildChoicePrompt()
+      : { stage: 'recall' },
+  )
   const [hinted, setHinted] = useState(false)
   const revealed = prompt.stage === 'revealed'
   const choices = prompt.stage === 'choices'
   const answered = choices && prompt.selected !== undefined
-  const answer = word.meaning
-  const options = choiceActions && getMeaningChoices(answer)
   const [surah, verse, number] = word.ref.split(':')
   const question = (
     <p
@@ -315,13 +289,7 @@ export function Card({
             <Button
               disabled={locked}
               variant="outline"
-              onClick={() =>
-                setPrompt({
-                  stage: 'choices',
-                  answer,
-                  choices: orderChoices(options, Math.random()),
-                })
-              }
+              onClick={() => setPrompt(buildChoicePrompt())}
             >
               Show choices
             </Button>
