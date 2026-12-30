@@ -78,6 +78,8 @@ PR selectors compare the tested merge commit against its first parent and verify
 
 [Verification inputs](../../scripts/release-shared/verification-inputs.mjs) identify consumers of each path. Check new exports and dependencies with `node --test scripts/prototype-e2e/verification-inputs.test.mjs`. Only known documentation paths skip checks. Generated database references have their own checks. On pushes, compare verification with successful check history and publication with verified deployments independently.
 
+When adding or moving a Prototype `AGENTS.md`, check whether the app or Storybook ships it. If it serves only as guidance, list its exact path in the verification inputs and cover it in the [release policy tests](../../scripts/pages-release/policy.test.mjs). A guide-only push still picks up pending changes since the last successful checks and deployments.
+
 When moving a script, test the destination path alone against both verification and release selection. A rename can conceal missing ownership because the old path still selects work.
 
 Prototype and Pages share integration checks. On PRs and pushes to main, the desktop and mobile browser jobs run in parallel. Both feed **playwright** and upload separate reports. Keep both workflow matrices in sync with the [Playwright projects](../../apps/prototype/playwright.config.ts). Pages publication depends on **Pages quality and routing** and the backend gate. Each production run builds its own artifact.
