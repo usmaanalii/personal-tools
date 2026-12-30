@@ -68,6 +68,107 @@ it('joins continued recitation across overlap and silence and retains later repe
   ])
 })
 
+it('extends an established passage to a distinctive pair after a missed word', () => {
+  const match = createMatcher(index)
+
+  match.add(0, heard(first, 1))
+  match.add(20, heard('خطأ فجر نهار', 5))
+
+  expect(match.results()).toMatchObject([
+    { surah: 2, first: 5, last: 6, end: 27.5, uncertainEnd: false },
+  ])
+})
+
+it('keeps the established end when a later pair consists of short common words', () => {
+  const match = createMatcher([{ surah: 6, aayah: 1, text: `${first} في من` }])
+
+  match.add(0, heard(`${first} خطأ في من`, 1))
+
+  expect(match.results()).toMatchObject([{ end: 3.5 }])
+})
+
+it('flags a continued ending when the next two long words have an insertion and a substitution', () => {
+  const match = createMatcher([
+    { surah: 6, aayah: 1, text: first },
+    { surah: 6, aayah: 2, text: 'النجوم سحاب' },
+  ])
+
+  match.add(0, heard(`${first} النجووم سحار`, 1))
+
+  expect(match.results()).toMatchObject([
+    { surah: 6, first: 1, last: 2, end: 5.5, uncertainEnd: true },
+  ])
+})
+
+it('flags the next aayah when two distinctive words each lose their last letter', () => {
+  const match = createMatcher([
+    { surah: 6, aayah: 1, text: first },
+    { surah: 6, aayah: 2, text: 'النجوم سحاب' },
+  ])
+
+  match.add(0, heard(`${first} النجو سحا`, 1))
+
+  expect(match.results()).toMatchObject([
+    { surah: 6, first: 1, last: 2, end: 5.5, uncertainEnd: true },
+  ])
+})
+
+it('flags the last aayah when only the final word is missing a letter', () => {
+  const match = createMatcher([
+    { surah: 6, aayah: 1, text: `${first} سحاب النجوم` },
+  ])
+
+  match.add(0, heard(`${first} خطأ سحاب النجم`, 1))
+
+  expect(match.results()).toMatchObject([{ end: 6.5, uncertainEnd: true }])
+})
+
+it('places the uncertain end in the pause after a fragmented last word', () => {
+  const match = createMatcher([{ surah: 6, aayah: 1, text: `${first} السحاب` }])
+
+  match.add(0, [...heard(first, 1), ...heard('ا ارح', 4), ...heard('صوت', 7)])
+
+  expect(match.results()).toMatchObject([
+    { first: 1, last: 1, end: 6.25, uncertainEnd: true },
+  ])
+})
+
+it('keeps the original cue when the estimate would move it over four seconds', () => {
+  const match = createMatcher([{ surah: 6, aayah: 1, text: `${first} السحاب` }])
+
+  match.add(0, [
+    ...heard(first, 1),
+    ...heard('ا', 4),
+    { word: 'ارح', start: 5, end: 10 },
+    ...heard('صوت', 12),
+  ])
+
+  expect(match.results()).toMatchObject([{ end: 3.5 }])
+})
+
+it('keeps the original end when a pair arrives more than a window later', () => {
+  const match = createMatcher(index)
+
+  match.add(0, heard(first, 1))
+  match.add(20, heard('فجر نهار', 7.6))
+
+  expect(match.results()).toMatchObject([{ last: 5, end: 3.5 }])
+})
+
+it('keeps a new surah when its opening word could also extend the previous passage', () => {
+  const match = createMatcher([
+    { surah: 6, aayah: 1, text: `${first} شروق سحاب` },
+    { surah: 7, aayah: 1, text: 'سحاب مطر رعد' },
+  ])
+
+  match.add(0, heard(`${first} خطأ شروق سحاب مطر رعد`, 1))
+
+  expect(match.results()).toMatchObject([
+    { surah: 6, end: 3.5 },
+    { surah: 7, start: 6, end: 8.5 },
+  ])
+})
+
 it('marks both partial edges and ignores evidence confined to overlapping audio', () => {
   const match = createMatcher(index)
   match.add(0, heard('أخضر أزرق ليل فجر', 5))

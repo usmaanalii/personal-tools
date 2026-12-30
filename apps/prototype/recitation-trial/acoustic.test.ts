@@ -1,5 +1,26 @@
 import { expect, it } from 'vitest'
-import { decode, features } from './acoustic'
+import { decode, features, sampleRate } from './acoustic'
+
+it('preserves the timing of a quiet burst in a band with a louder steady tone', () => {
+  const samples = Float32Array.from({ length: sampleRate }, (_, i) => {
+    const time = i / sampleRate
+    const tone = Math.sin(2 * Math.PI * 500 * time)
+    const burst =
+      time >= 0.4 && time < 0.6 ? Math.sin(2 * Math.PI * 750 * time) : 0
+
+    return 0.2 * tone + 0.03 * burst
+  })
+
+  const filters = new Float32Array(80 * 257)
+  filters[16] = 1
+  filters[24] = 1
+
+  const { data } = features(samples, filters)
+
+  expect(data[50]).toBeGreaterThan(1.5)
+  expect(data[20]).toBeLessThan(0)
+  expect(data[80]).toBeLessThan(0)
+})
 
 it('collapses repeated CTC labels with a blank reset and keeps word times', () => {
   const scores = [0, 0, 3, 0, 2, 1, 3].flatMap((id) =>

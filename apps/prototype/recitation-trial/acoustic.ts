@@ -9,6 +9,18 @@ const hann = Float64Array.from(
   (_, i) => 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / 399),
 )
 
+function suppressSteadyNoise(power: Float64Array) {
+  const floor = power.slice().sort()[Math.floor(power.length / 5)] ?? 0
+  let previous = 0
+
+  for (const [frame, current] of power.entries()) {
+    const local = (previous + current + (power[frame + 1] ?? 0)) / 3
+    const gain = local / (local + 4 * floor + 1e-12)
+    power[frame] = current * gain ** 2
+    previous = current
+  }
+}
+
 // NeMo mono log-mel input, with the release's own mel filter bank.
 export function features(samples: Float32Array, filters: Float32Array) {
   if (filters.length !== bands * bins) throw new Error('Invalid filter bank')
@@ -18,7 +30,10 @@ export function features(samples: Float32Array, filters: Float32Array) {
   const fft = new FFT(512)
   const input = new Float64Array(512)
   const spectrum = new Float64Array(1024)
-  const power = new Float64Array(bins)
+  const power = Array.from(
+    { length: bins },
+    () => new Float64Array(validFrames),
+  )
   const weights = Array.from({ length: bands }, (_, band) => {
     const result: { bin: number; weight: number }[] = []
     filters.subarray(band * bins, (band + 1) * bins).forEach((weight, bin) => {
@@ -35,11 +50,18 @@ export function features(samples: Float32Array, filters: Float32Array) {
           : ((samples[n] ?? 0) - 0.97 * (samples[n - 1] ?? 0)) * (hann[i] ?? 0)
     }
     fft.realTransform(spectrum, input)
-    for (let k = 0; k < bins; k++)
-      power[k] = (spectrum[k * 2] ?? 0) ** 2 + (spectrum[k * 2 + 1] ?? 0) ** 2
+    power.forEach((bin, k) => {
+      bin[frame] = (spectrum[k * 2] ?? 0) ** 2 + (spectrum[k * 2 + 1] ?? 0) ** 2
+    })
+  }
+
+  power.forEach(suppressSteadyNoise)
+
+  for (let frame = 0; frame < validFrames; frame++) {
     weights.forEach((filter, band) => {
       let energy = 0
-      for (const { bin, weight } of filter) energy += (power[bin] ?? 0) * weight
+      for (const { bin, weight } of filter)
+        energy += (power[bin]?.[frame] ?? 0) * weight
       logMel[band * frames + frame] = Math.log(energy + 2 ** -24)
     })
   }
