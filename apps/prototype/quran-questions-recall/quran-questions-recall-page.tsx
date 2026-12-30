@@ -32,6 +32,8 @@ import { StudyRecallSession } from './recall/recall-session'
 import { getVisibleStudyLocation } from '@prototype/src/features/study/study-mushaf-location'
 import { type StudySelection, useStudyMushaf } from './mushaf/use-study-mushaf'
 
+export const studyShellClassName = `${prototypeShellClassName} font-ui-body text-ui-foreground [body:has(&)]:[--theme-background:#fdf7eb] [body:has(&)]:[--theme-surface:var(--theme-background)] [body:has(&)]:[--theme-foreground:#191410] [body:has(&)]:[--theme-primary:#893615] [body:has(&)]:[--theme-primary-hover:#66270e] [body:has(&)]:[--theme-focus:var(--theme-primary)] [body:has(&)]:[--theme-border:#cdbba7] [body:has(&)]:[--theme-muted:#66564b]`
+
 type OpenQuestion = StudySelection & {
   readonly id: string
   readonly trigger: HTMLAnchorElement
@@ -61,9 +63,7 @@ export default function QuranQuestionsRecallPage({
     : 'Loading account…'
 
   return (
-    <main
-      className={`${prototypeShellClassName} font-ui-body text-ui-foreground [body:has(&)]:[--theme-background:#fdf7eb] [body:has(&)]:[--theme-surface:var(--theme-background)] [body:has(&)]:[--theme-foreground:#191410] [body:has(&)]:[--theme-primary:#893615] [body:has(&)]:[--theme-primary-hover:#66270e] [body:has(&)]:[--theme-focus:var(--theme-primary)] [body:has(&)]:[--theme-border:#cdbba7] [body:has(&)]:[--theme-muted:#66564b]`}
-    >
+    <main className={studyShellClassName}>
       {session?.status === 'authenticated' && getAccessToken ? (
         <div className="mx-auto grid max-w-xl grid-cols-1 gap-4 px-4 pb-4">
           <AccountStudy

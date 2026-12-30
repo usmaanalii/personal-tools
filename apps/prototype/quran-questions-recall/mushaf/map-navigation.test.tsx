@@ -38,6 +38,7 @@ it('re-enables the passage link after a map section interrupts navigation', asyn
   const link = await screen.findByRole('link', { name: question.question })
   await user.click(link)
   await user.click(await screen.findByText('Memorisation map'))
+  await user.click(screen.getByRole('button', { name: 'Add section' }))
   await user.type(screen.getByLabelText('Theme'), 'Opening')
   await user.type(screen.getByLabelText('Aayah range'), '2:6')
   await user.click(screen.getByRole('button', { name: 'Save section' }))
@@ -77,6 +78,7 @@ it('focuses the first word of a saved map section', async () => {
     await screen.findByRole('link', { name: 'What is the first word?' }),
   )
   await user.click(screen.getByText('Memorisation map'))
+  await user.click(screen.getByRole('button', { name: 'Add section' }))
   await user.type(screen.getByLabelText('Theme'), 'Opening')
   await user.type(screen.getByLabelText('Aayah range'), '2:6–7')
   await user.click(screen.getByRole('button', { name: 'Save section' }))

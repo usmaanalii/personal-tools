@@ -1,5 +1,7 @@
 import { Button, Input } from '@scratch-pages/ui'
 import { PassageLink } from './reference-button'
+import { StudyTransitions } from './study-transitions'
+import { chapterNames } from '../src/features/mushaf/surah-names'
 import { canRestoreFormFocus } from '../src/components/form-focus'
 import { useState, useRef, type FormEvent } from 'react'
 import { z } from 'zod'
@@ -62,7 +64,9 @@ export function StudyMemoryMap({
     }
   })
 
-  const saved = useRef(false)
+  const focusAddSection = useRef(false)
+  const [editor, setEditor] = useState<'section' | 'transition'>()
+  const adding = editor === 'section'
   const [error, setError] = useState<'range' | 'storage' | 'catalogue'>()
   const [hidden, setHidden] = useState(false)
   const range = useRef<HTMLInputElement>(null)
@@ -71,7 +75,7 @@ export function StudyMemoryMap({
   async function saveSection(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
 
-    if (!sections) return
+    if (!sections || saving) return
 
     const form = event.currentTarget
     const data = new FormData(form)
@@ -117,8 +121,9 @@ export function StudyMemoryMap({
 
       localStorage.setItem(key, JSON.stringify(updated))
       setError(undefined)
-      saved.current = restoreFocus
+      focusAddSection.current = restoreFocus
       setSections(updated)
+      setEditor(undefined)
     } catch {
       setError('storage')
     }
@@ -126,10 +131,11 @@ export function StudyMemoryMap({
 
   const toggleLabel = hidden ? 'Reveal themes' : 'Hide themes'
   const rangeDescription = error === 'range' ? 'map-error' : undefined
+  const surahs = sections?.map(({ passage }) => chapterNames[passage.surah - 1])
 
   return (
     <details className="min-w-0 wrap-anywhere">
-      <summary className="min-h-11 cursor-pointer py-2 font-semibold text-ui-primary">
+      <summary className="min-h-11 cursor-pointer py-2 font-ui-heading text-lg font-semibold text-ui-primary focus-visible:outline-2 focus-visible:outline-ui-focus">
         Memorisation map
       </summary>
 
@@ -137,90 +143,137 @@ export function StudyMemoryMap({
         <p role="alert">Could not read this map in this browser.</p>
       ) : (
         <>
-          <p className="text-sm">
-            Sections link to this question and stay in this browser for your
-            account.
-          </p>
-
           {sections.length > 0 && (
-            <Button variant="outline" onClick={() => setHidden(!hidden)}>
-              {toggleLabel}
-            </Button>
+            <h3 className="mt-4 mb-3 font-ui-heading text-xl font-semibold text-ui-primary">
+              {[...new Set(surahs)].join(' · ')}
+            </h3>
           )}
 
-          <ol aria-label="Map sections" dir="rtl" className="list-decimal ps-6">
+          <ol
+            aria-label="Map sections"
+            dir="rtl"
+            className="ml-2 list-none border-l border-ui-border pl-5"
+          >
             {sections.map(({ id, passage, theme, cue }) => (
-              <li key={id} className="wrap-anywhere py-2">
+              <li
+                key={id}
+                dir="ltr"
+                className="relative grid justify-items-start wrap-anywhere pb-3 before:absolute before:top-4 before:-left-5 before:size-2.5 before:-translate-x-1/2 before:rounded-full before:bg-ui-primary"
+              >
                 <PassageLink passage={passage} openPassage={onOpen} />{' '}
-                {!hidden && <strong dir="auto">{theme}</strong>}{' '}
-                <bdi>{cue}</bdi>
+                {!hidden && (
+                  <strong className="px-2 font-medium" dir="auto">
+                    {theme}
+                  </strong>
+                )}{' '}
+                {cue && <bdi className="px-2 text-sm text-ui-muted">{cue}</bdi>}
               </li>
             ))}
           </ol>
 
-          <form
-            key={sections.length}
-            onSubmit={saveSection}
-            className="grid min-w-0 gap-3 py-3"
-          >
-            <label htmlFor="map-theme" className="grid min-w-0 gap-1">
-              Theme
-              <Input
-                id="map-theme"
-                readOnly={saving}
-                ref={(input) => {
-                  if (!input || !saved.current) return
-
-                  saved.current = false
-                  input.focus()
-                }}
-                name="theme"
-                dir="auto"
-                required
-              />
-            </label>
-
-            <label htmlFor="map-range" className="grid min-w-0 gap-1">
-              Aayah range
-              <Input
-                id="map-range"
-                readOnly={saving}
-                ref={range}
-                aria-invalid={error === 'range'}
-                aria-describedby={rangeDescription}
-                name="range"
-                placeholder="1:1–3"
-                required
-              />
-            </label>
-
-            {error === 'range' && (
-              <p id="map-error" role="alert">
-                Enter one valid aayah or range, such as 1:1–3.
-              </p>
-            )}
-
-            {error === 'catalogue' && (
-              <p role="alert">Could not check the Surah. Try again.</p>
-            )}
-
-            {error === 'storage' && (
-              <p role="alert">
-                Could not save. Check browser storage and try again.
-              </p>
-            )}
-
-            <label htmlFor="map-cue" className="grid min-w-0 gap-1">
-              Cue (optional)
-              <Input id="map-cue" name="cue" dir="auto" readOnly={saving} />
-            </label>
-
-            <Button disabled={saving} type="submit">
-              Save section
+          {sections.length > 0 && !editor && (
+            <Button
+              size="compact"
+              variant="ghost"
+              className="text-ui-primary!"
+              onClick={() => setHidden(!hidden)}
+            >
+              {toggleLabel}
             </Button>
-          </form>
+          )}
+
+          {editor !== 'transition' && (
+            <Button
+              ref={(button) => {
+                if (!button || !focusAddSection.current) return
+
+                focusAddSection.current = false
+                button.focus()
+              }}
+              size="compact"
+              className="text-ui-primary!"
+              variant="ghost"
+              icon={adding ? 'close' : 'add'}
+              disabled={saving}
+              aria-expanded={adding}
+              onClick={() => {
+                setEditor(adding ? undefined : 'section')
+                setError(undefined)
+              }}
+            >
+              {adding ? 'Cancel' : 'Add section'}
+            </Button>
+          )}
+
+          {adding && (
+            <form onSubmit={saveSection} className="grid min-w-0 gap-3 py-3">
+              <label htmlFor="map-theme" className="grid min-w-0 gap-1">
+                Theme
+                <Input
+                  id="map-theme"
+                  readOnly={saving}
+                  ref={focusTheme}
+                  name="theme"
+                  dir="auto"
+                  required
+                />
+              </label>
+
+              <label htmlFor="map-range" className="grid min-w-0 gap-1">
+                Aayah range
+                <Input
+                  id="map-range"
+                  readOnly={saving}
+                  ref={range}
+                  aria-invalid={error === 'range'}
+                  aria-describedby={rangeDescription}
+                  name="range"
+                  placeholder="1:1–3"
+                  required
+                />
+              </label>
+
+              {error === 'range' && (
+                <p id="map-error" role="alert">
+                  Enter one valid aayah or range, such as 1:1–3.
+                </p>
+              )}
+
+              {error === 'catalogue' && (
+                <p role="alert">Could not check the Surah. Try again.</p>
+              )}
+
+              {error === 'storage' && (
+                <p role="alert">
+                  Could not save. Check browser storage and try again.
+                </p>
+              )}
+
+              <label htmlFor="map-cue" className="grid min-w-0 gap-1">
+                Cue (optional)
+                <Input id="map-cue" name="cue" dir="auto" readOnly={saving} />
+              </label>
+
+              <Button disabled={saving} type="submit">
+                Save section
+              </Button>
+            </form>
+          )}
         </>
+      )}
+
+      {question.answer?.trim() && !adding && (
+        <StudyTransitions
+          accountId={accountId}
+          questionId={question.id}
+          adding={editor === 'transition'}
+          onToggle={() => setEditor(editor ? undefined : 'transition')}
+        />
       )}
     </details>
   )
+}
+
+function focusTheme(input: HTMLInputElement | null) {
+  input?.focus()
 }

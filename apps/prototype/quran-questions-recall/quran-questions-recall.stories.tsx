@@ -1,5 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import QuranQuestionsRecallPage from './quran-questions-recall-page'
+import QuranQuestionsRecallPage, {
+  studyShellClassName,
+} from './quran-questions-recall-page'
+import { StudyMemoryMap } from './study-memory-map'
 import { StudyQuestionList } from './study-question-list'
 import { ComparisonAnswer, ComparisonPreview } from './comparison-answer'
 import {
@@ -34,6 +37,58 @@ type Story = StoryObj<typeof meta>
 export const Loading: Story = {}
 export const Empty: Story = { args: { questions: [] } }
 export const Failure: Story = { args: { failed: true } }
+
+const mapQuestion = {
+  id: crypto.randomUUID(),
+  question: 'How do these aayahs connect?',
+  answer: 'Consider the change of speaker.',
+  page: null,
+  edition: null,
+  surah: null,
+  aayah: null,
+  word: null,
+}
+
+export const MemorisationMap: Story = {
+  parameters: { layout: 'fullscreen' },
+  beforeEach: () => {
+    const mapKey = `study-map:storybook:${mapQuestion.id}`
+    const transitionsKey = `study-transitions:storybook:${mapQuestion.id}`
+    const sections = [
+      { start: 65, end: 65, theme: 'Worship and patience' },
+      { start: 66, end: 67, theme: 'Resurrection' },
+      { start: 68, end: 70, theme: 'Gathering' },
+    ].map(({ start, end, theme }) => ({
+      id: crypto.randomUUID(),
+      passage: { surah: 19, start, end },
+      theme,
+      cue: '',
+    }))
+
+    localStorage.setItem(mapKey, JSON.stringify(sections))
+    localStorage.setItem(
+      transitionsKey,
+      JSON.stringify([{ passage: { surah: 19, start: 65, end: 66 } }]),
+    )
+
+    return () => {
+      localStorage.removeItem(mapKey)
+      localStorage.removeItem(transitionsKey)
+    }
+  },
+  render: () => (
+    <div className={`${studyShellClassName} mx-auto max-w-xl p-4`}>
+      <StudyMemoryMap
+        accountId="storybook"
+        question={mapQuestion}
+        onOpen={() => {}}
+      />
+    </div>
+  ),
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByText('Memorisation map'))
+  },
+}
 
 export const Sequence: Story = {
   parameters: { layout: 'padded' },

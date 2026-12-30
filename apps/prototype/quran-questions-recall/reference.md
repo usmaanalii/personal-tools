@@ -164,11 +164,13 @@ If the browser saves a rating but loses your place in the session, you may see t
 
 ## Memorisation maps and transitions
 
-Open a saved question and expand **Memorisation map**. Enter a theme, one aayah or range such as `19:65–66`, and an optional cue. **Save section** adds it to the end of the map for this question. Reopen the question to see the sections in the same order. **Hide themes** leaves the references and cues visible. Use **Reveal themes** to check your recall.
+Open a saved question, expand **Memorisation map** and choose **Add section**. Enter a theme, one aayah or range such as `19:65–66`, and an optional cue. **Save section** adds it to the end of the map. If the reference is invalid, correct the range and save again. The theme and cue stay in the form. **Hide themes** leaves the references and cues visible. **Reveal themes** restores the same order.
 
 Choose a section’s reference to open its first aayah. If the question records an edition and page for that starting aayah, the section keeps them even after you switch editions. Otherwise the reader uses the QUL index and leaves the saved edition unset.
 
-On an answered question, expand **Practise transitions**. Enter the preceding aayah, for example `19:65`, and choose **Save transition**. Choose **Review 19:65–66** to read the cue. Recite what comes next, then choose **Reveal next opening** to check the first three words. Choose **Recalled** or **Try again**, then **Return to explanation**. A transition stays within one Surah.
+On an answered question, choose **Add transition** in the map. Enter the preceding aayah, for example `19:65`, and choose **Save transition**. A transition stays within one surah. Under **Saved transitions**, choose **Review 19:65–66**. If the text is unavailable, choose the same entry to retry.
+
+Read the last four words of the aayah, or the whole aayah if it is shorter. Recite what comes next, then choose **Reveal next opening** to check the first three words. Choose **Recalled** or **Try again** to save the result for this transition. **Back** returns to its row. You can also go back before rating.
 
 This browser stores maps, transitions and the latest transition result separately for each signed-in account. They do not sync across devices. Clearing site data removes them.
 

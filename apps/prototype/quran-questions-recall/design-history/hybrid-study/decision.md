@@ -121,6 +121,16 @@ Review the ending. Only Reveal next opening exposes the verified opening and rat
 
 {{evidence: map}}
 
+### D8 in the Memorisation Map story
+
+In **Prototypes → Quran Questions & Recall → Memorisation Map**, choose **Review 19:65–66** and then **Reveal next opening**. The local captures show the same synthetic map at 390 × 844 px. The recorded revision identifies the base used for the captures.
+
+{{evidence: d8-map, d8-cue, d8-reveal}}
+
+The ivory background, sienna markers and fine line follow the board. The map stays inside the saved question. Full references distinguish sections from different surahs, and **Add section** has a visible label. The saved row uses the reference so it can load without fetching Arabic. Opening it brings up a full ivory backdrop that keeps the question and its editing controls out of practice.
+
+The example uses QUL 1405H page 310. Practice takes up to four words from the ending and three from the opening. The shared buttons give Reveal and Recalled a solid sienna background. The apricot underline appears only after reveal. Back and Escape return to the selected row.
+
 ## D9 Mistake history
 
 [#284](https://github.com/usmaanalii/personal-tools/issues/284) · [Log, inspect and return](https://github.com/usmaanalii/personal-tools/blob/main/apps/prototype/quran-questions-recall/design-history/hybrid-study/evidence/mistakes.jpg)
