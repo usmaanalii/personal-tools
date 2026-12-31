@@ -20,9 +20,11 @@ The 1–9 pattern continues after graduation for accounts with a ten-day cycle. 
 
 Without a cycle, the original 1–9 reading graduates the passage immediately and ends its schedule.
 
+The sunrise icon in **Today** shows the deadline. After midnight the previous day stays open while any of its scheduled readings remain unfinished, up to local sunrise or the 6 am fallback. As soon as those readings are complete, **Today** advances and **Completed yesterday** holds the previous queue. The next queue can start before sunrise. The planner keeps the original scheduled and actual recitation dates. Section choices persist per account in the current tab until the session ends.
+
 **Today** opens one reading. Use **Up next** and **Overdue** for the others, even on a rest day. If you miss Monday, Tuesday still offers both readings. Completing either leaves Wednesday’s schedule unchanged. **This week** has expandable days and an optional **Grid view**. Open **Future readings** for the next 90 days by date or by page. Search **All pages** by page number or surah. Choose **Compare stages** to see the progression grid.
 
-For QUL 1405H, choose **Paste image** or **Upload image**. Check the whole page and printed number against the detected marks. **Change image** lets you check another screenshot and confirm replacement. Use **Edit reading** for a previously saved result. Each aayah keeps its marks together. Tap **Full aayah** for context. If text is unavailable, the reference remains visible. Choose **Enter mistakes manually** to skip recognition. Other editions open with manual entry.
+For QUL 1405H, choose **Paste image** or **Upload image**. Check the whole page and printed number against the detected marks. **Change image** lets you check another screenshot and confirm replacement. Use **Edit reading** for a previously saved result. Each aayah keeps its marks together. A first-word mark includes the end and number of the preceding aayah when available in the same surah. Tap **Full aayah** for context. If text is unavailable, the reference remains visible. Choose **Enter mistakes manually** to skip recognition. Other editions open with manual entry.
 
 Enter a count or leave it blank for an unknown result. Enter zero explicitly for a clean reading. You can record the local recitation date and time before choosing **Complete**. The calendar shows the count and completion date under the original scheduled date. It returns to the saved passage unless you moved to another control.
 

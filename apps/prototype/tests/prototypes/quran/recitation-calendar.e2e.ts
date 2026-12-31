@@ -581,8 +581,7 @@ test('shows the 22 December completion in both views after reloading in Tokyo', 
   })
 
   await page.reload()
-  await page.getByText('This week', { exact: true }).click()
-  await page.getByText('Grid view').click()
+  await expect(calendar).toBeVisible()
 
   await expect(
     calendar.getByRole('columnheader', { name: '23 Dec' }),

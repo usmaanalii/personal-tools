@@ -183,9 +183,13 @@ export function PracticePassages({
 
       <span>{suggestion.reason}</span>
 
-      {suggestion.missingPrevious && <span>Previous aayah unavailable.</span>}
+      {suggestion.missingPrevious && (
+        <span>Previous aayah outside this assignment.</span>
+      )}
 
-      {suggestion.missingNext && <span>Following aayah unavailable.</span>}
+      {suggestion.missingNext && (
+        <span>Following aayah outside this assignment.</span>
+      )}
 
       <SalahPassage
         page={page}

@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest'
-import { revisionDay } from './revision-day'
+import { completionGroup, revisionDay } from './revision-day'
 
 it('uses the sunrise on the following local date through the displayed minute boundary', () => {
   vi.stubEnv('TZ', 'Europe/London')
@@ -48,4 +48,29 @@ it('uses the same fallback during polar night', () => {
     at: Date.parse('2026-12-22T06:00:00'),
     solar: false,
   })
+})
+
+it('opens the local day at midnight on a rest day and only once before sunrise', () => {
+  const day = revisionDay(new Date('2026-12-22T00:00:00'), undefined, [])
+  expect(day.today).toBe('2026-12-22')
+  expect(day.deadline.at).toBe(Date.parse('2026-12-23T06:00:00'))
+})
+
+it('keeps an untimed overnight save in yesterday after the cutoff and leaves a later catch-up in today', () => {
+  const day = revisionDay(new Date('2026-12-22T08:00:00'))
+  const read = {
+    scheduled_date: '2026-12-21',
+    completed_date: '2026-12-22',
+    mistakes: null,
+    recorded_at: new Date('2026-12-22T01:00:00').toISOString(),
+  }
+  expect(completionGroup(read, day)).toBe('yesterday')
+  const late = {
+    ...read,
+    recorded_at: new Date('2026-12-22T06:00:00').toISOString(),
+  }
+  expect(completionGroup(late, day)).toBe('today')
+  expect(completionGroup({ ...late, recited_at: read.recorded_at }, day)).toBe(
+    'yesterday',
+  )
 })

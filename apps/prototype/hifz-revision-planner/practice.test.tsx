@@ -183,8 +183,12 @@ it('saves eight corrected events, shows two for 17:92 in history and limits prac
   expect(
     await screen.findByText('Suggested for salah · 17:90–95'),
   ).toBeVisible()
-  expect(screen.getByText('Previous aayah unavailable.')).toBeVisible()
-  expect(screen.getByText('Following aayah unavailable.')).toBeVisible()
+  expect(
+    screen.getByText('Previous aayah outside this assignment.'),
+  ).toBeVisible()
+  expect(
+    screen.getByText('Following aayah outside this assignment.'),
+  ).toBeVisible()
   expect(saved).toEqual([
     expect.objectContaining({
       mistakes: 8,
