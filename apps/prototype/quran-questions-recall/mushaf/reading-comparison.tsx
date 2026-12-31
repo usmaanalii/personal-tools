@@ -28,6 +28,11 @@ import { ReferenceButton } from '../reference-button'
 import { ComparisonAnswer, isDisputed } from '../comparison-answer'
 import { getRecallTargets } from './recall-targets'
 import {
+  DirectRecall,
+  recallPassageClass,
+  type SaveRating,
+} from './direct-recall'
+import {
   MushafPage,
   type MushafSource,
 } from '@prototype/src/features/mushaf/mushaf-page'
@@ -100,7 +105,7 @@ export function ReadingComparison(props: {
   readonly reading?: ReadingControls
   readonly questions?: readonly StudyQuestion[]
   readonly comparison: SavedComparison
-  readonly onRecalled: (sessionId: string) => void
+  readonly onRate: SaveRating
   readonly question: Pick<
     StudyQuestion,
     'question' | 'answer' | 'passages' | 'answer_support' | 'capture_details'
@@ -195,7 +200,7 @@ function ComparisonDialog(props: DialogProps) {
 
 function ComparisonPanel({
   reading,
-  onRecalled,
+  onRate,
   action,
   activePassage,
   comparison,
@@ -219,8 +224,6 @@ function ComparisonPanel({
   const match = getMatch(comparison, selected)
   const recalling = action === 'Recall'
   const [revealed, setRevealed] = useState(false)
-  const [sessionId] = useState(() => crypto.randomUUID())
-  const [saveFailed, setSaveFailed] = useState(false)
   const [targets, setTargets] = useState<Awaited<
     ReturnType<typeof getRecallTargets>
   > | null>()
@@ -304,50 +307,78 @@ function ComparisonPanel({
       ?.scrollIntoView({ block: 'center' })
   }, [firstWord])
 
-  return (
-    <>
-      <div ref={sheet} className="mx-auto w-full max-w-xl overflow-y-auto px-4">
-        {(!recalling || targets) && (
-          <MushafPage
-            reading={reading}
-            source={source}
-            number={number}
-            onPageReady={setPrinted}
-            concealedWords={targets?.refs
-              .filter((ref) => !revealed || getAayahReference(ref) !== selected)
-              .concat(targets.pending)}
-            highlightedWords={
-              targets?.refs ?? highlighted.map(({ ref }) => ref)
-            }
-          />
-        )}
+  const reader = (
+    <div
+      ref={sheet}
+      className={`mx-auto w-full max-w-xl overflow-y-auto px-4 ${recalling ? recallPassageClass : ''}`}
+    >
+      {(!recalling || targets) && (
+        <MushafPage
+          reading={reading}
+          source={source}
+          number={number}
+          onPageReady={setPrinted}
+          concealedWords={targets?.refs
+            .filter((ref) => !revealed || getAayahReference(ref) !== selected)
+            .concat(targets.pending)}
+          highlightedWords={targets?.refs ?? highlighted.map(({ ref }) => ref)}
+        />
+      )}
+    </div>
+  )
+
+  const navigation = (
+    <div className="flex items-center justify-between gap-2">
+      <div dir="rtl" className="flex gap-2">
+        {[left, right].map((reference) => (
+          <Button
+            key={reference}
+            ref={selected === reference ? activePassage : undefined}
+            variant="ghost"
+            size="compact"
+            aria-pressed={selected === reference}
+            onClick={() => void selectPassage(reference)}
+          >
+            <bdi dir="ltr">{reference}</bdi>
+          </Button>
+        ))}
       </div>
 
+      <div className="flex">
+        {reading && <ReadingSheet controls={reading} page={number} />}
+
+        <DialogClose asChild>
+          <IconButton icon="close" label="Close comparison" />
+        </DialogClose>
+      </div>
+    </div>
+  )
+
+  if (targets)
+    return (
+      <>
+        {reader}
+
+        <DirectRecall
+          position={1}
+          total={1}
+          navigation={navigation}
+          page={page}
+          prompt={targets.prompt}
+          answer={targets.blocked ? undefined : comparison.entry.recall.reveal}
+          revealed={revealed}
+          onReveal={() => setRevealed(true)}
+          onRate={onRate}
+        />
+      </>
+    )
+
+  return (
+    <>
+      {reader}
+
       <div className="flex max-h-[48dvh] min-w-0 flex-col border-t border-ui-border lg:max-h-none lg:border-s lg:border-t-0">
-        <div className="flex items-center justify-between gap-2 px-4 py-2">
-          <div dir="rtl" className="flex gap-2">
-            {[left, right].map((reference) => (
-              <Button
-                key={reference}
-                ref={selected === reference ? activePassage : undefined}
-                variant="ghost"
-                size="compact"
-                aria-pressed={selected === reference}
-                onClick={() => void selectPassage(reference)}
-              >
-                <bdi dir="ltr">{reference}</bdi>
-              </Button>
-            ))}
-          </div>
-
-          <div className="flex">
-            {reading && <ReadingSheet controls={reading} page={number} />}
-
-            <DialogClose asChild>
-              <IconButton icon="close" label="Close comparison" />
-            </DialogClose>
-          </div>
-        </div>
+        <div className="px-4 py-2">{navigation}</div>
 
         <div className="space-y-2 overflow-y-auto px-4 pb-4 wrap-anywhere">
           {failed && (
@@ -367,62 +398,6 @@ function ComparisonPanel({
                 </p>
               ) : (
                 <p role="status">Checking both passages…</p>
-              )}
-            </>
-          )}
-
-          {targets && (
-            <>
-              <DialogTitle
-                dir="auto"
-                aria-live="polite"
-                className="m-0 text-xl font-semibold"
-              >
-                {revealed && !targets.blocked
-                  ? comparison.entry.recall.reveal
-                  : comparison.entry.recall.prompt}
-              </DialogTitle>
-
-              <div className="flex flex-wrap gap-2">
-                <Button
-                  variant={revealed ? 'outline' : 'primary'}
-                  onClick={() => {
-                    setSaveFailed(false)
-                    setRevealed(!revealed)
-                  }}
-                >
-                  {revealed ? 'Try again' : 'Reveal answer'}
-                </Button>
-
-                {revealed && targets.blocked && (
-                  <p role="status">
-                    This answer would reveal another question. Shared words stay
-                    covered.
-                  </p>
-                )}
-
-                {revealed && !targets.blocked && (
-                  <DialogClose asChild>
-                    <Button
-                      onClick={(event) => {
-                        try {
-                          onRecalled(sessionId)
-                        } catch {
-                          event.preventDefault()
-                          setSaveFailed(true)
-                        }
-                      }}
-                    >
-                      Recalled
-                    </Button>
-                  </DialogClose>
-                )}
-              </div>
-
-              {saveFailed && (
-                <p role="alert">
-                  Could not save your rating. Select Recalled to retry.
-                </p>
               )}
             </>
           )}
