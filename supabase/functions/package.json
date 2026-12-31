@@ -29,9 +29,9 @@
     "check:deno": "deno check --frozen --config quran-reader/deno.json quran-reader/index.ts && deno check --frozen --config prototype-quran-vocabulary-tracker/deno.json prototype-quran-vocabulary-tracker/index.ts prototype-vocabulary-identities/preview.ts && deno check --frozen --config mushaf-reader/deno.json mushaf-reader/index.ts mushaf-reader/run.ts mushaf-reader/freshness.ts && deno check --frozen --config account-deletion/deno.json account-deletion/index.ts"
   },
   "devDependencies": {
-    "@types/node": "26.6.6",
+    "@types/node": "26.6.12",
     "@vitest/coverage-v8": "5.1.0",
-    "msw": "3.0.10",
+    "msw": "3.0.13",
     "typescript": "7.0.2",
     "vitest": "5.1.0"
   },
