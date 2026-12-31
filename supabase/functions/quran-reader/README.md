@@ -72,6 +72,16 @@ If the production check fails, repeat steps 2–4 with `prelive`.
 - A production response with only chapters 1 and 2 can indicate production permission has not been granted to the selected app, or the production credentials were not installed. Check access in the Quran Foundation Developer Console.
 - After changing secrets, redeploy `quran-reader` so running instances reload configuration and discard cached tokens. Never diagnose by printing secret values or token responses.
 
+### Trace a chapter failure
+
+1. Use the UTC time and the full `Request` UUID in the chapter diagnostic. The local `Reference` and frontend `Build` cannot identify a function invocation. If the status is unknown, check the last milestone. Without a readable response, the browser cannot confirm an origin rejection, a gateway failure or a Reader failure.
+2. Search the project's `quran-reader` function logs near that time for the exact `requestId` and operation `load-chapters`. Reader writes one JSON line under 1 kB on final failure. It includes elapsed milliseconds, the function version and one cause. Check configuration for `server-configuration`, provider permissions for `provider-credentials`, upstream availability for `http`, response shape for `schema`, the existing time budget for `deadline` and request budgets for `rate-limit`. Keep request data, credentials, SQL and raw errors out of logs and tickets.
+3. Match `functionVersion` to the [verified backend deployment](../../../.github/workflows/README.md#verification-and-recovery) for this project. Reader reads the numeric suffix of [`DENO_DEPLOYMENT_ID`](https://supabase.com/docs/guides/functions/secrets). A null version means no verified version was available from the runtime. Never substitute the isolate ID.
+
+Successful responses, recovered token refreshes, cancellations and input errors produce no failure record. A browser can also fail while decoding a successful response. Missing logs alone prove nothing. Check promptly because [retention depends on the plan](https://supabase.com/pricing) and [function log limits](https://supabase.com/docs/guides/functions/limits) apply.
+
+On an authorised test deployment, confirm that an allowed browser can preflight with the existing headers and read distinct IDs on a valid GET and a GET with `?invalid=1` (400). Check a denied origin in the browser and compare gateway and function logs. With a controlled configuration failure in an isolated project, match the 503 ID to exactly one record and the verified run. Confirm separately that a gateway rejection never reached Reader. Record the project, revision, run and outcomes without copying request data.
+
 ## Compose Reader sources
 
 For a server-side prototype, import `createReaderHandler` from `edge-functions/quran-reader/reader-http`. Supply an origin list and the [content reads](reader-content.ts) or [dictionary pages](dictionary-pages.ts) you need. Create the handler once per worker.

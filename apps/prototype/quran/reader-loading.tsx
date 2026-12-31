@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { ReaderLayout } from './reader-layout'
 import { ReadingPanel } from './reading-panel'
 import { ChapterRequestStatus } from '@prototype/src/components/chapter-browser'
+import type { ChapterFailure } from '@prototype/src/features/quran/chapter-failure'
 
 export function VerseSkeleton() {
   return (
@@ -31,7 +32,11 @@ export function ReaderLoading({
   toolbar,
 }: {
   readonly message?: string
-  readonly failure?: { readonly message: string; readonly onRetry: () => void }
+  readonly failure?: {
+    readonly message: string
+    readonly diagnostic?: ChapterFailure['diagnostic']
+    readonly onRetry: () => void
+  }
   readonly toolbar?: ReactNode
 }) {
   return (
@@ -56,6 +61,7 @@ export function ReaderLoading({
           <ChapterRequestStatus
             failed
             message={failure.message}
+            diagnostic={failure.diagnostic}
             onRetry={failure.onRetry}
           />
         ) : (

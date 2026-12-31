@@ -213,6 +213,7 @@ export function ReaderFind({
           {state.status === 'error' && (
             <ChapterRequestStatus
               message={state.message}
+              diagnostic={state.diagnostic}
               failed
               onRetry={retry}
             />

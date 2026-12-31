@@ -12,6 +12,7 @@ import {
 import {
   type ReaderContent,
   ReaderContentNotFound,
+  ReaderHttpError,
   ReaderRateLimited,
 } from './reader-content.ts'
 import { readerTimeoutMs } from './wait-for-source.ts'
@@ -21,6 +22,7 @@ import {
 } from './word-composition.ts'
 import {
   ChapterCatalogueSchema,
+  chapterProblems,
   VersePagePathSchema,
   VersePageQuerySchema,
 } from '../../../packages/api-contracts/src/quran-reading.ts'
@@ -69,6 +71,7 @@ type DictionaryReader<Pages> =
   | (Pages & DictionarySource)
 
 export type ReaderOptions = {
+  readonly deploymentId?: string | undefined
   readonly lane?: DictionaryReader<DictionaryPages['lane']>
   readonly mufradat?: DictionaryReader<DictionaryPages['mufradat']>
   readonly origins: readonly string[]
@@ -78,20 +81,32 @@ export type ReaderOptions = {
 }
 
 const readerProblems = new Map([
-  [400, { title: 'Bad Request', code: 'INVALID_QUERY' }],
-  [403, { title: 'Forbidden', code: 'ORIGIN_NOT_ALLOWED' }],
+  ...chapterProblems,
   [404, { title: 'Not Found', code: 'OCCURRENCE_NOT_FOUND' }],
-  [405, { title: 'Method Not Allowed', code: 'METHOD_NOT_ALLOWED' }],
-  [429, { title: 'Too Many Requests', code: 'RATE_LIMITED' }],
-  [502, { title: 'Bad Gateway', code: 'UPSTREAM_UNAVAILABLE' }],
-  [503, { title: 'Service Unavailable', code: 'CONTENT_UNAVAILABLE' }],
 ])
 
 function providerStatus(cause: unknown) {
   return cause instanceof ReaderRateLimited ? 429 : 502
 }
 
+function getChapterCause(error: unknown) {
+  if (error instanceof DOMException && error.name === 'TimeoutError')
+    return 'deadline'
+  if (error instanceof ReaderRateLimited) return 'rate-limit'
+  if (error instanceof SyntaxError || error instanceof ZodError) return 'schema'
+  if (!(error instanceof ReaderHttpError)) return 'http'
+  if (error.status === 429) return 'rate-limit'
+  if (error.status === 401 || error.status === 403)
+    return 'provider-credentials'
+
+  return 'http'
+}
+
 export function createReaderHandler(config: ReaderOptions & ReaderContent) {
+  const version = Number(
+    /^[a-z0-9]+_[a-f0-9-]+_([1-9]\d*)$/i.exec(config.deploymentId ?? '')?.[1],
+  )
+  const functionVersion = Number.isSafeInteger(version) ? version : null
   const {
     lane,
     mufradat,
@@ -149,9 +164,38 @@ export function createReaderHandler(config: ReaderOptions & ReaderContent) {
         ? !acceptsRequestWithoutOrigin(request.method, pathRoute)
         : !config.origins.includes(origin)
 
+    const requestId =
+      chapterCatalogue && !originRejected && request.method !== 'OPTIONS'
+        ? crypto.randomUUID()
+        : undefined
+    const started = performance.now()
+
+    function reportFailure(
+      cause: 'server-configuration' | ReturnType<typeof getChapterCause>,
+    ) {
+      if (!requestId || request.signal.aborted) return
+
+      try {
+        console.error(
+          JSON.stringify({
+            requestId,
+            operation: 'load-chapters',
+            cause,
+            elapsedMs: Math.round(performance.now() - started),
+            functionVersion,
+          }),
+        )
+      } catch {
+        // Logging must never replace the original response.
+        return
+      }
+    }
+
     const headers = {
+      ...(requestId && { 'X-Request-Id': requestId }),
       ...(!originRejected &&
         origin !== null && {
+          ...(requestId && { 'Access-Control-Expose-Headers': 'X-Request-Id' }),
           'Access-Control-Allow-Origin': origin,
           'Access-Control-Allow-Headers': 'apikey, content-type',
           'Access-Control-Allow-Methods': `${readerReadMethod}, OPTIONS`,
@@ -295,8 +339,12 @@ export function createReaderHandler(config: ReaderOptions & ReaderContent) {
       (chapterCatalogue && !readChapters) ||
       (versePage && !readPage) ||
       (occurrence && !readWord)
-    )
+    ) {
+      reportFailure('server-configuration')
+
       return error('Quran content is not configured yet.', 503)
+    }
+
     if (Date.now() - windowStartMs >= 60_000) {
       windowStartMs = Date.now()
       requestCount = 0
@@ -310,14 +358,24 @@ export function createReaderHandler(config: ReaderOptions & ReaderContent) {
       error('Too many requests. Please try again shortly.', 429, {
         ...headers,
         'Retry-After': String(seconds),
-        ...(origin && { 'Access-Control-Expose-Headers': 'Retry-After' }),
+        ...(origin && {
+          'Access-Control-Expose-Headers': requestId
+            ? 'Retry-After, X-Request-Id'
+            : 'Retry-After',
+        }),
       })
     const remaining = Math.ceil((explorerResume - Date.now()) / 1000)
 
     if (explorer && remaining > 0) return retryLater(remaining)
 
-    if (requestCount >= attemptLimit || (!reading && otherCount >= otherLimit))
+    if (
+      requestCount >= attemptLimit ||
+      (!reading && otherCount >= otherLimit)
+    ) {
+      reportFailure('rate-limit')
+
       return retryLater(60)
+    }
 
     requestCount++
     if (!reading) otherCount++
@@ -454,6 +512,8 @@ export function createReaderHandler(config: ReaderOptions & ReaderContent) {
 
       return error('Invalid content request.', 400)
     } catch (cause) {
+      if (chapterCatalogue) reportFailure(getChapterCause(cause))
+
       if (cause instanceof InvalidWordContinuation)
         return error(
           'Invalid or expired word continuation.',

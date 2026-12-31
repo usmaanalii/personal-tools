@@ -253,7 +253,12 @@ async function backend() {
       record: (slug, version, outcome) => {
         const release =
           version === undefined ? slug : `${slug} version ${version}`
-        summary(`- ${release}: ${outcome}`)
+        const result =
+          outcome === 'verified'
+            ? `verified deployment ${revision.sha} in run ${env.GITHUB_RUN_ID}`
+            : outcome
+
+        summary(`- ${release}: ${result}`)
       },
       smoke: async (slug) => {
         try {
