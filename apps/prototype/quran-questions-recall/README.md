@@ -51,11 +51,13 @@ For the approved redesign, see [Hybrid study and recall](design-history/hybrid-s
 
 ## Find, edit or import a question
 
-1. For the page you’re reading, open **Page menu → Page notes**. Tap a question below its Arabic excerpt. Use the back arrow to return to that row.
+1. For the page you’re reading, open **Page menu → Page notes**. Words covered for recall stay hidden in the Arabic excerpt. Tap a question below it. Use the back arrow to return to that row.
 2. To look across pages, choose **Library**. Search for a word such as `opening`, then replace it with `1:1`. **Filters** narrows the list by Surah, topic, favourite or unanswered status. **Reset** clears the search and filters and puts the cursor back in search.
 3. Tap a result to read the question and current answer. Use the back arrow to return to the same result with the search and filters intact. If you open a passage, tap **Return to library results** in the reader.
 
 **Unlinked** means the question has no confirmed passage. Use **+** beside Library to add one. If the list fails to load, tap **Retry questions**.
+
+If **Related questions** appears when you save a draft, choose **Open existing** to check a match. Use the back arrow or **Return to draft** to resume editing.
 
 ![Page notes groups saved questions under their passage](screenshots/page-notes.png)
 

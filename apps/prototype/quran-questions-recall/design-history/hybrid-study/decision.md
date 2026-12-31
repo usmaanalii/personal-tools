@@ -171,7 +171,7 @@ The paired Chromium captures use the same synthetic questions on page 1. The 390
 
 {{evidence: d5-before-1440-question, d5-after-1440-question, d5-after-1440-tools}}
 
-In the local build, keyboard return restored the focused row and position in both lists. Library also retained the query and Surah filter. A long unbroken question and twelve references fit at all three widths. The new row links and tool controls measured at least 44 px high. Chromium exposed the reference, question, answer, disclosure state and named action groups in its accessibility tree. Spoken screen reader output and live account storage remain unverified.
+In the local build, keyboard return restored the focused row and position in both lists. Library also retained the query and Surah filter. A long unbroken question and twelve references fit at all three widths. The new row links and tool controls measured at least 44 px high. Chromium exposed the reference, question, answer, disclosure state and named action groups in its accessibility tree. The [preview tester](https://github.com/usmaanalii/personal-tools/issues/280#issuecomment-8262328051) confirmed VoiceOver output and that saved questions persisted after refresh.
 
 ## D6 Question editor
 

@@ -25,6 +25,7 @@ export function QuestionDetail({
   detail,
   questions,
   comparing,
+  focusOnOpen = true,
   mushaf,
   showOriginalPage,
   updateQuestion,
@@ -38,6 +39,7 @@ export function QuestionDetail({
   readonly detail: StudyQuestion
   readonly questions: readonly StudyQuestion[] | undefined
   readonly comparing: boolean
+  readonly focusOnOpen?: boolean
   readonly mushaf: Pick<
     ReturnType<typeof useStudyMushaf>,
     'originStatus' | 'openPassage' | 'openOriginalPage' | 'cancelQuestionPage'
@@ -58,9 +60,13 @@ export function QuestionDetail({
     'idle' | 'saving' | 'failed'
   >('idle')
   const detailHeading = useRef<HTMLHeadingElement>(null)
+  const focusHeading = useRef(focusOnOpen)
 
   useEffect(() => {
     setFavouriteStatus('idle')
+
+    if (!focusHeading.current) return
+
     if (comparing) {
       const frame = requestAnimationFrame(() => detailHeading.current?.focus())
 

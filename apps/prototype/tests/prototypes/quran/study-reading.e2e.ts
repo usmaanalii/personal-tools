@@ -79,12 +79,17 @@ test('Library keeps search in view and returns to the same question at the same 
   page,
   baseURL,
 }) => {
-  const questions = Array.from({ length: 16 }, (_, index) => ({
-    question: `Opening exercise ${index + 1}`,
-    answer: null,
-    surah: 1,
-    aayah: 1,
-  }))
+  const questions = Array.from(
+    { length: 16 },
+    (_, index): Partial<StudyQuestion> => ({
+      question: `Opening exercise ${index + 1}`,
+      answer: null,
+      edition: 'qul-1405h',
+      page: 1,
+      surah: 1,
+      aayah: 1,
+    }),
+  )
 
   await signInToReader(page, baseURL, 1, questions)
   await page.getByRole('button', { name: 'Page menu' }).click()

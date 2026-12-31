@@ -266,6 +266,8 @@ function AccountStudy({
   }, [open])
 
   function closeQuestion() {
+    if (comparison?.openedId) return editor.review.returnToDraft()
+
     if (!open) return
 
     returning.current = open
@@ -403,12 +405,16 @@ function AccountStudy({
         visible={!directView && !library && Boolean(questions || loadFailed)}
         mushaf={mushaf}
         editor={editor}
-        notes={
+        renderNotes={(concealedWords) => (
           <>
             <StudyQuestionList
               key={page}
               questions={questions}
-              page={{ words: visibleWords, edition: shownEdition }}
+              page={{
+                words: visibleWords,
+                edition: shownEdition,
+                concealedWords,
+              }}
               failed={loadFailed}
               headingRef={notesHeading}
               onOpen={(question, trigger) => {
@@ -431,7 +437,7 @@ function AccountStudy({
               Reader
             </a>
           </>
-        }
+        )}
       />
 
       {library && !directView && !historyOpen && (
@@ -580,6 +586,7 @@ function AccountStudy({
           detail={detail}
           questions={questions}
           comparing={Boolean(comparison?.openedId)}
+          focusOnOpen={!draft || Boolean(comparison?.openedId)}
           mushaf={mushaf}
           showOriginalPage={directView || library}
           updateQuestion={updateQuestion}
@@ -589,7 +596,7 @@ function AccountStudy({
               ? undefined
               : (trigger) => startDraft(trigger, { parentId: detail.id })
           }
-          onClose={open ? closeQuestion : undefined}
+          onClose={openedId ? closeQuestion : undefined}
         />
       )}
     </>

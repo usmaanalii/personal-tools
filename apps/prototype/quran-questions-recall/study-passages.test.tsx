@@ -180,7 +180,7 @@ it('shows the same question once under either linked Surah', async () => {
 })
 
 it('resets a collapsed Surah filter and returns focus to search', async () => {
-  const entry = buildQuestion({ surah: 1, aayah: 1 })
+  const entry = buildQuestion({ passages: [{ surah: 1, start: 1, end: 1 }] })
   server.use(http.get(questions, () => HttpResponse.json([entry])))
 
   const { user } = renderQuranQuestionsRecallPage(

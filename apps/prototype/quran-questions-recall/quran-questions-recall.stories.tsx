@@ -552,7 +552,7 @@ function MistakeExample() {
           mushaf={mushaf}
           questions={[]}
           editor={editor}
-          notes={null}
+          renderNotes={() => null}
           readingNote={false}
         />
       </div>

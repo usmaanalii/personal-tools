@@ -20,6 +20,7 @@ import {
 } from './study-search'
 import { EditorExcerpt, type ExcerptWords } from './questions/editor-excerpt'
 import { getVisibleStudyLocation } from '@prototype/src/features/study/study-mushaf-location'
+import type { MushafPageProps } from '@prototype/src/features/mushaf/mushaf-page'
 import type { MushafSource } from '@prototype/src/features/mushaf/mushaf-source'
 
 async function loadPassageText() {
@@ -42,6 +43,7 @@ export function StudyQuestionList({
   readonly page?: {
     readonly words: ExcerptWords
     readonly edition: MushafSource['edition']
+    readonly concealedWords: MushafPageProps['concealedWords']
   }
 }) {
   const library = !page
@@ -313,6 +315,7 @@ export function StudyQuestionList({
                 label={label}
                 reference={location.aayah}
                 words={page.words}
+                concealedWords={page.concealedWords}
                 selected={location.word}
               >
                 {renderRows(

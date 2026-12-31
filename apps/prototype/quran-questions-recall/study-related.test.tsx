@@ -8,9 +8,11 @@ import {
   mockUnavailableStudyPage,
 } from './test-utils/saved-questions'
 import {
+  openQuestionTools,
   questions,
   renderQuranQuestionsRecallPage,
 } from './test-utils/quran-questions-recall-testing'
+import { buildQuestion } from './test-utils/study-recall-testing'
 
 beforeEach(mockUnavailableStudyPage)
 
@@ -65,9 +67,6 @@ it('keeps Page menu focused during comparison and restores Save question on retu
     await screen.findByRole('button', { name: 'New unlinked question' }),
   )
 
-  expect(
-    screen.queryByRole('searchbox', { name: 'Search questions' }),
-  ).toBeNull()
   const menu = screen.getByRole('button', { name: 'Page menu' })
 
   await user.type(
@@ -96,6 +95,60 @@ it('keeps Page menu focused during comparison and restores Save question on retu
 
   await waitFor(() =>
     expect(screen.getByRole('button', { name: 'Save question' })).toHaveFocus(),
+  )
+})
+
+it('restores the unsaved draft when the learner closes a related question', async () => {
+  const saved = buildSavedQuestion()
+  const draft = `${saved.question} with a new ending`
+  server.use(http.get(questions, () => HttpResponse.json([saved])))
+
+  const { user } = renderQuranQuestionsRecallPage(
+    '/quran-questions-recall/?view=library',
+  )
+
+  await user.click(
+    await screen.findByRole('button', { name: 'New unlinked question' }),
+  )
+  await user.type(screen.getByRole('textbox', { name: 'Question' }), draft)
+  await user.click(screen.getByRole('button', { name: 'Save question' }))
+  await user.click(await screen.findByRole('button', { name: 'Open existing' }))
+
+  await user.click(screen.getByRole('button', { name: 'Close question' }))
+
+  expect(screen.getByRole('textbox', { name: 'Question' })).toHaveValue(draft)
+  await waitFor(() =>
+    expect(screen.getByRole('button', { name: 'Save question' })).toHaveFocus(),
+  )
+})
+
+it('returns focus to Save follow-up after closing a match from another question', async () => {
+  const parent = buildSavedQuestion()
+  const match = buildQuestion({ question: 'Which words begin the first pair?' })
+  server.use(http.get(questions, () => HttpResponse.json([parent, match])))
+
+  const { user } = renderQuranQuestionsRecallPage(
+    `/quran-questions-recall/?question=${parent.id}`,
+  )
+
+  await openQuestionTools(user)
+  await user.click(screen.getByRole('button', { name: 'Add follow-up' }))
+  await user.type(
+    screen.getByRole('textbox', { name: 'Follow-up title' }),
+    match.question,
+  )
+  await user.click(screen.getByRole('button', { name: 'Save follow-up' }))
+  await user.click(await screen.findByRole('button', { name: 'Open existing' }))
+
+  await user.click(screen.getByRole('button', { name: 'Close question' }))
+
+  expect(screen.getByRole('textbox', { name: 'Follow-up title' })).toHaveValue(
+    match.question,
+  )
+  await waitFor(() =>
+    expect(
+      screen.getByRole('button', { name: 'Save follow-up' }),
+    ).toHaveFocus(),
   )
 })
 

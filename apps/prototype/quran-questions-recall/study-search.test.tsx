@@ -89,6 +89,24 @@ function buildQuestion(overrides: Partial<StudyQuestion> = {}): StudyQuestion {
   }
 }
 
+it('hides Library search while writing an unlinked question', async () => {
+  server.use(http.get(questions, () => HttpResponse.json([])))
+  const { user } = renderQuranQuestionsRecallPage(
+    `${import.meta.env.BASE_URL}quran-questions-recall/?view=library`,
+  )
+
+  const search = await screen.findByRole('searchbox', {
+    name: 'Search questions',
+  })
+
+  await user.click(
+    screen.getByRole('button', { name: 'New unlinked question' }),
+  )
+
+  expect(screen.getByRole('textbox', { name: 'Question' })).toBeVisible()
+  expect(search).not.toBeVisible()
+})
+
 it('shows the linked opening and labels the unlinked result in Library', async () => {
   const linked = buildQuestion({
     display_title: 'First opening',
@@ -99,6 +117,7 @@ it('shows the linked opening and labels the unlinked result in Library', async (
     display_title: 'Another opening',
     passages: [],
   })
+
   server.use(http.get(questions, () => HttpResponse.json([linked, unlinked])))
 
   const { user } = renderQuranQuestionsRecallPage(
@@ -208,6 +227,7 @@ it('returns from a question to the selected Library row and its filtered search'
   const { user } = renderQuranQuestionsRecallPage(
     `${import.meta.env.BASE_URL}quran-questions-recall/?view=library&page=3`,
   )
+
   const search = await screen.findByRole('searchbox')
 
   await user.type(search, 'Maryam')
@@ -216,6 +236,7 @@ it('returns from a question to the selected Library row and its filtered search'
   const result = screen.getByRole('link', {
     name: entry.display_title ?? entry.question,
   })
+
   await user.click(result)
 
   expect(screen.getByText('A comparison.')).toBeVisible()

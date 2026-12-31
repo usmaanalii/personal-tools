@@ -13,7 +13,10 @@ import { getAayahReference } from '@prototype/src/features/study/study-mushaf-lo
 import { ReadingComparison } from './reading-comparison'
 import { ProtectedPage, getProtectedReferences } from './protected-page'
 import { difficultyKey, saveStudyReview } from '../study-review-schedule'
-import type { MushafWordActivation } from '@prototype/src/features/mushaf/mushaf-page'
+import type {
+  MushafPageProps,
+  MushafWordActivation,
+} from '@prototype/src/features/mushaf/mushaf-page'
 import { pageCount } from '@prototype/src/features/mushaf/mushaf-pages'
 import type { useQuestionDraft } from '../questions/use-question-draft'
 import {
@@ -25,7 +28,7 @@ import {
 import type { useStudyMushaf } from './use-study-mushaf'
 
 export function StudyReader({
-  notes,
+  renderNotes,
   readingNote,
   reading,
   questions,
@@ -35,7 +38,9 @@ export function StudyReader({
   editor,
 }: {
   readonly accountId: string
-  readonly notes: ReactNode
+  readonly renderNotes: (
+    concealedWords: MushafPageProps['concealedWords'],
+  ) => ReactNode
   readonly readingNote: boolean
   readonly reading: ReadingControls
   readonly questions: readonly StudyQuestion[] | undefined
@@ -238,6 +243,13 @@ export function StudyReader({
   return (
     <div className="relative flex flex-col gap-3">
       <ProtectedPage
+        renderNotes={(covered) =>
+          tool === 'Page notes' &&
+          toolPanel(
+            tool,
+            renderNotes(covered ?? mushaf.visibleWords.map(({ ref }) => ref)),
+          )
+        }
         renderPage={(props, cues) => (
           <div
             className={
@@ -408,8 +420,6 @@ export function StudyReader({
           onReturn={() => setMistakeReturn(undefined)}
         />
       )}
-
-      {tool === 'Page notes' && toolPanel(tool, notes)}
 
       {tool === 'Mistake history' &&
         toolPanel(

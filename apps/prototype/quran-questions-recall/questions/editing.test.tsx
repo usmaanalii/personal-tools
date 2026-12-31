@@ -116,9 +116,10 @@ it('labels a saved question without a confirmed passage as Unlinked', async () =
   expect(within(detail).getByText('Unlinked')).toBeVisible()
 })
 
-it('shows the answer first and separates Study from Manage when Study tools opens', async () => {
+it('shows the answer with Study tools closed, then groups actions under Study and Manage', async () => {
+  const answer = 'Read both openings.'
   const question = questionSchema.parse({
-    ...buildSavedQuestion({ answer: 'Read both openings.' }),
+    ...buildSavedQuestion({ answer }),
     passages: [
       { surah: 1, start: 1, end: 1 },
       { surah: 1, start: 2, end: 2 },
@@ -131,7 +132,7 @@ it('shows the answer first and separates Study from Manage when Study tools open
     `${import.meta.env.BASE_URL}quran-questions-recall/?question=${question.id}`,
   )
 
-  expect(await screen.findByText('Read both openings.')).toBeVisible()
+  expect(await screen.findByText(answer)).toBeVisible()
   expect(screen.getByRole('button', { name: 'Open passage 1:1' })).toBeVisible()
   expect(screen.getByRole('button', { name: 'Favourite' })).toBeVisible()
   expect(screen.queryByRole('button', { name: 'Compare passages' })).toBeNull()

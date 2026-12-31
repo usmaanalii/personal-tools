@@ -208,6 +208,7 @@ it('starts recall with the answer selected from its saved question', async () =>
   const detail = renderQuranQuestionsRecallPage(
     `${import.meta.env.BASE_URL}quran-questions-recall/?question=${selected.id}`,
   )
+
   await openQuestionTools(detail.user)
   const link = await screen.findByRole('link', { name: 'Practise this answer' })
   const target = link.getAttribute('href') ?? ''

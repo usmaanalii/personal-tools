@@ -262,6 +262,7 @@ it('reopens the exact word chosen from several Arabic matches alongside the orig
   await screen.findByRole('button', { name: 'Edit question' })
   unmount()
   const reopened = renderQuranQuestionsRecallPage(path)
+
   await openQuestionTools(reopened.user)
   await reopened.user.click(
     await screen.findByRole('button', { name: 'Edit question' }),
