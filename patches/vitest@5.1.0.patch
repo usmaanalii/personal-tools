@@ -1,0 +1,13 @@
+diff --git a/dist/chunks/index.Bi0NXYPf.js b/dist/chunks/index.Bi0NXYPf.js
+--- a/dist/chunks/index.Bi0NXYPf.js
++++ b/dist/chunks/index.Bi0NXYPf.js
+@@ -1532,7 +1532,8 @@
+ // public way to read them, so this reaches into its generated bindings
+ function createBlobImplGetter(window) {
+ 	const _require = createRequire(import.meta.url);
++	// jsdom 31.3 moved the wrapper-to-implementation lookup again.
+ 	// jsdom 28.1 moved the generated bindings; jsdom has no "exports" map, so both subpaths resolve
+-	for (const id of ["jsdom/lib/generated/idl/utils.js", "jsdom/lib/jsdom/living/generated/utils.js"]) try {
++	for (const id of ["jsdom/lib/generated/idl/webidl2js-internals.js", "jsdom/lib/generated/idl/utils.js", "jsdom/lib/jsdom/living/generated/utils.js"]) try {
+ 		const { implForWrapper } = _require(id);
+ 		if (typeof implForWrapper === "function") return implForWrapper;
