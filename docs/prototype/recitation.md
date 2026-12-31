@@ -82,6 +82,8 @@ LCD text rendering can leave a thin coloured edge on black letters. To filter th
 
 Run `pnpm --filter @scratch-pages/ui build:storybook`, then `pnpm test:catalogue recognition.e2e.ts`. The [browser fixtures](../../apps/prototype/tests/catalogue/recognition.e2e.ts) colour the printed glyphs and capture synthetic PNG and JPEG images in memory. No private screenshot is included.
 
+The [Impeccable configuration](../../apps/prototype/.impeccable/config.json) exempts four synthetic colours only in the recognition fixtures. The orange gradient and the [marked word underline](../../apps/prototype/hifz-revision-planner/marked-aayah.tsx) each have a single-line exception. Run `impeccable detect --report-unused-ignores hifz-revision-planner/recitation-book.css hifz-revision-planner/marked-aayah.tsx tests/catalogue/recognition.e2e.ts` from `apps/prototype` to check both the exceptions and any new findings.
+
 [Tarteel’s guide](https://support.tarteel.ai/en/articles/12414495-understanding-mistake-highlight-colors) distinguishes historical highlights from current recitation mistakes. The small JPEG test uses soft gradients with approximate red `#FCD4D4`, orange `#FBE5D6`, yellow `#FBF7D5` and green `#EBF9D4` centres. Black words on those backgrounds should produce no suggestions. The pale orange word should produce one tashkeel suggestion.
 
 Other samples cover light brown peeks, coral mistakes and neighbouring letters that overlap a word’s edge. On pale backgrounds the checker can accept light marks beside black ink when enough adjacent pixels share a colour. A few brown pixels on a predominantly red word no longer add a second peek. Strong highlights and tightly spaced words can still affect the result.

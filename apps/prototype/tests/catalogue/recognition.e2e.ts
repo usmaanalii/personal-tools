@@ -365,6 +365,7 @@ test('finds an orange tashkeel mark on a reduced page', async ({ page }) => {
   await word.evaluate((element) =>
     element.setAttribute(
       'style',
+      // impeccable-disable-next-line gradient-text -- Only the upper part of the glyph is orange to simulate a Tashkeel mark.
       'background:linear-gradient(#ed830c 35%,black 35%);background-clip:text;color:transparent',
     ),
   )

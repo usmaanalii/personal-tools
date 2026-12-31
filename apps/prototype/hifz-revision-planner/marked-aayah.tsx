@@ -109,6 +109,7 @@ export function MarkedAayah({
           const highlight = (
             <mark
               key={ref}
+              // impeccable-disable-next-line border-accent-on-rounded -- Solid, dotted and dashed underlines identify the word mark without colour.
               className={`rounded-sm border-0 border-b-2 px-1 py-1 ${styles[mark.kind]}`}
             >
               {text}
