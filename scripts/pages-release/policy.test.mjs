@@ -129,7 +129,7 @@ test('selects neither release for Prototype test specs alone', async () => {
     'apps/prototype/quran/quran-reader.auth.test.tsx',
     'apps/prototype/src/app/supabase-auth.test.ts',
     'apps/prototype/tests/infrastructure/static-server.test.ts',
-    'apps/prototype/tests/prototypes/quran/search.e2e.ts',
+    'apps/prototype/tests/prototypes/quran/reader.e2e.ts',
     'apps/prototype/tests/pages/catalogue.e2e.ts',
   ])
 

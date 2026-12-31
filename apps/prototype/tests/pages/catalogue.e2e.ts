@@ -1,6 +1,5 @@
 import { expect, test } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
-import { mockQuranContent } from '../prototypes/quran/content-fixture'
 
 test('keeps the selected button story open after reload', async ({ page }) => {
   // Served-app risk: the manager must load its index and iframe assets under the nested prefix.
@@ -30,7 +29,7 @@ test('opens prototype documentation with working links to each app', async ({
     ['Mushaf Reader', 'mushaf-reader', 'prototypes-mushaf-reader'],
     ['QUL Explorer', 'qul-resource-browser', 'prototypes-qul-resource-browser'],
     [
-      'Quran Translation & Grammar',
+      'Quran Word Sources',
       'quran-translation-grammar',
       'prototypes-quran-reader',
     ],
@@ -283,11 +282,10 @@ test('shows Prototypes on direct entry and reload with working Pages links and t
 test('shows ./quran-translation-grammar/ on direct entry and reload', async ({
   page,
 }) => {
-  const hosted = Boolean(process.env['PLAYWRIGHT_BASE_URL'])
-  const name = hosted ? 'Al-Fatihah' : 'Al-Fātiḥah'
-  const heading = page.getByRole('heading', { name, exact: true })
-
-  if (!hosted) await mockQuranContent(page)
+  const heading = page.getByRole('heading', {
+    name: 'Quran Word Sources',
+    exact: true,
+  })
 
   await page.goto('./quran-translation-grammar/')
   await expect(heading).toBeVisible()

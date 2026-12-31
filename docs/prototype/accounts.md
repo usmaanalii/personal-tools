@@ -18,6 +18,8 @@ Mushaf Reader, Vocabulary, Quran.com Explorer, Quran Questions & Recall and new 
 
 Choose a layout in a reader to override the default for that reader and account on this device. **Use profile setting** clears the override. Guests start in Strict and have separate device settings. Adaptive text size ranges from 75% to 200% and resets when the reader is reopened.
 
+**Quran Word Sources** stores an optional translation ID and tafsir ID in `user_metadata.reading_word_sources`. Select **None** to clear either one and press **Save**. Only Profile updates the defaults. [Comparing works in search results](../../apps/prototype/quran/README.md#read-a-translation-and-tafsir) leaves them unchanged.
+
 ## Sign-in and callbacks
 
 Profile shows the current identity, sign-out and account deletion when enabled. A guest who opens Profile can sign in and return there. The return link on Profile opens the page that led there.

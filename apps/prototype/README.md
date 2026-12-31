@@ -6,17 +6,31 @@ Run the Quran reading and study tools locally or add a route to the static site.
 
 To save the whole collection on iPhone, open [Prototype home](https://usmaanalii.github.io/personal-tools/) in Safari and choose **Share → Add to Home Screen**. Look for the green and gold icon beside **Prototypes**. To save just one tool with its own icon, open that tool first.
 
-| Walkthrough                                                                                                                                             | Try it on your phone                                 | Developer reference                                                     |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- | ----------------------------------------------------------------------- |
-| <img src="src/app/logos/translation.svg" width="22" height="22" alt="" align="absmiddle"> [Quran Translation & Grammar](quran/README.md)                | Find a verse, read its translation and study a word. | [Reader](../../docs/prototype/reader.md)                                |
-| <img src="src/app/logos/page.svg" width="22" height="22" alt="" align="absmiddle"> [Mushaf Reader](mushaf-reader/README.md)                             | Read a printed page and identify a word.             | [Page assets](../../docs/prototype/mushaf.md)                           |
-| <img src="src/app/logos/vocabulary.svg" width="22" height="22" alt="" align="absmiddle"> [Quran Vocabulary Tracker](quran-vocabulary-tracker/README.md) | Look up a word and review saved vocabulary.          | [Learning](../../docs/prototype/vocabulary.md)                          |
-| <img src="src/app/logos/companion.svg" width="22" height="22" alt="" align="absmiddle"> [Hifdh Companion](hifdh-companion/README.md)                    | Recite with timed hints and review assisted words.   | [Offline setup](hifdh-companion/README.md#prepare-a-passage)            |
-| <img src="src/app/logos/recitation.svg" width="22" height="22" alt="" align="absmiddle"> [Hifz Revision Planner](hifz-revision-planner/README.md)       | Schedule a passage and record a reading.             | [Scheduling](../../docs/prototype/recitation.md)                        |
-| <img src="src/app/logos/listening.svg" width="22" height="22" alt="" align="absmiddle"> [Recitation Library](recitation-library/README.md)              | Find recordings by aayah, words or reciter.          | [Import a Voice Memo](recitation-library/README.md#import-a-voice-memo) |
-| <img src="src/app/logos/library.svg" width="22" height="22" alt="" align="absmiddle"> [Quran Questions & Recall](quran-questions-recall/README.md)      | Save questions, practise recall and track mistakes.  | [Storage and behaviour](quran-questions-recall/reference.md)            |
+| Walkthrough                                                                                                                                             | Try it on your phone                                | Developer reference                                                     |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- | ----------------------------------------------------------------------- |
+| <img src="src/app/logos/page.svg" width="22" height="22" alt="" align="absmiddle"> [Mushaf Reader](mushaf-reader/README.md)                             | Read a printed page and identify a word.            | [Page assets](../../docs/prototype/mushaf.md)                           |
+| <img src="src/app/logos/vocabulary.svg" width="22" height="22" alt="" align="absmiddle"> [Quran Vocabulary Tracker](quran-vocabulary-tracker/README.md) | Look up a word and review saved vocabulary.         | [Learning](../../docs/prototype/vocabulary.md)                          |
+| <img src="src/app/logos/companion.svg" width="22" height="22" alt="" align="absmiddle"> [Hifdh Companion](hifdh-companion/README.md)                    | Recite with timed hints and review assisted words.  | [Offline setup](hifdh-companion/README.md#prepare-a-passage)            |
+| <img src="src/app/logos/recitation.svg" width="22" height="22" alt="" align="absmiddle"> [Hifz Revision Planner](hifz-revision-planner/README.md)       | Schedule a passage and record a reading.            | [Scheduling](../../docs/prototype/recitation.md)                        |
+| <img src="src/app/logos/listening.svg" width="22" height="22" alt="" align="absmiddle"> [Recitation Library](recitation-library/README.md)              | Find recordings by aayah, words or reciter.         | [Import a Voice Memo](recitation-library/README.md#import-a-voice-memo) |
+| <img src="src/app/logos/library.svg" width="22" height="22" alt="" align="absmiddle"> [Quran Questions & Recall](quran-questions-recall/README.md)      | Save questions, practise recall and track mistakes. | [Storage and behaviour](quran-questions-recall/reference.md)            |
+
+## If a tool stops working
+
+Look for the tool’s name and logo. **Try again** has keyboard focus. In Hifdh Companion and Tilawa Lab, it sits at the bottom where you normally start reciting.
+
+1. To keep a record before you reload, tap **Copy diagnostics**. This works offline. **Diagnostics copied** means you can paste the summary into a message or a new support session. The short reference alone cannot retrieve a report.
+2. If your browser blocks copying, select all the text in the box below the button and choose **Copy**.
+3. Check your connection and tap **Try again** to reload the page. **Back to tools** opens the directory. Reloading or leaving the page clears the local report.
+
+Prototype sends no diagnostics. The summary includes the tool name, time, operation, reason, environment, build and a random reference. Review it before sharing. See [how failure reports work](../../docs/application-architecture.md#prototype-failure-recovery).
+
+<img src="screenshots/tool-recovery.png" width="260" alt="Recitation Library is unavailable. Try again has focus above Back to tools and the local reference.">
+<img src="screenshots/tool-recovery-manual.png" width="260" alt="Hifz Revision Planner shows selectable text below Copy diagnostics when the browser blocks copying.">
 
 ## Technology investigations
+
+[Quran Word Sources](quran/README.md) compares grammar and dictionary entries for one word with translations and tafsir for its aayah. See [source selection and formatting](../../docs/prototype/reader.md).
 
 [DigitalKhatt](digitalkhatt/README.md) compares fixed Mushaf lines with text that reflows as you zoom. See the [design decision](digitalkhatt/design-history/page-resizing/decision.md).
 
@@ -57,7 +71,7 @@ When a mobile journey changes, repeat it on the current build and update the rou
 
 Use the [Reader and Learning clients](../../docs/prototype/reader.md#call-the-api) for public content and private learning. For server configuration, see [Reader credentials](../../supabase/functions/quran-reader/README.md#production-access) and [Learning storage and feature flag](../../docs/architecture/quran-vocabulary-identities.md#local-and-hosted-setup).
 
-## Quran Translation & Grammar sign-in
+## Quran Word Sources sign-in
 
 The shared page menu opens `sign-in/` or `profile/`. Google and email return through `quran-translation-grammar/`. [Configure callbacks and test sessions](../../docs/prototype/accounts.md).
 

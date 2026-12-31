@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import App from './app'
 import { renderAtPath } from './test-utils/render-at-path'
+import { buildSwitchableReaderAuth } from '../../quran-vocabulary-tracker/test-utils/vocabulary-learning'
 
 afterEach(() => window.history.pushState({}, '', '/'))
 
@@ -156,37 +157,43 @@ describe('Prototype navigation', () => {
     )
   })
 
-  it('shows the Quran Translation & Grammar menu while loading and reveals its account links', async () => {
+  it('opens the word investigation at the previous reader address with account links and a search example', async () => {
     renderAtPath('/personal-tools/quran-translation-grammar/')
 
     expect(screen.getByRole('status')).toHaveTextContent(
-      'Loading Quran Translation & Grammar…',
+      'Loading Quran Word Sources…',
     )
     expect(
-      screen.getByRole('heading', { name: 'Quran Translation & Grammar' }),
+      screen.getByRole('heading', { name: 'Quran Word Sources' }),
     ).toBeVisible()
-    expect(
-      screen.getByRole('region', { name: 'Current chapter' }),
-    ).toHaveAttribute('aria-busy', 'true')
-
+    expect(screen.getByText('Tech investigation')).toBeVisible()
     expect(screen.getByRole('button', { name: 'Page menu' })).toBeVisible()
+    expect(await screen.findByRole('button', { name: 'Try بسم' })).toBeVisible()
     expect(
-      await screen.findByRole('heading', { name: 'Al-Fātiḥah' }),
-    ).toBeVisible()
-    expect(
-      screen.queryByText('Loading Quran Translation & Grammar…'),
-    ).not.toBeInTheDocument()
-    const controls = screen.getByRole('navigation', { name: 'Reader controls' })
+      screen.queryByRole('navigation', { name: 'Reader controls' }),
+    ).toBeNull()
 
-    await userEvent.click(
-      within(controls).getByRole('button', { name: 'Page menu' }),
-    )
+    await userEvent.click(screen.getByRole('button', { name: 'Page menu' }))
 
     expect(screen.getByRole('link', { name: 'Home' })).toBeVisible()
     expect(screen.getByRole('link', { name: 'Sign in' })).toBeVisible()
   })
 
-  it('groups home links by purpose with the explorers and coverage under Technology investigations', () => {
+  it('keeps Home, Profile and Review flags in the signed-in Word Sources menu without the QUL shortcut', async () => {
+    const { auth } = buildSwitchableReaderAuth()
+    renderAtPath('/personal-tools/quran-translation-grammar/', auth)
+    await screen.findByRole('textbox', { name: 'Arabic word' })
+
+    await userEvent.click(screen.getByRole('button', { name: 'Page menu' }))
+
+    const menu = within(screen.getByRole('dialog', { name: 'Menu' }))
+    expect(menu.getByRole('button', { name: 'Review flags' })).toBeVisible()
+    expect(menu.getByRole('link', { name: 'Home' })).toBeVisible()
+    expect(menu.getByRole('link', { name: 'Profile' })).toBeVisible()
+    expect(menu.queryByRole('link', { name: /QUL/ })).toBeNull()
+  })
+
+  it('groups Word Sources, both explorers and Coverage under Technology investigations and keeps the study tools under Prototypes', () => {
     renderAtPath(import.meta.env.BASE_URL)
 
     const prototypes = within(
@@ -202,6 +209,12 @@ describe('Prototype navigation', () => {
     ).toHaveAttribute(
       'href',
       `${import.meta.env.BASE_URL}quran-com-content-explorer/`,
+    )
+    expect(
+      investigations.getByRole('link', { name: /Quran Word Sources/ }),
+    ).toHaveAttribute(
+      'href',
+      `${import.meta.env.BASE_URL}quran-translation-grammar/`,
     )
     expect(
       investigations.getByRole('link', { name: /QUL Explorer/ }),
@@ -220,7 +233,6 @@ describe('Prototype navigation', () => {
     ).toEqual(
       [
         'mushaf-reader/',
-        'quran-translation-grammar/',
         'quran-vocabulary-tracker/',
         'hifdh-companion/',
         'hifz-revision-planner/',

@@ -1,4 +1,5 @@
 import { Icon } from '@scratch-pages/ui'
+import { getPrototypePathname } from './account-location'
 import { PrototypeTitleRow } from './prototype-layout'
 import { PrototypeLogo } from './prototype-logo'
 import { prototypeShellClassName } from './prototype-shell'
@@ -11,13 +12,6 @@ const destinations = [
     title: 'Mushaf Reader',
     description:
       'Read the Quran page by page and select a word to see its reference.',
-  },
-  {
-    path: 'quran-translation-grammar/',
-    logo: 'translation',
-    title: 'Quran Translation & Grammar',
-    description:
-      'Read English translations and explore the grammar of individual Arabic words.',
   },
   {
     path: 'quran-vocabulary-tracker/',
@@ -55,6 +49,13 @@ const destinations = [
 ] as const
 
 const investigations = [
+  {
+    path: 'quran-translation-grammar/',
+    logo: 'translation',
+    title: 'Quran Word Sources',
+    description:
+      'Look up an Arabic word and compare grammar, dictionaries, translations and tafsir.',
+  },
   {
     path: 'tilawa-lab/',
     logo: 'tilawa',
@@ -98,6 +99,14 @@ const platformExperiments = [
     description: 'Check the connection from Next.js on Vercel to Supabase.',
   },
 ] as const
+
+export function getPrototypeTool(pathname: string) {
+  const path = getPrototypePathname(pathname)
+
+  return [...destinations, ...investigations].find((entry) =>
+    path.startsWith(basePath + entry.path),
+  )
+}
 
 export function PrototypeHome() {
   return (
