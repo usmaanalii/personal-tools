@@ -1189,7 +1189,7 @@ it('mutes the mic, holds the page and restarts a full hint delay after resuming'
   click('Summary')
   expect(screen.getByText('12s')).toBeVisible()
   expect(screen.getByText('7s')).toBeVisible()
-  expect(screen.getByText('Partial read')).toBeVisible()
+  expect(screen.getByText(/^Partial read ·/)).toBeVisible()
 })
 
 it('undoes the latest mark with bars hidden, keeps the word revealed and cancels automatic practice', async () => {
@@ -1214,7 +1214,7 @@ it('undoes the latest mark with bars hidden, keeps the word revealed and cancels
   expect(screen.getByText('No hints used this session.')).toBeVisible()
 })
 
-it('counts retained hints by default, allows exclusions and compares only tracked full reads', async () => {
+it('counts retained hints by default, allows exclusions and skips shorter reads when comparing full surahs', async () => {
   await startReciting()
   function recite() {
     for (const [index, count] of [4, 2, 4, 5].entries()) {
