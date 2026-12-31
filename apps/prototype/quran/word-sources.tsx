@@ -28,7 +28,7 @@ import { WordGrammar } from './word-grammar'
 import { ReaderLayout } from './reader-layout'
 import { WordSourcesHeader } from './word-sources-header'
 import { ReviewQueueContent } from './review-queue'
-import { AayahSources } from './aayah-sources'
+import { WordStudy } from './word-study'
 import { WordDictionary } from './word-dictionary'
 import { WordMufradat } from './word-mufradat'
 import { WordHansWehr } from './word-hans-wehr'
@@ -370,7 +370,7 @@ function Entry({
         )}
       </div>
 
-      <AayahSources ayah={`${reference.chapter}:${reference.verse}`} />
+      <WordStudy ayah={`${reference.chapter}:${reference.verse}`} />
 
       {isPending && (
         <TabsContent value={source}>

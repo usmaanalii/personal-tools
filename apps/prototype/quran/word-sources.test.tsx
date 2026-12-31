@@ -4,9 +4,10 @@ import { http, HttpResponse } from 'msw'
 import { expect, it, onTestFinished } from 'vitest'
 import { CoveragePageResponseSchema } from '@scratch-pages/api-contracts/quran-coverage'
 import {
-  StudySchema,
-  type StudyQuery,
-} from '@scratch-pages/api-contracts/quran-explorer'
+  buildStudy,
+  serveOpeningStudy,
+  study,
+} from '../src/features/quran/test-utils/study'
 import { server } from '../src/test-server'
 import { buildSwitchableReaderAuth } from '../quran-vocabulary-tracker/test-utils/vocabulary-learning'
 import { renderAtPath } from '../src/app/test-utils/render-at-path'
@@ -17,36 +18,6 @@ import {
 import WordSources from './word-sources'
 
 const coverage = '*/functions/v1/quran-reader/v3/word-root-coverage'
-const study = '*/functions/v1/quran-reader/v3/quran-com-content-explorer/study'
-
-function buildStudy({ ayah, view }: StudyQuery) {
-  const translation = view === '20'
-
-  return StudySchema.parse({
-    ayah,
-    view,
-    environment: 'production',
-    path: 'study',
-    items: [
-      translation
-        ? {
-            id: view,
-            lang: 'en',
-            title: 'Saheeh International',
-            text: `Translation for ${ayah}`,
-            notes: [{ id: 1, text: 'Translator note' }],
-          }
-        : {
-            id: view,
-            lang: 'ar',
-            title: 'ابن كثير',
-            text: `تفسير ${ayah}`,
-            from: '1:1',
-            to: '1:7',
-          },
-    ],
-  })
-}
 
 function openSearch() {
   const user = userEvent.setup()
@@ -202,21 +173,6 @@ it('keeps Lane’s selected when switching to an occurrence on the next page', a
   expect(await screen.findByText('Entry n20831')).toBeVisible()
 })
 
-function serveOpeningStudy() {
-  serveBism()
-  server.use(
-    http.get(study, ({ request }) => {
-      const params = new URL(request.url).searchParams
-      const view = params.get('view')
-
-      if (params.get('ayah') !== '1:1' || (view !== '20' && view !== '14'))
-        return new HttpResponse(null, { status: 404 })
-
-      return HttpResponse.json(buildStudy({ ayah: '1:1', view }))
-    }),
-  )
-}
-
 it('shows a word and reports unavailable defaults when reading settings fail', async () => {
   const user = userEvent.setup()
   const { auth } = buildSwitchableReaderAuth()
@@ -243,6 +199,7 @@ it('shows a word and reports unavailable defaults when reading settings fail', a
 it('shows both profile defaults with the first word without opening the source picker', async () => {
   const user = userEvent.setup()
   const { auth } = buildSwitchableReaderAuth()
+  serveBism()
   serveOpeningStudy()
   onTestFinished(() => window.history.pushState({}, '', '/'))
   renderAtPath('/personal-tools/quran-translation-grammar/', {
@@ -265,6 +222,7 @@ it('shows both profile defaults with the first word without opening the source p
 })
 
 it('shows the selected aayah translation, footnote and Arabic tafsir range alongside the word', async () => {
+  serveBism()
   serveOpeningStudy()
   const user = openSearch()
   await user.type(screen.getByLabelText('Arabic word'), 'بسم{Enter}')

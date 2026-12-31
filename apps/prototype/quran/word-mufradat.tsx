@@ -9,15 +9,17 @@ import { createMufradatReader, type MufradatResult } from './mufradat-data'
 import {
   type DictionaryReader,
   dictionaryPanelKey,
-  getDictionaryPreview,
   useDictionaryLookup,
 } from './use-dictionary-lookup'
 import { Button } from '@scratch-pages/ui'
 import { DictionaryReview } from './dictionary-review'
 import { DictionarySources } from './word-tools'
 import {
-  EntryChoice,
   EntryExpansion,
+  getEntryPreview,
+} from '../src/features/quran/entry-expansion'
+import {
+  EntryChoice,
   EntryHeading,
   arabicStyle,
   getOpening,
@@ -351,7 +353,7 @@ function MufradatEntryArticle({
   const [requested, setFull] = useState(false)
   const full = requested || rootArticle
   const excerpt = continuation || entry.paragraphs[0] || ''
-  const preview = getDictionaryPreview(excerpt)
+  const preview = getEntryPreview(excerpt)
   const visibleParagraphs = full ? entry.paragraphs : [preview]
 
   return (

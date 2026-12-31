@@ -29,6 +29,7 @@ export const ReadingEdition =
 export const ReadingDefaults = createContext<{
   readonly layout: ReadingLayout
   readonly accountId?: string
+  readonly sources?: StudyDefaults | undefined
 }>({ layout: 'strict' })
 
 export function useReadingEdition() {
@@ -91,7 +92,11 @@ export function AccountReading({
   return (
     <ReadingEdition key={settings.data.edition} value={settings.data.edition}>
       <ReadingDefaults
-        value={{ layout: settings.data.layout, accountId: account.accountId }}
+        value={{
+          layout: settings.data.layout,
+          accountId: account.accountId,
+          sources: settings.data.sources,
+        }}
       >
         {children}
       </ReadingDefaults>
@@ -207,7 +212,13 @@ export function ReadingSettings(account: ReadingAccount) {
         disabled={save.isPending}
         className="m-0 grid min-w-0 gap-3 border-0 p-0"
       >
-        <legend className="mb-2 text-lg font-bold">Quran Word Sources</legend>
+        <legend className="mb-2 text-lg font-bold">
+          Translation and tafsir
+        </legend>
+
+        <p className="m-0 text-sm text-ui-muted">
+          Applies to Mushaf Reader and Quran Word Sources.
+        </p>
 
         <StudySelect
           label="Default translation"

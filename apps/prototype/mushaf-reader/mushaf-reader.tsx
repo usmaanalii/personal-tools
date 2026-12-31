@@ -1,5 +1,21 @@
-import { Button, Icon, IconButton } from '@scratch-pages/ui'
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import {
+  Button,
+  DialogClose,
+  DialogContent,
+  DialogRoot,
+  DialogTitle,
+  DialogTrigger,
+  Icon,
+  IconButton,
+} from '@scratch-pages/ui'
+import {
+  type KeyboardEvent,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react'
 import {
   MushafPage,
   type MushafWordActivation,
@@ -7,7 +23,9 @@ import {
 } from '../src/features/mushaf/mushaf-page'
 import { createEditionSource } from '../src/features/mushaf/edition-source'
 import { usePageKeys } from '../src/features/mushaf/use-page-keys'
-import { useReadingEdition } from '../src/app/reading-settings'
+import { ReadingDefaults, useReadingEdition } from '../src/app/reading-settings'
+import { AayahSources } from '../src/features/quran/aayah-sources'
+import { getAayahReference } from '../src/features/study/study-mushaf-location'
 import { useReadingControls } from '../src/features/mushaf/reading-controls'
 import { ReadingMenuLinks } from '../src/features/mushaf/reading-menu-links'
 import { prototypeShellClassName } from '../src/app/prototype-shell'
@@ -37,6 +55,7 @@ function readLocation(lastPage: number) {
 
 export default function MushafReader() {
   const edition = useReadingEdition()
+  const { sources } = useContext(ReadingDefaults)
   const reading = useReadingControls('Mushaf Reader')
   const selectedButton = useRef<HTMLButtonElement | null>(null)
   const pendingFocus = useRef<MushafWordActivation['ref'] | undefined>(
@@ -151,6 +170,10 @@ export default function MushafReader() {
       controlsToggle.current?.focus({ preventScroll: true })
     }
     setSelection(null)
+  }
+
+  function handleStripKey(event: KeyboardEvent<HTMLButtonElement>) {
+    if (event.key === 'Escape') dismissSelection()
   }
 
   return (
@@ -330,9 +353,12 @@ export default function MushafReader() {
       {selection && (
         <section
           aria-label="Selected word"
-          className="fixed inset-x-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-1 mx-auto flex max-w-[40rem] items-center justify-between gap-3 rounded-ui-card border border-ui-border bg-ui-surface p-3 shadow-ui-card"
+          className="fixed inset-x-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-1 mx-auto flex max-w-[40rem] items-center gap-2 rounded-ui-card border border-ui-border bg-ui-surface p-3 shadow-ui-card"
         >
-          <div className="flex flex-wrap items-center gap-x-4" role="status">
+          <div
+            className="me-auto flex min-w-0 flex-wrap items-center gap-x-3 wrap-anywhere"
+            role="status"
+          >
             <strong className="text-xl" lang="ar" dir="rtl" translate="no">
               {selection.text}
             </strong>
@@ -340,14 +366,50 @@ export default function MushafReader() {
             <span>{selection.ref}</span>
           </div>
 
+          <DialogRoot>
+            <DialogTrigger asChild>
+              <Button
+                variant="ghost"
+                size="compact"
+                className="max-w-max flex-1 text-balance whitespace-normal leading-tight text-ui-primary"
+                onKeyDown={handleStripKey}
+              >
+                Translation and tafsir
+              </Button>
+            </DialogTrigger>
+
+            <DialogContent
+              className="border-solid text-sm max-sm:!top-auto max-sm:!w-full max-sm:!rounded-b-none"
+              overlayClassName="!bg-black/40"
+            >
+              <div className="sticky top-0 z-1 flex items-center justify-between gap-2 border-b border-ui-border bg-ui-surface py-2 ps-4 pe-2">
+                <DialogTitle className="m-0 text-lg">
+                  Translation and tafsir
+                </DialogTitle>
+
+                <DialogClose asChild>
+                  <IconButton
+                    icon="close"
+                    label="Close translation and tafsir"
+                  />
+                </DialogClose>
+              </div>
+
+              <div className="p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+                <AayahSources
+                  ayah={getAayahReference(selection.ref)}
+                  sources={sources}
+                />
+              </div>
+            </DialogContent>
+          </DialogRoot>
+
           <IconButton
             icon="close"
             label="Close word details"
             ref={closeDetails}
             onClick={dismissSelection}
-            onKeyDown={(event) => {
-              if (event.key === 'Escape') dismissSelection()
-            }}
+            onKeyDown={handleStripKey}
           />
         </section>
       )}

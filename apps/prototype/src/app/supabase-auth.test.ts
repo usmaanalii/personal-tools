@@ -788,7 +788,7 @@ it('clears the translation without clearing the saved tafsir', async () => {
   expect(screen.getByLabelText('Default tafsir')).toHaveValue('169')
 })
 
-it('shows the saved edition, layout, translation and tafsir after reopening Profile', async () => {
+it('shows the saved edition, layout and shared translation and tafsir defaults after reopening Profile', async () => {
   const user = userEvent.setup()
   const profile = `${import.meta.env.BASE_URL}profile/`
   const account = {
@@ -848,6 +848,9 @@ it('shows the saved edition, layout, translation and tafsir after reopening Prof
     'foundation-1441h',
   )
   expect(screen.getByRole('radio', { name: 'Adaptive' })).toBeChecked()
+  expect(
+    screen.getByRole('group', { name: 'Translation and tafsir' }),
+  ).toHaveTextContent('Applies to Mushaf Reader and Quran Word Sources.')
   expect(screen.getByLabelText('Default translation')).toHaveDisplayValue(
     'Saheeh International',
   )

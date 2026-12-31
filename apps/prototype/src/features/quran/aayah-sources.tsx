@@ -1,81 +1,22 @@
-import { useContext, useState } from 'react'
+import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Button } from '@scratch-pages/ui'
-import {
-  ReadingAccountContext,
-  useReadingAccount,
-} from '../src/app/reading-settings'
-import { StudyOptions, StudySelect } from '../src/features/quran/study-select'
-import {
-  studyWorks,
-  type StudyDefaults,
-} from '../src/features/quran/study-works'
-import { useAccountQueryClient } from '../src/app/use-account-query-client'
-import { getStudy } from '../src/features/quran/quran-api'
-import { EntryExpansion } from './entry-choice'
-import { getDictionaryPreview } from './use-dictionary-lookup'
+import { StudyOptions, StudySelect } from './study-select'
+import { studyWorks, type StudyDefaults } from './study-works'
+import { useAccountQueryClient } from '../../app/use-account-query-client'
+import { getStudy } from './quran-api'
+import { EntryExpansion, getEntryPreview } from './entry-expansion'
 
-export function AayahSources({ ayah }: { readonly ayah: string }) {
-  const account = useContext(ReadingAccountContext)
-
-  if (!account) return <Sources ayah={ayah} />
-
-  return (
-    <AccountSources key={account.accountId} account={account} ayah={ayah} />
-  )
-}
-
-function AccountSources({
-  account,
-  ayah,
-}: {
-  readonly account: Parameters<typeof useReadingAccount>[0]
-  readonly ayah: string
-}) {
-  const settings = useReadingAccount(account)
-
-  if (settings.isPending) return <p role="status">Loading sources…</p>
-
-  const sources = settings.data?.sources
-
-  return (
-    <Sources
-      key={`${sources?.translation}:${sources?.tafsir}`}
-      ayah={ayah}
-      sources={sources}
-      sourcesUnavailable={settings.isError}
-    />
-  )
-}
-
-function Sources({
+export function AayahSources({
   ayah,
   sources,
-  sourcesUnavailable,
 }: {
   readonly ayah: string
   readonly sources?: StudyDefaults | undefined
-  readonly sourcesUnavailable?: boolean
 }) {
   return (
-    <details
-      open={Boolean(
-        sourcesUnavailable || sources?.translation || sources?.tafsir,
-      )}
-      className="border-b border-ui-border text-sm"
-    >
-      <summary className="cursor-pointer py-3 font-semibold text-ui-primary focus-visible:outline-2 focus-visible:outline-ui-focus">
-        Translations and tafsir
-      </summary>
-
+    <>
       <p className="mt-0 text-ui-muted">Aayah {ayah} · Quran Foundation</p>
-
-      {sourcesUnavailable && (
-        <p role="alert">
-          Could not load your default translation and tafsir. Choose sources
-          below.
-        </p>
-      )}
 
       <Source
         label="Translation"
@@ -90,7 +31,7 @@ function Sources({
         ayah={ayah}
         initial={sources?.tafsir ?? ''}
       />
-    </details>
+    </>
   )
 }
 
@@ -203,7 +144,7 @@ function StudyText({
       )}
 
       {result.data?.items.map((item) => {
-        const preview = commentary ? getDictionaryPreview(item.text) : item.text
+        const preview = commentary ? getEntryPreview(item.text) : item.text
         const notes = item.notes ?? []
         const noteText = notes.map((note) => note.text).join(' ')
 
@@ -238,7 +179,7 @@ function StudyText({
             )}
 
             {notes.length > 0 && (
-              <details open={getDictionaryPreview(noteText) === noteText}>
+              <details open={getEntryPreview(noteText) === noteText}>
                 <summary className="min-h-11 cursor-pointer py-3 font-semibold text-ui-primary focus-visible:outline-2 focus-visible:outline-ui-focus">
                   Footnotes ({notes.length})
                 </summary>
