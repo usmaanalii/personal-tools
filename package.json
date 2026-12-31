@@ -4,8 +4,7 @@
   "packageManager": "pnpm@9.5.0",
   "pnpm": {
     "patchedDependencies": {
-      "@digitalkhatt/text-component@0.1.0-beta.1": "apps/prototype/digitalkhatt/word-measurements.patch",
-      "vitest@5.1.0": "patches/vitest@5.1.0.patch"
+      "@digitalkhatt/text-component@0.1.0-beta.1": "apps/prototype/digitalkhatt/word-measurements.patch"
     }
   },
   "scripts": {

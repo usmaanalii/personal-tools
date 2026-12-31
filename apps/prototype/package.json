@@ -38,7 +38,7 @@
     "@vitejs/plugin-react": "^6.3.1",
     "edge-functions": "workspace:*",
     "impeccable": "4.13.21",
-    "jsdom": "^31.3.0",
+    "jsdom": "31.0.1",
     "msw": "^3.0.13",
     "tailwindcss": "4.3.5",
     "typescript": "^7.0.2",
