@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import App from './app'
 import { renderAtPath } from './test-utils/render-at-path'
+import { buildSwitchableReaderAuth } from '../../quran-vocabulary-tracker/test-utils/vocabulary-learning'
 
 afterEach(() => window.history.pushState({}, '', '/'))
 
@@ -176,6 +177,20 @@ describe('Prototype navigation', () => {
 
     expect(screen.getByRole('link', { name: 'Home' })).toBeVisible()
     expect(screen.getByRole('link', { name: 'Sign in' })).toBeVisible()
+  })
+
+  it('keeps Home, Profile and Review flags in the signed-in Word Sources menu without the QUL shortcut', async () => {
+    const { auth } = buildSwitchableReaderAuth()
+    renderAtPath('/personal-tools/quran-translation-grammar/', auth)
+    await screen.findByRole('textbox', { name: 'Arabic word' })
+
+    await userEvent.click(screen.getByRole('button', { name: 'Page menu' }))
+
+    const menu = within(screen.getByRole('dialog', { name: 'Menu' }))
+    expect(menu.getByRole('button', { name: 'Review flags' })).toBeVisible()
+    expect(menu.getByRole('link', { name: 'Home' })).toBeVisible()
+    expect(menu.getByRole('link', { name: 'Profile' })).toBeVisible()
+    expect(menu.queryByRole('link', { name: /QUL/ })).toBeNull()
   })
 
   it('groups Word Sources and both explorers under Technology investigations and keeps other home links grouped by purpose', () => {

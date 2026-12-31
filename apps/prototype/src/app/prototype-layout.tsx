@@ -86,7 +86,10 @@ export function PrototypeTitleRow({
 }: {
   readonly children: ReactNode
   readonly links?: ReactNode
-} & Pick<ComponentProps<typeof PrototypePageMenu>, 'triggerRef'>) {
+} & Pick<
+  ComponentProps<typeof PrototypePageMenu>,
+  'triggerRef' | 'showLibrary'
+>) {
   return (
     <div className="flex items-center justify-between gap-2 wrap-anywhere">
       {children}
@@ -129,11 +132,13 @@ export function PrototypePageMenu({
   children = <PrototypeToolbarSlot />,
   title = 'Menu',
   triggerRef,
+  showLibrary = true,
   onCloseAutoFocus,
 }: {
   readonly children?: ReactNode
   readonly title?: string
   readonly triggerRef?: RefObject<HTMLButtonElement | null>
+  readonly showLibrary?: boolean
   readonly onCloseAutoFocus?: ComponentProps<
     typeof DialogContent
   >['onCloseAutoFocus']
@@ -202,7 +207,7 @@ export function PrototypePageMenu({
         >
           {children}
 
-          <LibraryLink />
+          {showLibrary && <LibraryLink />}
         </nav>
       </DialogContent>
     </DialogRoot>
