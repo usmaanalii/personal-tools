@@ -10,6 +10,9 @@
 @source "./design-history/catalogue.mjs";
 @source "./design-history/report-markdown.tsx";
 @source "../../../apps/prototype/src/";
+@source "../../../apps/prototype/profile/";
+@source not "../../../apps/prototype/profile/**/*.test.*";
+@source not "../../../apps/prototype/profile/**/*.stories.*";
 @source "../../../apps/prototype/digitalkhatt/reader.tsx";
 @source "../../../apps/prototype/qul-resource-browser/";
 @source "../../../apps/prototype/tilawa-lab/";

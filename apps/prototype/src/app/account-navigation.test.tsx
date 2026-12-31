@@ -161,52 +161,56 @@ describe('Prototype navigation', () => {
     ).toHaveAttribute('href', import.meta.env.BASE_URL)
   })
 
-  it('shows Sign out and Delete account in Profile settings', () => {
+  it('moves focus from Return to reader to Sign out on Tab in Profile', async () => {
+    const user = userEvent.setup()
     const label = 'reader@example.test'
-    window.history.pushState({}, '', `${import.meta.env.BASE_URL}profile/`)
-    render(
-      <App
-        auth={{
-          observeSession(listener) {
-            listener({
-              status: 'authenticated',
-              identity: { id: 'reader', label },
-            })
-            return () => {}
-          },
-          signIn: async () => {},
-          signOut: async () => {},
-          deletion: {
-            begin: async () => ({ status: 'sent', intent: 'intent' }),
-            confirm: async () => 'deleted',
-            cancel: async () => 'cancelled',
-          },
-        }}
-      />,
-    )
+    const reader = `${import.meta.env.BASE_URL}mushaf-reader/?page=19`
+    const search = new URLSearchParams({ returnTo: reader })
 
-    const configuration = screen.getByRole('region', {
-      name: 'Account configuration',
+    renderAtPath(`${import.meta.env.BASE_URL}profile/?${search}`, {
+      observeSession(listener) {
+        listener({
+          status: 'authenticated',
+          identity: { id: 'reader', label },
+        })
+
+        return () => {}
+      },
+      signIn: async () => {},
+      signOut: async () => {},
+      deletion: {
+        begin: async () => ({ status: 'sent', intent: 'intent' }),
+        confirm: async () => 'deleted',
+        cancel: async () => 'cancelled',
+      },
     })
 
+    const back = screen.getByRole('link', { name: 'Return to reader' })
+    back.focus()
+
+    await user.tab()
+
+    const account = within(screen.getByRole('region', { name: 'Account' }))
+
+    expect(back).toHaveAttribute('href', reader)
     expect(screen.getByText(label)).toBeVisible()
+    expect(account.getByRole('button', { name: 'Sign out' })).toHaveFocus()
     expect(
-      within(configuration).getByRole('button', { name: 'Sign out' }),
-    ).toBeVisible()
-    expect(
-      within(configuration).getByRole('button', { name: 'Delete account' }),
+      account.getByRole('button', { name: 'Delete account' }),
     ).toBeVisible()
   })
 
-  it('shows a loading status while Profile waits for the account', () => {
-    window.history.pushState({}, '', `${import.meta.env.BASE_URL}profile/`)
-    render(<App authLoading />)
+  it.each(['profile', 'sign-in', 'mushaf-reader', 'quran-translation-grammar'])(
+    'leaves the opening screen in place while %s waits for the account',
+    async (route) => {
+      window.history.pushState({}, '', `${import.meta.env.BASE_URL}${route}/`)
 
-    expect(screen.getByRole('status')).toHaveTextContent('Loading profile…')
-    expect(
-      screen.queryByRole('link', { name: 'Continue to sign in' }),
-    ).not.toBeInTheDocument()
-  })
+      const { container } = render(<App authLoading />)
+      await act(() => vi.dynamicImportSettled())
+
+      expect(container).toBeEmptyDOMElement()
+    },
+  )
 
   it('shows the reader’s initial in the Profile link', async () => {
     window.history.pushState(

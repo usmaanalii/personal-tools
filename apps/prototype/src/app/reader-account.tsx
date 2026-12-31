@@ -93,14 +93,16 @@ export function ReaderAccount({
 
   return (
     <section
-      aria-label={profile ? 'Account configuration' : 'Reader account'}
+      aria-label={profile ? 'Account' : 'Reader account'}
       className={
         emailConfirmation ? undefined : 'bg-ui-surface text-ui-foreground'
       }
     >
       <div
         className={
-          emailConfirmation ? undefined : 'mx-auto max-w-3xl px-3 py-3 sm:px-8'
+          emailConfirmation || profile
+            ? undefined
+            : 'mx-auto max-w-3xl px-3 py-3 sm:px-8'
         }
       >
         {session?.status === 'authenticated' && callbackState !== 'pending' && (
@@ -110,12 +112,13 @@ export function ReaderAccount({
             )}
 
             {profile && (
-              <h2 className="mt-0 mb-3 text-lg font-bold">
-                Account configuration
+              <h2 className="mt-0 mb-2 border-0 border-t border-solid border-[#bdd6ce] pt-5 font-serif text-3xl">
+                Account
               </h2>
             )}
 
             <SignedInActions
+              profile={profile}
               key={session.identity.id}
               onSignOut={() => {
                 setCallbackState(undefined)
@@ -129,11 +132,12 @@ export function ReaderAccount({
                   <div
                     className={
                       profile
-                        ? 'mt-4 border-t border-ui-border pt-3'
+                        ? 'mt-1 border-0 border-t border-solid border-[#ceded9] pt-1 [&>button]:max-w-full [&>button]:gap-4 [&>button]:px-1 [&>button]:text-ui-error [&>button]:font-medium'
                         : undefined
                     }
                   >
                     <AccountDeletionDialog
+                      triggerIcon={profile ? 'delete' : undefined}
                       identity={session.identity}
                       deletion={auth.deletion}
                       verifiedIntent={
@@ -281,9 +285,11 @@ function GuestActions({
 }
 
 function SignedInActions({
+  profile,
   onSignOut,
   children,
 }: {
+  readonly profile: boolean
   readonly onSignOut: Auth['signOut']
   readonly children: (pending: boolean) => React.ReactNode
 }) {
@@ -307,6 +313,11 @@ function SignedInActions({
         variant="ghost"
         size="compact"
         icon="signOut"
+        className={
+          profile
+            ? 'max-w-full gap-4! px-1! text-base! font-medium! text-ui-foreground!'
+            : ''
+        }
         disabled={pending}
         onClick={() => void signOut()}
       >

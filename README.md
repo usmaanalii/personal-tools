@@ -13,7 +13,7 @@
 - <img src="apps/prototype/src/app/logos/listening.svg" width="22" height="22" alt="" align="absmiddle"> [Recitation Library](https://usmaanalii.github.io/personal-tools/recitation-library/) — Save links on this device, find them by aayah and play sample recordings.
 - <img src="apps/prototype/src/app/logos/library.svg" width="22" height="22" alt="" align="absmiddle"> [Quran Questions & Recall](https://usmaanalii.github.io/personal-tools/quran-questions-recall/) — Save questions beside a passage and practise recall.
 
-Choose your edition once in [Profile](https://usmaanalii.github.io/personal-tools/profile/) under **Reading**.
+Choose your edition, layout, translation and tafsir in [Profile](https://usmaanalii.github.io/personal-tools/profile/). [Reading preferences guide](apps/prototype/profile/README.md)
 
 ### Technology investigations
 

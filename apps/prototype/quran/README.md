@@ -22,7 +22,7 @@ Use this tool to compare data sources and try out formatting for other Quran pro
 
 ## Read a translation and tafsir
 
-1. To choose defaults, sign in and open **Menu → Profile → Reading → Translation and tafsir**. Choose a translation, a tafsir or both. Choose **None** to clear either default. Tap **Save** and wait for **Reading settings saved.** These choices also apply in [Mushaf Reader](../mushaf-reader/README.md#read-a-translation-or-tafsir).
+1. Sign in and open **Menu → Profile**. Tap **Edit** beside **Translation and tafsir**. Choose a translation, a tafsir or both. Choose **None** to clear either default. Tap **Save changes** and wait for **Translation and tafsir saved.** These choices also apply in [Mushaf Reader](../mushaf-reader/README.md#read-a-translation-or-tafsir).
 2. Return to Quran Word Sources and tap **Try بسم**. Saved works open under **Translations and tafsir**. Without defaults, expand that section and choose a work. Guests can use the same selectors.
 3. Choose another work in a selector to replace it. To keep the first work visible, choose **Add translation** or **Add tafsir**. Choose **None** to remove a work. These changes leave your Profile defaults intact.
 4. Change the occurrence to see the same works for its aayah. Commentary can cover several aayaat. Tap **Footnotes** for longer notes or **Read more** for the complete commentary. You can retry an unavailable work on its own.

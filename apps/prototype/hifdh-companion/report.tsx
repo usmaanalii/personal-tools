@@ -6,7 +6,7 @@ import { Flags } from './flags'
 import type { useHistory } from './history'
 import {
   displayTime,
-  fullReads,
+  coversRead,
   pageCounts,
   practicePages,
   shortDate,
@@ -144,6 +144,15 @@ function change(now: number, last: number, time = false) {
   return `${Math.abs(diff)} ${diff < 0 ? 'fewer' : 'more'}`
 }
 
+function TimeRange({ read }: { readonly read: Read }) {
+  return (
+    <span className="block text-xs font-normal text-stone-600">
+      {read.from}–{read.to}
+      {read.lastWord && ` · word ${read.lastWord}`}
+    </span>
+  )
+}
+
 function Metrics({
   session,
   read,
@@ -163,17 +172,24 @@ function Metrics({
 }) {
   const last = previous?.reads.find((r) => r.surah === read.surah)
   const current = pageCounts(session, read, pageOf)
-  const prior = previous && last ? pageCounts(previous, last, pageOf) : []
+  const prior = previous ? pageCounts(previous, read, pageOf) : []
+  const sameRange =
+    last &&
+    read.from === last.from &&
+    read.to === last.to &&
+    read.lastWord === last.lastWord
   const count = current.reduce((sum, row) => sum + row.count, 0)
   const before = prior.reduce((sum, row) => sum + row.count, 0)
   return (
     <>
       <h3 className={section}>
-        {previous
-          ? 'Compared with your last full read'
+        {last
+          ? read.complete && last.complete
+            ? 'Compared with your last full read'
+            : 'Compared with your last read of this passage'
           : read.complete
             ? 'First full read'
-            : 'Partial read'}
+            : 'This passage'}
       </h3>
 
       <table className={table}>
@@ -219,18 +235,26 @@ function Metrics({
           <tr>
             <th>Active time</th>
 
-            <td className="font-bold">{displayTime(read.active_ms)}</td>
+            <td className="font-bold">
+              {displayTime(read.active_ms)}{' '}
+              {last && !sameRange && <TimeRange read={read} />}
+            </td>
 
             {last && (
               <>
-                <td>{displayTime(last.active_ms)}</td>
+                <td>
+                  {displayTime(last.active_ms)}{' '}
+                  {!sameRange && <TimeRange read={last} />}
+                </td>
 
                 <td>
-                  {change(
-                    Math.floor(read.active_ms / 1000),
-                    Math.floor(last.active_ms / 1000),
-                    true,
-                  )}
+                  {sameRange
+                    ? change(
+                        Math.floor(read.active_ms / 1000),
+                        Math.floor(last.active_ms / 1000),
+                        true,
+                      )
+                    : '—'}
                 </td>
               </>
             )}
@@ -240,10 +264,15 @@ function Metrics({
 
       <p className="m-0 text-sm text-stone-600">
         Active time excludes pauses and aayah practice.
-        {!previous &&
-          (read.complete
-            ? ' Your next full read will be compared with this one.'
-            : ' Partial reads stay out of comparisons.')}
+        {last &&
+          !sameRange &&
+          ' Each time covers the range shown. Only mistakes in the current passage are compared.'}
+        {!last &&
+          read.complete &&
+          ' Your next full read will be compared with this one.'}
+        {!last &&
+          !read.complete &&
+          ' No earlier read covers this whole passage.'}
       </p>
 
       <div className="flex items-center justify-between gap-2">
@@ -336,8 +365,12 @@ export function Report({
     Date.parse(session.started_at) -
     session.active_ms
   const limit = threshold(history.rules, read?.surah ?? 0)
-  const previous = read?.complete
-    ? fullReads(sessions.slice(sessions.indexOf(session) + 1), read.surah)[0]
+  const previous = read
+    ? sessions.find(
+        (candidate) =>
+          Date.parse(candidate.ended_at) < Date.parse(session.ended_at) &&
+          candidate.reads.some((prior) => coversRead(prior, read)),
+      )
     : undefined
   const settings = read && (
     <Flags surah={read.surah} rules={history.rules} save={history.save} />
@@ -450,8 +483,12 @@ export function Report({
           <div className="flex items-center justify-between gap-2">
             <div>
               <p className="m-0 text-sm font-semibold text-green-800">
-                {read?.complete ? 'Full surah completed' : 'Session summary'} ·{' '}
-                {shortDate(session.ended_at)}
+                {read
+                  ? read.complete
+                    ? 'Full surah completed'
+                    : 'Partial read'
+                  : 'Session summary'}{' '}
+                · {shortDate(session.ended_at)}
               </p>
 
               <h2 className="my-1 font-ui-heading text-2xl text-green-950">
@@ -459,6 +496,12 @@ export function Report({
                   ? `${chapters[read.surah - 1]} · ${read.from}–${read.to}`
                   : 'No words tracked'}
               </h2>
+
+              {read?.lastWord && (
+                <p className="m-0 text-sm">
+                  Through word {read.lastWord} of aayah {read.to}
+                </p>
+              )}
             </div>
 
             <DeleteSession session={session} onDelete={onDelete} />

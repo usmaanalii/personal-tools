@@ -129,6 +129,7 @@ function Reader() {
       </header>
 
       <ReadingPage
+        showAyahDetails
         reading={reading}
         controlsOpen={controlsOpen}
         setControlsOpen={setControlsOpen}

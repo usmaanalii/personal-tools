@@ -65,6 +65,35 @@ export default defineConfig({
     react(),
     tailwindcss(),
     {
+      name: 'prototype-opening',
+      transformIndexHtml: {
+        order: 'pre',
+        handler(html, { server }) {
+          const root = '<div id="root"></div>'
+          if (!html.includes(root)) return html
+
+          const opening = readFileSync(
+            resolve(appRoot, 'src/app/route-loading.html'),
+            'utf8',
+          )
+          const page = html.replace(root, opening)
+
+          // Only production builds extract the app stylesheet into the head.
+          if (!server) return page
+
+          return {
+            html: page,
+            tags: [
+              {
+                tag: 'link',
+                attrs: { rel: 'stylesheet', href: '/src/app/styles.css' },
+              },
+            ],
+          }
+        },
+      },
+    },
+    {
       name: 'prototype-diagnostics',
       config({ build }, { command }) {
         const entries = Object.values(build?.rollupOptions?.input ?? {})
@@ -215,6 +244,7 @@ export default defineConfig({
           environment: 'jsdom',
           include: [
             'src/**/*.test.{ts,tsx}',
+            'profile/**/*.test.{ts,tsx}',
             'digitalkhatt/**/*.test.{ts,tsx}',
             'mushaf-reader/**/*.test.{ts,tsx}',
             'quran-com-content-explorer/**/*.test.{ts,tsx}',
