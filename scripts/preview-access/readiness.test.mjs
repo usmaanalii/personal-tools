@@ -43,6 +43,18 @@ test('warns about missing token dates even when credentials prevent the health c
   assert.match(result.stderr, /Missing GitHub credentials/)
 })
 
+test('fails readiness in Actions when the sync output is missing', () => {
+  const script = fileURLToPath(new URL('./readiness.mjs', import.meta.url))
+
+  const result = spawnSync(process.execPath, [script], {
+    env: { GITHUB_ACTIONS: 'true' },
+    encoding: 'utf8',
+  })
+
+  assert.equal(result.status, 1)
+  assert.match(result.stderr, /Invalid QA registrations/)
+})
+
 test('reports a missing vocabulary flag and rolling team activity without printing settings', async () => {
   const run = async ([command, path, target, ...options]) => {
     if (
@@ -135,7 +147,104 @@ test('labels an unfinished deployment as waiting for Vercel', async () => {
     inspectPreview(row, github, {}),
   )
 
-  assert.deepEqual(report, ['#3 aaaaaaaa — Waiting for Vercel at this commit'])
+  assert.deepEqual(report, {
+    lines: ['#3 aaaaaaaa — Waiting for Vercel at this commit'],
+    failed: false,
+  })
+})
+
+function buildReadyPreview(files = []) {
+  const deployment = 'https://vercel.com/team/preview/123'
+  const preview = {
+    number: 2,
+    sha: '1'.repeat(40),
+    origins: [origin],
+    deployments: [deployment],
+  }
+
+  const pages = new Map([
+    [
+      `commits/${preview.sha}/status`,
+      {
+        statuses: [
+          { context: 'Vercel', target_url: deployment, state: 'success' },
+        ],
+      },
+    ],
+    ['pulls/2/files?per_page=100&page=1', files],
+    [
+      'pulls/2',
+      {
+        state: 'open',
+        base: { ref: 'main' },
+        head: {
+          sha: preview.sha,
+          repo: { full_name: 'usmaanalii/personal-tools' },
+        },
+        user: { type: 'User' },
+        author_association: 'OWNER',
+        changed_files: files.length,
+      },
+    ],
+  ])
+
+  const registration = { number: preview.number, sha: preview.sha, origin }
+
+  return { preview, registration, github: async (path) => pages.get(path) }
+}
+
+async function denyReader(url) {
+  return new URL(url).pathname === '/auth/v1/authorize'
+    ? Response.redirect('https://accounts.google.com/', 302)
+    : new Response(null, { status: 403 })
+}
+
+test('waits without probing a preview that first became Ready after sync', async (t) => {
+  const { preview, github } = buildReadyPreview()
+  const request = t.mock.fn(denyReader)
+
+  const report = await reportPreviews([preview], (row) =>
+    inspectPreview(row, github, {}, request, []),
+  )
+
+  assert.deepEqual(report, {
+    lines: ['#2 11111111 — Waiting for QA registration'],
+    failed: false,
+  })
+  assert.equal(request.mock.callCount(), 0)
+})
+
+test('waits when only a different head or branch origin was registered', async (t) => {
+  const { preview, github, registration } = buildReadyPreview()
+  const request = t.mock.fn(denyReader)
+  const registrations = [
+    { ...registration, sha: '2'.repeat(40) },
+    { ...registration, origin: origin.replace('-test-', '-other-') },
+  ]
+
+  const report = await reportPreviews([preview], (row) =>
+    inspectPreview(row, github, {}, request, registrations),
+  )
+
+  assert.deepEqual(report.lines, ['#2 11111111 — Waiting for QA registration'])
+  assert.equal(request.mock.callCount(), 0)
+})
+
+test('fails a registered Reader 403 even while another preview waits for registration', async () => {
+  const { preview, github, registration } = buildReadyPreview()
+  const pending = { ...preview, number: 3 }
+
+  const report = await reportPreviews([preview, pending], (row) =>
+    inspectPreview(row, github, {}, denyReader, [registration]),
+  )
+
+  assert.deepEqual(report, {
+    lines: [
+      '#2 11111111 — Reader access failed (HTTP 403)',
+      '#3 11111111 — Waiting for QA registration',
+    ],
+    failed: true,
+  })
 })
 
 test('keeps healthy links visible alongside a blocked PR without leaking raw errors', async () => {
@@ -152,7 +261,8 @@ test('keeps healthy links visible alongside a blocked PR without leaking raw err
 
   const report = await reportPreviews(previews, inspect)
 
-  assert.deepEqual(report, [
+  assert.equal(report.failed, true)
+  assert.deepEqual(report.lines, [
     '#1 11111111 — Check failed',
     `[#2 22222222](${origin}/) — Partial. Missing private catalogue`,
     `[#3 33333333](${origin}/) — Checks passed`,
@@ -160,43 +270,8 @@ test('keeps healthy links visible alongside a blocked PR without leaking raw err
 })
 
 test('reports a verified Reader and Google redirect separately from a pending migration', async () => {
-  const sha = '1'.repeat(40)
-  const deployment = 'https://vercel.com/team/preview/123'
-  const preview = {
-    number: 2,
-    sha,
-    origins: [origin],
-    deployments: [deployment],
-  }
-  const pages = new Map([
-    [
-      `commits/${sha}/status`,
-      {
-        statuses: [
-          { context: 'Vercel', target_url: deployment, state: 'success' },
-        ],
-      },
-    ],
-    [
-      'pulls/2/files?per_page=100&page=1',
-      [
-        {
-          filename: `supabase/migrations/${version}_workset.sql`,
-          status: 'added',
-        },
-      ],
-    ],
-    [
-      'pulls/2',
-      {
-        state: 'open',
-        base: { ref: 'main' },
-        head: { sha, repo: { full_name: 'usmaanalii/personal-tools' } },
-        user: { type: 'User' },
-        author_association: 'OWNER',
-        changed_files: 1,
-      },
-    ],
+  const { preview, github, registration } = buildReadyPreview([
+    { filename: `supabase/migrations/${version}_workset.sql`, status: 'added' },
   ])
 
   const request = async (url, options) => {
@@ -225,9 +300,10 @@ test('reports a verified Reader and Google redirect separately from a pending mi
 
   const result = await inspectPreview(
     preview,
-    async (path) => pages.get(path),
+    github,
     { versions: [] },
     request,
+    [registration],
   )
 
   assert.deepEqual(result, {

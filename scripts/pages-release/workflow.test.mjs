@@ -11,10 +11,24 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import test from 'node:test'
 import { load } from 'js-yaml'
+import { getCollectionRun } from '../prototype-e2e/run-collection.mjs'
 
 function readReleaseWorkflow(file = 'deploy-pages.yml') {
   return load(readFileSync(`.github/workflows/${file}`, 'utf8'))
 }
+
+test('every manual scenario selects Vitest and Playwright files for its expected routes or fallback', () => {
+  const { jobs } = readReleaseWorkflow('prototype-collections.yml')
+
+  for (const { changes, expected } of jobs.verify.strategy.matrix.include) {
+    const inputs = changes.split(/\s+/)
+
+    const { vitest, playwright } = getCollectionRun(inputs, expected)
+
+    assert.ok(vitest.length > 0, changes)
+    assert.ok(playwright.length > 0, changes)
+  }
+})
 
 test('passes the publication gate when the versioned deletion preflight is available', () => {
   const endpoint = 'https://igcpdfceijwqescflyub.supabase.co'
@@ -64,7 +78,7 @@ test('forwards only the Supabase production token and confines its use to the pr
   const token = `\${{ secrets.SUPABASE_ACCESS_TOKEN }}`
 
   const consumers = Object.values(release.jobs)
-    .flatMap((job) => job.steps)
+    .flatMap((job) => job.steps ?? [])
     .filter((step) =>
       JSON.stringify(step).includes('secrets.SUPABASE_ACCESS_TOKEN'),
     )
@@ -76,6 +90,7 @@ test('forwards only the Supabase production token and confines its use to the pr
   )
   assert.notEqual(verification.secrets, 'inherit')
   assert.doesNotMatch(JSON.stringify(verification), /SUPABASE_ACCESS_TOKEN/)
+  assert.equal(release.jobs.hosted.secrets, undefined)
   assert.equal(backend.environment, 'supabase-production')
   assert.equal(consumers.length, 1)
   assert.ok(backend.steps.includes(consumers[0]))
@@ -110,7 +125,8 @@ test('configures policy contact details for the main-branch Pages build', () => 
 })
 
 test('enables hosted Mushaf build and checks only when main has a hosted URL', () => {
-  const { jobs } = readReleaseWorkflow('pages-production.yml')
+  const { hosted: checks } = readReleaseWorkflow('pages-production.yml').jobs
+  const { jobs } = load(readFileSync(checks.uses, 'utf8'))
   const { build: site } = readReleaseWorkflow('pages-verification.yml').jobs
   const artifact = load(readFileSync(site.uses, 'utf8'))
   const build = artifact.jobs.prototype.steps.find(
@@ -836,7 +852,10 @@ test('the PR selector reports a Quran function README-only pull request as unaff
 })
 
 test('the PR selector reports a Prototype guide-only pull request as unaffected', (t) => {
-  const output = getPullRequestSelection(t, ['apps/prototype/AGENTS.md'])
+  const output = getPullRequestSelection(t, [
+    'apps/prototype/AGENTS.md',
+    'apps/prototype/hifdh-companion/AGENTS.md',
+  ])
 
   assert.equal(
     output,

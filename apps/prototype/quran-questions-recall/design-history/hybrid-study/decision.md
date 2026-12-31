@@ -53,7 +53,43 @@ Select a word. Apricot tint and an underline mark the exact span. Find similar, 
 
 Compare the existing [reading comparison](https://usmaanalii.github.io/personal-tools/storybook/iframe.html?id=quran-questions-recall--reading-comparison&viewMode=story), [occurrences](https://usmaanalii.github.io/personal-tools/storybook/iframe.html?id=quran-questions-recall--occurrences&viewMode=story) and [occurrence recall](https://usmaanalii.github.io/personal-tools/storybook/iframe.html?id=quran-questions-recall--occurrence-recall&viewMode=story) stories. These are starting points for the redesign.
 
-{{evidence: answers}}
+### D2 reader and word study
+
+Start the **Word Study** story on QUL 1405H page 9. Select **ٱلۡبَابَ** in 2:58. **Find similar** opens 4:154. Close it, select the word again and choose **More actions → Study**. Expand **Memory aid**. The story uses one synthetic comparison and guest account controls. Use the signed-in prototype to write a question or record a mistake.
+
+Compare the middle and right panels of **Read, select and discover** with the selected word and first match. The reader keeps the printed glyphs in place and uses D1’s ivory, ink and burnt sienna. The apricot tint and underline mark the exact word. The preview takes only the space its contents need. On a phone it opens opposite the selected line. On desktop it sits to the right. Match arrows run from Previous on the left to Next on the right. Page arrows follow Arabic reading order.
+
+{{evidence: reader, d2-selected-390, d2-preview-390}}
+
+{{evidence: d2-selected-320, d2-preview-320}}
+
+{{evidence: d2-selected-1440, d2-preview-1440}}
+
+Compare **Corrected answer, comparison and quiz** with the first difference and the expanded memory aid. The sheet shows one saved answer. It keeps qualifications and linked corrections visible and folds longer material into disclosures. The sample uses verified excerpts from 2:58 and 7:161. Expanding the answer scrolls inside the sheet.
+
+{{evidence: answers, d2-short-390, d2-expanded-390}}
+
+{{evidence: d2-short-320, d2-expanded-320}}
+
+{{evidence: d2-short-1440, d2-expanded-1440}}
+
+### Where the reader ends
+
+Compare the left panel of **Read, select and discover** with the signed-in pages before and after #277. The old pages continued past navigation. The new pages end at the bar, even with saved prompts. **Page menu → Compare and recall** opens the references above the bar. At 320 px each action appears once and the individual buttons keep names such as “Recall 19:65”. The first opening and the next one stay covered when practice starts.
+
+{{evidence: d2-before-320, d2-rest-320, d2-group-9}}
+
+{{evidence: d2-sequence-before-320, d2-sequence-rest-320, d2-group-310}}
+
+{{evidence: d2-before-390, d2-rest-390}}
+
+{{evidence: d2-sequence-before-390, d2-sequence-rest-390}}
+
+{{evidence: d2-before-1440, d2-rest-1440}}
+
+{{evidence: d2-sequence-before-1440, d2-sequence-rest-1440}}
+
+The local Chromium review used synthetic data on base `96c1f82b`. The review captures include the local #277 changes. At 320, 390 and 1440 px, the word kept its position through selection and dismissal. The action and match controls measured at least 44 × 44 px. Strict Mushaf retains the smaller printed word boxes. The browser accessibility tree exposed each reference and the neutral missing-word cues. Spoken output still needs a screen reader check.
 
 **Long answers and corrections.** Start with the essential distinction. For a seven-part comparison, show one difference at a time on a phone and make the full RTL table available. Keep a correction beside the affected explanation, retain earlier wording and connect each follow-up to its parent. Distinguish structured tables, diagrams and timelines from original images with descriptions. A quiz about two passages that share a phrase should ask about order, not simply which contains it.
 
@@ -97,7 +133,41 @@ Ask starts with the Arabic context, question, optional answer and Save. Leave so
 
 Open a section with an invalid field and focus the error. Retry a failed save without losing the draft or creating a duplicate. Reopen the saved question and check both locations, private image descriptions and earlier answers.
 
-{{evidence: editor}}
+### Editing two passages
+
+Open **Prototypes → Quran Questions & Recall → Question Editor** in [Storybook](./iframe.html?id=quran-questions-recall--question-editor&viewMode=story). The example starts on the first word of 20:118 in QUL 1405H. Add 20:119, link the aayah and save. The first save fails deliberately. Choose **Retry** and reopen **Edit question** to see both excerpts. Reloading the story resets the example.
+
+{{evidence: editor, d6-story-edit-390, d6-story-picker-390, d6-story-retry-390}}
+
+The editor uses the reader’s ivory background (#fdf7eb), burnt sienna actions (#893615) and Arabic typeface. Apricot underlining follows the verified selection. Long passages show up to nine words around the selection. The single column stays narrow on desktop. Save sits beside the heading, and secondary fields open below the answer. The display title lets the learner reword a saved question while keeping the original text.
+
+The picker adds reference and phrase search to the board’s Word and Aayah choices. Numbered positions distinguish repeated words. **Choose on page** preserves direct selection for a draft started in Reader. **Add image** and **Add source** share a leading plus. The filename and limits stay visible when the image section is open.
+
+{{evidence: d6-image-390, d6-edit-390}}
+
+### From Ask to Retry
+
+Compare the right panel in **Hybrid · New question** with the reader captures. Each row pairs the starting view at `f0a614ef` with local #281 changes on that base. The starting view uses the page picker. The new flow adds a synthetic source and described PNG before the simulated save failure.
+
+{{evidence: search, d6-before-390, d6-after-390}}
+
+{{evidence: d6-before-picker-390, d6-picker-390}}
+
+{{evidence: d6-before-retry-390, d6-retry-390}}
+
+{{evidence: d6-before-320, d6-after-320}}
+
+{{evidence: d6-before-picker-320, d6-picker-320}}
+
+{{evidence: d6-before-retry-320, d6-retry-320}}
+
+{{evidence: d6-before-1440, d6-after-1440}}
+
+{{evidence: d6-before-picker-1440, d6-picker-1440}}
+
+{{evidence: d6-before-retry-1440, d6-retry-1440}}
+
+Chromium checks covered both page directions, the 44 px targets, keyboard focus, picker cancellation, invalid URL recovery and a retry after a simulated lost response. The test account retained one question after retry. Reopening it showed both words, the link and the described image. The accessibility tree and automated checks covered labels and errors. Spoken screen reader output and live account sync still need a device check.
 
 ## D7 Qaf import
 
@@ -109,7 +179,27 @@ Open a section with an invalid field and focus the error. Retry a failed save wi
 
 The exploration paired four question types with a copyable Qaf request, structured response, validation and preview. Retain plain notes and legacy answers. The request builder was a proposal. Direct transfer from a private chat remains outside v2.
 
-{{evidence: import}}
+### Importing Qaf conversations
+
+The [Qaf History story](https://usmaanalii.github.io/personal-tools/storybook/iframe.html?id=quran-questions-recall--qaf-history&viewMode=story) starts with a synthetic file and **Passage comparisons** selected. Preview the three turns and tick all three. The story fails the follow-up once. Retry it, then open **View saved questions**. The example keeps its questions in memory until reload.
+
+Compare the three panels with the rendered stages. The ivory surface (#fdf7eb), burnt sienna actions (#893615) and fine separators follow the board. The prototype keeps its own heading and body fonts, native file picker and labelled checkboxes. Each stage has one primary action. A single column leaves room for Arabic and long questions at 320 px and stays narrow on desktop.
+
+{{evidence: import, d7-choose, d7-review, d7-results}}
+
+The history file identifies an aayah. The review shows up to two lines from its page in the selected edition and labels the parent by turn number. Only a verified word match gets a word position. Compare the retry result with **Comparison Import**, which goes straight to the matched words in 2:58 and 7:161. The story isolates the preview. Library adds Save, Edit capture JSON and Cancel import.
+
+{{evidence: d7-retry, d7-paste}}
+
+### History review before and after
+
+The earlier screen kept the picker and Library filters beside the turns. The new screen keeps the conversation selection behind **Back to conversations**. These full-page captures use the same three prompts, a synthetic account and QUL 1405H. The revision identifies the base for the local #282 changes.
+
+{{evidence: d7-before-320, d7-after-320}}
+
+{{evidence: d7-before-390, d7-after-390}}
+
+{{evidence: d7-before-1280, d7-after-1280}}
 
 ## D8 Memorisation and transitions
 
@@ -121,6 +211,16 @@ Review the ending. Only Reveal next opening exposes the verified opening and rat
 
 {{evidence: map}}
 
+### D8 in the Memorisation Map story
+
+In **Prototypes → Quran Questions & Recall → Memorisation Map**, choose **Review 19:65–66** and then **Reveal next opening**. The local captures show the same synthetic map at 390 × 844 px. The recorded revision identifies the base used for the captures.
+
+{{evidence: d8-map, d8-cue, d8-reveal}}
+
+The ivory background, sienna markers and fine line follow the board. The map stays inside the saved question. Full references distinguish sections from different surahs, and **Add section** has a visible label. The saved row uses the reference so it can load without fetching Arabic. Opening it brings up a full ivory backdrop that keeps the question and its editing controls out of practice.
+
+The example uses QUL 1405H page 310. Practice takes up to four words from the ending and three from the opening. The shared buttons give Reveal and Recalled a solid sienna background. The apricot underline appears only after reveal. Back and Escape return to the selected row.
+
 ## D9 Mistake history
 
 [#284](https://github.com/usmaanalii/personal-tools/issues/284) · [Log, inspect and return](https://github.com/usmaanalii/personal-tools/blob/main/apps/prototype/quran-questions-recall/design-history/hybrid-study/evidence/mistakes.jpg)
@@ -130,6 +230,20 @@ Review the ending. Only Reveal next opening exposes the verified opening and rat
 Log the second occurrence of the same word on page 1 on two dates. Expand the word in history and open each date. Show the original edition and exact occurrence after a profile change. Return to the same group, date and focus. Resolve preserves history. Logging the mistake again reopens it. Leaving logging mode restores normal selection.
 
 {{evidence: mistakes}}
+
+### D9 in the Mistake History story
+
+Open [Mistake History](?path=/story/quran-questions-recall--mistake-history). The story starts with two synthetic dates for ٱلرَّحِيمِ at 1:3:2. Choose **20 Dec 2026**, then **Mistake history** below the page. Focus returns to that date. Choose **+ Log** and select the same word to try the form.
+
+The owner chose **By word** after reviewing this first implementation. The updated story puts totals behind **Daily counts**, uses the whole date row to open a word and keeps the mistake type in the return footer. The local **Mistake history options** record compares the approved boards with the updated reader.
+
+### First implementation
+
+{{evidence: d9-log, d9-history, d9-word}}
+
+The sheet opens above or below the word on phones and to the right on desktop. **Save** stays in the header so it remains visible on short screens. The reader keeps its printed lines and marks the word in apricot with a sienna underline. These captures use the verified QUL 1405H page and full word reference in place of the board’s illustrative text.
+
+The daily bars use the reader’s sienna alongside numeric counts. Each group names the mistake type, word, count and status. The date rows use the browser’s saved calendar dates. The return control sits below the reader navigation with the edition, page, reference and selected date.
 
 ## Page and range practice
 

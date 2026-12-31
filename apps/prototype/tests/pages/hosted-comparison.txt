@@ -1,0 +1,29 @@
+api-docs.e2e.ts › opens an API operation from the Pages reference and refreshes its direct link
+catalogue.e2e.ts › keeps the selected button story open after reload
+catalogue.e2e.ts › opens prototype documentation with working links to each app
+catalogue.e2e.ts › links to the original vocabulary audit after reload
+catalogue.e2e.ts › loads separate fonts for QUL and Foundation on page 1
+catalogue.e2e.ts › shows Prototypes on direct entry and reload with working Pages links and the Vercel lab URL
+catalogue.e2e.ts › shows ./quran-translation-grammar/ on direct entry and reload
+catalogue.e2e.ts › shows the study question states and guest Mushaf in Storybook
+digitalkhatt.e2e.ts › shows printed page 3 and adaptive text in the embedded catalogue
+digitalkhatt.e2e.ts › fits the complete printed page after refresh and reflows the comparison at 1440 × 900
+digitalkhatt.e2e.ts › fits the complete printed page after refresh and reflows the comparison at 390 × 780
+digitalkhatt.e2e.ts › fits the complete printed page after refresh and reflows the comparison at 390 × 844
+hifz-revision-planner.e2e.ts › opens the highlighted partial passage from practice without signing in
+hifz-revision-planner.e2e.ts › shows the Hifz Revision Planner examples and recovers a failed save on retry
+mushaf.e2e.ts › the 1421H surah title switches to local V2 calligraphy in QUL Explorer
+mushaf.e2e.ts › the 1405H surah title uses local V1 calligraphy without a Foundation request
+mushaf.e2e.ts › returns focus after closing word details and keeps page 303 open on reload
+policies.e2e.ts › reloads both public policies with links to Quran Word Sources under the Pages prefix
+prototype-logos.e2e.ts › Prototype home and the Quran tools use their homepage logos as favicons and distinct 180px PNGs for the iPhone Home Screen
+prototype-logos.e2e.ts › Vocabulary, Search and Surahs keep the tracker logo and menu on one row at 320px
+prototype-logos.e2e.ts › Mushaf Reader and Quran Vocabulary Tracker show their logo beside Close only while controls are open at 320px
+quran-com-content-explorer.e2e.ts › reopens page 19 on a phone and reveals the selected word and API catalogue in view
+quran-com-mushaf.e2e.ts › keeps the page number through history and refresh from a legacy source link
+quran-com-mushaf.e2e.ts › restores the last page after refresh and a return from Sign in
+quran-questions-recall.e2e.ts › opens and reloads the Quran Questions & Recall page and a private question link on Pages
+quran-word-root-coverage.e2e.ts › opens the coverage page directly and after refresh
+vocabulary-reader.e2e.ts › guests can start a review of a page word and see when results disappear
+vocabulary-reader.e2e.ts › loads Geist for the reader controls while keeping the page in its QUL font
+vocabulary-reader.e2e.ts › opens Find from the Vocabulary navigation and closes it at the saved place

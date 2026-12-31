@@ -20,6 +20,15 @@ import {
 } from './test-utils/book'
 import { buildBookPage } from './test-utils/book-page'
 
+async function openOverdue(user: ReturnType<typeof openBook>['user']) {
+  await user.click(
+    await screen.findByText(/^Overdue$/, { selector: 'summary' }),
+  )
+  await user.click(screen.getByRole('button', { name: /Page 2.*21 Dec$/ }))
+  await user.click(screen.getByText('This week'))
+  await user.click(screen.getByText('Grid view'))
+}
+
 const completionsUrl = `${backend}/rest/v1/prototype_hifz_completions`
 
 it('collapses Today and Tomorrow independently and keeps an unfinished reading when reopened', async () => {
@@ -30,6 +39,7 @@ it('collapses Today and Tomorrow independently and keeps an unfinished reading w
   const today = await screen.findByRole('heading', { name: 'Today' })
   const tomorrow = screen.getByRole('heading', { name: 'Tomorrow' })
   const upcoming = within(screen.getByRole('region', { name: 'Tomorrow' }))
+  await user.click(tomorrow)
   const preview = upcoming.getByRole('button', { name: /Preview page 2,/ })
   const count = screen.getByRole('spinbutton')
 
@@ -102,7 +112,7 @@ it('opens today’s page without submitting and returns focus to its number on E
   await user.keyboard('{Escape}')
 
   expect(preview).toHaveFocus()
-  expect(today.getByText('0 of 1 read')).toBeVisible()
+  expect(screen.getByText('Scheduled · 0 of 1')).toBeVisible()
 })
 
 it('previews only tomorrow’s scheduled reading by surah across a week boundary without a completion action', async () => {
@@ -131,6 +141,7 @@ it('previews only tomorrow’s scheduled reading by surah across a week boundary
   const tomorrow = within(
     await screen.findByRole('region', { name: 'Tomorrow' }),
   )
+  await user.click(screen.getByText('Tomorrow'))
   expect(tomorrow.getByText('Monday 28 December 2026')).toBeVisible()
   expect(tomorrow.getByText('البقرة')).toBeVisible()
   expect(tomorrow.queryByText('Page 3')).toBeNull()
@@ -162,22 +173,34 @@ it('keeps unrecorded counts distinct from confirmed zero in the calendar, result
   const { user } = openBook()
 
   await user.click(await screen.findByText('This week'))
+  await user.click(screen.getByText('Grid view'))
 
-  expect(screen.getByText('Completed · Mistakes not recorded')).toBeVisible()
-  expect(screen.getByText('Completed · 0 mistakes')).toBeVisible()
+  expect(
+    screen.getAllByText('Completed · Mistakes not recorded')[0],
+  ).toBeVisible()
+  expect(screen.getAllByText('Completed · 0 mistakes')[0]).toBeVisible()
   expect(screen.getByText('No outstanding recitations.')).toBeVisible()
 
   await user.click(screen.getByText('Reading results'))
 
-  expect(screen.getByText('Mistakes not recorded')).toBeVisible()
-  expect(screen.getByText('Count 0 · Score 0')).toBeVisible()
-  expect(screen.getAllByText('Score breakdown')).toHaveLength(1)
+  expect(
+    within(screen.getByRole('region', { name: 'Reading results' })).getByText(
+      'Mistakes not recorded',
+    ),
+  ).toBeVisible()
+  expect(
+    within(screen.getByRole('region', { name: 'Reading results' })).getByText(
+      '0 mistakes',
+    ),
+  ).toBeVisible()
+  expect(screen.queryByText(/Score/i)).toBeNull()
 
   await user.click(screen.getByRole('button', { name: 'Mistake history' }))
 
   const history = within(screen.getByRole('dialog'))
-  expect(history.getByText('Mistakes not recorded')).toBeVisible()
-  expect(history.getByText('Manual count 0 · Score 0')).toBeVisible()
+  await user.click(history.getByText(/Unassigned/))
+  expect(history.getByText(/Mistakes not recorded/)).toBeVisible()
+  expect(history.getByText(/0 mistakes/)).toBeVisible()
 })
 
 it('restores both dated completions with their counts and shows Wednesday as next due', async () => {
@@ -208,6 +231,7 @@ it('restores both dated completions with their counts and shows Wednesday as nex
   )
 
   const { user, unmount } = openBook()
+  await openOverdue(user)
   const overdue = within(
     await screen.findByRole('form', {
       name: new RegExp(`scheduled ${monday}`),
@@ -227,6 +251,7 @@ it('restores both dated completions with their counts and shows Wednesday as nex
     screen.getByRole('form', { name: new RegExp(`scheduled ${today}`) }),
   )
 
+  await user.type(due.getByRole('spinbutton'), '0')
   await user.click(due.getByRole('button', { name: /Complete/ }))
 
   expect(await screen.findByText('No outstanding recitations.')).toBeVisible()
@@ -237,7 +262,6 @@ it('restores both dated completions with their counts and shows Wednesday as nex
 
   unmount()
   openBook()
-  await user.click(await screen.findByText('This week'))
 
   expect(await screen.findByText('Next due · 23 Dec')).toBeVisible()
 
@@ -278,14 +302,21 @@ it('distinguishes the same passage started twice by its memorisation date in the
 
   const { user } = openBook()
   await user.click(await screen.findByText('This week'))
+  await user.click(screen.getByText('Grid view'))
 
   const today = await screen.findAllByRole('form', {
     name: /scheduled 2026-12-22/,
   })
 
-  expect(today).toHaveLength(2)
+  expect(today).toHaveLength(1)
   expect(today[0]).toHaveTextContent('Started Monday 21 December 2026')
-  expect(today[1]).toHaveTextContent('Started Sunday 20 December 2026')
+  await user.click(screen.getByText('Up next'))
+  await user.click(
+    screen.getByRole('button', { name: /Started Sunday.*22 Dec$/ }),
+  )
+  expect(screen.getByRole('form')).toHaveTextContent(
+    'Started Sunday 20 December 2026',
+  )
   expect(
     screen.getByRole('button', {
       name: /Page 2, .*started 2026-12-21/,
@@ -319,6 +350,7 @@ it('focuses retry and keeps the mistake count when another passage is confirmed'
   )
 
   const { user } = openBook()
+  await openOverdue(user)
   const form = within(
     await screen.findByRole('form', { name: /scheduled 2026-12-21/ }),
   )
@@ -361,6 +393,7 @@ it('restores the ledger and focuses Today after retrying the history load', asyn
   await screen.findByText('This week')
   expect(screen.getByRole('heading', { name: 'Today' })).toHaveFocus()
   await user.click(screen.getByText('This week'))
+  await user.click(screen.getByText('Grid view'))
   expect(await screen.findByText('Completed · 1 mistake')).toBeVisible()
   expect(
     screen.getByRole('form', { name: /scheduled 2026-12-22/ }),
@@ -414,6 +447,7 @@ it('retains the count after a lost response and shows the original saved result 
   )
 
   const { user } = openBook()
+  await openOverdue(user)
   const form = within(
     await screen.findByRole('form', { name: /scheduled 2026-12-21/ }),
   )
@@ -477,6 +511,8 @@ it('keeps the newly selected page focused when a previous recitation finishes sa
     await screen.findByRole('button', { name: /Complete .*Page 2/ }),
   )
 
+  await user.click(screen.getByText('This week'))
+  await user.click(screen.getByText('Grid view'))
   await user.click(screen.getByRole('button', { name: 'Page 3' }))
   pending.resolve(new HttpResponse(null, { status: 201 }))
 
@@ -507,10 +543,12 @@ it('saves the earlier passage once when the reader taps twice', async () => {
   )
 
   const { user } = openBook()
+  await openOverdue(user)
   const form = within(
     await screen.findByRole('form', { name: /scheduled 2026-12-21/ }),
   )
 
+  await user.type(form.getByRole('spinbutton'), '0')
   await user.dblClick(form.getByRole('button', { name: /Complete/ }))
 
   expect(form.getByRole('button', { name: /Saving/ })).toBeDisabled()

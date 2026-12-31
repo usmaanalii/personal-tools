@@ -33,7 +33,13 @@ For rotation, create a 90-day [scoped token](https://supabase.com/dashboard/acco
 
 ### Check a preview against shared QA
 
-After access sync, read the **Shared QA** summary. Each row links to the branch and identifies the commit. **Waiting** means the current commit has no matching Ready deployment yet. **Checks passed** covers the deployment, browser origin, all 114 chapter IDs, Google authorisation redirect and PR migration versions. **Partial** lists dependencies that still need attention. A failed check fails the job and leaves the other rows visible. A successful job can include partial previews. Keep required CI, signed-in QA and review separate.
+After access sync, find the PR and commit in the **Shared QA** summary. A green job can include waiting or partial previews.
+
+- **Waiting for Vercel** means the current commit has no matching Ready deployment yet.
+- **Waiting for QA registration** means the deployment is Ready, but the sync did not register that PR, full commit and branch origin together. This can happen when Vercel finishes between jobs. Wait for the next Vercel comment update or hourly sync. Neither waiting state confirms QA access.
+- **Checks passed** covers the deployment, browser origin, all 114 chapter IDs, Google authorisation redirect and PR migration versions. **Partial** lists dependencies that still need attention. Keep required CI, signed-in QA and review separate.
+
+Missing or malformed sync output fails readiness. A failed check leaves other rows visible and fails the job. For a Reader 403 after registration, check the exact branch origin and QA Reader configuration before retrying.
 
 Use three [GitHub environments](https://github.com/usmaanalii/personal-tools/settings/environments). Restrict each to the `main` branch before adding any secret. Use separate 90-day tokens for **Personal Tools QA → personal-tools-qa** only. Keep the access token above unchanged.
 
@@ -45,7 +51,7 @@ Use three [GitHub environments](https://github.com/usmaanalii/personal-tools/set
 
 Set each date to the dashboard expiry in `YYYY-MM-DD` format and update it on rotation. The readiness step warns if a date is missing, expired or within 14 days. Test the new credential before revoking the old one. If sync fails, check the access token first. Readiness depends on a successful sync.
 
-From a trusted checkout with Node 24, authenticated GitHub and Supabase CLI 3.0.0, run the same read-only checks locally. The second command uses the signed-in Vercel CLI. It checks the preview setting names and lists up to 100 team deployments from the last 24 hours, including cancellations. The warning at 80 is an early reminder to check Vercel Usage. The count does not measure billed usage or remaining quota.
+From a trusted checkout with Node 24, authenticated GitHub and Supabase CLI 3.0.0, run the read-only checks locally. The first command checks Ready deployments directly because local runs have no sync output. The second command uses the signed-in Vercel CLI. It checks the preview setting names and lists up to 100 team deployments from the last 24 hours, including cancellations. The warning at 80 is an early reminder to check Vercel Usage. The count does not measure billed usage or remaining quota.
 
 ```sh
 GITHUB_TOKEN="$(gh auth token)" node scripts/preview-access/readiness.mjs
@@ -78,6 +84,8 @@ PR selectors compare the tested merge commit against its first parent and verify
 
 [Verification inputs](../../scripts/release-shared/verification-inputs.mjs) identify consumers of each path. Check new exports and dependencies with `node --test scripts/prototype-e2e/verification-inputs.test.mjs`. Only known documentation paths skip checks. Generated database references have their own checks. On pushes, compare verification with successful check history and publication with verified deployments independently.
 
+When adding or moving a Prototype `AGENTS.md`, check whether the app or Storybook ships it. If it serves only as guidance, list its exact path in the verification inputs and cover it in the [release policy tests](../../scripts/pages-release/policy.test.mjs). A guide-only push still picks up pending changes since the last successful checks and deployments.
+
 When moving a script, test the destination path alone against both verification and release selection. A rename can conceal missing ownership because the old path still selects work.
 
 Prototype and Pages share integration checks. On PRs and pushes to main, the desktop and mobile browser jobs run in parallel. Both feed **playwright** and upload separate reports. Keep both workflow matrices in sync with the [Playwright projects](../../apps/prototype/playwright.config.ts). Pages publication depends on **Pages quality and routing** and the backend gate. Each production run builds its own artifact.
@@ -94,9 +102,9 @@ The [collection rules](../../scripts/release-shared/prototype-tests.mjs) always 
 
 The [full verification workflow](e2e.yml) runs nightly at 03:17 UTC and on manual dispatch. It runs all Prototype tests, Edge Function and Deno checks, and database verification without publishing. Only manual runs with a deployment URL add live smoke checks.
 
-Run [Verify test collections](prototype-collections.yml) manually to exercise six individual routes, two shared features, a mixed change and a full fallback. This diagnostic workflow also tries narrower selections for shared Study and Mushaf changes. Routine CI keeps full coverage for both.
+Run [Verify test collections](prototype-collections.yml) manually to exercise six individual routes, two shared features, a mixed change and a full fallback. Only this diagnostic narrows shared Study and Mushaf changes. It keeps full coverage for the reading layout used by the app shell and the search text helpers shared by Study and Mushaf. Routine CI keeps full coverage for all shared features.
 
-When a journey crosses routes, list every affected route in its entry. Review shared imports when moving code and update any manual workflow examples that reference moved paths. Run `node --test scripts/prototype-e2e/collections.test.mjs` and `pnpm test:release:pages` after editing the rules. If a nightly test fails, compare it with the exclusion lists on recent pushes.
+When a journey crosses routes, list every affected route in its entry. Check direct and indirect imports when changing shared code. Update the manual examples when consumers or paths change. Run `node --test scripts/prototype-e2e/collections.test.mjs` and `pnpm test:release:pages` after editing the rules. The latter checks every manual scenario against the tracked files. If a nightly test fails, compare it with the exclusion lists on recent pushes.
 
 ## Shared release setup
 
@@ -161,7 +169,7 @@ Both Storybook modes write to `packages/ui/storybook-static/`. Rebuild standalon
 
 ### Assemble and publish
 
-1. [Pages assembly](pages-artifact.yml) downloads Prototype and the embedded catalogue by artifact ID from the same run. A separate job builds and verifies the standalone catalogue in parallel. Both jobs must pass before publication. If an input expired, rerun all jobs.
+1. [Pages assembly](pages-artifact.yml) builds Prototype and the embedded catalogue on one runner. It copies the catalogue into `dist/storybook/` before adding the API reference. Release policy and standalone catalogue checks run in parallel with assembly. All three jobs must pass before publication.
 2. Keep `install-scope: pages` for root OpenAPI dependencies. Build only the approved reference with the frozen viewer under `dist/api-docs/`. Compare it with the published JSON using checksum-pinned oasdiff. An error blocks both releases. For an owner-approved retirement record the exact exception and approval in [approved-breaking-changes.txt](../../scripts/api-docs/approved-breaking-changes.txt).
 3. Test static entries and refresh without SPA fallback, including nested Storybook assets. Upload the checked directory intact. Verify required backend changes and the deletion preflight before publication. A failure before publication leaves the previous site live.
 4. **Recheck production releases** compares the same revision with both deployment histories again after entering the queue, even for a planned skip. A newer successful deployment can remove work. A newly required Pages artifact, function or JWT setting outside the verified plan blocks the release. Inspect the summaries and request a fresh approved dispatch on current `main`.
@@ -171,15 +179,27 @@ Both Storybook modes write to `packages/ui/storybook-static/`. Rebuild standalon
 
 Before reporting a release as live, confirm that both `deploy` and **Verify the published Pages site** succeeded on a revision containing the intended changes. If publication was skipped, follow the newer queued release through verification.
 
-**Verify the published Pages site** fails if a selected publication failed or was skipped. It checks out the test dependencies and loads public assets from the deployed site. To repeat the check locally, run `PLAYWRIGHT_BASE_URL=https://usmaanalii.github.io/personal-tools/ pnpm test:pages`. Hosted Quran requests use the live service. The coverage keyboard case still supplies data, the font failure case blocks Google Fonts and Foundation stories use fixtures.
+The [hosted workflow](pages-hosted.yml) receives the deployment result and URL with read-only access. **Verify the published Pages site** fails if a selected publication failed or was skipped. It checks out the test dependencies and loads public assets from the deployed site. To repeat the check locally, run `PLAYWRIGHT_BASE_URL=https://usmaanalii.github.io/personal-tools/ pnpm test:pages`. Hosted Quran requests use the live service. The coverage keyboard case still supplies data, the font failure case blocks Google Fonts and Foundation stories use fixtures.
 
 Pages uses three workers in CI and two locally. Pages and catalogue checks skip trace recording in CI. Run them locally with `CI` unset to retain traces on failure.
 
 For a smoke-only retry confirm the same revision is live, then rerun just **Verify the published Pages site**. For recovery, fix or revert through the approved workflow or dispatch a fresh run on `main`. Verify public routes afterwards. Keep Prototype, Storybook and the API reference together.
 
+### Compare hosted checks
+
+On the first attempt after a successful publication, **Compare focused Pages checks** runs alongside the required hosted job. It runs [29 Pages cases](../../apps/prototype/tests/pages/hosted-comparison.txt) and then the [Reader smoke checks](../../apps/prototype/README.md#deployment-smoke) on desktop and emulated mobile. It has read-only access and a five-minute timeout. The production queue waits for both jobs to finish. Only the full hosted job determines whether live verification passed.
+
+Compare the browser step times for the same revision. Record the Reader step separately and include it in the candidate total. Inspect failed steps even on a green release. Both reports must be complete with no skips, failures or flaky results. The Reader report must include the sign-in and content journeys on each device. If a smoke file or project moves, update the expected pairs in [the hosted workflow](pages-hosted.yml).
+
+The homepage case requests the linked pages after reload and expects HTML under the deployment prefix without redirects. Keep the Vocabulary logo case to cover direct entry to Library, Search and Surahs. Retain the Storybook audit link and the 320px logo check. Both have caught failures after publication. If a title changes, update the list and check `pnpm test:pages --test-list tests/pages/hosted-comparison.txt --list` from the repository root.
+
+Keep the full artifact and hosted suites required until the owner approves a separate change. If the trial delays releases, remove the comparison job through the normal review process.
+
 ## Edge Function releases
 
 Pages and Supabase have separate deployment histories. Only a fully verified backend advances its baseline. Missing history, a failed latest attempt or an unavailable comparison selects all eligible functions. A frontend-only change can reuse a verified backend. Changes to `deploy-pages.yml`, `pages-verification.yml` or `pages-production.yml` select both releases. The Reader asset build also depends on the functions manifest and workspace lockfile.
+
+Keep post-publication browser checks in [pages-hosted.yml](pages-hosted.yml). Changes there select Pages alone. Changes to [Prototype test collection rules](../../scripts/release-shared/prototype-tests.mjs) alone still run verification and select neither Pages nor Edge Functions. Both decisions preserve any pending production changes since the last verified deployment.
 
 Before enabling the workflow on `main`, configure the GitHub Actions environment `supabase-production` and restrict it to `main`. Confirm the existing `github-pages` environment permits `main`. Check that older Pages runs have finished before cutover.
 

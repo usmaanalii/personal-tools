@@ -21,7 +21,7 @@ import {
   formatPassage,
   studyPassageKey,
 } from '@prototype/src/features/study/study-passages'
-import { readStudyImage } from './study-question-form'
+import { readStudyImage } from './questions/private-image'
 import { StudyVisualAnswer } from '@prototype/src/features/study/study-visual-answer'
 import {
   prepareVisualBlocks,
@@ -88,6 +88,12 @@ export function StudyImportForm({
     Readonly<Record<number, string>>
   >({})
   const [readingImage, setReadingImage] = useState(false)
+  const [keepUnlinked, setKeepUnlinked] = useState(false)
+  const hasUnlinked =
+    preview &&
+    'positions' in preview &&
+    preview.positions.some((position) => 'message' in position)
+  const canSave = !busy && !readingImage && (!hasUnlinked || keepUnlinked)
   const [imageError, setImageError] = useState('')
   const blocks =
     preview && 'entry' in preview
@@ -104,17 +110,17 @@ export function StudyImportForm({
     return () => preparation.current?.abort()
   }, [])
   useEffect(() => {
-    if (!preview && !errors.length) return
-
     const active = document.activeElement
 
     if (active !== document.body && !jsonInput.current?.form?.contains(active))
       return
 
-    const target = preview
-      ? (questionInput.current ?? comparisonHeading.current)
-      : jsonInput.current
+    if (errors.length || !preview) {
+      jsonInput.current?.focus()
+      return
+    }
 
+    const target = questionInput.current ?? comparisonHeading.current
     target?.focus()
   }, [preview, errors])
 
@@ -128,6 +134,7 @@ export function StudyImportForm({
     setPreview(undefined)
     setErrors([])
     setAttachments({})
+    setKeepUnlinked(false)
     setImageError('')
     const controller = new AbortController()
     preparation.current = controller
@@ -308,81 +315,85 @@ export function StudyImportForm({
   return (
     <section
       aria-label="Paste a ChatGPT answer"
-      className="grid gap-3 rounded-ui-card border border-ui-border bg-ui-surface p-4"
+      className="grid min-w-0 gap-3 bg-ui-surface"
     >
-      <details>
-        <summary className="min-h-11 cursor-pointer py-2">
-          Capture instruction and sample
-        </summary>
+      <div hidden={Boolean(preview)}>
+        <details>
+          <summary className="min-h-11 cursor-pointer py-2">
+            Capture instruction and sample
+          </summary>
 
-        <Button
-          icon="copy"
-          variant="ghost"
-          size="compact"
-          onClick={() => void copyInstruction()}
-        >
-          Copy capture instruction
-        </Button>
+          <Button
+            icon="copy"
+            variant="ghost"
+            size="compact"
+            onClick={() => void copyInstruction()}
+          >
+            Copy capture instruction
+          </Button>
 
-        <p role="status">{copyStatus}</p>
+          <p role="status">{copyStatus}</p>
 
-        <pre className="whitespace-pre-wrap wrap-anywhere">
-          {captureInstruction.split(captureSample)[0]}
-        </pre>
+          <pre className="whitespace-pre-wrap wrap-anywhere">
+            {captureInstruction.split(captureSample)[0]}
+          </pre>
 
-        <pre className="whitespace-pre-wrap wrap-anywhere">{captureSample}</pre>
-      </details>
+          <pre className="whitespace-pre-wrap wrap-anywhere">
+            {captureSample}
+          </pre>
+        </details>
 
-      <form
-        className="grid gap-2"
-        onSubmit={(event) => {
-          event.preventDefault()
-          if (preparing || busy || readingImage) return
+        <form
+          className="grid gap-2"
+          onSubmit={(event) => {
+            event.preventDefault()
+            if (preparing || busy || readingImage) return
 
-          setPreparing(true)
-          void prepare(jsonInput.current?.value ?? '')
-        }}
-      >
-        <label htmlFor="study-import-json">Capture JSON</label>
-
-        <p id="study-import-hint" className="my-0 text-sm">
-          Paste one version 1 answer or a version 2 comparison, explanation,
-          occurrences or sequence answer. For conversation files, use Import Qaf
-          chats.
-        </p>
-
-        <textarea
-          id="study-import-json"
-          ref={jsonInput}
-          className={textareaClass}
-          rows={5}
-          spellCheck={false}
-          aria-invalid={Boolean(errors.length)}
-          aria-describedby={
-            errors.length ? 'study-import-errors' : 'study-import-hint'
-          }
-          onChange={() => {
-            setPreview(undefined)
-
-            if (errors.length) setErrors([])
+            setPreparing(true)
+            void prepare(jsonInput.current?.value ?? '')
           }}
-          disabled={busy || preparing || readingImage}
-        />
+        >
+          <label htmlFor="study-import-json">Capture JSON</label>
 
-        {errors.length > 0 && (
-          <ul id="study-import-errors" role="alert">
-            {errors.map((error) => (
-              <li key={error}>{error}</li>
-            ))}
-          </ul>
-        )}
+          <p id="study-import-hint" className="my-0 text-sm">
+            Paste one version 1 answer or a version 2 comparison, explanation,
+            occurrences or sequence answer. For conversation files, use Import
+            Qaf chats.
+          </p>
 
-        <Button type="submit" disabled={busy || preparing || readingImage}>
-          Preview answer
-        </Button>
+          <textarea
+            id="study-import-json"
+            ref={jsonInput}
+            className={textareaClass}
+            rows={5}
+            spellCheck={false}
+            aria-invalid={Boolean(errors.length)}
+            aria-describedby={
+              errors.length ? 'study-import-errors' : 'study-import-hint'
+            }
+            onChange={() => {
+              setPreview(undefined)
 
-        {preparing && <p role="status">Checking passages…</p>}
-      </form>
+              if (errors.length) setErrors([])
+            }}
+            disabled={busy || preparing || readingImage}
+          />
+
+          {errors.length > 0 && (
+            <ul id="study-import-errors" role="alert">
+              {errors.map((error) => (
+                <li key={error}>{error}</li>
+              ))}
+            </ul>
+          )}
+
+          <Button type="submit" disabled={busy || preparing || readingImage}>
+            Preview answer
+          </Button>
+
+          {preparing && <p role="status">Checking passages…</p>}
+        </form>
+      </div>
 
       {preview && (
         <form
@@ -390,11 +401,13 @@ export function StudyImportForm({
           aria-labelledby="study-import-preview"
           onSubmit={(event) => {
             event.preventDefault()
-            if (!busy && !readingImage)
-              save(new FormData(event.currentTarget), preview)
+            if (canSave) save(new FormData(event.currentTarget), preview)
           }}
         >
-          <h2 id="study-import-preview" className="sr-only">
+          <h2
+            id="study-import-preview"
+            className="m-0 font-ui-heading text-2xl font-bold text-ui-primary"
+          >
             Answer preview
           </h2>
 
@@ -434,31 +447,7 @@ export function StudyImportForm({
                   maxLength={answerLimit}
                   defaultValue={preview.entry.summary}
                 />
-
-                <label htmlFor="study-import-explanation">Explanation</label>
-
-                <textarea
-                  id="study-import-explanation"
-                  name="explanation"
-                  className={textareaClass}
-                  dir="auto"
-                  rows={4}
-                  maxLength={answerLimit}
-                  defaultValue={preview.entry.explanation}
-                />
               </fieldset>
-
-              <fieldset
-                className="min-w-0 border-0 p-0"
-                disabled={busy || readingImage}
-              >
-                <StudyVisualAnswer
-                  blocks={blocks}
-                  onImage={(position, file) => void attachImage(position, file)}
-                />
-              </fieldset>
-
-              {imageError && <p role="alert">{imageError}</p>}
 
               {preview.positions.length > 0 && (
                 <ul aria-label="Positions" className="grid gap-2">
@@ -484,9 +473,55 @@ export function StudyImportForm({
                 </ul>
               )}
 
-              <StudyAnswerSources support={preview.support} />
+              {hasUnlinked && (
+                <label className="flex min-h-11 cursor-pointer items-center gap-3">
+                  <input
+                    type="checkbox"
+                    className="size-5 shrink-0 accent-ui-primary"
+                    checked={keepUnlinked}
+                    disabled={busy}
+                    onChange={(event) => setKeepUnlinked(event.target.checked)}
+                  />
+                  Keep unverified references unlinked
+                </label>
+              )}
 
-              <StudyQafEvidence works={preview.entry.qafWorks} />
+              <details className="min-w-0 border-y border-ui-border">
+                <summary className="min-h-11 cursor-pointer py-3 font-semibold text-ui-primary">
+                  Answer, sources and visuals
+                </summary>
+
+                <label htmlFor="study-import-explanation">Explanation</label>
+
+                <textarea
+                  id="study-import-explanation"
+                  name="explanation"
+                  className={textareaClass}
+                  dir="auto"
+                  rows={4}
+                  disabled={busy}
+                  maxLength={answerLimit}
+                  defaultValue={preview.entry.explanation}
+                />
+
+                <fieldset
+                  className="min-w-0 border-0 p-0"
+                  disabled={busy || readingImage}
+                >
+                  <StudyVisualAnswer
+                    blocks={blocks}
+                    onImage={(position, file) =>
+                      void attachImage(position, file)
+                    }
+                  />
+                </fieldset>
+
+                {imageError && <p role="alert">{imageError}</p>}
+
+                <StudyAnswerSources support={preview.support} />
+
+                <StudyQafEvidence works={preview.entry.qafWorks} />
+              </details>
             </>
           )}
 
@@ -494,12 +529,17 @@ export function StudyImportForm({
             <p role="alert">Could not save the imported answer. Try again.</p>
           )}
 
-          <Button
-            ref={saveButton}
-            type="submit"
-            disabled={busy || readingImage}
-          >
+          <Button ref={saveButton} type="submit" disabled={!canSave}>
             Save imported answer
+          </Button>
+
+          <Button
+            variant="ghost"
+            icon="edit"
+            disabled={busy || readingImage}
+            onClick={() => setPreview(undefined)}
+          >
+            Edit capture JSON
           </Button>
         </form>
       )}

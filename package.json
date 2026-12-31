@@ -15,6 +15,7 @@
     "test:catalogue": "pnpm --filter prototype exec playwright test --config playwright.catalogue.config.ts",
     "test": "pnpm --filter prototype test",
     "test:e2e": "pnpm --filter prototype test:e2e",
+    "scan:design": "pnpm --filter prototype scan:design",
     "typecheck": "pnpm --filter prototype typecheck",
     "dev:next": "pnpm --filter next-vercel-supabase-app dev",
     "check:next": "pnpm --filter next-vercel-supabase-app check",
@@ -41,7 +42,7 @@
     "@biomejs/biome": "2.6.8",
     "@redocly/openapi-core": "2.97.0",
     "js-yaml": "5.5.1",
-    "msw": "3.0.10",
+    "msw": "3.0.13",
     "zod": "4.6.7",
     "zod-openapi": "6.0.3"
   }

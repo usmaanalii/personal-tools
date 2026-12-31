@@ -82,117 +82,137 @@ Use QUL 1405H with the printed layout. The page number identifies one assignment
 | 291  | `17:89`     | `17:97`    | [89–96](screenshots/preview.png)     | [97 only](screenshots/291-end.png) |
 | 292  | `17:96`     | `17:103`   | [96 only](screenshots/292-start.png) | [97–103](screenshots/292-end.png)  |
 
-A scheduled passage appears once in **To recite**, under the page number you entered. The excerpt uses the beginning and end of the entire assignment. When reviewing a screenshot of the core page, use **Add a word manually** for mistakes on the other page.
+A scheduled passage appears once per due date under **Today**, under the page number you entered. The excerpt uses the beginning and end of the entire assignment. When reviewing a screenshot of the core page, use **Add a word manually** for mistakes on the other page.
+
+## Recite after midnight
+
+1. Sign in and open **Today**. Tap the sunrise icon beside the date to see the deadline, choose **Use location for sunrise** and allow location access. The planner rounds your coordinates to the nearest tenth of a degree and stores them in this browser. It calculates sunrise on the device.
+2. Check the weekday and time. In this London example, Thursday’s readings stay due until Friday at 8:05 am. If you finish at 1:00 am on Friday, tap **Just now** and **Complete**. Thursday gets the credit and the reading keeps its Friday timestamp.
+3. Once you finish Thursday’s last scheduled reading, **Today** shows Friday’s queue immediately. Open **Completed yesterday** to check Thursday’s readings. You can start Friday’s readings before sunrise and they count toward Friday. If Thursday was already clear, Friday opens at midnight.
+4. At the displayed cutoff, any unfinished Thursday readings become overdue. Tap **Update location** when travelling or **Forget location** to remove the saved area.
+
+The planner uses 6:00 am local time without a saved area, after a time zone change until you update your location, or on days without a local sunrise. New page enrolments and practice logs still follow calendar dates.
+
+![Thursday’s revision day with the estimated Friday sunrise and location controls](screenshots/sunrise.png)
+
+![Friday’s queue at 1 am with Thursday’s readings under Completed yesterday](screenshots/yesterday.png)
 
 ## Complete a scheduled reading
 
-If the book can’t open, tap **Retry**. The calendar stays hidden when the saved history contains duplicate enrolments or more than one result for the same scheduled reading.
+These examples use a signed-in test book with simulated readings. The sample book above has its own review flow.
 
-1. Open **Today** and check **To recite**. Each card shows the page, surah name, opening and closing words of the assigned passage, and due date. Passages of six words or fewer appear in full. If the Arabic text is unavailable, the card shows the passage reference. Missed readings stay listed separately.
-2. Recite the passage. Tap **Add screenshot** to review your marks. If you can’t use a screenshot, tap **Can’t use a screenshot?**. For other editions, the manual controls appear directly. Enter the count or leave it blank for zero, then tap **Complete**.
-3. Check the count under the scheduled date. Use **Previous week** or **Next week** to review the calendar. If saving fails, the count stays in the form. Focus moves to **Retry save** unless you moved elsewhere.
+Tap a section heading to open or close it. The planner remembers your choices for this account in the current browser tab, including after a refresh. A new session starts with the usual defaults. An open section has a navy heading. Short marks in the notebook margin connect its rows, and the open row has a pink background. A dashed rule separates further details such as **Marked words**. The headings and Arabic text stay aligned as you expand each level.
 
-![Today shows the opening and closing words of page 291. Tomorrow lists pages 282 and 291 under Al-Isra.](screenshots/today.png)
+1. Open **Today**. One passage is ready to review. Tap its page number for a preview or pick a different reading from **Up next** or **Overdue**. Switching between queued readings keeps your draft while you stay on this screen.
+2. Review a screenshot or choose **Enter mistakes manually**. For editions without screenshot recognition, use the manual fields directly. Enter `0` for a clean reading. Leave the count blank if you didn’t record mistakes.
+3. Optionally add the recitation time, then tap **Complete**. Check the saved page and count above the next passage. Tap **Edit** for a correction. If saving fails, your screenshot and marks stay in the form for **Retry save**.
+4. **Scheduled** counts only readings due today. Expand **Completed today** to see everything recited today, including catch-up readings with their original due date. The list opens when the last outstanding reading is complete unless you closed it earlier in the session. Each row shows up to two lines from the opening aayah. An ellipsis means the passage continues. Tap a row to see its marks or edit it. Close the reading to return to that row.
 
-## Show or hide a day
+![Today with one open passage and the queue below](screenshots/today.png)
 
-1. Sign in to a book with at least one page. **Today** and **Tomorrow** start open.
-2. Tap either heading to hide its date and readings. You can close both and still open **This week** or **Reading results**.
-3. Tap a heading again to reopen it. Collapsing a section keeps any unfinished reading in place. Reloading opens both days again.
+![The saved page, mistake count and Edit action above the next passage](screenshots/saved.png)
 
-![Today and Tomorrow collapsed with the weekly calendar and reading results still available.](screenshots/days-closed.png)
+![Completed today with Arabic excerpts, recitation times, due date and mistake counts](screenshots/completed.png)
 
-## Prepare for tomorrow
+![The collapsed sections of the planner](screenshots/days-closed.png)
 
-1. Sign in and scroll past **To recite** to **Tomorrow**. Check the date and the pages grouped by surah. Tomorrow’s readings stay separate from today’s count.
-2. Tap an underlined page number under **Today**, **Tomorrow** or **This week**. The Mushaf shows earlier word marks for this entry. If a word has several marks, the most recent marked reading determines its underline. A count alone leaves the words unmarked. For a partial page, shading shows the assigned passage.
-3. Tap **Close preview** or press Escape to return to the page number. Previewing a passage leaves the reading unmarked.
+## Review or replace a screenshot
 
-![Page 291 with earlier word marks and an unshaded background.](screenshots/day-preview.png)
+1. Copy a full QUL 1405H page including its printed number. On a phone, choose **Copy** or **Copy Photo** in the image viewer, return to the planner, tap **Paste image** and allow paste if prompted. On desktop you can also paste directly into the active review. Use **Upload image** to choose a PNG or JPEG if clipboard access is unavailable.
+2. Check the page number. If it’s unclear, confirm the page yourself. A different detected page must be corrected before recognition. **Zoom in** lets you scroll through the screenshot independently. **Fit full page** restores the whole image.
+3. Check each aayah with all its highlighted words together. When the first word is marked, read the previous aayah’s last three words and number before the highlighted opening. This works across printed pages within the same surah. Expand **Full aayah** for context. Open an individual mark to correct its type, history or grouping. Add missing words by reference. Adjacent marks in one aayah count as one mistake. On the second mark, open **Automatic** and select **Count separately** to split them. A history colour carries no extra weight.
+4. For the wrong screenshot, tap **Change image**, paste or upload the replacement and check **New marks** against the full page. **Cancel change** keeps the original marks. **Replace marks** uses the new highlights and keeps the recitation time. For a saved result, start with **Edit reading** and finish with **Save changes**.
+5. **Manual count** keeps the marks available while you switch modes. Return to the screenshot or **Mark words** to continue editing. If the count would replace marks, choose **Cancel** to keep them or **Remove marks and save** to save just the count.
 
-![Adaptive layout with shading limited to the previously marked words.](screenshots/day-adaptive.png)
+![A whole printed page and its editable aayaat](screenshots/screenshot-review.png)
+
+![Change image with paste, upload and cancel actions](screenshots/change.png)
+
+![Proposed replacement marks grouped by aayah below the full page](screenshots/replacement.png)
+
+![Editing a saved reading with its original marks and Change image action](screenshots/edit-reading.png)
+
+## Record the recitation time
+
+1. Use **Just now** when you finish reciting. Otherwise, choose **Earlier** and enter the local date and either the exact time or a part of the day. The editor shows the device time zone. When catching up, you can choose another date without a time. Clearing a time keeps the selected date.
+2. Confirm your choice. You can change or clear the time before saving. If you leave it blank, the planner won’t infer it from the screenshot or save time.
+
+![Exact time entry with the image timestamp shown separately](screenshots/timing.png)
+
+![Part of day set to Afternoon with the image time shown separately](screenshots/period.png)
+
+## Prepare for tomorrow or check this week
+
+1. Expand **Tomorrow** to find pages by surah. Tap a page number to preview its passage and past word marks. Closing the preview leaves your schedule unchanged.
+2. Expand **This week** and tap a day for its remaining and completed pages. Tap a completed row to review or edit that reading. **Grid view** shows the whole week. Use **Previous week** and **Next week** to move between weeks.
+
+![Tomorrow’s preview with earlier marks](screenshots/day-preview.png)
+
+![Adaptive preview with the previously marked words](screenshots/day-adaptive.png)
+
+![Expandable weekdays with the current day open](screenshots/day-groups.png)
+
+![The optional weekly grid grouped by surah](screenshots/calendar-surahs.png)
 
 ## Check a page’s progress
 
-1. Expand **This week**. Each surah name sits above its remaining page numbers. The summary also shows the next cycle boundary when it falls in that week. Below the summary, the calendar lists pages in numerical order under the surah where each passage begins.
-2. Select a page and open **All pages**. Check its stage and next reading. **Enters** gives the date a qualifying page will enter the next cycle. Open **All stages** and swipe from **Consolidation** to **1–9**. Each date marks the start of a stage.
-3. Tap a page in the summary or a stage cell such as **Current** under **1–9**. The details show the next due date and all scheduled readings. A late reading shows its actual completion date beside the original due date.
-4. Tap **Close page details** or press Escape to return to the same cell. Choose **Today** to see the selected page in the calendar.
+1. Choose **All pages**. Search by page or surah and check the next due date. **Compare stages** opens the wider table.
+2. Select a page for its current stage, next date and recent readings. Tap **Read overdue** to open the oldest outstanding reading in Today. Tap a recent reading to see or edit it. Expand **All stages**, **Future readings** or **Practice history** for more detail. Close the panel to return to the selected page.
+3. Check **Graduated** for completed passages. Without a cycle, a passage graduates after the last reading in 1–9. With a ten-day cycle, it stays in 1–9 until the next cycle starts. Its subsequent reviews repeat every ten days from the previous due date, even after a late reading.
 
-![This week with page links below each surah name.](screenshots/day-groups.png)
+![Search and grouped pages](screenshots/pages.png)
 
-![Today with sample pages 282, 285 and 291 under Al-Isra and page 297 under Al-Kahf](screenshots/calendar-surahs.png)
+![Stage comparison](screenshots/progression.png)
 
-![All pages grouped under Al-Isra and Al-Kahf](screenshots/pages.png)
+![Page details with next date and recent readings](screenshots/readings.png)
 
-![All stages scrolled to 1–9 with both surah headings visible.](screenshots/progression.png)
+![Graduated passages](screenshots/graduated.png)
 
-![Page 2 showing the reading due on 21 December completed on 23 December and the next reading due on 28 December](screenshots/readings.png)
+## Plan future readings
 
-## Find a graduated passage
+1. In **Today**, open **Future readings**. **By date** shows daily totals for the next 90 days and skips rest days. The first four reading dates are visible. Expand a month for later dates. Tap a date to see its pages grouped by surah.
+2. Choose **By page** and select a passage. Check the next three dates, gaps and stages. Expand **Later dates** to see the rest. **Go to date** changes where the list starts.
 
-1. In **Today**, complete a reading in **1–9**. If your account follows a ten-day cycle, the passage stays in 1–9 until the next cycle starts. The pattern repeats as needed. Without a cycle, the passage graduates as soon as you complete the final reading.
-2. Open **All pages** when the new cycle starts. All eligible passages appear under **Graduated** with their start and graduation dates. Tap **Mistake history** to check the actual reading dates.
-3. With a ten-day cycle, check **Next revision** on each graduated page. Open **This week** from **Today** to see the schedule. Each page repeats every ten days from its previous due date. Reading late leaves the next date unchanged.
-4. Return to **Today**. Finish any missed readings under **To recite** and check suggestions under **Reading results**.
+![The first upcoming day with pages grouped by surah](screenshots/future.png)
 
-![Page 2 under Graduated, started on 1 January 2026 and finished on 13 March, with a link to mistake history](screenshots/graduated.png)
+![Timeline of future readings for a page](screenshots/by-page.png)
 
-## Record marked words
+## Review mistakes and log practice
 
-1. From manual entry, tap **Mark words**. Enter the surah, aayah and word number, for example `2:2:1`.
-2. Choose **Mistake**, **Peek** or **Tashkeel**. If that word also has a historical highlight, choose its colour under **History**. Tap **Add mark**.
-3. Check each aayah. **Automatic** counts consecutive marked words once. A correct word starts a gap. Choose **Join previous** to count across a gap or **Start event** to split consecutive marks.
-4. Open **Edit mark** to change the category, history or grouping, or tap **Remove**. Each event uses its strongest history colour. Check the count and score before tapping **Complete**. **Manual count** clears the marks.
+1. Open **Reading results**. Compare the count with the previous reading. Open **Marked words** for excerpts. A single mark appears directly. Use **Earlier readings** for older results.
+2. From the latest result or page details, check the practice range. Tap **Change passage** to adjust it within the assignment. Tap **In salah** or **Repeated** to log today’s date. You can record both independently and undo either today. Each action records a range once per day and leaves the schedule unchanged.
+3. Open the reading’s **History**. **By reading** groups all marks in each aayah. **By aayah** lists the most frequently marked aayaat first. Each word shows its latest mark type. Tap the reading count for dates and details.
+4. In the **Mistake history** dialog, expand **Practice history** to see practice between readings and the next comparable result. A manual count covers the whole assignment. Smaller ranges need located marks or a recorded zero. If order or counts are uncertain, the comparison is omitted.
 
-![Two yellow marks separated by a correct word give a count of 2 and a score of 3](screenshots/marks.png)
+![Reading results with practice in the gap](screenshots/salah.png)
 
-## Review a Tarteel screenshot
+![Arabic excerpts with individually marked words](screenshots/marked.png)
 
-1. Under **To recite**, tap **Add screenshot** for a passage saved with the default reading preference. Choose a full PNG or JPEG under **Screenshot**. Choosing another image clears the draft marks.
-2. Check the page number. If it’s unclear, tap **Use page** only if the image matches. For a different page or an unreadable image, choose another file or enter words manually.
-3. Scroll the screenshot separately from the list. Tap an Arabic excerpt for the full aayah. A solid underline marks a mistake, dots mark a peek and dashes mark tashkeel. Check neighbouring words too. If the checker picked up an extra word, open **Edit mark** and tap **Remove**. You can also correct the category, set history colours or use **Add a word manually** for missed words.
-4. Tap **Complete** to save the review to your private book. If saving fails, check the marks and tap **Retry save**. **Cancel review** discards the draft.
+![Transitions into aayaat 87 and 90 of Al-Isra, with the first word marked](screenshots/transition.png)
 
-The image stays on your device. Confirming, cancelling, leaving Today or choosing another image clears the preview.
+![Mistakes by reading](screenshots/reading-history.png)
 
-![Page 291 above the editable Arabic excerpts](screenshots/screenshot-review.png)
+![Recurring mistakes by aayah with dates](screenshots/marks.png)
 
-## Review mistakes by aayah
+![Dated practice between two readings](screenshots/salah-history.png)
 
-**Mistakes not recorded** means the reading was completed without a count. It has no score. A recorded zero still appears as **0 mistakes**.
+## Compare times of day
 
-1. Sign in and select a page number under **This week**. Check the passage and start date below the calendar, then tap **Mistake history**. An empty history means you haven’t confirmed a reading for that passage yet.
-2. Compare events with sessions. Two events in one session happened during one reading. Two sessions mean you marked the same aayah in separate readings, even if you finished both on the same day.
-3. Find the completion date, then check the scheduled date. Each numbered event lists its words and categories. Tarteel history can raise the score of a marked word. A background highlight alone adds no event. Manual counts appear under **Unassigned**.
-4. Check the score for the aayah and the whole session. If you recorded a recitation in salah, open **After salah** to compare readings.
-5. Tap **Close mistake history** or press Escape to return to the same place in **Today**.
+1. Under **Reading results**, open **Mistakes by time of day**. Choose the last 30 days, 90 days or all time. Each average needs five full-page readings with a known count and local recitation time or part of day. Use **Missing time** to fill gaps you remember.
+2. Choose **Same pages** and select two periods. The comparison requires five matching pages. It matches the edition, page, days since the previous reading and types of practice logged in that gap. Each matched page counts once. The comparison can show patterns but cannot establish what caused them.
 
-## Record what you recited in salah
+![Average mistakes by local time and reading counts](screenshots/time.png)
 
-1. Open **Reading results** after a review. Scores of 3 or more show a suggestion. For other readings, expand **Salah**. You can log a passage on the day you complete the reading or the following day, even if the review was overdue.
-2. Check **Preview passage**. For example, marks at `17:90:1`, `17:92:8` and `17:95:5` on the full page 291 suggest **17:89–96**. A manual count suggests the full assignment. Expand **Change passage** to edit the endpoints within your assignment or choose **Whole passage**.
-3. After reciting it in prayer, tap **Recited in salah** in the preview or result. Check today’s date. Once covers all prayers that day for the same range. To correct today’s entry, tap **Undo**, adjust the range and record it again. If the connection fails, tap **Retry salah**.
-4. Review **Marked words** or **Score breakdown** as needed. Completing the reading finishes it. Skipping a suggestion has no effect on the calendar, graduation or ten-day cycle.
-
-![Page 292 with a suggested passage starting on the previous page and the Recited in salah action](screenshots/salah.png)
-
-## Compare later readings
-
-1. Open **This week**, select the passage and open **Mistake history** → **After salah**. **Waiting for next reading** means you have yet to complete another review.
-2. Check the dates and mistake counts for the exact aayaat you recited. The comparison uses the latest review before logging and the first review afterwards. In this example, mistakes on 17:96–98 fell from three to one even though both reviews had three mistakes overall.
-3. Compare the totals for fewer, unchanged and more mistakes. Logging the same passage twice between reviews counts as one comparison. These figures describe what happened afterwards and cannot establish the cause.
-
-A manual count covers the whole assignment. Smaller portions need located marks or a recorded zero. **No comparable count** means a count, location or review order was uncertain. The book keeps the original readings and excludes that pair from the totals.
-
-![After salah shows three mistakes falling to one across the page break](screenshots/salah-history.png)
+![Matched pages for two time periods](screenshots/compare.png)
 
 ## How the book suggests a passage
 
-![Arabic excerpts for three marked words with different underlines for mistakes and peeks](screenshots/marked.png)
+The book divides the printed lines of Quran text in the saved edition into quarters by line midpoint, skipping headings and opening decorations. Two neighbouring quarters form a half. Three show the actual span. All four cover the full assignment.
 
-The book divides the printed lines of Quran text in the saved edition into quarters, using each line’s midpoint. It skips headings and opening decorations. Two neighbouring quarters form a half. Three show the actual span. All four cover the full assignment.
+Each range includes the aayah before and after a mistake where the assignment allows it, even across pages. Overlapping ranges merge. The book flags missing context and suggests the whole assignment if it can’t locate every mark.
 
-Each range includes the aayah before and after a mistake where the assignment allows it, even across pages. Overlapping ranges merge. The book flags missing context and suggests the whole assignment if it can’t locate every mark. History can raise a current mark’s score. A historical highlight alone has no effect on the score.
+## Database and rollout
 
-The [salah migration](../../../supabase/migrations/20261229143527_prototype_hifz_salah.sql) must be present before the signed-in planner loads. It links private entries to the original reading. Deleting the account removes those entries. Earlier repetition counts stay separate.
+Apply the [salah migration](../../../supabase/migrations/20261229143527_prototype_hifz_salah.sql) and [reading details migration](../../../supabase/migrations/20261230112900_prototype_hifz_reading_details.sql) in order. Follow the [database guide](../../../docs/database/README.md) for QA and obtain approval for the production migration before merging. GitHub Pages deploys the client separately.
+
+The browser recognises images locally. Only the marks, count and metadata are saved. The planner distinguishes image selection (`image_added_at`), optional recitation time (`recited_at` or `recited_period`, with zone and source) and the original server save (`recorded_at`). Corrections update the existing reading. Historical times remain unknown until supplied. The database checks full-page coverage against the edition’s bounds. Owner-only dated practice entries reference the original reading and cascade on deletion. Legacy repetition totals stay separate.

@@ -62,14 +62,15 @@ test('selects neither release for a documentation-only revision', async () => {
   assert.deepEqual(result, { functions: [], pages: false })
 })
 
-test('selects neither release when only the Prototype agent guide changes since verified deployments', async () => {
-  const result = await selectRelease(
-    {},
-    {
-      latest: async () => verified,
-      changedSince: async () => ['apps/prototype/AGENTS.md'],
-    },
-  )
+test('selects neither release when only Prototype agent guides change since verified deployments', async () => {
+  const result = await selectFunctionChanges([
+    'apps/prototype/AGENTS.md',
+    'apps/prototype/hifdh-companion/AGENTS.md',
+    'apps/prototype/mushaf-reader/AGENTS.md',
+    'apps/prototype/quran-questions-recall/AGENTS.md',
+    'apps/prototype/quran-vocabulary-tracker/AGENTS.md',
+    'apps/prototype/quran/AGENTS.md',
+  ])
 
   assert.deepEqual(result, { functions: [], pages: false })
 })
@@ -128,7 +129,7 @@ test('selects neither release for Prototype test specs alone', async () => {
     'apps/prototype/quran/quran-reader.auth.test.tsx',
     'apps/prototype/src/app/supabase-auth.test.ts',
     'apps/prototype/tests/infrastructure/static-server.test.ts',
-    'apps/prototype/tests/prototypes/quran/search.e2e.ts',
+    'apps/prototype/tests/prototypes/quran/reader.e2e.ts',
     'apps/prototype/tests/pages/catalogue.e2e.ts',
   ])
 
@@ -184,16 +185,23 @@ test('selects Pages when a documented function or its configuration changes', as
   }
 })
 
-test('selects Pages and reuses the verified backend when the artifact workflow changes', async () => {
-  const result = await selectRelease(
-    {},
-    {
-      latest: async () => verified,
-      changedSince: async () => ['.github/workflows/pages-artifact.yml'],
-    },
-  )
+test('selects only Pages for artifact or hosted check workflow changes', async () => {
+  for (const path of [
+    '.github/workflows/pages-artifact.yml',
+    '.github/workflows/pages-hosted.yml',
+  ]) {
+    const result = await selectFunctionChanges([path])
 
-  assert.deepEqual(result, { functions: [], pages: true })
+    assert.deepEqual(result, { functions: [], pages: true }, path)
+  }
+})
+
+test('selects neither deployment for Prototype test collection rules alone', async () => {
+  const result = await selectFunctionChanges([
+    'scripts/release-shared/prototype-tests.mjs',
+  ])
+
+  assert.deepEqual(result, { functions: [], pages: false })
 })
 
 test('selects only Pages when the shared auth package changes', async () => {

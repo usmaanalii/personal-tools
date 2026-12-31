@@ -17,6 +17,7 @@ import { server } from '../src/test-server'
 import {
   accountId,
   questions,
+  openStudyTool,
   renderQuranQuestionsRecallPage,
 } from './test-utils/quran-questions-recall-testing'
 import { readStudyReviews } from './study-review-schedule'
@@ -125,6 +126,7 @@ it('keeps the next opening covered when a comparison reaches its page from 7:161
     '/quran-questions-recall/?page=171',
   )
 
+  await openStudyTool(user, 'Compare and recall')
   await user.click(await screen.findByRole('button', { name: 'Recall 7:161' }))
   const panel = within(await screen.findByRole('dialog'))
   await user.click(panel.getByRole('button', { name: '2:58' }))
@@ -268,6 +270,7 @@ it('covers both openings on direct load, uncovers one at a time, retries and ret
   expect(within(printed).getAllByText('Missing word')).toHaveLength(6)
   expect(printed).toHaveTextContent('سَمِيّٗا')
 
+  await openStudyTool(user, 'Compare and recall')
   const trigger = screen.getByRole('button', { name: 'Recall 19:65' })
   await user.click(trigger)
   const dialog = within(await screen.findByRole('dialog'))
@@ -355,6 +358,7 @@ it('keeps the cue page closed until the selected edition supplies the opening ac
   expect(screen.queryByRole('button', { name: 'Recall 19:64' })).toBeNull()
 
   await user.click(screen.getByRole('button', { name: 'Retry verification' }))
+  await openStudyTool(user, 'Compare and recall')
   await user.click(await screen.findByRole('button', { name: 'Recall 19:64' }))
   const panel = within(await screen.findByRole('dialog'))
 
@@ -499,6 +503,7 @@ it('withholds an ending that would give away another unanswered question on the 
     '/quran-questions-recall/?page=310',
   )
 
+  await openStudyTool(user, 'Compare and recall')
   await user.click(await screen.findByRole('button', { name: 'Recall 19:65' }))
 
   const dialog = await screen.findByRole('dialog')

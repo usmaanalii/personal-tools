@@ -18,6 +18,89 @@ import {
 
 beforeEach(mockUnavailableStudyPage)
 
+it('counts a draft source and reopens the saved details in separate sections', async () => {
+  const title = 'Which openings have this wording?'
+  const url = 'https://example.test/openings'
+  const note = 'Compare the two passages.'
+  const topic = 'Openings'
+  const saved: ReturnType<typeof buildSavedQuestion>[] = []
+  server.use(
+    http.get(questions, () => HttpResponse.json(saved)),
+    http.post(questions, async ({ request }) => {
+      saved.push(questionSchema.parse(await request.json()))
+
+      return new HttpResponse(null, { status: 201 })
+    }),
+  )
+
+  const { user } = renderQuranQuestionsRecallPage(
+    '/quran-questions-recall/?view=library',
+  )
+
+  await user.click(
+    await screen.findByRole('button', { name: 'New unlinked question' }),
+  )
+  await user.type(screen.getByRole('textbox', { name: 'Question' }), title)
+  const addSource = screen.getByText('Add source')
+  await user.click(addSource)
+  await user.type(screen.getByRole('textbox', { name: 'Source URL' }), url)
+  await user.click(addSource)
+
+  expect(screen.getByText('Sources · 1')).toBeVisible()
+
+  await user.click(screen.getByText('Topics', { selector: 'summary' }))
+  await user.type(screen.getByRole('textbox', { name: 'Topics' }), topic)
+  await user.click(screen.getByText('Note'))
+  await user.type(screen.getByRole('textbox', { name: 'Personal note' }), note)
+  await user.click(screen.getByRole('button', { name: 'Save question' }))
+  await user.click(await screen.findByRole('link', { name: title }))
+  await user.click(screen.getByRole('button', { name: 'Edit question' }))
+
+  const editor = within(screen.getByRole('form', { name: 'Edit question' }))
+
+  expect(editor.getByText('Sources · 1')).toBeVisible()
+  expect(editor.getByLabelText('Source URL')).not.toBeVisible()
+  expect(editor.getByLabelText('Topics')).not.toBeVisible()
+  expect(editor.getByLabelText('Personal note')).not.toBeVisible()
+
+  await user.click(editor.getByText('Sources · 1'))
+
+  expect(editor.getByRole('link', { name: url })).toBeVisible()
+  expect(editor.getByLabelText('Topics')).not.toBeVisible()
+  expect(editor.getByLabelText('Topics')).toHaveValue(topic)
+  expect(editor.getByLabelText('Personal note')).toHaveValue(note)
+})
+
+it('reopens a collapsed source to focus the invalid URL in a new question', async () => {
+  server.use(http.get(questions, () => HttpResponse.json([])))
+  const { user } = renderQuranQuestionsRecallPage(
+    '/quran-questions-recall/?view=library',
+  )
+
+  await user.click(
+    await screen.findByRole('button', { name: 'New unlinked question' }),
+  )
+  await user.type(
+    screen.getByRole('textbox', { name: 'Question' }),
+    'Which opening?',
+  )
+  const source = screen.getByText('Add source')
+
+  await user.click(source)
+  const url = screen.getByRole('textbox', { name: 'Source URL' })
+  await user.type(url, 'not a link')
+  await user.click(source)
+
+  expect(url).not.toBeVisible()
+
+  await user.click(screen.getByRole('button', { name: 'Save question' }))
+
+  expect(url).toBeVisible()
+  expect(url).toHaveFocus()
+  expect(url).toBeInvalid()
+  expect(url).toHaveAccessibleDescription(/HTTP or HTTPS/)
+})
+
 it('focuses Topics and clears the error at the length limit while keeping the guidance', async () => {
   const saved = buildSavedQuestion()
   server.use(http.get(questions, () => HttpResponse.json([saved])))
@@ -26,6 +109,7 @@ it('focuses Topics and clears the error at the length limit while keeping the gu
   )
 
   await user.click(await screen.findByRole('button', { name: 'Edit question' }))
+  await user.click(screen.getByText('Topics', { selector: 'summary' }))
   const topics = screen.getByRole('textbox', { name: 'Topics' })
   await user.click(topics)
   await user.paste('a'.repeat(topicLength + 1))
@@ -67,10 +151,12 @@ it('reopens mixed-language topics and a personal note alongside the original ans
   const { user, unmount } = renderQuranQuestionsRecallPage(path)
 
   await user.click(await screen.findByRole('button', { name: 'Edit question' }))
+  await user.click(screen.getByText('Topics', { selector: 'summary' }))
   await user.type(
     screen.getByRole('textbox', { name: 'Topics' }),
     'Review, معاني',
   )
+  await user.click(screen.getByText('Note'))
   await user.type(
     screen.getByRole('textbox', { name: 'Personal note' }),
     personalNote,
@@ -88,6 +174,8 @@ it('reopens mixed-language topics and a personal note alongside the original ans
   await reloadedUser.click(
     screen.getByRole('button', { name: 'Edit question' }),
   )
+  await reloadedUser.click(screen.getByText('Topics', { selector: 'summary' }))
+  await reloadedUser.click(screen.getByText('Note'))
   expect(screen.getByRole('textbox', { name: 'Topics' })).toHaveValue(
     'Review, معاني',
   )
@@ -149,6 +237,7 @@ it('focuses the first missing citation field and identifies both missing fields'
   )
 
   await user.click(await screen.findByRole('button', { name: 'Edit question' }))
+  await user.click(screen.getByText('Add source'))
   const book = screen.getByRole('textbox', { name: 'Book' })
   await user.type(book, 'A study guide')
   await user.click(screen.getByRole('button', { name: 'Save changes' }))
@@ -197,6 +286,7 @@ it('shows a supplied book citation, quotation and memory cue after editing an un
   expect(await screen.findByText('No sources attached')).toBeVisible()
 
   await user.click(screen.getByRole('button', { name: 'Edit question' }))
+  await user.click(screen.getByText('Add source'))
   await user.type(screen.getByRole('textbox', { name: 'Quotation' }), quote)
   await user.type(screen.getByRole('textbox', { name: 'Memory cue' }), cue)
   await user.type(screen.getByRole('textbox', { name: 'Book' }), book)
@@ -232,6 +322,7 @@ it('focuses an unsupported source URL and clears its error after correction', as
   )
 
   await user.click(await screen.findByRole('button', { name: 'Edit question' }))
+  await user.click(screen.getByText('Add source'))
   const source = screen.getByRole('textbox', { name: 'Source URL' })
   await user.type(source, 'ftp://example.test/book')
   await user.click(screen.getByRole('button', { name: 'Save changes' }))
@@ -270,6 +361,7 @@ it('reopens a supplied URL citation as an unchecked link', async () => {
   const { user, unmount } = renderQuranQuestionsRecallPage(path)
 
   await user.click(await screen.findByRole('button', { name: 'Edit question' }))
+  await user.click(screen.getByText('Add source'))
   await user.type(screen.getByRole('textbox', { name: 'Source URL' }), url)
   await user.click(screen.getByRole('button', { name: 'Save changes' }))
   await screen.findByRole('button', { name: 'Edit question' })

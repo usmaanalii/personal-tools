@@ -1,0 +1,50 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "design-system-color",
+        "value": "#875029",
+        "files": ["tests/catalogue/recognition.e2e.ts"],
+        "createdAt": "2026-12-31T09:01:01.412Z",
+        "reason": "Synthetic brown Peek on the first word of page 287 tests recognition after page correction."
+      },
+      {
+        "rule": "design-system-color",
+        "value": "#d51932",
+        "files": ["tests/catalogue/recognition.e2e.ts"],
+        "createdAt": "2026-12-31T09:01:01.438Z",
+        "reason": "Synthetic red Mistake on the last word of page 287 tests recognition after page correction."
+      },
+      {
+        "rule": "design-system-color",
+        "value": "#a47c62",
+        "files": ["tests/catalogue/recognition.e2e.ts"],
+        "createdAt": "2026-12-31T09:01:01.629Z",
+        "reason": "A 2 by 4 pixel patch of neighbouring ink must not trigger an extra mark."
+      },
+      {
+        "rule": "design-system-color",
+        "value": "#ed830c",
+        "files": ["tests/catalogue/recognition.e2e.ts"],
+        "createdAt": "2026-12-31T09:01:01.796Z",
+        "reason": "Synthetic orange on the top 35% of a glyph tests Tashkeel recognition on a reduced page."
+      },
+      {
+        "rule": "overused-font",
+        "value": "geist",
+        "files": ["quran-vocabulary-tracker/vocabulary-type.css"],
+        "createdAt": "2026-12-31T09:25:52.854Z",
+        "reason": "Vocabulary v2 uses Geist for interface text by design. Printed Quran pages keep their own fonts."
+      },
+      {
+        "rule": "design-system-color",
+        "value": "rgb(0, 0, 0)",
+        "files": ["privacy/index.html", "terms/index.html"],
+        "createdAt": "2026-12-31T09:25:52.889Z",
+        "reason": "The source scan sees browser default black before Tailwind loads. The built policy headings inherit the approved ink colour."
+      }
+    ]
+  }
+}

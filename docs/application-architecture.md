@@ -12,11 +12,35 @@ Decide whether a tool belongs in Prototype, needs a standalone app or should sta
 
 Prototype uses Vite and static HTML entries on GitHub Pages. Test each direct link and refresh. [Quran Vocabulary](../apps/prototype/quran-vocabulary-tracker/vocabulary-reader.tsx) already uses TanStack Router for client navigation. A router alone provides neither server capabilities nor a Pages fallback.
 
-The Next.js connection lab uses App Router on Vercel. Keep server-rendered pages and layouts separate from interactive client controls. Evaluate server rendering, secrets, callback handling and host support before choosing Next.js or TanStack Start for a new app. The diagram's dashed choices concern a future standalone app.
+### Platform experiments
+
+Use **Platform experiments** in the directory for work that tests a framework, backend or hosting choice. Examples include porting a Pages prototype to Vercel or Netlify, comparing Next.js with TanStack Start, or trying Hono in an Edge Function. Keep an experiment in the existing app when it can answer the question there. Link to a separate deployment when the experiment needs its own runtime or host.
+
+The [Next.js connection lab](../apps/next-vercel-supabase-app/README.md) uses App Router on Vercel to request chapters from Supabase. Keep server-rendered pages and layouts separate from interactive client controls. Evaluate server rendering, secrets, callback handling and host support before choosing Next.js or TanStack Start for a new app. The diagram's dashed choices concern a future standalone app.
 
 ## Ownership
 
 Apps own routes, configuration and screen composition. Keep feature state, presentation and tests together. Share a stable capability when multiple consumers need it. See [UI boundaries](component-development.md), [API contracts](../packages/api-contracts/README.md) and [database ownership](database/README.md). Validate provider data at the backend boundary. Both browser and server sessions require backend authorisation.
+
+### Prototype failure recovery
+
+Register the route's HTML entry in [Vite](../apps/prototype/vite.config.ts) and use [the shared entry](../apps/prototype/src/main.tsx). After the shell starts, [the recovery screen](../apps/prototype/src/app/tool-recovery.tsx) handles a failed lazy import, an uncaught React render error, an uncaught browser exception, an unhandled promise rejection or a failed app script or stylesheet under `assets/`. It cannot run if the shell itself never downloads.
+
+Keep the recovery view independent of the failed download. The shell takes the title and logo from the [tool directory](../apps/prototype/src/app/prototype-home.tsx) and applies [the tool’s recovery styles](../apps/prototype/src/app/recovery-styles.ts). Vocabulary subpages share the tracker’s appearance. Pages outside the directory use a generic message. Test by blocking the tool’s JavaScript throughout the first load, then allow the request before retrying.
+
+One failed import can trigger a Vite preload event, a resource error and a React error. Use the preload event to classify the eventual failure. Keep the first recovery screen in place even if account startup finishes later. **Try again** reloads the document so the browser can fetch the module again. If creating the summary fails, a crashed root still offers retry and navigation.
+
+Keep handled failures beside the feature that understands them. A feature such as passage verification should distinguish invalid input from an unavailable service before it chooses a message. Handle cancellation, input mistakes, expected sign-out and ordinary conflicts there. Leave the guest fallback available when sign-in is unavailable. For a new diagnostic, agree a fixed operation and reason with the shell, then test the final copy with invented private values. Never rethrow a handled error just to reach a global handler.
+
+#### What a local report contains
+
+- [Diagnostics](../apps/prototype/src/app/diagnostics.ts) generates a fresh UUID and UTC time for each incident. The screen shows the first eight characters. The copy includes the full reference, a local-only label and fixed operation and reason names.
+- Vite supplies the approved tool names from its HTML entries. An unknown path becomes `prototype`. The environment is `development` for the dev server, `preview` for Vercel previews and `production` for other builds. The build uses the Vercel or GitHub commit SHA, then local Git HEAD if neither is set. An invalid or missing revision appears as `unversioned`. A local SHA identifies the checkout base and excludes uncommitted edits.
+- The shell builds the text from those fields alone. It never copies an exception, stack, URL, filter, header, credential, cookie, payload, account identifier, study reference, note, recording or page content. Weak references let overlapping handlers recognise the same error without keeping it alive.
+
+The owner approved local processing only for [#316](https://github.com/usmaanalii/personal-tools/issues/316). All environments keep the report in page memory with no telemetry, queue or persistent identifier. **Copy diagnostics** writes plain text to the system clipboard only on request. If that fails, the same text is selectable. A clipboard copy can outlive the page. There is no server lookup by reference.
+
+The [privacy policy](../apps/prototype/privacy/index.html) describes hosting and operational logs separately. No change to that notice or to consent is proposed for local copy. Before introducing any external reporting, obtain separate owner approval and review the provider, fields, retention, notice and consent, including the existing commitment on sensitive information.
 
 ### Prototype route structure
 

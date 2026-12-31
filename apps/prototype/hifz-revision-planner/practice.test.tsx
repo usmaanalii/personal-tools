@@ -16,28 +16,28 @@ import {
   setupPreviewFonts,
 } from './test-utils/book'
 import { buildBookPage } from './test-utils/book-page'
-import { scoreMarks } from './practice'
+import { countMarks } from './practice'
 
 it('counts adjacent marks once per aayah and starts a new run after a correct word', () => {
-  const result = scoreMarks([
+  const result = countMarks([
     { ref: '2:2:4', kind: 'Peek' },
     { ref: '2:2:1', kind: 'Mistake' },
     { ref: '2:2:2', kind: 'Tashkeel' },
     { ref: '2:3:5', kind: 'Tashkeel' },
   ])
 
-  expect(result).toMatchObject({ mistakes: 3, score: 3 })
+  expect(result).toMatchObject({ mistakes: 3 })
 })
 
-it('adds only the strongest overlapping highlight in each run to the score', () => {
-  const result = scoreMarks([
+it('keeps each run at one mistake regardless of history colour', () => {
+  const result = countMarks([
     { ref: '2:2:9', kind: 'Peek', history: 'Green' },
     { ref: '2:2:10', kind: 'Mistake', history: 'Red' },
     { ref: '2:2:12', kind: 'Tashkeel', history: 'Yellow' },
     { ref: '2:3:1', kind: 'Peek', history: 'Green' },
   ])
 
-  expect(result).toMatchObject({ mistakes: 3, score: 4.75 })
+  expect(result).toMatchObject({ mistakes: 3 })
 })
 
 const readings = `${backend}/rest/v1/prototype_hifz_completions`
@@ -54,13 +54,11 @@ it('asks for a full page screenshot without naming the edition', async () => {
 
   expect(form.queryByRole('spinbutton')).toBeNull()
 
-  await user.click(form.getByRole('button', { name: 'Add screenshot' }))
-
   expect(form.getByText(/full page/i)).toBeVisible()
   expect(form.queryByRole('button', { name: /Complete/ })).toBeNull()
   expect(form.queryByText(/QUL|1405H|Mushaf/i)).not.toBeInTheDocument()
 
-  await user.click(form.getByText('Can’t use a screenshot?'))
+  await user.click(form.getByText('Enter mistakes manually'))
 
   expect(form.getByRole('spinbutton')).toHaveFocus()
 })
@@ -80,24 +78,23 @@ it('withholds confirmation during decoding and restores manual word entry after 
   const form = within(await screen.findByRole('form', { name: /scheduled/ }))
   const file = new File(['broken'], 'page.png', { type: 'image/png' })
 
-  await user.click(form.getByRole('button', { name: 'Add screenshot' }))
   await user.upload(form.getByLabelText('Screenshot'), file)
 
   expect(form.getByText('Checking screenshot…')).toBeVisible()
   expect(form.queryByRole('button', { name: /Complete/ })).toBeNull()
   expect(
-    form.getByRole('button', { name: 'Can’t use a screenshot?' }),
+    form.getByRole('button', { name: 'Enter mistakes manually' }),
   ).toBeEnabled()
 
   pending.reject(new Error('Unsupported image'))
 
   expect(await form.findByText(/Cannot read this image/)).toBeVisible()
-  await user.click(form.getByText('Can’t use a screenshot?'))
+  await user.click(form.getByText('Enter mistakes manually'))
   await user.click(form.getByText('Mark words'))
   await user.type(form.getByLabelText('Word reference'), '2:2:1')
   await user.click(form.getByRole('button', { name: 'Add mark' }))
 
-  expect(form.getByText('Count 1 · Score 1')).toBeVisible()
+  expect(form.getByText('1 mistake')).toBeVisible()
   expect(form.getByRole('button', { name: /Complete/ })).toBeEnabled()
 })
 
@@ -124,8 +121,7 @@ it('saves eight corrected events, shows two for 17:92 in history and limits prac
 
   const { user } = openBook()
   const form = within(await screen.findByRole('form', { name: /scheduled/ }))
-  await user.click(form.getByText('Add screenshot'))
-  await user.click(form.getByText('Can’t use a screenshot?'))
+  await user.click(form.getByText('Enter mistakes manually'))
   await user.click(form.getByRole('button', { name: 'Mark words' }))
 
   for (const word of [
@@ -151,8 +147,12 @@ it('saves eight corrected events, shows two for 17:92 in history and limits prac
     '17:94 · 1 event',
     '17:95 · 1 event',
   ])
-  expect(form.getByText('Count 8 · Score 8')).toBeVisible()
-  expect(await form.findByText('وَقَالُواْ', { selector: 'mark' })).toBeVisible()
+  expect(form.getByText('8 mistakes')).toBeVisible()
+  const highlight = await form.findByText('وَقَالُواْ', { selector: 'mark' })
+  expect(highlight).toBeVisible()
+  expect(highlight.closest('button')).toHaveAccessibleName(
+    /وَقَالُواْ.*Edit Mistake 17:90:1/,
+  )
 
   await user.click(form.getByText('Edit mark 17:92:3'))
   await user.selectOptions(form.getByLabelText('Mark 17:92:3'), 'Peek')
@@ -163,7 +163,7 @@ it('saves eight corrected events, shows two for 17:92 in history and limits prac
   )
 
   expect(form.getByText('17:92 · 3 events')).toBeVisible()
-  expect(form.getByText('Count 9 · Score 10')).toBeVisible()
+  expect(form.getByText('9 mistakes')).toBeVisible()
   expect(saved).toEqual([])
 
   await user.click(form.getByText('Edit mark 17:92:8'))
@@ -173,14 +173,22 @@ it('saves eight corrected events, shows two for 17:92 in history and limits prac
   )
   await user.click(form.getByRole('button', { name: /Complete/ }))
 
-  await user.click(await screen.findByText('Score breakdown'))
-  expect(screen.getByText(/Red ×2.*Score reached 3/)).toBeVisible()
-  expect(screen.getByText('Count 8 · Score 9')).toBeVisible()
+  await user.click(await screen.findByText('Reading results'))
+  expect(screen.queryByText(/score/i)).toBeNull()
+  expect(
+    within(screen.getByRole('region', { name: 'Reading results' })).getByText(
+      '8 mistakes',
+    ),
+  ).toBeVisible()
   expect(
     await screen.findByText('Suggested for salah · 17:90–95'),
   ).toBeVisible()
-  expect(screen.getByText('Previous aayah unavailable.')).toBeVisible()
-  expect(screen.getByText('Following aayah unavailable.')).toBeVisible()
+  expect(
+    screen.getByText('Previous aayah outside this assignment.'),
+  ).toBeVisible()
+  expect(
+    screen.getByText('Following aayah outside this assignment.'),
+  ).toBeVisible()
   expect(saved).toEqual([
     expect.objectContaining({
       mistakes: 8,
@@ -196,20 +204,22 @@ it('saves eight corrected events, shows two for 17:92 in history and limits prac
     }),
   ])
 
+  await user.click(screen.getByText('This week'))
+  await user.click(screen.getByText('Grid view'))
   await user.click(screen.getByRole('button', { name: 'Mistake history' }))
 
   const history = within(screen.getByRole('dialog'))
   const corrected = within(history.getByRole('region', { name: '17:92' }))
-  expect(corrected.getByText('2 events · 1 session')).toBeVisible()
-  expect(corrected.getByText('2 events · Score 3')).toBeVisible()
+  await user.click(corrected.getByText('Marked in 1 reading'))
+  expect(corrected.getByText(/2 mistakes · Scheduled/)).toBeVisible()
   expect(
     corrected.getByText('17:92:3 · Peek · Tarteel history: Red'),
   ).toBeVisible()
-  expect(history.getAllByRole('listitem')).toHaveLength(8)
+  expect(history.getAllByRole('region')).toHaveLength(6)
   expect(history.queryByRole('img')).toBeNull()
 })
 
-it('keeps older readings and score details folded until requested', async () => {
+it('keeps older readings folded until requested', async () => {
   setToday('2026-12-23')
   const page = buildBookPage({
     completions: [
@@ -226,19 +236,23 @@ it('keeps older readings and score details folded until requested', async () => 
 
   await user.click(await screen.findByText('Reading results'))
 
-  expect(screen.queryByText('Count 1 · Score 1')).toBeNull()
+  expect(
+    within(screen.getByRole('region', { name: 'Reading results' })).queryByText(
+      '1 mistake',
+    ),
+  ).toBeNull()
 
   await user.click(screen.getByText('Earlier readings'))
 
-  expect(await screen.findByText('Count 1 · Score 1')).toBeVisible()
-  expect(screen.getByText(/Manual count · No extra practice/)).not.toBeVisible()
-
-  await user.click(screen.getByText('Score breakdown'))
-
-  expect(screen.getByText(/Manual count · No extra practice/)).toBeVisible()
+  expect(
+    await within(
+      screen.getByRole('region', { name: 'Reading results' }),
+    ).findByText('1 mistake'),
+  ).toBeVisible()
+  expect(screen.queryByText(/score/i)).toBeNull()
 })
 
-it('shows unweighted manual scores and suggests the whole assignment at three or more', async () => {
+it('uses only manual counts to suggest the whole assignment at three or more', async () => {
   const today = '2026-12-21'
   const pages = [0, 2, 3, 4].map((mistakes) =>
     buildBookPage({
@@ -250,20 +264,18 @@ it('shows unweighted manual scores and suggests the whole assignment at three or
   setToday(today)
   server.use(http.get(endpoint, () => bookResponse(pages)))
 
-  openBook()
+  const { user } = openBook()
 
   const results = within(
     await screen.findByRole('region', { name: 'Reading results' }),
   )
 
-  expect(results.getByText('Count 0 · Score 0')).toBeVisible()
-  expect(results.getByText('Count 2 · Score 2')).toBeVisible()
-  expect(results.getAllByText('Manual count · No extra practice')).toHaveLength(
-    2,
-  )
-  expect(results.getByText('Count 3 · Score 3')).toBeVisible()
-  expect(results.getByText('Count 4 · Score 4')).toBeVisible()
-  expect(results.getAllByText('Manual count · Score reached 3')).toHaveLength(2)
+  expect(results.getByText('0 mistakes')).toBeVisible()
+  expect(results.getByText('2 mistakes')).toBeVisible()
+  expect(results.getByText('3 mistakes')).toBeVisible()
+  await user.click(results.getByText('3 mistakes'))
+  expect(results.getByText('4 mistakes')).toBeVisible()
+  await user.click(results.getByText('4 mistakes'))
   expect(
     results.getByText('Suggested for salah · Whole passage · 2:1–4'),
   ).toBeVisible()
@@ -282,7 +294,7 @@ it('shows unweighted manual scores and suggests the whole assignment at three or
   ).toBeVisible()
 })
 
-it('saves two recurring runs as two mistakes and suggests quarter 1 with the following aayah at score three', async () => {
+it('saves two recurring runs as two mistakes without suggesting extra practice', async () => {
   const today = '2026-12-21'
   const page = buildBookPage()
   const saved: unknown[] = []
@@ -318,16 +330,16 @@ it('saves two recurring runs as two mistakes and suggests quarter 1 with the fol
   await user.selectOptions(form.getByLabelText('History'), 'Yellow')
   await user.click(form.getByRole('button', { name: 'Add mark' }))
   await user.click(form.getByRole('button', { name: /Complete/ }))
+  await user.click(await screen.findByText('Reading results'))
 
-  expect(await screen.findByText('Count 2 · Score 3')).toBeVisible()
-  expect(await screen.findByText('Suggested for salah · 2:1–3')).toBeVisible()
-  expect(screen.getByText('Quarter 1 · Marks on 2:2')).toBeVisible()
-  await user.click(screen.getByText('Score breakdown'))
   expect(
-    screen.getByText('Yellow ×1.5 + Yellow ×1.5 · Score reached 3'),
+    await within(
+      await screen.findByRole('region', { name: 'Reading results' }),
+    ).findByText('2 mistakes'),
   ).toBeVisible()
+  expect(screen.queryByText(/Suggested for salah/)).toBeNull()
   expect(
-    screen.getByRole('button', { name: /Recited in salah for 2:1–3/ }),
+    screen.getByRole('button', { name: /Repeated for 2:1–5/ }),
   ).toBeVisible()
   expect(saved).toEqual([
     expect.objectContaining({
@@ -438,11 +450,15 @@ it('shows the new local date on one salah entry logged after midnight, retried a
     await screen.findByRole('button', { name: /Recited in salah/ }),
   ).toBeEnabled()
   expect(saved.size).toBe(0)
-  expect(screen.getByText('Count 3 · Score 3')).toBeVisible()
+  expect(
+    within(screen.getByRole('region', { name: 'Reading results' })).getByText(
+      '3 mistakes',
+    ),
+  ).toBeVisible()
   expect(screen.queryByText(/repetitions|incomplete/i)).toBeNull()
 })
 
-it('offers a bounded salah passage for yesterday’s low score while older results stay folded', async () => {
+it('offers a bounded salah passage for yesterday’s low count while older results stay folded', async () => {
   const today = '2026-12-23'
   const page = buildBookPage({
     first_aayah: [2, 2],
@@ -466,11 +482,12 @@ it('offers a bounded salah passage for yesterday’s low score while older resul
   const { user } = openBook()
 
   await user.click(await screen.findByText('Reading results'))
-  expect(screen.getByText('Count 1 · Score 1')).toBeVisible()
   expect(
-    screen.getByRole('button', { name: /Recited in salah/ }),
-  ).not.toBeVisible()
-  await user.click(screen.getByText('Salah'))
+    within(screen.getByRole('region', { name: 'Reading results' })).getByText(
+      '1 mistake',
+    ),
+  ).toBeVisible()
+  expect(screen.getByRole('button', { name: /Recited in salah/ })).toBeVisible()
   await user.click(screen.getByText('Change passage'))
   const first = screen.getByLabelText('First aayah')
   const last = screen.getByLabelText('Last aayah')
@@ -499,7 +516,11 @@ it('offers a bounded salah passage for yesterday’s low score while older resul
   ).toBeVisible()
   await user.click(screen.getByText('Earlier readings'))
 
-  expect(await screen.findByText('Count 4 · Score 4')).toBeVisible()
+  expect(
+    await within(
+      screen.getByRole('region', { name: 'Reading results' }),
+    ).findByText('4 mistakes'),
+  ).toBeVisible()
   expect(screen.queryByText(/repetitions|incomplete/i)).toBeNull()
   expect(
     screen.getAllByRole('button', { name: /Recited in salah/ }),
@@ -526,13 +547,13 @@ it('rejects words outside the passage and lets the reader remove a mark before r
   await user.selectOptions(form.getByLabelText('History'), 'Red')
   await user.click(form.getByRole('button', { name: 'Add mark' }))
 
-  expect(form.getByText('Count 1 · Score 2')).toBeVisible()
+  expect(form.getByText('1 mistake')).toBeVisible()
   expect(form.queryByRole('alert')).toBeNull()
 
   await user.click(form.getByText('Edit mark 2:2:2'))
   await user.click(form.getByRole('button', { name: 'Remove 2:2:2' }))
 
-  expect(form.getByText('Count 0 · Score 0')).toBeVisible()
+  expect(form.getByText('0 mistakes')).toBeVisible()
 
   await user.click(form.getByRole('button', { name: 'Manual count' }))
 

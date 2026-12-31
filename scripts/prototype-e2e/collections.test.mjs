@@ -39,8 +39,8 @@ test('routine Quran Questions & Recall jobs keep shared UI checks and the same s
   assert.ok(!desktop.some((filter) => new RegExp(filter).test(dictionary)))
 })
 
-test('the manual check returns app-relative Vitest files and exact browser filters for a mixed change', () => {
-  const run = getCollectionRun(
+test('the manual check returns app-relative Vitest files and exact Playwright filters for a mixed change', () => {
+  const { vitest, playwright } = getCollectionRun(
     [
       'quran-questions-recall/questions/use-question-draft.ts',
       'quran/quran-reader.tsx',
@@ -48,15 +48,13 @@ test('the manual check returns app-relative Vitest files and exact browser filte
     'quran,quran-questions-recall',
   )
 
+  assert.ok(vitest.includes('quran-questions-recall/study-related.test.tsx'))
+  assert.ok(vitest.includes('quran/linked-questions.test.tsx'))
+  assert.ok(!vitest.some((file) => file.startsWith('mushaf-reader/')))
+  assert.ok(playwright.some((filter) => new RegExp(filter).test(mistakes)))
+  assert.ok(playwright.some((filter) => new RegExp(filter).test(dictionary)))
   assert.ok(
-    run.vitest.includes('quran-questions-recall/study-related.test.tsx'),
-  )
-  assert.ok(run.vitest.includes('quran/linked-questions.test.tsx'))
-  assert.ok(!run.vitest.some((file) => file.startsWith('mushaf-reader/')))
-  assert.ok(run.browser.some((filter) => new RegExp(filter).test(mistakes)))
-  assert.ok(run.browser.some((filter) => new RegExp(filter).test(dictionary)))
-  assert.ok(
-    !run.browser.some((filter) => new RegExp(filter).test(`${mistakes}.extra`)),
+    !playwright.some((filter) => new RegExp(filter).test(`${mistakes}.extra`)),
   )
 })
 
@@ -79,20 +77,25 @@ test('a Quran Questions & Recall change selects shared checks and both mistake a
   assert.deepEqual(plan.browser, [mistakes, reading])
 })
 
-test('shared study code and another route combine consumers once and exclude deployment and Pages checks', () => {
+test('shared Study and coverage changes select their combined route tests', () => {
   const feature = 'apps/prototype/src/features/study/study-passages.ts'
   const coverage = 'apps/prototype/quran-word-root-coverage/index.ts'
   const vocabulary = `${browser}vocabulary.e2e.ts`
+  const calendar = `${browser}recitation-calendar.e2e.ts`
+  const listening = `${browser}recitation-library.e2e.ts`
+  const explorer = 'apps/prototype/quran-com-content-explorer/explorer.test.tsx'
   const files = [
     feature,
     study,
     coverage,
     readerTest,
     studyTest,
+    explorer,
     mistakes,
     dictionary,
     vocabulary,
-    `${browser}recitation-calendar.e2e.ts`,
+    calendar,
+    listening,
     `${browser}reader-deployment.e2e.ts`,
     'apps/prototype/tests/pages/catalogue.e2e.ts',
     'apps/prototype/mushaf-reader/search.test.ts',
@@ -101,13 +104,22 @@ test('shared study code and another route combine consumers once and exclude dep
   const plan = getPrototypeTests([feature, study, coverage], files)
 
   assert.deepEqual(plan.collections, [
+    'hifz-revision-planner',
     'quran',
+    'quran-com-content-explorer',
     'quran-questions-recall',
     'quran-vocabulary-tracker',
     'quran-word-root-coverage',
+    'recitation-library',
   ])
-  assert.deepEqual(plan.vitest, [readerTest, studyTest])
-  assert.deepEqual(plan.browser, [mistakes, dictionary, vocabulary])
+  assert.deepEqual(plan.vitest, [readerTest, studyTest, explorer])
+  assert.deepEqual(plan.browser, [
+    mistakes,
+    dictionary,
+    vocabulary,
+    calendar,
+    listening,
+  ])
 })
 
 test('unavailable comparisons, removed paths, shared helpers and unknown inputs keep both full suites', () => {
@@ -196,14 +208,17 @@ test('shared Mushaf changes select Tilawa and Study journeys and exclude the cov
   assert.ok(plan.browser.includes(companion))
 })
 
-test('route modules imported by the application shell keep the full suite', () => {
+test('app shell inputs and search text shared by Study and Mushaf keep the full suite', () => {
   for (const module of [
     'quran-vocabulary-tracker/paths.ts',
     'quran-vocabulary-tracker/vocabulary-sign-in.tsx',
     'quran-vocabulary-tracker/vocabulary-sign-in-context.tsx',
-    'quran/reader-loading.tsx',
+    'quran/word-sources-header.tsx',
+    'quran/reader-layout.tsx',
     'src/features/mushaf/mushaf-pages.ts',
     'src/features/mushaf/mushaf-source.ts',
+    'src/features/mushaf/reading-layout.ts',
+    'src/features/study/study-search-text.ts',
   ]) {
     const path = `apps/prototype/${module}`
 

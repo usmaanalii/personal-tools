@@ -6,16 +6,18 @@ Keep guidance shared by several prototypes here. Put durable rules specific to o
 
 Read the relevant guide even when the change starts in shared code, a route entry point or browser tests.
 
+- [Hifdh Companion](hifdh-companion/AGENTS.md) for recitation tracking and timed hints.
 - [Mushaf Reader](mushaf-reader/AGENTS.md) for QUL page layout.
+- [Hifz Revision Planner](hifz-revision-planner/PRODUCT.md) for the learner’s workflow, exercise-book identity and reading constraints. From `apps/prototype`, use `context --target hifz-revision-planner` and check that the [planner brief](.impeccable/surfaces/hifz-revision-planner.md) loads.
 - [Quran Questions & Recall](quran-questions-recall/AGENTS.md) for answer concealment and Qaf rendering.
-- [Quran Translation & Grammar](quran/AGENTS.md) for dictionary lookups on the `quran-translation-grammar` route.
+- [Quran Word Sources](quran/AGENTS.md) for dictionary lookups on the `quran-translation-grammar` route.
 - [Quran Vocabulary Tracker](quran-vocabulary-tracker/AGENTS.md) for reading layout and grammar filters.
 
 ## Shared interface
 
 - Use Tailwind utilities as the default for Prototype styling. Register route sources in both the app and Storybook stylesheets when the route has stories.
 - Use the [shared icon library](../../packages/ui/README.md#icons-and-actions) for new and updated controls. Prefer icon-only buttons for familiar actions, retain visible labels for ambiguous or destructive actions, and preserve accessible names, keyboard navigation and 44px touch targets. Reuse existing icons before introducing new ones.
-- For Quran reader design, interaction, responsive layout or accessibility changes, use the installed `ui-ux-pro-max` search workflow. Check shared skills before treating it as missing. If unavailable, consult the [design catalogue](../../docs/design/SKILLS.md), report the gap and get approval before installing anything.
+- Follow the [Impeccable workflow](../../docs/design/SKILLS.md#impeccable-workflow) before presenting a mockup or changing the UI. For Quran reader design, interaction, responsive layout or accessibility changes, also use the installed `ui-ux-pro-max` search workflow to check a specific question raised by the review. Check shared skills before reporting a missing skill.
 - Before redesigning reader controls, compare equivalent interactions in other Quran prototypes. Reuse established patterns while preserving reader-specific keyboard behaviour, touch targets and reading position.
 - Follow Arabic right-to-left reading order across all Quran prototypes. Place Next on the left and Previous on the right for pages, words, verses and chapters. Where Mushaf pages support swiping, swipe right for the next page and left for the previous page. Keep arrow direction, accessible names and actions consistent. Verify both directions in a real browser on mobile and desktop.
 - Preserve a calm, content-first reading experience and assess generated recommendations in the Quran reading context. Carry the approved typography, spacing and palette through reader tools and recovery states. Give each recovery state a clear next action.
@@ -60,6 +62,6 @@ Follow the root test-allocation policy, with these Prototype-specific requiremen
 - Colocate Vitest page tests with their owning prototype. Keep the page and its integration tests beside the route’s HTML entry. Shared routing tests belong in `src/app/`. Group browser journeys and domain fixtures under `tests/prototypes/<domain>/`. Keep domain-neutral harness code and HTTP checks under `tests/infrastructure/`.
 - Test the static-server HTTP contract once in Vitest’s Node project. If the runner reports `listen EPERM` when binding to loopback, rerun that suite in an environment that permits loopback and report both results.
 - Use `.e2e.ts` consistently for browser tests; deployment-only cases use `*-deployment.e2e.ts` and are selected by configuration.
-- When adding, moving or renaming a Prototype browser spec, update its entry in `scripts/release-shared/prototype-tests.mjs` and include every route it exercises. An unassigned spec forces both test suites to run in full.
+- When adding, moving or renaming a Prototype browser spec, update its entry in `scripts/release-shared/prototype-tests.mjs` and include every route it exercises. An unassigned spec forces both test suites to run in full. Before pushing, verify the mapping from the repository root with `node --test scripts/prototype-e2e/collections.test.mjs`.
 
 For app boundaries and promotion, see the [application architecture guide](../../docs/application-architecture.md).

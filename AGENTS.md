@@ -63,6 +63,7 @@ Apply these conventions when creating, triaging or starting work on issues. Keep
 
 - When starting work on a repository issue, read its title and labels, then name the current Codex chat `#<number>(<acronym>) - <short description>`, as in `#306(QV) - Add optional choices to vocabulary review`. Preserve any name the user explicitly chose. Use a supported session-title tool if available. If it is unavailable, suggest the title once and continue.
   - Use only `feature:*` labels. Drop `feature:` and take the uppercase initials of the hyphenated words. Use the digits alone for a version such as `v2`. Join multiple acronyms with `+` in label order, as in `#282(QSL+QQR2) - Review Qaf imports and retry failed turns`. With no feature label, use `#<number> - <short description>`.
+  - For QA chats, put `QA` before the issue number, as in `QA #254(QRL) - Match Voice Memos offline on iPhone`.
   - Summarise the issue in a few words that distinguish it from other pinned chats. Leave the GitHub title unchanged.
 - Do not include model or reasoning-effort recommendations in issues or handoffs, or gate issue work on model selection.
 - Choose exactly one work type: `type:feature` (new capability), `type:refactor` (restructure or standardise existing functionality), `type:design` (design exploration, specification or application), `type:bug` (correct a defect), or `type:maintenance` (routine upkeep).
@@ -90,7 +91,7 @@ See [the style guide](docs/style-guide/README.md) for current ownership and [the
 
 ## UX/UI design investigation and prototyping
 
-For design investigations, UX reviews, prototypes and design-related GitHub issue preparation, consult `docs/design/SKILLS.md`. Select and read relevant upstream skills before recommending a design direction; use complementary perspectives without loading every skill by default. Apply this workflow during ticket creation as well as implementation.
+Start UI design, mockups, reviews, design tickets and implementation with [the Impeccable workflow](docs/design/SKILLS.md#impeccable-workflow). Use it to decide what the user should see and do, including on small refinements. Use UI UX Pro Max for supporting research. Record what informed the decision and what you verified.
 
 For new prototypes and substantial redesigns, follow the [image-led exploration workflow](docs/design/SKILLS.md#image-led-exploration) before implementation. Compare at least three independent visual directions, refine the owner's preference in a second round and preserve the concepts in [Storybook Design History](docs/component-development.md#design-history). Compare the implemented views with the approved references. Keep small fixes and refinements proportional to their scope. Keep exploratory prototypes separate from production changes and request approval before implementing a chosen design. Include the specific skills consulted, source links and revisions, design decisions, acceptance criteria and verification approach in proposed issues.
 

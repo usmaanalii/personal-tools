@@ -11,7 +11,7 @@ import {
 } from '@prototype/src/features/study/study-passages'
 import { normalizePassageText } from '@prototype/src/features/study/study-search-text'
 
-const suggestionLimit = 5
+export const suggestionLimit = 5
 const firstSuggestedSurah = 17
 type SearchScope = 'focused' | 'all'
 
@@ -21,7 +21,7 @@ type Suggestions = {
   readonly focusIndex?: number | undefined
 }
 
-async function loadSuggestions(query: string) {
+export async function loadSuggestions(query: string) {
   const { passageIndex } = await import('./study-passage-index')
   const phrase = normalizePassageText(query === 'ضيزا' ? 'ضيزى' : query)
 
@@ -76,7 +76,7 @@ function HighlightedAayah({
   )
 }
 
-function focusSuggestion(button: HTMLButtonElement | null) {
+export function focusSuggestion(button: HTMLButtonElement | null) {
   button?.focus()
 }
 

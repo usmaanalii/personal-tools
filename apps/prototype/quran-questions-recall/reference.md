@@ -10,7 +10,9 @@ While the original Mushaf page loads, you can still edit the question or start a
 
 After you save or cancel a draft or edit, focus returns to the control that opened it unless you’ve moved to another control. If you leave the form while a passage check or save is in progress, an error won’t pull focus back into the form.
 
-Select a word and choose whether to attach the question to that word or the whole aayah. Open **Library** for an unlinked question. An unanswered question can have a title, favourite, topics, a personal note and one described PNG, JPEG or WebP image up to 256 KiB. **Undo removal** is available in the current view.
+Select a word and tap **Ask** to attach a question to that word or the whole aayah. Open **Library** for an unlinked question. An unanswered question can have a title, favourite, topics, a personal note and one described PNG, JPEG or WebP image up to 256 KiB. **Undo removal** is available in the current view.
+
+**Find similar** looks for the same normalised word in other aayaat and checks the excerpt against the reading edition. **More actions** lists saved questions for the selected location and comparisons linked to the aayah. Use **Page menu → Compare and recall** for prompts with covered words.
 
 If you start editing another question while a removal or undo is in progress, you can keep typing in the draft when it finishes.
 
@@ -18,11 +20,11 @@ If another device changes the answer, copy your draft, choose **Cancel edit** an
 
 Page notes use the references on the visible Mushaf page. The same saved question can appear on any page covered by its confirmed passages. Word notes include the occurrence number. Use the library's Surah filter or search by a reference or a fragment of the title, original question, answer, personal note or image description.
 
-Enter confirmed references such as `20:112, 20:118–119` when saving a question. Quran Questions & Recall checks range endpoints against the Quran chapter catalogue. Search accepts Arabic and Western digits and preserves the stored spelling in the results. Passages without a saved location open in the account edition. The library keeps the current search and restores focus to the result on return.
+Open **Enter references or ranges** to type confirmed passages such as `20:112, 20:118–119` in a new question. Quran Questions & Recall checks range endpoints against the Quran chapter catalogue. Search accepts Arabic and Western digits and preserves the stored spelling in the results. Passages without a saved location open in the account edition. The library keeps the current search and restores focus to the result on return.
 
 Search also matches imported table titles, headings and cells, and imported image captions and descriptions.
 
-When writing a question in **Reader**, choose **Add location** to link another word or its whole aayah to the same draft. Navigate to the relevant page and select the word. Each captured location remembers its own edition and page, including the occurrence for word links. Open it from the question's **Confirmed passages**. Typed references keep their aayah or range without recording an edition or page.
+Choose **Add location** in a draft or saved question. Search by aayah or Arabic phrase. Choose a match to check its wording in the edition. **Word** requires a numbered position. **Aayah** links the whole aayah, even when the excerpt is shortened. For a new question beside a word, **Choose on page** also lets you navigate to the passage and tap it. Saving or cancelling returns you to the original passage. Each captured location remembers its edition, page and word position when applicable. Open it from **Confirmed passages**. Typed ranges keep their references without recording an edition or page.
 
 Change your [reading preference](../../../docs/prototype/accounts.md#reading-preference) in Profile. **Open original page** uses the saved page and font. The configured Foundation preview determines which pages are available.
 
@@ -30,9 +32,9 @@ Change your [reading preference](../../../docs/prototype/accounts.md#reading-pre
 
 Open a saved question to add a follow-up with its own title and link. The parent lists its follow-ups, and the follow-up links back to the parent. Removing the parent leaves the follow-up readable. **Edit question** can correct the current answer. Expand **Superseded answers** to see previous wording and the dates it was replaced.
 
-Use **Edit question** to add a quotation, memory cue, book citation or source URL. Choose **I checked this source** after checking a citation yourself. Editing the supported answer or quotation clears the check and leaves the citation attached.
+Open **Add source** or **Sources** to add a quotation, memory cue, book citation or source URL. Choose **I checked this source** after checking a citation yourself. Editing the supported answer or quotation clears the check and leaves the citation attached. **Private image → Add image** opens the file picker. Check the filename and description before replacing an attachment. Saving other fields keeps the existing image and description.
 
-In Library, choose **Paste a ChatGPT answer** for the version 1 capture instruction and sample. Preview the JSON, check the matched QUL positions, and edit the question, summary or explanation before saving. A missing or ambiguous word stays unlinked. The preview keeps tables, diagrams, shapes, charts and image references in order. Attach images privately or keep their descriptions. Use a text fallback for unsupported blocks. Pasting the same submission again keeps its existing saved entry.
+In Library, choose **Paste a ChatGPT answer** for capture instructions and samples. Preview the JSON, check the matched QUL positions and edit the question or summary. For a missing or ambiguous word, correct the JSON or choose **Keep unverified references unlinked**. Open **Answer, sources and visuals** to edit the explanation and check the order of tables, diagrams, shapes, charts and image references. Attach images privately or keep their descriptions. Use a text fallback for unsupported blocks. Pasting the same submission again keeps its existing saved entry.
 
 When a manual or pasted draft shares a phrase or passage with a saved question, you can open the existing entry, save the draft as its follow-up, or keep both. If the lookup fails, you can return and retry or save without comparing.
 
@@ -46,7 +48,11 @@ For `type: "sequence"`, supply at least one entry in `data.steps`. Each step nee
 
 The saved question keeps the original JSON and parsed entry in `capture_details.sequence`. Each time you open it, the reader checks the selected edition against the Quran index before showing the words. Study and recall share the same steps. The rating belongs to the whole question and stays in this browser for the signed-in learner.
 
-For `type: "occurrences"`, supply an Arabic `query`, inclusive `from` and `to` references, `coverage` and a list of `matches` in `data`. Each match needs a `ref` and a consecutive `context` that identifies one occurrence. The reader checks whole words in the selected edition and counts each span once, even when several contexts identify it.
+For `type: "occurrences"`, follow the [Qaf export instructions](occurrence-instructions.md). Use exactly one of `"query": "ثم لا تجدوا"` or `"queries": ["ثم لا تجدوا", "ثم لا تجد"]` inside `data`. Alternatives require at least two phrases. A slash is invalid. Existing single-query imports and saved entries still work. Update all devices before saving alternatives because older clients use a strict single-query schema and can reject a list containing a new entry.
+
+The interval includes both endpoints. Each `ref` needs a consecutive `context` that occurs once in the aayah and identifies one match. The reader compares whole words after removing vowel marks, tatweel and recitation marks and mapping ٱ to ا. Equivalent alternatives and repeated evidence count once. Distinct alternatives sharing a word position in a checked aayah cause a validation error.
+
+The reader checks the interval against local chapter lengths audited against both QUL editions. It loads and validates the selected edition’s pages without requesting the live chapter catalogue. A page or word-reference error blocks saving. Keep the draft and retry. If it persists, report the edition, page or reference and message without sharing credentials.
 
 Use `examples` for one or more selected matches. With `complete`, the reader checks every aayah and asks for any missing contexts. An empty list is valid only when the complete search finds nothing. The original JSON, parsed entry and verified contexts stay together in `capture_details.occurrences`. Each passage points to the first word of its match. All links share the question’s review history.
 
@@ -98,7 +104,7 @@ Keep ambiguous turns under `Review`. A URL alone cannot establish who wrote a qu
 
 | Route                                                                                                   | Setup and account                                                                                                                                                                                                                                                                                      | What travels and who confirms                                                                                                                                                          |
 | ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Private file                                                                                            | Prepare on a host with project history access. Sign in to Quran Questions & Recall on the phone. Once the file is in Files, the preparation computer can be off.                                                                                                                                       | Choose chats, inspect turns and tap **Save selected turns**. The file can include private screenshots within the limits above.                                                         |
+| Private file                                                                                            | Prepare on a host with project history access. Sign in to Quran Questions & Recall on the phone. Once the file is in Files, the preparation computer can be off.                                                                                                                                       | Choose chats, preview their turns and tick the ones to save. The file can include private screenshots within the limits above.                                                         |
 | [Sites-hosted plugin](https://help.openai.com/en/articles/20001547-hosting-a-plugin-with-chatgpt-sites) | The owner publishes a Site with one submission tool. Connect the plugin and authorise the external inbox separately. [Plugin availability](https://help.openai.com/en/articles/20001256-plugins-in-chatgpt) depends on permissions and client capabilities. Sites plugins can be created across plans. | Hosting removes the need for an always-on laptop. Mobile directory access does not establish tool access in a project. Check the actual prompt, destination and payload on the device. |
 | [Remote MCP write tool](https://developers.openai.com/api/docs/guides/custom-mcp-server)                | Host an HTTPS endpoint with scoped OAuth. [Custom server setup](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt) is web-only for Business and Enterprise/Edu with workspace controls. A hosted server can run independently of a laptop.                         | Writes normally prompt for confirmation, subject to permissions. Limit the tool to creating a pending item. Require separate learner confirmation in Quran Questions & Recall.         |
 
@@ -164,11 +170,13 @@ If the browser saves a rating but loses your place in the session, you may see t
 
 ## Memorisation maps and transitions
 
-Open a saved question and expand **Memorisation map**. Enter a theme, one aayah or range such as `19:65–66`, and an optional cue. **Save section** adds it to the end of the map for this question. Reopen the question to see the sections in the same order. **Hide themes** leaves the references and cues visible. Use **Reveal themes** to check your recall.
+Open a saved question, expand **Memorisation map** and choose **Add section**. Enter a theme, one aayah or range such as `19:65–66`, and an optional cue. **Save section** adds it to the end of the map. If the reference is invalid, correct the range and save again. The theme and cue stay in the form. **Hide themes** leaves the references and cues visible. **Reveal themes** restores the same order.
 
 Choose a section’s reference to open its first aayah. If the question records an edition and page for that starting aayah, the section keeps them even after you switch editions. Otherwise the reader uses the QUL index and leaves the saved edition unset.
 
-On an answered question, expand **Practise transitions**. Enter the preceding aayah, for example `19:65`, and choose **Save transition**. Choose **Review 19:65–66** to read the cue. Recite what comes next, then choose **Reveal next opening** to check the first three words. Choose **Recalled** or **Try again**, then **Return to explanation**. A transition stays within one Surah.
+On an answered question, choose **Add transition** in the map. Enter the preceding aayah, for example `19:65`, and choose **Save transition**. A transition stays within one surah. Under **Saved transitions**, choose **Review 19:65–66**. If the text is unavailable, choose the same entry to retry.
+
+Read the last four words of the aayah, or the whole aayah if it is shorter. Recite what comes next, then choose **Reveal next opening** to check the first three words. Choose **Recalled** or **Try again** to save the result for this transition. **Back** returns to its row. You can also go back before rating.
 
 This browser stores maps, transitions and the latest transition result separately for each signed-in account. They do not sync across devices. Clearing site data removes them.
 
@@ -182,9 +190,9 @@ The list shows up to five matches at a time and skips the passages you’re comp
 
 ## Recitation mistakes
 
-Sign in, open **Reader** and turn on **Log mistakes**. Select the word, check the reference, then choose red × **Wrong wording**, brown □ **Forgotten word** or orange △ **Vowel error**. Check the local date, add an optional explanation and choose **Save mistake**. Select the word again for a new occurrence, even on the same day. Retrying a failed save keeps the same observation. Turn off **Log mistakes** to resume question capture.
+Sign in and choose **Page menu → Mistake history**. Tap **Log mistakes** or **+ Log**. Select a word, check its page and reference, then choose **Wrong wording**, **Forgotten word** or **Vowel error**. The reader saves the edition and shows its name only for a non-default edition. Tap **Date** to change the day, add an optional note and tap **Save**. Select the word again for a new occurrence, even on the same day. Retrying a failed save keeps the same observation. Tap **Done logging** to review your entries.
 
-Below the page, the bars and table show total observations per day. History groups each mistake type by Surah, aayah and word position. **Resolve** and **Reopen** keep all dates and counts. Recording another occurrence reopens a resolved difficulty. Choose **Open word** beside a date to scroll to the highlighted word in the recorded edition. **Return to mistake history** restores focus and the original scroll position of that entry.
+In **Mistake history**, expand **Daily counts** to see totals by date. History groups each mistake type by Surah, aayah and word position. **Mark resolved** and **Reopen** keep all dates and counts. Recording another occurrence reopens a resolved difficulty. Tap a date to open the highlighted word in the recorded edition. Tap **Mistake history** below the passage to return to the same entry and scroll position.
 
 The browser keeps observations and explanations in local storage under the signed-in account. They do not sync. Signing out leaves them on the device. Anyone with access to browser storage can read them. Clearing site data removes them.
 
@@ -197,15 +205,17 @@ Screenshots can expose private notes and account details. Keep future trials loc
 
 </details>
 
-## Reader and learned words
+## Learned words
 
-The [Reader](../quran/README.md#open-a-study-question) opens questions from confirmed aayahs and inclusive ranges. The [Vocabulary list](../quran-vocabulary-tracker/README.md#link-a-question-to-a-learned-word) matches the original QUL occurrence, including additional captured locations. Neither spelling nor a matching position in another edition proves an exact match.
+The [Vocabulary list](../quran-vocabulary-tracker/README.md#link-a-question-to-a-learned-word) matches the original QUL occurrence, including additional captured locations. Neither spelling nor a matching position in another edition proves an exact match.
 
 Apply the [word link migration](../../../supabase/migrations/20261226113500_study_word_links.sql) before publishing the Vocabulary change. Its Data API table, `prototype_quran_questions_recall__word_links`, accepts an owned question ID and the occurrence of an active learned word for that account. The Vocabulary dialog requests the links with the questions and deletes a link by its own ID. Neither action changes the saved passage or learning record. Removing a question cascades to its manual links. Restoring the question alone does not restore those links.
 
 Run `pnpm --filter prototype test linked-questions` to check both entry points. Quran Questions & Recall itself reads questions independently of the links table.
 
 ## Data API
+
+Apply the [question editor migration](../../../supabase/migrations/20261230170603_question_editor_attachments.sql) before deploying the editor. It lets authenticated learners update additional passages and the described image on their own questions under the existing row policies. The original question and its primary location stay fixed.
 
 Apply the [endpoint rename](../../../supabase/migrations/20261228001331_prototype_quran_questions_recall_rename_endpoints.sql) when publishing the new client. It renames both tables and the image RPC in place, preserving the existing rows, grants and access policies. Reload open tabs after publication. The previous URLs have no redirects.
 
@@ -238,7 +248,7 @@ The Prototype calls `/rest/v1/prototype_quran_questions_recall__questions` on it
 
 `question` holds the original cue of up to 280 characters. Store the original `page`, `surah`, `aayah` and `edition` for a Mushaf capture. The editions are `qul-1421h`, `qul-1405h` and `foundation-1441h`. `word` holds the optional canonical word reference in `surah:aayah:word` form. Additional confirmed references use the `passages` array with `surah`, `start` and `end` for each aayah or inclusive range. A captured passage includes a `location` with `edition`, `page` and an optional one-based `occurrence`. A word occurrence requires a single aayah. Typed references omit `location`. An unlinked draft has null location fields and an empty `passages` array. Displaying a different edition leaves the saved locations intact.
 
-Editable fields are `display_title`, `answer`, `answer_support`, `favourite`, `topics` and `personal_note`. Topics preserve their display spelling. An answer update archives the previous text. Answer and citation edits filter on the opaque `answer_revision` so a check submitted from an older copy cannot mark a newer answer as checked. If the revision is missing, the client sends no edit, refreshes the question and keeps the draft for retry. Edits to the title, favourite, topics or note alone need no revision.
+Editable fields are `display_title`, `answer`, `answer_support`, `favourite`, `topics`, `personal_note`, `passages`, `image_data` and `image_description`. Topics preserve their display spelling. An answer update archives the previous text. Answer and citation edits filter on the opaque `answer_revision` so a check submitted from an older copy cannot mark a newer answer as checked. If the revision is missing, the client sends no edit, refreshes the question and keeps the draft for retry. Other edits alone need no revision.
 
 On capture, `parent_id` can point to an existing question in the same account. The parent must exist before the follow-up insert, including in a bulk request. The database clears the parent reference when that question is removed. `answer_support` separates quotation, memory cue and sources from the analysis in `answer`. `capture_details` stores the pasted summary, ordered visual blocks, reported Qaf works and unresolved references. The capture preview checks a supplied word against the QUL data before adding a confirmed location.
 

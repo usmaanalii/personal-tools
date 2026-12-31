@@ -9,10 +9,14 @@ import {
   IconButton,
   Input,
 } from '@scratch-pages/ui'
-import { useRef, useState, type RefObject } from 'react'
+import { useMemo, useRef, useState, type RefObject } from 'react'
+import { createQulSource } from '@prototype/src/features/mushaf/mushaf-pages'
 import type { ReadingControls } from '@prototype/src/features/mushaf/reading-controls'
 import { ReadingMenuLinks } from '@prototype/src/features/mushaf/reading-menu-links'
-import { studyPath } from '@prototype/src/features/study/study-question-client'
+import {
+  studyPath,
+  type StudyQuestion,
+} from '@prototype/src/features/study/study-question-client'
 import { usePageKeys } from '@prototype/src/features/mushaf/use-page-keys'
 import { createEditionSource } from '@prototype/src/features/mushaf/edition-source'
 import {
@@ -22,31 +26,49 @@ import {
 import { getPassagePages } from '@prototype/src/features/study/study-mushaf-location'
 import type { StudyPassage } from '@prototype/src/features/study/study-passages'
 import { StudySimilarPassages } from '../study-similar-passages'
+import { WordActions } from './word-actions'
 import { PrototypePageMenu } from '@prototype/src/app/prototype-layout'
 import { PrototypeLogo } from '@prototype/src/app/prototype-logo'
 import { ReadingPage } from '@prototype/src/features/mushaf/reading-page'
 import {
   pageCount,
   type MushafPageProps,
+  type MushafWordActivation,
 } from '@prototype/src/features/mushaf/mushaf-page'
+
+export type StudyTool = 'Page notes' | 'Mistake history' | 'Compare and recall'
 
 export function StudyPage({
   tools,
+  questions,
+  capturing,
   onPageChange,
   ...page
 }: MushafPageProps & {
   readonly reading: ReadingControls
+  readonly capturing?: boolean
+  readonly questions?: readonly StudyQuestion[] | undefined
   readonly tools?: {
-    readonly notes: RefObject<HTMLHeadingElement | null>
-    readonly mistakes: RefObject<HTMLHeadingElement | null>
+    readonly menu: RefObject<HTMLDivElement | null>
+    readonly recordMistake: (word: MushafWordActivation) => void
+    readonly onToolChange: (tool: StudyTool | undefined) => void
   }
   readonly onPageChange: (number: number) => void
 }) {
   const [controlsOpen, setControlsOpen] = useState(true)
   const [jumpOpen, setJumpOpen] = useState(false)
+  const [word, selectWord] = useState<MushafWordActivation>()
   const { number } = page
+  const edition = page.source?.edition ?? defaultQulEdition
+  const source = useMemo(
+    () =>
+      page.assetBaseUrl
+        ? createQulSource(page.assetBaseUrl)
+        : createEditionSource(edition),
+    [edition, page.assetBaseUrl],
+  )
   const lastPage = page.source?.pageCount ?? pageCount
-  const destination = useRef<HTMLElement | null>(null)
+  const destination = useRef<StudyTool>(null)
 
   function changePage(nextPage: number | undefined) {
     if (!nextPage || nextPage === number) return
@@ -54,29 +76,50 @@ export function StudyPage({
     const url = new URL(window.location.href)
     url.searchParams.set('page', String(nextPage))
     window.history.replaceState(window.history.state, '', url)
+    selectWord(undefined)
     onPageChange(nextPage)
   }
 
   usePageKeys(number, lastPage, changePage)
 
+  function select(word: MushafWordActivation) {
+    tools?.onToolChange(undefined)
+    selectWord(word)
+  }
+
   return (
-    <div className="relative mx-auto flex h-dvh w-full flex-col overflow-hidden pb-[calc(3.25rem+env(safe-area-inset-bottom))] pt-[env(safe-area-inset-top)] [&>div]:pt-0 [&_.mushaf-sheet>span[aria-hidden=true]]:hidden [&>div]:[container-type:size] landscape:[&_.mushaf-sheet]:max-w-(--mushaf-width-limit)">
+    <div className="relative mx-auto flex h-dvh w-full flex-col overflow-hidden pb-[calc(3.25rem+env(safe-area-inset-bottom))] pt-[env(safe-area-inset-top)] [&>div]:pt-0 [&_.mushaf-sheet>span[aria-hidden=true]]:hidden [&>div]:[container-type:size] landscape:[&_.mushaf-sheet]:max-w-(--mushaf-width-limit) [&_section[lang=ar]_button[aria-pressed=true]]:mix-blend-multiply [&_section[lang=ar]_button[aria-pressed=true]]:bg-orange-200/60! [&_section[lang=ar]_button[aria-pressed=true]]:text-ui-foreground! [&_section[lang=ar]_button[aria-pressed=true]]:inset-shadow-[0_-2px_var(--theme-primary)]">
       <ReadingPage
         {...page}
+        source={page.source ?? source}
+        highlightedWords={word ? [word.ref] : page.highlightedWords}
+        onWordActivate={capturing ? page.onWordActivate : select}
         onPageSwipe={changePage}
         controlsOpen={controlsOpen}
         setControlsOpen={setControlsOpen}
       />
 
-      {controlsOpen && (
+      {word && (
+        <WordActions
+          key={word.ref}
+          word={word}
+          questions={questions}
+          recordMistake={tools?.recordMistake}
+          source={source}
+          onAsk={page.onWordActivate}
+          onClose={() => {
+            selectWord(undefined)
+            word.trigger.focus({ preventScroll: true })
+          }}
+        />
+      )}
+
+      {controlsOpen && !word && (
         <nav
           aria-label="Page navigation"
           className="absolute inset-x-0 bottom-[env(safe-area-inset-bottom)] mx-auto grid max-w-xl grid-cols-[1fr_auto_1fr] items-center px-2 py-1 text-ui-primary [&_button]:focus-visible:-outline-offset-3"
         >
-          <PageSearch
-            edition={page.source?.edition ?? defaultQulEdition}
-            onSelect={changePage}
-          />
+          <PageSearch edition={edition} onSelect={changePage} />
 
           <div className="flex items-center gap-2">
             <IconButton
@@ -145,7 +188,10 @@ export function StudyPage({
             />
           </div>
 
-          <div className="flex items-center justify-self-end [&>button>span]:hidden">
+          <div
+            ref={tools?.menu}
+            className="flex items-center justify-self-end [&>button>span]:hidden"
+          >
             <h1 className="m-0 flex">
               <PrototypeLogo name="library" className="size-6" />
 
@@ -161,7 +207,7 @@ export function StudyPage({
                 if (!target) return
 
                 event.preventDefault()
-                target.focus()
+                tools?.onToolChange(target)
               }}
             >
               <ReadingMenuLinks
@@ -188,10 +234,22 @@ export function StudyPage({
                             variant="ghost"
                             icon="edit"
                             onClick={() => {
-                              destination.current = tools.notes.current
+                              destination.current = 'Page notes'
                             }}
                           >
                             Page notes
+                          </Button>
+                        </DialogClose>
+
+                        <DialogClose asChild>
+                          <Button
+                            variant="ghost"
+                            icon="read"
+                            onClick={() => {
+                              destination.current = 'Compare and recall'
+                            }}
+                          >
+                            Compare and recall
                           </Button>
                         </DialogClose>
 
@@ -216,7 +274,7 @@ export function StudyPage({
                             variant="ghost"
                             icon="alert"
                             onClick={() => {
-                              destination.current = tools.mistakes.current
+                              destination.current = 'Mistake history'
                             }}
                           >
                             Mistake history

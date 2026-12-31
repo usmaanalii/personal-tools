@@ -1,8 +1,17 @@
-import { Button, Input } from '@scratch-pages/ui'
+import {
+  Button,
+  Input,
+  DialogRoot,
+  DialogContent,
+  DialogTitle,
+  DialogClose,
+  IconButton,
+} from '@scratch-pages/ui'
+import { chapters as chapterNames } from '../src/features/mushaf/surah-names'
 import { ReferenceButton } from './reference-button'
 import { useReadingEdition } from '../src/app/reading-settings'
 import { canRestoreFormFocus } from '../src/components/form-focus'
-import { useState, useRef, type FormEvent } from 'react'
+import { useLayoutEffect, useState, useRef, type FormEvent } from 'react'
 import { getChapters } from '../src/features/quran/quran-api'
 import { z } from 'zod'
 import { arabicFontClassName } from '../src/features/quran/arabic-presentation'
@@ -13,7 +22,7 @@ import {
   passageSchema,
 } from '@prototype/src/features/study/study-passages'
 
-const resultSchema = z.enum(['Recalled', 'Try again'])
+const resultSchema = z.enum(['Try again', 'Recalled'])
 const transitionsSchema = z.array(
   z.object({
     passage: passageSchema.refine(({ start, end }) => end === start + 1),
@@ -21,6 +30,12 @@ const transitionsSchema = z.array(
   }),
 )
 type Transition = z.infer<typeof transitionsSchema>[number]
+type TransitionCue = {
+  readonly item: Transition
+  readonly cue: string
+  readonly opening: string
+  readonly trigger: HTMLButtonElement
+}
 
 function readTransitions(key: string) {
   return transitionsSchema.parse(JSON.parse(localStorage.getItem(key) ?? '[]'))
@@ -33,7 +48,11 @@ function focusReviewButton(button: HTMLButtonElement | null) {
 export function StudyTransitions({
   accountId,
   questionId,
+  adding,
+  onToggle,
 }: {
+  readonly adding: boolean
+  readonly onToggle: () => void
   readonly accountId: string
   readonly questionId: string
 }) {
@@ -46,27 +65,26 @@ export function StudyTransitions({
       return null
     }
   })
-  const [review, setReview] = useState<{
-    readonly item: Transition
-    readonly cue: string
-    readonly opening: string
-    readonly stage: 'cue' | 'revealed' | 'rated'
-  }>()
+  const [review, setReview] = useState<TransitionCue>()
   const [error, setError] = useState('')
   const [duplicate, setDuplicate] = useState(false)
   const focusReview = useRef<string | null>(null)
   const startInput = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState(false)
 
+  useLayoutEffect(() => {
+    if (adding) startInput.current?.focus()
+  }, [adding])
+
   function save(item: Transition) {
     try {
       const current = readTransitions(key)
       const reference = formatPassage(item.passage)
-      const others = current.filter(
-        ({ passage }) => formatPassage(passage) !== reference,
+      const savedIndex = current.findIndex(
+        ({ passage }) => formatPassage(passage) === reference,
       )
 
-      if (!item.result && others.length !== current.length) {
+      if (!item.result && savedIndex !== -1) {
         setItems(current)
         setError('')
         setDuplicate(true)
@@ -74,7 +92,15 @@ export function StudyTransitions({
         return true
       }
 
-      const updated = [item, ...others]
+      const updated =
+        savedIndex === -1
+          ? [item, ...current]
+          : [
+              ...current.slice(0, savedIndex),
+              item,
+              ...current.slice(savedIndex + 1),
+            ]
+
       localStorage.setItem(key, JSON.stringify(updated))
       setItems(updated)
       setError('')
@@ -137,11 +163,16 @@ export function StudyTransitions({
 
     const passage = { ...start, end: start.start + 1 }
 
-    if (save({ passage }) && restoreFocus)
-      focusReview.current = formatPassage(passage)
+    if (!save({ passage })) return
+
+    if (restoreFocus) focusReview.current = formatPassage(passage)
+
+    onToggle()
   }
 
-  async function startReview(item: Transition) {
+  async function startReview(item: Transition, trigger: HTMLButtonElement) {
+    if (busy) return
+
     setDuplicate(false)
     const { surah, start, end } = item.passage
     setBusy(true)
@@ -153,7 +184,10 @@ export function StudyTransitions({
       edition,
     ).catch(() => undefined)
     setBusy(false)
-    const cue = texts?.[0].aayahs[0]?.words.map((word) => word.text).join(' ')
+    const cue = texts?.[0].aayahs[0]?.words
+      .slice(-4)
+      .map((word) => word.text)
+      .join(' ')
     const opening = texts?.[1].aayahs[0]?.words
       .slice(0, 3)
       .map((word) => word.text)
@@ -164,20 +198,16 @@ export function StudyTransitions({
       return
     }
 
-    setReview({ item, cue, opening, stage: 'cue' })
+    setReview({ item, cue, opening, trigger })
   }
 
   return (
-    <details className="min-w-0 wrap-anywhere">
-      <summary className="min-h-11 cursor-pointer py-2 font-semibold text-ui-primary">
-        Practise transitions
-      </summary>
-
+    <section className="mt-4 min-w-0 border-t border-ui-border pt-4 wrap-anywhere">
       {!items && (
         <p role="alert">Could not read transitions in this browser.</p>
       )}
 
-      {items && !review && (
+      {items && (
         <div className="grid min-w-0 gap-3">
           {duplicate && (
             <p role="status" aria-label="Transition saved">
@@ -185,119 +215,257 @@ export function StudyTransitions({
             </p>
           )}
 
-          {items.length > 0 && (
-            <div className="flex flex-wrap items-center gap-x-2 text-sm text-ui-muted">
-              <span>Review</span>
+          {items.length > 0 && !adding && (
+            <>
+              <h3
+                id="saved-transitions"
+                className="my-0 font-ui-heading text-lg font-semibold text-ui-primary"
+              >
+                Saved transitions
+              </h3>
 
-              {items.map(({ passage, result }) => {
-                const reference = formatPassage(passage)
+              <div className="flex items-start gap-2 border-b border-ui-border py-1">
+                {items.length > 1 && (
+                  <span className="inline-flex min-h-11 items-center text-sm text-ui-muted">
+                    Review
+                  </span>
+                )}
 
-                return (
-                  <div key={reference} className="flex flex-wrap items-center">
-                    <ReferenceButton
-                      ref={(button) => {
-                        if (!button || focusReview.current !== reference) return
+                <ul
+                  aria-labelledby="saved-transitions"
+                  className="m-0 flex min-w-0 flex-1 list-none flex-wrap items-start gap-2 p-0"
+                >
+                  {items.map((item) => {
+                    const reference = formatPassage(item.passage)
 
-                        focusReview.current = null
-                        button.focus()
-                      }}
-                      disabled={busy}
-                      aria-label={`Review ${reference}`}
-                      onClick={() => void startReview({ passage, result })}
-                    >
-                      <bdi>{reference}</bdi>
-                    </ReferenceButton>
+                    return (
+                      <li
+                        key={reference}
+                        className="flex flex-wrap items-center justify-between gap-x-2 only:flex-1"
+                      >
+                        <ReferenceButton
+                          ref={(button) => {
+                            if (!button || focusReview.current !== reference)
+                              return
 
-                    {result && <span>Last result: {result}</span>}
-                  </div>
-                )
-              })}
-            </div>
+                            focusReview.current = null
+                            button.focus()
+                          }}
+                          aria-disabled={busy}
+                          aria-label={`Review ${reference}`}
+                          onClick={(event) =>
+                            void startReview(item, event.currentTarget)
+                          }
+                        >
+                          {items.length === 1 && <span>Review</span>}{' '}
+                          <bdi>{reference}</bdi>
+                        </ReferenceButton>
+
+                        {item.result && (
+                          <span className="text-sm text-ui-muted">
+                            Last result: {item.result}
+                          </span>
+                        )}
+                      </li>
+                    )
+                  })}
+                </ul>
+              </div>
+            </>
           )}
 
-          <form className="grid min-w-0 gap-2" onSubmit={addTransition}>
-            <label htmlFor="transition-start">Preceding aayah</label>
+          {busy && !adding && <p role="status">Loading transition…</p>}
 
-            <Input
-              ref={startInput}
-              readOnly={busy}
-              aria-describedby={error ? 'transition-error' : undefined}
-              id="transition-start"
-              name="start"
-              placeholder="19:65"
-              required
-            />
+          <Button
+            size="compact"
+            className="justify-self-start text-ui-primary!"
+            variant="ghost"
+            icon={adding ? 'close' : 'add'}
+            disabled={busy}
+            aria-expanded={adding}
+            onClick={() => {
+              setError('')
+              onToggle()
+            }}
+          >
+            {adding ? 'Cancel' : 'Add transition'}
+          </Button>
 
-            <Button disabled={busy} type="submit">
-              Save transition
-            </Button>
-          </form>
+          {adding && (
+            <form className="grid min-w-0 gap-2" onSubmit={addTransition}>
+              <label htmlFor="transition-start">Preceding aayah</label>
+
+              <Input
+                ref={startInput}
+                readOnly={busy}
+                aria-describedby={error ? 'transition-error' : undefined}
+                id="transition-start"
+                name="start"
+                placeholder="19:65"
+                required
+              />
+
+              <Button disabled={busy} type="submit">
+                Save transition
+              </Button>
+            </form>
+          )}
         </div>
       )}
 
       {review && (
-        <div className="grid min-w-0 gap-3">
-          <p
-            lang="ar"
-            dir="rtl"
-            className={`${arabicFontClassName} wrap-anywhere text-xl leading-relaxed`}
+        <TransitionPractice
+          review={review}
+          error={error}
+          onRate={(result) => save({ ...review.item, result })}
+          onBack={() => {
+            setReview(undefined)
+            setError('')
+          }}
+        />
+      )}
+
+      {error && !review && (
+        <p id="transition-error" role="alert">
+          {error}
+        </p>
+      )}
+    </section>
+  )
+}
+
+function TransitionPractice({
+  review,
+  error,
+  onRate,
+  onBack,
+}: {
+  readonly review: TransitionCue
+  readonly error: string
+  readonly onRate: (result: z.infer<typeof resultSchema>) => boolean
+  readonly onBack: () => void
+}) {
+  const {
+    item: { passage },
+    trigger,
+  } = review
+  const reveal = useRef<HTMLButtonElement>(null)
+  const [stage, setStage] = useState<
+    'cue' | 'revealed' | z.infer<typeof resultSchema>
+  >('cue')
+  const rated = stage !== 'cue' && stage !== 'revealed'
+
+  return (
+    <DialogRoot open onOpenChange={onBack}>
+      <DialogContent
+        overlayClassName="bg-ui-background!"
+        className="grid min-h-[min(42rem,90dvh)] grid-rows-[auto_1fr_auto] gap-5 border-0! p-4 shadow-none! [&_p]:my-0"
+        onOpenAutoFocus={(event) => {
+          event.preventDefault()
+
+          if (
+            document.activeElement === document.body ||
+            document.activeElement === trigger
+          )
+            reveal.current?.focus()
+        }}
+        onCloseAutoFocus={(event) => {
+          event.preventDefault()
+          trigger.focus({ preventScroll: true })
+        }}
+      >
+        <div className="flex items-start gap-2 text-ui-primary">
+          <DialogClose asChild>
+            <IconButton
+              label="Back"
+              icon="back"
+              ref={rated ? focusReviewButton : undefined}
+            />
+          </DialogClose>
+
+          <div className="min-w-0">
+            <DialogTitle className="mt-2 mb-1 font-ui-heading text-xl font-semibold">
+              Practise transition
+            </DialogTitle>
+
+            <p>
+              {chapterNames[passage.surah - 1]} · {formatPassage(passage)}
+            </p>
+          </div>
+        </div>
+
+        <div>
+          <div
+            id="transition-cue"
+            className="grid gap-3 border-b border-ui-border pb-6"
           >
-            {review.cue}
-          </p>
+            <p className="font-ui-heading text-ui-primary">
+              End of {passage.start}
+            </p>
 
-          {review.stage === 'cue' && (
-            <Button
-              ref={(button) => {
-                if (document.activeElement === document.body) button?.focus()
-              }}
-              onClick={() => setReview({ ...review, stage: 'revealed' })}
-            >
-              Reveal next opening
-            </Button>
-          )}
-
-          {review.stage !== 'cue' && (
             <p
               lang="ar"
               dir="rtl"
-              className={`${arabicFontClassName} wrap-anywhere text-xl leading-relaxed`}
+              className={`${arabicFontClassName} wrap-anywhere text-3xl leading-loose`}
             >
-              {review.opening}
+              {review.cue}
             </p>
+
+            <p>Recite the opening of the next aayah.</p>
+          </div>
+
+          {stage !== 'cue' && (
+            <div className="grid gap-3 pt-6" id="transition-opening">
+              <p className="font-ui-heading text-ui-primary">
+                Opening of {passage.end}
+              </p>
+
+              <p
+                lang="ar"
+                dir="rtl"
+                className={`${arabicFontClassName} wrap-anywhere text-3xl leading-loose underline decoration-orange-400 decoration-2 underline-offset-8`}
+              >
+                {review.opening}
+              </p>
+            </div>
           )}
 
-          {review.stage === 'revealed' &&
-            resultSchema.options.map((result) => (
+          {error && <p role="alert">{error}</p>}
+        </div>
+
+        {stage === 'cue' && (
+          <Button
+            icon="read"
+            ref={reveal}
+            aria-describedby="transition-cue"
+            onClick={() => setStage('revealed')}
+          >
+            Reveal next opening
+          </Button>
+        )}
+
+        {stage === 'revealed' && (
+          <div className="flex flex-wrap justify-between gap-2">
+            {resultSchema.options.map((result) => (
               <Button
+                size="compact"
                 ref={result === 'Recalled' ? focusReviewButton : undefined}
                 key={result}
+                aria-describedby="transition-opening"
+                variant={result === 'Recalled' ? 'primary' : 'ghost'}
+                icon={result === 'Recalled' ? 'check' : 'reset'}
                 onClick={() => {
-                  if (save({ ...review.item, result }))
-                    setReview({ ...review, stage: 'rated' })
+                  if (onRate(result)) setStage(result)
                 }}
               >
                 {result}
               </Button>
             ))}
+          </div>
+        )}
 
-          <Button
-            ref={review.stage === 'rated' ? focusReviewButton : undefined}
-            variant="outline"
-            onClick={() => {
-              setReview(undefined)
-              document.getElementById('study-analysis')?.focus()
-            }}
-          >
-            Return to explanation
-          </Button>
-        </div>
-      )}
-
-      {error && (
-        <p id="transition-error" role="alert">
-          {error}
-        </p>
-      )}
-    </details>
+        {rated && <p role="status">Saved · {stage}</p>}
+      </DialogContent>
+    </DialogRoot>
   )
 }

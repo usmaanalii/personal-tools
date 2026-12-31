@@ -173,6 +173,7 @@ for (const [scenario, paths, expected] of [
     ['.github/workflows/pages-artifact.yml'],
     ['pages'],
   ],
+  ['hosted Pages workflow', ['.github/workflows/pages-hosted.yml'], ['pages']],
   [
     'the API reference lockfile',
     ['scripts/api-docs/pnpm-lock.yaml'],

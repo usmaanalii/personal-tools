@@ -35,6 +35,7 @@ import {
   getExplanationTargets,
   getOccurrenceTargets,
   exposesAnswer,
+  exposesOccurrence,
 } from './recall-targets'
 
 type Questions = readonly StudyQuestion[] | undefined
@@ -230,10 +231,16 @@ type Groups = Awaited<ReturnType<typeof verifyPage>>
 export function ProtectedPage({
   questions,
   onRate,
-  renderPage = (props) => <MushafPage {...props} />,
+  renderPage = (props, cues) => (
+    <>
+      <MushafPage {...props} />
+
+      {cues}
+    </>
+  ),
   ...page
 }: MushafPageProps & {
-  readonly renderPage?: (page: MushafPageProps) => ReactNode
+  readonly renderPage?: (page: MushafPageProps, cues?: ReactNode) => ReactNode
   readonly questions: Questions
   readonly onRate: Rate
 }) {
@@ -297,49 +304,46 @@ export function ProtectedPage({
     group.prompts.flatMap((prompt) => prompt.refs),
   )
 
-  return (
-    <>
-      {renderPage({ ...page, concealedWords: covered })}
+  return renderPage(
+    { ...page, concealedWords: covered },
+    groups.length > 0 && (
+      <div className="flex flex-wrap items-center gap-x-2 text-sm">
+        <span className="text-ui-muted">Recall</span>
 
-      {groups.length > 0 && (
-        <div className="flex flex-wrap items-center gap-x-2 text-sm">
-          <span className="text-ui-muted">Recall</span>
+        {groups.map(({ reference, prompts }) => (
+          <DialogRoot key={reference}>
+            <DialogTrigger asChild>
+              <ReferenceButton
+                aria-label={`Recall ${reference}`}
+                ref={(element) => {
+                  const target = page.highlightedWords?.find(
+                    (word) =>
+                      getAayahReference(word) === reference &&
+                      covered.includes(word),
+                  )
 
-          {groups.map(({ reference, prompts }) => (
-            <DialogRoot key={reference}>
-              <DialogTrigger asChild>
-                <ReferenceButton
-                  aria-label={`Recall ${reference}`}
-                  ref={(element) => {
-                    const target = page.highlightedWords?.find(
-                      (word) =>
-                        getAayahReference(word) === reference &&
-                        covered.includes(word),
-                    )
+                  if (target) page.onWordElement?.(target, element)
+                }}
+              >
+                <bdi>{reference}</bdi>
+              </ReferenceButton>
+            </DialogTrigger>
 
-                    if (target) page.onWordElement?.(target, element)
-                  }}
-                >
-                  <bdi>{reference}</bdi>
-                </ReferenceButton>
-              </DialogTrigger>
-
-              <DialogContent className="grid h-dvh! max-h-dvh! w-full! max-w-5xl grid-rows-[minmax(0,1fr)_auto] overflow-hidden! rounded-none! border-0! **:box-border lg:grid-cols-[36rem_1fr] lg:grid-rows-1">
-                <Practice
-                  reading={page.reading}
-                  reference={reference}
-                  prompts={prompts}
-                  groups={groups}
-                  number={number}
-                  source={source}
-                  onRate={onRate}
-                />
-              </DialogContent>
-            </DialogRoot>
-          ))}
-        </div>
-      )}
-    </>
+            <DialogContent className="grid h-dvh! max-h-dvh! w-full! max-w-5xl grid-rows-[minmax(0,1fr)_auto] overflow-hidden! rounded-none! border-0! **:box-border lg:grid-cols-[36rem_1fr] lg:grid-rows-1">
+              <Practice
+                reading={page.reading}
+                reference={reference}
+                prompts={prompts}
+                groups={groups}
+                number={number}
+                source={source}
+                onRate={onRate}
+              />
+            </DialogContent>
+          </DialogRoot>
+        ))}
+      </div>
+    ),
   )
 }
 
@@ -470,6 +474,7 @@ function Practice({
             >
               <bdi dir="auto">
                 {'steps' in choice ||
+                ('hits' in choice.saved && exposesOccurrence(choice.saved)) ||
                 wouldReveal(choice.saved.entry.recall.prompt, targets)
                   ? `Question ${index + 1} · Prompt hidden`
                   : choice.saved.entry.recall.prompt}
@@ -570,6 +575,7 @@ function Practice({
 
             <ComparisonAnswer
               comparison={selected.saved}
+              initialReference={reference}
               support={selected.question.answer_support}
             />
           </>

@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useRef } from 'react'
 import { Button, Skeleton } from '@scratch-pages/ui'
 import { useQuery, useMutation } from '@tanstack/react-query'
 import { useAccountQueryClient } from '@prototype/src/app/use-account-query-client'
@@ -7,16 +7,100 @@ import { createEditionSource } from '@prototype/src/features/mushaf/edition-sour
 import { useWordMeaning } from '@prototype/src/features/qul/use-word-meaning'
 import { getAayahReference } from '@prototype/src/features/study/study-mushaf-location'
 import { getLibraryOrigin } from '../library/library-origin'
-import { loadPracticeWords, PracticePassage } from './practice-words'
-import { Card, Results } from './practice-round'
+import {
+  loadPracticeWords,
+  PracticePassage,
+  type WordSource,
+} from './practice-words'
+import { Card } from './practice-round'
+import { ResultWord, ReviewResults } from './review-results'
 import type { ReviewClient, Round } from './client'
 import { formatReviewDate } from './review-date'
 import { SaveButton } from '../save-button'
+import { modeLabels } from './review-mode'
 
-const outcomes = {
-  missed: 'Missed',
-  remembered: 'Remembered',
-  skipped: 'Skipped',
+type PracticeContext = {
+  readonly cache: ReturnType<typeof useAccountQueryClient>
+  readonly source: ReturnType<typeof createEditionSource>
+  readonly loadMeanings: WordSource['loadMeanings']
+}
+
+function usePracticePage(
+  page: number | undefined,
+  { cache, source, loadMeanings }: PracticeContext,
+) {
+  return useQuery(
+    {
+      queryKey: ['words', source.id, page],
+      enabled: !!page,
+      staleTime: Infinity,
+      gcTime: Infinity,
+      queryFn: ({ signal }) => {
+        if (!page || !('loadWords' in source))
+          throw new Error('Page unavailable')
+
+        return loadPracticeWords({
+          page,
+          getPageWords: (number) => source.loadWords(number, { signal }),
+          loadMeanings,
+        })
+      },
+    },
+    cache,
+  )
+}
+
+function AccountResultWord({
+  attempt,
+  context,
+  featured,
+}: {
+  readonly attempt: Round['attempts'][number]
+  readonly context: PracticeContext
+  readonly featured: boolean
+}) {
+  const { page } = getLibraryOrigin(attempt.word, context.source.edition)
+  const result = useRef<HTMLFieldSetElement>(null)
+  const words = usePracticePage(page, context)
+  const word = words.data?.find((item) => item.ref === attempt.word)
+
+  function renderWord() {
+    if (words.isFetching) return <Skeleton className="h-20 w-full" />
+
+    if (word?.meaning) return <ResultWord word={word} featured={featured} />
+
+    return (
+      <div role="alert">
+        Word unavailable.
+        <Button
+          variant="ghost"
+          onClick={() => {
+            result.current?.focus()
+            void words.refetch()
+          }}
+        >
+          Retry loading word
+        </Button>
+      </div>
+    )
+  }
+
+  return (
+    <fieldset
+      ref={result}
+      aria-label="Review result"
+      tabIndex={-1}
+      className="m-0 grid min-w-0 gap-1 border-0 p-0"
+    >
+      {renderWord()}
+
+      {attempt.due && (
+        <span className="text-sm text-ui-muted">
+          Due {formatReviewDate(attempt.due)}
+        </span>
+      )}
+    </fieldset>
+  )
 }
 
 export function AccountRound({
@@ -41,30 +125,19 @@ export function AccountRound({
   const { loadMeanings } = useWordMeaning(null)
   const current = round.words[round.attempts.length]
   const page = current && getLibraryOrigin(current, edition).page
-  const words = useQuery(
-    {
-      queryKey: ['words', source.id, page],
-      enabled: !!page && !round.existing,
-      staleTime: Infinity,
-      queryFn: ({ signal }) => {
-        if (!page || !('loadWords' in source))
-          throw new Error('Page unavailable')
-
-        return loadPracticeWords({
-          page,
-          getPageWords: (number) => source.loadWords(number, { signal }),
-          loadMeanings,
-        })
-      },
-    },
-    cache,
-  )
+  const context = { cache, source, loadMeanings }
+  const words = usePracticePage(round.existing ? undefined : page, context)
   const save = useMutation(
     {
-      mutationFn: (answer: Parameters<ReviewClient['rate']>[1]) =>
-        client.rate(round.id, answer),
-      onSuccess: (next) => {
-        setRound(next)
+      mutationFn: ({
+        answer,
+      }: {
+        readonly answer: Parameters<ReviewClient['rate']>[1]
+        readonly choice?: boolean
+      }) => client.rate(round.id, answer),
+      onSuccess: (next, { choice }) => {
+        if (!choice) setRound(next)
+
         onSaved?.()
       },
       networkMode: 'always',
@@ -96,47 +169,25 @@ export function AccountRound({
 
   if (!current)
     return (
-      <section className="my-auto text-center">
-        <h2 tabIndex={-1} ref={(element) => element?.focus()}>
-          Round complete
-        </h2>
-
-        <Results
-          title="First attempt"
-          attempts={round.first ?? round.attempts}
-        />
-
-        {round.first && (
-          <Results title="Latest retry" attempts={round.attempts} />
-        )}
-
-        <div className="mb-5 max-h-52 overflow-y-auto text-sm">
-          {round.attempts.map((item) => (
-            <p key={item.word} className="my-2">
-              {item.word} · {outcomes[item.rating]}
-              {item.due && ` · Due ${formatReviewDate(item.due)}`}
-            </p>
-          ))}
-        </div>
-
-        <div className="grid gap-2">
-          {missed.length > 0 && (
-            <Button disabled={retry.isPending} onClick={() => retry.mutate()}>
-              Retry missed words
-            </Button>
-          )}
-
-          {retry.isError && (
-            <p role="alert">
-              Could not start your retry. Check your connection and try again.
-            </p>
-          )}
-
-          <Button variant="outline" onClick={finish}>
-            {backLabel}
-          </Button>
-        </div>
-      </section>
+      <ReviewResults
+        first={round.first}
+        attempts={round.attempts.map((attempt) => ({
+          ...attempt,
+          ref: attempt.word,
+          render: (featured) => (
+            <AccountResultWord
+              attempt={attempt}
+              context={context}
+              featured={featured}
+            />
+          ),
+        }))}
+        retry={missed.length ? () => retry.mutate() : undefined}
+        pending={retry.isPending}
+        failed={retry.isError}
+        finish={finish}
+        backLabel={backLabel}
+      />
     )
 
   const word = words.data?.find((item) => item.ref === current)
@@ -185,7 +236,7 @@ export function AccountRound({
             page && <PracticePassage page={page} source={source} word={word} />
           }
           locked={locked}
-          saving={save.isPending ? save.variables.rating : undefined}
+          saving={save.isPending ? save.variables.answer.rating : undefined}
           aayah={
             words.data?.filter(
               (item) =>
@@ -195,7 +246,22 @@ export function AccountRound({
           position={round.attempts.length + 1}
           total={round.words.length}
           rate={(rating, hinted) =>
-            save.mutate({ word: current, rating, hinted })
+            save.mutate({ answer: { word: current, rating, hinted } })
+          }
+          choices={
+            round.mode !== 'mushaf'
+              ? {
+                  mode: round.mode,
+                  select: (rating, hinted) =>
+                    save.mutate({
+                      answer: { word: current, rating, hinted },
+                      choice: true,
+                    }),
+                  advance: () => {
+                    if (save.data) setRound(save.data)
+                  },
+                }
+              : undefined
           }
         />
       ) : (
@@ -214,7 +280,9 @@ export function AccountRound({
             disabled={locked}
             variant="outline"
             onClick={() =>
-              save.mutate({ word: current, rating: 'skipped', hinted: false })
+              save.mutate({
+                answer: { word: current, rating: 'skipped', hinted: false },
+              })
             }
           >
             Skip
@@ -265,6 +333,8 @@ export function ContinueReview({
   return (
     <section className="my-4 grid gap-2">
       <h2 className="m-0 text-xl">Review in progress</h2>
+
+      <strong>{modeLabels[round.mode]}</strong>
 
       <p className="m-0">
         {round.attempts.length} of {round.words.length} answered. Ending keeps

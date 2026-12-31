@@ -2,7 +2,6 @@ import { PassageLink } from '../reference-button'
 import type { StudyQuestion } from '@prototype/src/features/study/study-question-client'
 import { StudyPassageComparison } from '../study-passage-comparison'
 import { StudyMemoryMap } from '../study-memory-map'
-import { StudyTransitions } from '../study-transitions'
 import {
   type StudyPassage,
   getConfirmedPassages,
@@ -73,14 +72,6 @@ export function QuestionPassages({
         question={detail}
         onOpen={openPassage}
       />
-
-      {detail.answer?.trim() && (
-        <StudyTransitions
-          key={`transitions:${detail.id}`}
-          accountId={accountId}
-          questionId={detail.id}
-        />
-      )}
     </>
   )
 }

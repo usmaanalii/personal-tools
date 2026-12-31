@@ -136,13 +136,23 @@ export type SavedExplanation = z.infer<typeof savedExplanationSchema>
 export const occurrencesSchema = comparisonFields
   .extend({
     type: z.literal('occurrences'),
-    data: z.strictObject({
-      query: text,
-      from: reference,
-      to: reference,
-      coverage: z.enum(['complete', 'examples']),
-      matches: z.array(z.strictObject({ ref: reference, context: text })),
-    }),
+    data: z
+      .strictObject({
+        query: z.string().regex(/\S/u, 'Enter Arabic words.').optional(),
+        queries: z
+          .array(z.string().regex(/\S/u, 'Enter Arabic words.'))
+          .min(2, 'Provide at least two phrases or use query.')
+          .optional(),
+        from: reference,
+        to: reference,
+        coverage: z.enum(['complete', 'examples']),
+        matches: z.array(z.strictObject({ ref: reference, context: text })),
+      })
+      .refine(
+        ({ query, queries }) =>
+          (query === undefined) !== (queries === undefined),
+        'Provide either query or queries, never both.',
+      ),
   })
   .superRefine(checkSources)
 

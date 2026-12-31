@@ -3,6 +3,7 @@ import {
   ArrowRight,
   Bookmark,
   BookOpen,
+  Calendar,
   Check,
   ChevronLeft,
   ChevronRight,
@@ -26,6 +27,7 @@ import {
   Settings,
   SlidersHorizontal,
   Star,
+  Sunrise,
   Undo2,
   X,
 } from 'lucide-react'
@@ -35,6 +37,7 @@ export const icons = {
   alert: CircleAlert,
   back: ArrowLeft,
   bookmark: Bookmark,
+  calendar: Calendar,
   chapters: List,
   check: Check,
   close: X,
@@ -59,6 +62,7 @@ export const icons = {
   search: Search,
   settings: Settings,
   signOut: LogOut,
+  sunrise: Sunrise,
   undo: Undo2,
 }
 

@@ -94,6 +94,13 @@ export function useReadingControls(
 
 export type ReadingControls = ReturnType<typeof useReadingControls>
 
+function getReaderLabel(reader: ReadingControls['reader']) {
+  if (reader === 'Quran.com Content Explorer') return 'Quran.com Explorer'
+  if (reader === 'QUL Resource Browser') return 'QUL Explorer'
+
+  return reader
+}
+
 type SettingsProps = {
   readonly controls: ReadingControls
   readonly page?: number
@@ -125,7 +132,7 @@ export function LayoutSettings({ controls, page }: SettingsProps) {
         {!controls.unavailable && (
           <span className="text-sm text-ui-muted">
             {override
-              ? `Only in ${reader} on this device`
+              ? `Only in ${getReaderLabel(reader)} on this device`
               : `Using profile setting (${layoutNames[defaults.layout]})`}
           </span>
         )}

@@ -142,7 +142,7 @@ it('replaces the expired link warning with confirmation of the new request', asy
   expect(screen.queryByRole('alert')).not.toBeInTheDocument()
 })
 
-it('cleans an expired email link and offers a new request without interrupting reading', async () => {
+it('cleans an expired email link and offers a new request while keeping word search available', async () => {
   window.history.pushState(
     {},
     '',
@@ -163,7 +163,9 @@ it('cleans an expired email link and offers a new request without interrupting r
   expect(
     await screen.findByRole('button', { name: 'Sign in with email' }),
   ).toBeEnabled()
-  expect(await screen.findByRole('region', { name: 'Verses' })).toBeVisible()
+  expect(
+    await screen.findByRole('textbox', { name: 'Arabic word' }),
+  ).toBeVisible()
 })
 
 it('replaces the prior identity when the active account changes', async () => {
@@ -303,7 +305,7 @@ it('offers a retry when sign-in fails without showing provider details', async (
   expect(signInButton).toBeEnabled()
 })
 
-it('keeps the verses visible and offers Google sign-in again after cancellation', async ({
+it('keeps word search visible and offers Google sign-in again after cancellation', async ({
   onTestFinished,
 }) => {
   const incoming = Promise.withResolvers<CallbackResult>()
@@ -320,7 +322,9 @@ it('keeps the verses visible and offers Google sign-in again after cancellation'
   expect(
     screen.getByRole('button', { name: 'Sign in with Google' }),
   ).toBeEnabled()
-  expect(await screen.findByRole('region', { name: 'Verses' })).toBeVisible()
+  expect(
+    await screen.findByRole('textbox', { name: 'Arabic word' }),
+  ).toBeVisible()
 })
 
 it('keeps the current account and offers retry when sign-out fails', async ({
@@ -350,7 +354,7 @@ it('keeps the current account and offers retry when sign-out fails', async ({
   expect(signOut).toBeEnabled()
 })
 
-it('offers another sign-in attempt and Retry chapters when both fail', async () => {
+it('keeps word search and sign-in available when sign-in and the chapter catalogue fail', async () => {
   server.use(
     http.get(chapterCatalogueEndpoint, () =>
       HttpResponse.json({}, { status: 503 }),
@@ -370,10 +374,9 @@ it('offers another sign-in attempt and Retry chapters when both fail', async () 
   expect(
     screen.getByRole('button', { name: 'Sign in with Google' }),
   ).toBeEnabled()
-  const retry = await screen.findByRole('button', { name: 'Retry chapters' })
-
-  expect(retry).toHaveTextContent('Retry chapters')
-  expect(retry.querySelector('svg')).toBeVisible()
+  expect(
+    await screen.findByRole('textbox', { name: 'Arabic word' }),
+  ).toBeEnabled()
 })
 
 it('re-enables Google sign-in when browser history restores the page', async () => {

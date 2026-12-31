@@ -1,5 +1,23 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import QuranQuestionsRecallPage from './quran-questions-recall-page'
+import { within } from '@testing-library/dom'
+import { useRef, useState } from 'react'
+import { Button } from '@scratch-pages/ui'
+import type { StudyQuestion } from '../src/features/study/study-question-client'
+import QuranQuestionsRecallPage, {
+  studyShell,
+} from './quran-questions-recall-page'
+import { StudyHistoryForm } from './study-history-form'
+import { StudyQuestionEditor } from './study-question-editor'
+import { SavedAnswerText } from './qaf-answer'
+import history from './test-utils/qaf-history.json'
+import { StudyMemoryMap } from './study-memory-map'
+import { StudyPage } from './mushaf/study-page'
+import { StudyReader } from './mushaf/study-reader'
+import { useStudyMushaf } from './mushaf/use-study-mushaf'
+import { useQuestionDraft } from './questions/use-question-draft'
+import { observation } from './study-mistakes'
+import { getReferencedWords } from '../src/features/study/study-mushaf-location'
+import { useReadingControls } from '../src/features/mushaf/reading-controls'
 import { StudyQuestionList } from './study-question-list'
 import { ComparisonAnswer, ComparisonPreview } from './comparison-answer'
 import {
@@ -34,6 +52,105 @@ type Story = StoryObj<typeof meta>
 export const Loading: Story = {}
 export const Empty: Story = { args: { questions: [] } }
 export const Failure: Story = { args: { failed: true } }
+
+function QuestionEditorExample() {
+  const [question, setQuestion] = useState<StudyQuestion>({
+    id: '9d24fbe5-d88e-47d6-81bb-4697d759d642',
+    question: 'How do these two openings differ?',
+    answer: 'Compare the first words.',
+    edition: 'qul-1405h',
+    page: 320,
+    surah: 20,
+    aayah: 118,
+    word: '20:118:1',
+  })
+  const failOnce = useRef(true)
+
+  return (
+    <div className={`${studyShell} mx-auto min-h-svh max-w-xl p-4`}>
+      <StudyQuestionEditor
+        question={question}
+        onStartEdit={() => {}}
+        onUpdate={async (changes) => {
+          if (failOnce.current) {
+            failOnce.current = false
+            throw new Error('Simulated save failure')
+          }
+
+          setQuestion({ ...question, ...changes })
+        }}
+      />
+    </div>
+  )
+}
+
+export const QuestionEditor: Story = {
+  parameters: {
+    layout: 'fullscreen',
+    docs: {
+      description: {
+        story:
+          'Add 20:119 to the question on 20:118. The first save fails. Retry and reopen the editor to see the saved passages. Reload to reset the example.',
+      },
+    },
+  },
+  render: () => <QuestionEditorExample />,
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Edit question' }))
+  },
+}
+
+const mapQuestion = {
+  id: crypto.randomUUID(),
+  question: 'How do these aayahs connect?',
+  answer: 'Consider the change of speaker.',
+  page: null,
+  edition: null,
+  surah: null,
+  aayah: null,
+  word: null,
+}
+
+export const MemorisationMap: Story = {
+  parameters: { layout: 'fullscreen' },
+  beforeEach: () => {
+    const mapKey = `study-map:storybook:${mapQuestion.id}`
+    const transitionsKey = `study-transitions:storybook:${mapQuestion.id}`
+    const sections = [
+      { start: 65, end: 65, theme: 'Worship and patience' },
+      { start: 66, end: 67, theme: 'Resurrection' },
+      { start: 68, end: 70, theme: 'Gathering' },
+    ].map(({ start, end, theme }) => ({
+      id: crypto.randomUUID(),
+      passage: { surah: 19, start, end },
+      theme,
+      cue: '',
+    }))
+
+    localStorage.setItem(mapKey, JSON.stringify(sections))
+    localStorage.setItem(
+      transitionsKey,
+      JSON.stringify([{ passage: { surah: 19, start: 65, end: 66 } }]),
+    )
+
+    return () => {
+      localStorage.removeItem(mapKey)
+      localStorage.removeItem(transitionsKey)
+    }
+  },
+  render: () => (
+    <div className={`${studyShell} mx-auto max-w-xl p-4`}>
+      <StudyMemoryMap
+        accountId="storybook"
+        question={mapQuestion}
+        onOpen={() => {}}
+      />
+    </div>
+  ),
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByText('Memorisation map'))
+  },
+}
 
 export const Sequence: Story = {
   parameters: { layout: 'padded' },
@@ -107,12 +224,98 @@ export const OccurrenceRecall: Story = {
   ),
 }
 
+function HistoryExample() {
+  const [source] = useState(() =>
+    createQulSource(import.meta.env.STORYBOOK_QUL_ASSETS),
+  )
+  const [saved, setSaved] = useState<readonly StudyQuestion[]>([])
+  const [open, setOpen] = useState<StudyQuestion>()
+  const [closed, setClosed] = useState(false)
+  const lifetime = useRef(new AbortController())
+  const failOnce = useRef(true)
+
+  if (closed)
+    return <Button onClick={() => setClosed(false)}>Import Qaf chats</Button>
+
+  return (
+    <main className={studyShell}>
+      <div className="mx-auto max-w-xl p-4">
+        <div hidden={Boolean(open)}>
+          <StudyHistoryForm
+            source={source}
+            questions={saved}
+            onOpen={setOpen}
+            onClose={() => setClosed(true)}
+            reload={async () => saved}
+            operations={{
+              lifetime,
+              onExpired: () => {},
+              client: {
+                async importQuestion(question) {
+                  if (question.parent_id && failOnce.current) {
+                    failOnce.current = false
+                    throw new Error('Example save failure')
+                  }
+
+                  if (saved.some(({ id }) => id === question.id))
+                    return 'skipped'
+
+                  setSaved((current) => [...current, question])
+
+                  return 'saved'
+                },
+              },
+            }}
+          />
+        </div>
+
+        {open && (
+          <>
+            <Button
+              icon="back"
+              variant="ghost"
+              onClick={() => setOpen(undefined)}
+            >
+              Back to saved questions
+            </Button>
+
+            <h2 dir="auto">{open.question}</h2>
+
+            <SavedAnswerText question={open} />
+          </>
+        )}
+      </div>
+    </main>
+  )
+}
+
+export const QafHistory: Story = {
+  parameters: { layout: 'fullscreen' },
+  render: () => <HistoryExample />,
+  play: async ({ canvas, userEvent }) => {
+    const sample = new File([JSON.stringify(history)], 'study-history.json', {
+      type: 'application/json',
+    })
+
+    const picker = canvas.getByLabelText<HTMLInputElement>('Qaf history file')
+    const transfer = new DataTransfer()
+    transfer.items.add(sample)
+    picker.files = transfer.files
+    picker.dispatchEvent(new Event('change', { bubbles: true }))
+    await userEvent.click(
+      await canvas.findByRole('checkbox', { name: 'Passage comparisons' }),
+    )
+  },
+}
+
 export const ComparisonImport: Story = {
-  parameters: { layout: 'padded' },
+  parameters: { layout: 'fullscreen' },
   render: () => (
-    <div className="mx-auto max-w-xl rounded-ui-card border border-ui-border bg-ui-surface p-4 font-ui-body text-ui-foreground">
-      <ComparisonPreview comparison={comparison} heading={null} />
-    </div>
+    <main className={studyShell}>
+      <div className="mx-auto max-w-xl p-4">
+        <ComparisonPreview comparison={comparison} heading={null} />
+      </div>
+    </main>
   ),
 }
 
@@ -166,13 +369,123 @@ export const ReadingComparison: Story = {
           question={question}
           onRecalled={() => {}}
           comparison={question.capture_details.comparison}
-          origin="2:58"
+          origins={['2:58']}
           page={9}
           source={source}
         />
 
         <MushafPage number={9} source={source} />
       </div>
+    )
+  },
+}
+
+function WordStudyExample() {
+  const reading = useReadingControls('Quran Questions & Recall')
+  const [page, setPage] = useState(9)
+  const [question] = useState(() => ({
+    ...buildReadingExample(),
+    id: crypto.randomUUID(),
+    word: null,
+    edition: null,
+    page: null,
+    surah: null,
+    aayah: null,
+  }))
+
+  return (
+    <main className={studyShell}>
+      <StudyPage
+        reading={reading}
+        number={page}
+        questions={[question]}
+        assetBaseUrl={import.meta.env.STORYBOOK_QUL_ASSETS}
+        onPageChange={setPage}
+      />
+    </main>
+  )
+}
+
+export const WordStudy: Story = {
+  parameters: { layout: 'fullscreen' },
+  render: () => <WordStudyExample />,
+}
+
+function MistakeExample() {
+  const reading = useReadingControls('Quran Questions & Recall')
+  const mushaf = useStudyMushaf(1, () => {}, undefined)
+  const editor = useQuestionDraft({
+    mushaf,
+    questions: [],
+    lifetime: useRef(null),
+    comparison: undefined,
+    setComparison: () => {},
+    onStartDraft: () => {},
+    onExpired: () => {},
+    reload: async () => [],
+    client: {
+      save: async () => {
+        throw new Error('Question saving is unavailable in Storybook.')
+      },
+    },
+  })
+
+  return (
+    <main className={studyShell}>
+      <div className="mx-auto max-w-xl px-4">
+        <StudyReader
+          accountId="storybook"
+          visible
+          reading={reading}
+          mushaf={mushaf}
+          questions={[]}
+          editor={editor}
+          notes={null}
+          readingNote={false}
+        />
+      </div>
+    </main>
+  )
+}
+
+export const MistakeHistory: Story = {
+  parameters: { layout: 'fullscreen' },
+  beforeEach: async () => {
+    const source = createQulSource(import.meta.env.STORYBOOK_QUL_ASSETS)
+    const page = await source.load(1, new AbortController().signal, false)
+    const word = getReferencedWords(page).find(({ ref }) => ref === '1:3:2')
+
+    if (!word) throw new Error('Missing word 1:3:2 on page 1')
+
+    const items = ['2026-12-20', '2026-12-21'].map((date) =>
+      observation.parse({
+        id: crypto.randomUUID(),
+        page: page.number,
+        edition: source.edition,
+        word: word.ref,
+        text: word.text,
+        date,
+        kind: 'Forgotten word',
+        explanation: '',
+      }),
+    )
+
+    const key = 'study-mistakes:storybook'
+    localStorage.setItem(key, JSON.stringify(items))
+
+    return () => localStorage.removeItem(key)
+  },
+  render: () => <MistakeExample />,
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    await userEvent.click(
+      await canvas.findByRole('button', { name: 'Page menu' }),
+    )
+    const body = within(canvasElement.ownerDocument.body)
+    await userEvent.click(
+      await body.findByRole('button', { name: 'Mistake history' }),
+    )
+    await userEvent.click(
+      await canvas.findByRole('button', { name: /Forgotten word.*1:3:2/ }),
     )
   },
 }

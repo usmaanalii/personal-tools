@@ -19,9 +19,12 @@ const routes = [
   'quran-questions-recall',
 ]
 const studyConsumers = [
+  'hifz-revision-planner',
   'quran',
+  'quran-com-content-explorer',
   'quran-vocabulary-tracker',
   'quran-questions-recall',
+  'recitation-library',
 ]
 const mushafConsumers = routes.filter(
   (route) =>
@@ -41,14 +44,9 @@ const journeys = new Map([
   ['quran/study-reading.e2e.ts', ['quran-questions-recall']],
   ['quran/dictionary-browser.e2e.ts', ['quran']],
   ['quran/expanded-dictionaries.e2e.ts', ['quran']],
-  ['quran/loading-layout.e2e.ts', ['quran']],
-  ['quran/mobile-reading-space.e2e.ts', ['quran']],
   ['quran/mufradat-browser.e2e.ts', ['quran']],
-  ['quran/reader-presentation.e2e.ts', ['quran']],
   ['quran/reader.e2e.ts', ['quran']],
-  ['quran/search.e2e.ts', ['quran']],
-  ['quran/word-availability-browser.e2e.ts', ['quran']],
-  ['quran/word-dialog-browser.e2e.ts', ['quran']],
+  ['quran/word-dialog-browser.e2e.ts', ['quran-vocabulary-tracker']],
   ['quran/surahs.e2e.ts', ['quran-vocabulary-tracker']],
   ['quran/vocabulary-library.e2e.ts', ['quran-vocabulary-tracker']],
   ['quran/vocabulary-search.e2e.ts', ['quran-vocabulary-tracker']],
@@ -57,22 +55,26 @@ const journeys = new Map([
     'quran/recitation-calendar.e2e.ts',
     ['hifz-revision-planner', 'mushaf-reader'],
   ],
+  ['quran/recitation-disclosures.e2e.ts', ['hifz-revision-planner']],
   ['quran/vocabulary.e2e.ts', ['quran-vocabulary-tracker']],
 ])
 
-const shellInputs = new Set(
+const globalInputs = new Set(
   [
     'quran-vocabulary-tracker/paths.ts',
     'quran-vocabulary-tracker/vocabulary-sign-in.tsx',
     'quran-vocabulary-tracker/vocabulary-sign-in-context.tsx',
-    'quran/reader-loading.tsx',
+    'quran/word-sources-header.tsx',
+    'quran/reader-layout.tsx',
     'src/features/mushaf/mushaf-pages.ts',
     'src/features/mushaf/mushaf-source.ts',
+    'src/features/mushaf/reading-layout.ts',
+    'src/features/study/study-search-text.ts',
   ].map((path) => root + path),
 )
 
 function getOwners(path) {
-  if (shellInputs.has(path) || path.includes('/test-utils/')) return
+  if (globalInputs.has(path) || path.includes('/test-utils/')) return
   if (path.startsWith(`${root}src/features/study/`)) return studyConsumers
   if (path.startsWith(`${root}src/features/mushaf/`)) return mushafConsumers
   if (path.startsWith(browserRoot))

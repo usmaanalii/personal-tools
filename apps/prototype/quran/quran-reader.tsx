@@ -358,7 +358,11 @@ function Reader({
                   </p>
                 </div>
 
-                <ReviewQueue onOpenVerse={navigateToVerse} />
+                <ReviewQueue
+                  onOpenFlag={({ chapter, verse }) =>
+                    navigateToVerse(chapter, verse)
+                  }
+                />
               </>
             }
             ornament={

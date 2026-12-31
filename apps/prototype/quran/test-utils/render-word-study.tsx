@@ -7,7 +7,7 @@ import type {
   QuranWord,
   VersesResponse,
 } from '@scratch-pages/api-contracts/quran'
-import App from '../../src/app/app'
+import { ReaderExample } from '../quran-reader.test-render'
 import type { ReaderAuth } from '../../src/app/reader-account'
 import { server, mockVersePage } from '../../src/test-server'
 import {
@@ -77,7 +77,7 @@ export async function renderWords({
     }),
   )
   window.history.pushState({}, '', '/quran-translation-grammar/')
-  render(<App {...(auth && { auth })} />)
+  render(<ReaderExample {...(auth && { auth })} />)
   await act(() => vi.dynamicImportSettled())
 
   const user = userEvent.setup()

@@ -1,276 +1,226 @@
-import type { UseMutationResult } from '@tanstack/react-query'
+import { BookDetails, useBookSection } from './book-details'
+import { useRevisionDay } from './revision-deadline'
+import { useState } from 'react'
+import { PassageExcerpt } from './passage-excerpt'
 import { useAccountQueryClient } from '../src/app/use-account-query-client'
-import { getAssignedPassage } from './practice-passages'
-import { type CurrentMark, getPracticeResult, sortMarks } from './practice'
+import { formatBookDate } from './book-date'
 import {
   type BookPage,
   describePage,
   pageKey,
-  matchesSalah,
-  type SalahChange,
-  type AayahRange,
+  hasRepeatedPassage,
 } from './enrolment'
-import { PassageExcerpt } from './passage-excerpt'
+import { mistakeLabel } from './practice'
+import { getAssignedPassage } from './practice-passages'
+import { PracticeLog, type PracticeSave } from './practice-log'
+import { AayahRows, PassageHistory } from './passage-history'
+import { CorrectionForm, dueLabel, type EditReading } from './reading-link'
+import { TimeInsights } from './time-insights'
+import { intervalsFor, readingTime, compareReadings } from './reading-insights'
 import { surahNames } from '../src/features/mushaf/surah-names'
-import { primaryButton, subheading } from './recitation-styles'
-import { getCalendarDate, getGraduation, getToday } from './schedule'
-import { SalahPassage, PracticePassages } from './salah-passage'
-import { formatBookDate } from './book-date'
-import { MarkedAayah } from './marked-aayah'
-import { useState } from 'react'
-
-type SalahSave = UseMutationResult<void, Error, SalahChange>
-
-function MarkedWords({
-  page,
-  marks,
-  inline,
-}: {
-  readonly page: BookPage
-  readonly marks: readonly CurrentMark[]
-  readonly inline: boolean
-}) {
-  const [open, setOpen] = useState(false)
-
-  if (!marks.length) return null
-
-  if (inline && marks.length === 1 && marks[0])
-    return <MarkedAayah edition={page.edition} mark={marks[0]} />
-
-  return (
-    <details
-      className="w-full"
-      onToggle={(event) => setOpen(event.currentTarget.open)}
-    >
-      <summary className="cursor-pointer py-3 font-book-slab font-bold">
-        <span>Marked words</span> · {marks.length}
-      </summary>
-
-      {open &&
-        sortMarks(marks).map((mark) => (
-          <MarkedAayah key={mark.ref} edition={page.edition} mark={mark} />
-        ))}
-    </details>
-  )
-}
+import {
+  bookSection,
+  sectionSummary,
+  bookRow,
+  rowSummary,
+  summaryCount,
+  disclosure,
+} from './recitation-styles'
+import { getCalendarDate, getGraduation } from './schedule'
 
 export function ReadingResults({
   pages,
   save,
-  completed,
+  edit,
 }: {
-  readonly completed: boolean
   readonly pages: readonly BookPage[]
-  readonly save: SalahSave
+  readonly save: PracticeSave
+  readonly edit: EditReading
 }) {
-  const [history, setHistory] = useState(false)
+  const history = useBookSection('earlier')
   const client = useAccountQueryClient()
-  const today = getToday()
+  const { today } = useRevisionDay()
   const results = pages
     .flatMap((page) => {
-      const final = getGraduation(page)
-
-      return page.completions.map((read) => {
-        const practice = getPracticeResult(read)
+      const final = getGraduation(page, today)
+      const intervals = intervalsFor(page)
+      return intervals.map((interval, index) => {
+        const { read } = interval
         const graduated = read === final?.read ? final.date : undefined
-        const recent =
-          read.completed_date === today ||
-          read.completed_date === getCalendarDate(today, -1)
-        const active = practice.suggested && recent
-
+        const recent = read.completed_date >= getCalendarDate(today, -1)
+        const latest = index === intervals.length - 1
         return {
+          ...interval,
           page,
-          read,
           graduated,
-          practice,
-          active,
-          recent,
+          latest,
+          active: recent && latest && (read.mistakes ?? 0) >= 3,
           current: recent || graduated === today,
         }
       })
     })
     .sort(
       (a, b) =>
-        Number(b.active) - Number(a.active) ||
-        b.read.completed_date.localeCompare(a.read.completed_date) ||
+        compareReadings(b.read, a.read) ||
         a.page.page - b.page.page ||
         b.read.scheduled_date.localeCompare(a.read.scheduled_date),
     )
   const current = results.filter((item) => item.current)
   const earlier = results.filter((item) => !item.current)
-
+  const [initiallyOpen] = useState(() => current.some((item) => item.active))
   if (!results.length) return null
 
-  function renderResult({
-    page,
-    read,
-    graduated,
-    practice,
-    active,
-    recent,
-  }: (typeof results)[number]) {
-    const { score, reason, suggested } = practice
-    const saved = read.salah?.filter((item) => item.recited_date === today)
+  function renderResult(
+    {
+      page,
+      read,
+      previous,
+      practice,
+      ambiguous,
+      active,
+      graduated,
+      latest,
+      current: recent,
+    }: (typeof results)[number],
+    index: number,
+  ) {
     const label = `${describePage(page)}, started ${page.start_date}, scheduled ${read.scheduled_date}`
+    const marks = read.marks ?? []
+    return (
+      <BookDetails
+        section={`result-${pageKey(page)}-${read.scheduled_date}`}
+        key={pageKey(page) + read.scheduled_date}
+        open={index === 0}
+        className={recent ? bookRow : undefined}
+      >
+        <summary className={recent ? rowSummary : disclosure}>
+          <span>
+            <strong className="block font-book-slab text-[1.0625rem]">
+              {pages.filter((item) => item.page === page.page).length > 1
+                ? describePage(page)
+                : `Page ${page.page}`}
+            </strong>
 
-    function controls(range: AayahRange) {
-      const passage = {
-        recited_date: today,
-        from_aayah: range.first_aayah,
-        to_aayah: range.last_aayah,
-      }
-      const source = page.completions.find((item) =>
-        item.salah?.some((value) => matchesSalah(value, passage)),
-      )
-      const failed =
-        save.isError &&
-        pageKey(save.variables.page) === pageKey(page) &&
-        matchesSalah(save.variables.passage, passage)
-      const action = source ? 'Undo' : 'Recited in salah'
-      const title = failed ? 'Retry salah' : action
+            <span className="block text-sm font-normal text-book-muted">
+              {[formatBookDate(read.completed_date), readingTime(read)]
+                .filter(Boolean)
+                .join(' · ')}
 
-      return (
-        <div className="flex flex-wrap items-center gap-2">
-          <span role="status">
-            {source && `Recited in salah · ${formatBookDate(today)}`}
+              {dueLabel(read) && ` · ${dueLabel(read)}`}
+
+              {hasRepeatedPassage(pages, page) &&
+                ` · Started ${formatBookDate(page.start_date, 'full')}`}
+            </span>
           </span>
 
-          {failed && (
-            <span role="alert">
-              Couldn’t confirm this change. Please retry.
+          <small className={summaryCount}>{mistakeLabel(read.mistakes)}</small>
+        </summary>
+
+        <article aria-label={label} className="grid gap-2 py-3">
+          <div className="flex justify-between">
+            <span>{getAssignedPassage(page)}</span>
+
+            <bdi dir="rtl" lang="ar">
+              {surahNames[page.first_aayah[0] - 1]}
+            </bdi>
+          </div>
+
+          {active && <PassageExcerpt record={page} client={client} />}
+
+          {graduated && (
+            <strong>Graduated · {formatBookDate(graduated, 'full')}</strong>
+          )}
+
+          {previous && !ambiguous && (
+            <span>
+              Previously {mistakeLabel(previous.mistakes)} ·{' '}
+              {formatBookDate(previous.completed_date)}
             </span>
           )}
 
-          <button
-            type="button"
-            aria-disabled={save.isPending}
-            onClick={() => {
-              if (save.isPending) return
+          {practice.length > 0 && !ambiguous && (
+            <div className="flex flex-wrap gap-x-4 text-sm text-book-muted">
+              {practice.map((item) => (
+                <span
+                  key={
+                    item.kind +
+                    item.recited_date +
+                    item.from_aayah +
+                    '-' +
+                    item.to_aayah
+                  }
+                >
+                  {item.kind} · {formatBookDate(item.recited_date)}
+                </span>
+              ))}
+            </div>
+          )}
 
-              save.mutate({
-                page,
-                scheduled: source?.scheduled_date ?? read.scheduled_date,
-                passage: source
-                  ? passage
-                  : { ...passage, recited_date: getToday() },
-                action: source ? 'undo' : 'record',
-              })
-            }}
-            aria-label={`${title} for ${getAssignedPassage(range)}, ${label}`}
-            className={primaryButton}
-          >
-            {title}
-          </button>
-        </div>
-      )
-    }
+          {marks.length === 1 ? (
+            <AayahRows page={page} marks={marks} />
+          ) : (
+            marks.length > 0 && (
+              <BookDetails
+                section={`marks-${pageKey(page)}-${read.scheduled_date}`}
+              >
+                <summary className={disclosure}>
+                  <span>Marked words</span> · {marks.length}
+                </summary>
 
-    return (
-      <article
-        key={pageKey(page) + read.scheduled_date}
-        aria-label={label}
-        className="grid grid-cols-1 justify-items-start gap-2 border-0 border-t border-solid border-book-rule py-4"
-      >
-        <span className="flex w-full flex-wrap items-baseline justify-between gap-1">
-          <strong className={subheading}>
-            Page {page.page} ·{' '}
-            <bdi lang="ar" dir="rtl">
-              {surahNames[page.first_aayah[0] - 1]}
-            </bdi>
-          </strong>
+                <AayahRows page={page} marks={marks} />
+              </BookDetails>
+            )
+          )}
 
-          <span className="text-sm text-book-muted">
-            {getAssignedPassage(page)} ·{' '}
-            {formatBookDate(read.scheduled_date, 'full')}
-          </span>
-        </span>
+          <div className="flex flex-wrap justify-between">
+            <PassageHistory page={page} selected={read} />
 
-        {active && <PassageExcerpt record={page} client={client} />}
+            <CorrectionForm page={page} read={read} edit={edit} />
+          </div>
 
-        {graduated && (
-          <strong>Graduated · {formatBookDate(graduated, 'full')}</strong>
-        )}
-
-        {score === null ? (
-          <span className="text-book-muted">Mistakes not recorded</span>
-        ) : (
-          <strong>
-            Count {read.mistakes} · Score {score}
-          </strong>
-        )}
-
-        {active && (
-          <PracticePassages
-            page={page}
-            marks={read.marks}
-            saved={saved}
-            controls={controls}
-          />
-        )}
-
-        {recent && !suggested && (
-          <details className="w-full">
-            <summary className="cursor-pointer py-3 font-book-slab font-bold">
-              Salah
-            </summary>
-
-            <SalahPassage
-              page={page}
-              range={page}
-              marks={read.marks ?? []}
-              saved={saved}
-              controls={controls}
-            />
-          </details>
-        )}
-
-        <MarkedWords
-          page={page}
-          marks={read.marks ?? []}
-          inline={recent && !suggested}
-        />
-
-        {score !== null && (
-          <details className="w-full">
-            <summary className="cursor-pointer py-3 font-book-slab font-bold">
-              Score breakdown
-            </summary>
-
-            <span>
-              {reason} · {suggested ? 'Score reached 3' : 'No extra practice'}
-            </span>
-          </details>
-        )}
-      </article>
+          {latest && (
+            <PracticeLog page={page} read={read} save={save} suggest={active} />
+          )}
+        </article>
+      </BookDetails>
     )
   }
-
   return (
     <section
       aria-label="Reading results"
-      className="mb-3 border-0 border-y border-solid border-book-rule"
+      className="mb-3 border-0 border-solid border-book-ink has-[>details:not([open])]:border-b"
     >
-      <details open={current.some((item) => item.active) || completed}>
-        <summary className="cursor-pointer py-4 font-book-slab font-bold">
+      <BookDetails
+        section="results"
+        open={initiallyOpen}
+        className={bookSection}
+      >
+        <summary className={sectionSummary}>
           <span>Reading results</span>
 
-          <span className="float-end font-sans text-sm text-book-muted">
+          <small className={summaryCount}>
             {results.length} {results.length === 1 ? 'reading' : 'readings'}
-          </span>
+          </small>
         </summary>
 
         {current.map(renderResult)}
 
         {earlier.length > 0 && (
-          <details onToggle={(event) => setHistory(event.currentTarget.open)}>
-            <summary className="cursor-pointer py-4 font-bold text-book-muted">
-              <span>Earlier readings</span> · {earlier.length}
+          <details className={bookRow} {...history}>
+            <summary className={rowSummary}>
+              <span>Earlier readings</span>
+
+              <small className={summaryCount}>
+                {earlier.length} {earlier.length === 1 ? 'reading' : 'readings'}
+              </small>
             </summary>
 
-            {history && earlier.map(renderResult)}
+            {history.open && earlier.map(renderResult)}
           </details>
         )}
-      </details>
+
+        <TimeInsights pages={pages} edit={edit} />
+      </BookDetails>
     </section>
   )
 }

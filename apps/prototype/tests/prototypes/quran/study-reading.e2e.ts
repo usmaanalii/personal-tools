@@ -4,6 +4,7 @@ import {
   buildReadingExample,
   buildExplanationExample,
 } from '../../../quran-questions-recall/test-utils/saved-comparison'
+import variants from '../../../quran-questions-recall/test-utils/al-isra-alternatives.json'
 import { mockGoogleSignIn } from './sign-in-fixture'
 import { buildSequenceExample } from '../../../quran-questions-recall/test-utils/saved-sequence'
 
@@ -15,7 +16,7 @@ async function openReadingSettings(page: Page) {
   await settings.click()
 }
 
-async function openAdaptive(
+async function signInToReader(
   page: Page,
   baseURL: string | undefined,
   number: number,
@@ -38,15 +39,28 @@ async function openAdaptive(
   }))
 
   await page.route(
-    '**/rest/v1/prototype_quran_questions_recall__questions?**',
-    (route) => route.fulfill({ json: records }),
+    '**/rest/v1/prototype_quran_questions_recall__questions**',
+    (route) => {
+      if (route.request().method() === 'POST')
+        records.push(route.request().postDataJSON())
+      return route.fulfill({ json: records })
+    },
   )
 
   await page.goto(`./quran-questions-recall/?page=${number}`)
   await page.getByRole('button', { name: 'Page menu' }).click()
   await page.getByRole('link', { name: 'Sign in' }).click()
   await page.getByRole('button', { name: 'Sign in with Google' }).click()
-  await page.getByRole('button', { name: 'Log mistakes' }).waitFor()
+  await page.getByRole('region', { name: `Page ${number}` }).waitFor()
+}
+
+async function openAdaptive(
+  page: Page,
+  baseURL: string | undefined,
+  number: number,
+  questions: readonly Partial<StudyQuestion>[],
+) {
+  await signInToReader(page, baseURL, number, questions)
   await openReadingSettings(page)
   await page.getByRole('button', { name: 'Adaptive' }).click()
   await expect(page.getByRole('button', { name: 'Done' })).toBeInViewport({
@@ -61,7 +75,7 @@ async function openAdaptive(
   ).toBeVisible()
 }
 
-test('word targets follow the resized lines and the first tap after a pinch keeps the new question in view', async ({
+test('Ask attaches the word tapped after a pinch and keeps the question in view as lines resize', async ({
   page,
   baseURL,
 }) => {
@@ -119,6 +133,7 @@ test('word targets follow the resized lines and the first tap after a pinch keep
     touchPoints: [],
   })
 
+  await page.getByRole('button', { name: 'Ask' }).click()
   await expect(page.getByRole('radio', { name: /Word.*إِنَّ/ })).toBeChecked()
   const question = page.getByRole('textbox', { name: 'Question', exact: true })
   await expect(question).toBeFocused()
@@ -137,18 +152,45 @@ test('the selected mistake stays in view when Adaptive wraps onto more lines', a
 }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await openAdaptive(page, baseURL, 3, [])
+  await page.getByRole('button', { name: 'Page menu' }).click()
+  await page.getByRole('button', { name: 'Mistake history' }).click()
   await page.getByRole('button', { name: 'Log mistakes' }).click()
   await page.getByRole('button', { name: 'سَوَآءٌ', exact: true }).click()
-  const heading = page.getByRole('heading', { name: /Record mistake.*2:6:4/ })
+  const heading = page.getByRole('heading', { name: 'Log mistake' })
+  await expect(page.getByRole('dialog').getByText('2:6:4')).toBeVisible()
   await expect(heading).toBeFocused()
-  const lineCount = () =>
-    page.getByRole('region', { name: 'Page 3' }).locator('canvas').count()
+  const passage = page.getByRole('region', {
+    name: 'Page 3',
+    includeHidden: true,
+  })
+  const lineCount = () => passage.locator('canvas').count()
   const before = await lineCount()
 
   await page.setViewportSize({ width: 320, height: 844 })
 
   await expect.poll(lineCount).toBeGreaterThan(before)
   await expect(heading).toBeInViewport({ ratio: 1 })
+
+  const selected = passage.getByRole('button', {
+    pressed: true,
+    includeHidden: true,
+  })
+  const sheet = page.getByRole('dialog')
+
+  await expect(selected).toBeInViewport({ ratio: 1 })
+  await expect
+    .poll(async () => {
+      const [word, panel] = await Promise.all([
+        selected.boundingBox(),
+        sheet.boundingBox(),
+      ])
+
+      if (!word || !panel)
+        throw new Error('Expected the selected word and its sheet')
+
+      return word.y + word.height <= panel.y || word.y >= panel.y + panel.height
+    })
+    .toBe(true)
 })
 
 test('Adaptive carries from the reader to missing-word recall and conceals the answer until reveal', async ({
@@ -192,6 +234,11 @@ test('Adaptive carries from the reader to missing-word recall and conceals the a
   expect(await passage.ariaSnapshot()).toContain(question.answer)
 })
 
+async function openPagePractice(page: Page) {
+  await page.getByRole('button', { name: 'Page menu' }).click()
+  await page.getByRole('button', { name: 'Compare and recall' }).click()
+}
+
 test('both sequence references fit on one recall line at 320px', async ({
   page,
   baseURL,
@@ -199,6 +246,7 @@ test('both sequence references fit on one recall line at 320px', async ({
   await page.setViewportSize({ width: 320, height: 844 })
 
   await openAdaptive(page, baseURL, 310, [buildSequenceExample()])
+  await openPagePractice(page)
 
   const first = page.getByRole('button', { name: 'Recall 19:65' })
   const second = page.getByRole('button', { name: 'Recall 19:66' })
@@ -225,6 +273,7 @@ test('adaptive practice reveals only the selected answer and keeps the other cov
   const reader = page.getByRole('region', { name: 'Page 9' })
   await expect(reader.getByText('Missing word')).toHaveCount(7)
 
+  await openPagePractice(page)
   await page.getByRole('button', { name: 'Recall 2:58' }).click()
 
   const panel = page.getByRole('dialog')
@@ -253,6 +302,7 @@ test('adaptive comparison brings the covered words into view on both pages', asy
   baseURL,
 }) => {
   await openAdaptive(page, baseURL, 9, [buildReadingExample()])
+  await openPagePractice(page)
   await page.getByRole('button', { name: 'Recall 2:58' }).click()
   const panel = page.getByRole('dialog')
   const passage = panel.getByRole('region')
@@ -273,7 +323,7 @@ test('adaptive comparison brings the covered words into view on both pages', asy
   expect(await passage.ariaSnapshot()).not.toContain('حِطَّةٞ')
 })
 
-test('guests can switch to Adaptive from the menu and return focus without adding inactive word buttons', async ({
+test('guest actions share the reader colour and restore focus at the same Adaptive word position', async ({
   page,
 }) => {
   await page.goto('./quran-questions-recall/?page=1')
@@ -286,6 +336,62 @@ test('guests can switch to Adaptive from the menu and return focus without addin
   await expect(page.getByRole('button', { name: 'Page menu' })).toBeFocused()
   const passage = page.getByRole('region', { name: 'Page 1' })
   await expect(passage.locator('canvas').first()).toBeVisible()
-  await expect(passage.getByRole('button', { name: 'بِسۡمِ' })).toHaveCount(0)
-  expect(await passage.ariaSnapshot()).toContain('بِسۡمِ')
+  const word = passage.getByRole('button', { name: 'بِسۡمِ' })
+  const position = await word.boundingBox()
+
+  await word.press('Enter')
+
+  const ask = page.getByRole('link', { name: 'Ask, sign in' })
+  const find = page.getByRole('button', { name: 'Find similar' })
+  await expect(ask).toBeVisible()
+  await expect(ask).toHaveCSS(
+    'color',
+    await find.evaluate((element) => getComputedStyle(element).color),
+  )
+  expect(await word.boundingBox()).toEqual(position)
+
+  await page.getByRole('button', { name: 'Close selection' }).press('Enter')
+
+  await expect(word).toBeFocused()
+  expect(await word.boundingBox()).toEqual(position)
+})
+
+test('covers both forms on the first printed frame after opening an imported match', async ({
+  page,
+  baseURL,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 })
+  await signInToReader(page, baseURL, 3, [])
+  await page.goto('./quran-questions-recall/?view=library')
+  await page.getByRole('button', { name: 'Paste a ChatGPT answer' }).click()
+  await page
+    .getByRole('textbox', { name: 'Capture JSON' })
+    .fill(JSON.stringify(variants))
+  await page.getByRole('button', { name: 'Preview answer' }).click()
+  await page.getByRole('button', { name: 'Save imported answer' }).click()
+  await page.getByRole('link', { name: variants.question }).click()
+
+  const firstFrame = page.evaluate(
+    () =>
+      new Promise<number>((resolve) => {
+        function sample() {
+          const sheet = document.querySelector('[aria-label="Page 289"]')
+          if (sheet?.getBoundingClientRect().height && sheet.textContent)
+            resolve(sheet.textContent.split('Missing word').length - 1)
+          else requestAnimationFrame(sample)
+        }
+        requestAnimationFrame(sample)
+      }),
+  )
+  await page.getByRole('button', { name: /Open passage 17:68/ }).click()
+  await expect(page.getByRole('button', { name: 'Recall 17:68' })).toBeVisible()
+  expect(await firstFrame).toBe(9)
+  await page.getByRole('button', { name: 'Recall 17:75' }).click()
+  const dialog = page.getByRole('dialog')
+  const passage = dialog.getByRole('region', { name: 'Page 289' })
+  await expect(passage.getByText('Missing word')).toHaveCount(9)
+  expect(await dialog.ariaSnapshot()).not.toContain('تَجِدُ')
+  await dialog.getByRole('button', { name: 'Reveal answer' }).click()
+  await expect(passage.getByText('Missing word')).toHaveCount(0)
+  expect(await passage.ariaSnapshot()).toContain('تَجِدُواْ')
 })

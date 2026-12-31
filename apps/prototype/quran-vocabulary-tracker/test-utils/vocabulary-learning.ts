@@ -3,7 +3,9 @@ import { buildProblemResponse } from '@scratch-pages/api-contracts/error'
 import { onTestFinished, vi } from 'vitest'
 import type { ReaderAuth } from '../../src/app/reader-account'
 import {
+  buildFontResponse,
   buildQulPageResponse,
+  fontIntegrity,
   getQulAssetUrl,
   mockPageFontAndGetRegistry,
 } from '../../src/features/mushaf/mushaf.test-data'
@@ -95,6 +97,36 @@ export function mockVocabularyPage({
     http.get(getQulAssetUrl('p1.json'), buildQulPageResponse),
     http.get(getQulAssetUrl('english-wbw-translation.json', 'qul'), () =>
       HttpResponse.json(meanings),
+    ),
+  )
+}
+
+export function mockChoicePage() {
+  mockVocabularyPage({
+    meanings: {
+      '1:1:1': 'In the name',
+      '2:7:4': 'their hearts',
+      '2:7:6': 'their hearing',
+    },
+  })
+
+  server.use(
+    http.get(getQulAssetUrl('p3.woff2'), buildFontResponse),
+    http.get(getQulAssetUrl('p3.json'), () =>
+      HttpResponse.json({
+        page: 3,
+        fontIntegrity,
+        lines: [
+          {
+            type: 'ayah',
+            centered: false,
+            tokens: [
+              { glyph: '', ref: '2:7:4', text: 'قُلُوبِهِمۡ' },
+              { glyph: '', ref: '2:7:6', text: 'سَمۡعِهِمۡۖ' },
+            ],
+          },
+        ],
+      }),
     ),
   )
 }

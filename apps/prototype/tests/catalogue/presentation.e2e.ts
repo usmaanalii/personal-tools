@@ -398,6 +398,61 @@ test('keeps independent recall prompts and Study in view and restores keyboard f
   await expect(cue).toBeFocused()
 })
 
+test('returns focus to the older date in the expanded Mistake History story', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 640 })
+  await page.goto(
+    'iframe.html?id=quran-questions-recall--mistake-history&viewMode=story',
+  )
+  const entry = page.getByRole('button', {
+    name: /Open word.*1:3:2 on 20 Dec 2026/,
+  })
+
+  await entry.press('Enter')
+  await page
+    .getByRole('button', { name: 'Return to mistake history' })
+    .press('Enter')
+
+  await expect(entry).toBeFocused()
+  await expect(entry).toBeInViewport({ ratio: 1 })
+})
+
+test('returns keyboard focus to the saved transition after a failed load and a narrow-screen review', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  await page.route('**/qul-1405h/p310.json', (route) => route.abort(), {
+    times: 1,
+  })
+
+  await page.goto(
+    'iframe.html?id=quran-questions-recall--memorisation-map&viewMode=story',
+  )
+
+  const review = page.getByRole('button', { name: 'Review 19:65–66' })
+  await review.press('Enter')
+
+  await expect(page.getByRole('alert')).toBeVisible()
+  await expect(review).toBeFocused()
+
+  await page.keyboard.press('Enter')
+  const reveal = page.getByRole('button', { name: 'Reveal next opening' })
+
+  await expect(reveal).toBeFocused()
+  await page.keyboard.press('Enter')
+
+  for (const name of ['Try again', 'Recalled']) {
+    await expect(page.getByRole('button', { name })).toBeInViewport({
+      ratio: 1,
+    })
+  }
+
+  await page.keyboard.press('Escape')
+
+  await expect(review).toBeFocused()
+})
+
 test('places Previous on the left and Next on the right in match controls', async ({
   page,
 }) => {

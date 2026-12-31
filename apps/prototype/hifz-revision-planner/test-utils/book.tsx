@@ -1,3 +1,5 @@
+// Preload the lazy route so its module compilation is outside DOM assertion timeouts.
+import '../recitation-book'
 import { render } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
@@ -50,6 +52,9 @@ export function openBook(
     `${import.meta.env.BASE_URL}hifz-revision-planner/`,
   )
   onTestFinished(() => {
+    for (const key of Object.keys(sessionStorage)) {
+      if (key.startsWith('hifz:')) sessionStorage.removeItem(key)
+    }
     vi.unstubAllEnvs()
     window.history.replaceState({}, '', '/')
   })

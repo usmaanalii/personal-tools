@@ -1,20 +1,40 @@
 import { z } from 'zod'
 import { wordReferenceSchema } from '@prototype/src/features/mushaf/mushaf-source'
+import type { Attempt } from './use-review-round'
 
-const attempt = z.object({
-  word: wordReferenceSchema,
-  rating: z.enum(['remembered', 'missed', 'skipped']),
-  hinted: z.boolean(),
-  due: z.iso.date().optional(),
-})
+const attempt = z
+  .object({
+    word: wordReferenceSchema,
+    rating: z.enum(['remembered', 'missed', 'skipped']),
+    recognised: z.literal(true).optional(),
+    hinted: z.boolean(),
+    due: z.iso.date().optional(),
+  })
+  .transform(({ recognised, ...answer }) => {
+    const rating: Attempt<unknown>['rating'] = recognised
+      ? 'recognised'
+      : answer.rating
 
-const round = z.object({
-  id: z.uuid(),
-  words: z.array(wordReferenceSchema).nonempty(),
-  mode: z.enum(['guided', 'mushaf']),
-  attempts: z.array(attempt),
-  first: z.array(attempt).nullable(),
-})
+    return { ...answer, rating }
+  })
+
+const round = z
+  .object({
+    id: z.uuid(),
+    words: z.array(wordReferenceSchema).nonempty(),
+    mode: z.enum(['guided', 'mushaf']),
+    multipleChoice: z.boolean().optional(),
+    attempts: z.array(attempt),
+    first: z.array(attempt).nullable(),
+  })
+  .transform(({ multipleChoice, ...saved }) => {
+    const mode =
+      multipleChoice && saved.mode === 'guided'
+        ? ('choice' as const)
+        : saved.mode
+
+    return { ...saved, mode }
+  })
 
 const state = z.object({
   today: z.iso.date(),
@@ -30,6 +50,8 @@ const state = z.object({
 })
 
 export type ReviewClient = ReturnType<typeof createReviewClient>
+export type ReviewStateResponse = z.input<typeof state>
+export type RoundResponse = z.input<typeof round>
 export type Round = z.infer<typeof round> & { readonly existing?: boolean }
 
 export function createReviewClient(

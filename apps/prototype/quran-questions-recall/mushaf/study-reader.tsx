@@ -1,6 +1,12 @@
-import { Button, Input } from '@scratch-pages/ui'
-import { useRef, useState, type RefObject } from 'react'
-import { StudyPage } from './study-page'
+import { Button, Icon, IconButton, Input } from '@scratch-pages/ui'
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react'
+import { StudyPage, type StudyTool } from './study-page'
 import type { ReadingControls } from '@prototype/src/features/mushaf/reading-controls'
 import type { StudyQuestion } from '@prototype/src/features/study/study-question-client'
 import { getAayahReference } from '@prototype/src/features/study/study-mushaf-location'
@@ -10,11 +16,17 @@ import { difficultyKey, saveStudyReview } from '../study-review-schedule'
 import type { MushafWordActivation } from '@prototype/src/features/mushaf/mushaf-page'
 import { pageCount } from '@prototype/src/features/mushaf/mushaf-pages'
 import type { useQuestionDraft } from '../questions/use-question-draft'
-import { StudyMistakes, type MistakeDraft } from '../study-mistakes'
+import {
+  RecordedMistake,
+  StudyMistakes,
+  type MistakeDraft,
+  type Observation,
+} from '../study-mistakes'
 import type { useStudyMushaf } from './use-study-mushaf'
 
 export function StudyReader({
   notes,
+  readingNote,
   reading,
   questions,
   accountId,
@@ -23,7 +35,8 @@ export function StudyReader({
   editor,
 }: {
   readonly accountId: string
-  readonly notes: RefObject<HTMLHeadingElement | null>
+  readonly notes: ReactNode
+  readonly readingNote: boolean
   readonly reading: ReadingControls
   readonly questions: readonly StudyQuestion[] | undefined
   readonly visible: boolean
@@ -31,13 +44,47 @@ export function StudyReader({
   readonly editor: ReturnType<typeof useQuestionDraft>
 }) {
   const [logging, setLogging] = useState(false)
-  const mistakes = useRef<HTMLHeadingElement>(null)
-  const { pageHeading } = mushaf
+  const [mistakeSaved, setMistakeSaved] = useState(false)
+  const doneLogging = useRef<HTMLButtonElement>(null)
+  const menu = useRef<HTMLDivElement>(null)
+  const panel = useRef<HTMLElement>(null)
+  const [tool, openTool] = useState<StudyTool>()
+  const { pageHeading, originStatus } = mushaf
   const [mistake, setMistake] = useState<MistakeDraft>()
-  const [mistakeReturn, setMistakeReturn] = useState<{
-    readonly trigger: HTMLButtonElement
-    readonly top: number
-  }>()
+  const [mistakeReturn, setMistakeReturn] = useState<Observation>()
+  const historyEntry = useRef<HTMLButtonElement>(null)
+
+  useEffect(() => {
+    if (!mistakeSaved || logging) return
+
+    const timer = window.setTimeout(() => setMistakeSaved(false), 3000)
+
+    return () => window.clearTimeout(timer)
+  }, [mistakeSaved, logging])
+
+  useLayoutEffect(() => {
+    if (
+      mistakeReturn &&
+      originStatus === 'failed' &&
+      document.activeElement === document.body
+    )
+      historyEntry.current?.focus({ preventScroll: true })
+
+    if (mistakeReturn) return
+
+    historyEntry.current?.focus({ preventScroll: true })
+    historyEntry.current = null
+  }, [mistakeReturn, originStatus])
+
+  useLayoutEffect(() => {
+    if (logging) {
+      doneLogging.current?.focus({ preventScroll: true })
+
+      return
+    }
+
+    if (tool) panel.current?.querySelector('h2')?.focus({ preventScroll: true })
+  }, [tool, logging])
 
   if (!visible) return null
 
@@ -46,9 +93,8 @@ export function StudyReader({
     shownEdition,
     activeWord,
     alternate,
-    originStatus,
     changePage,
-    openOriginalPage,
+    openRecordedWord,
     focusOriginalWord,
   } = mushaf
   const {
@@ -77,19 +123,26 @@ export function StudyReader({
     localStorage.removeItem(difficultyKey(accountId, questionId))
   }
 
+  function recordMistake(word: MushafWordActivation) {
+    setMistakeSaved(false)
+    openTool('Mistake history')
+    setMistake({
+      id: crypto.randomUUID(),
+      word,
+      edition: shownEdition,
+      page: shownPage,
+    })
+    mushaf.highlightWord(word.ref)
+  }
+
   function captureWord(word: MushafWordActivation) {
     if (saving || mistake || (draft && saveFailed)) return
 
     if (draft && !logging && !addingLocation) return
 
-    if (logging) {
-      setMistake({
-        id: crypto.randomUUID(),
-        word,
-        edition: shownEdition,
-        page: shownPage,
-      })
-    } else if (draft) {
+    if (logging) return recordMistake(word)
+
+    if (draft) {
       attachLocation(word)
     } else {
       startDraft(word.trigger, { word })
@@ -98,23 +151,135 @@ export function StudyReader({
     mushaf.highlightWord(word.ref)
   }
 
+  const comparisons =
+    questions?.flatMap((question) => {
+      const comparison = question.capture_details?.comparison
+
+      if (!comparison) return []
+
+      const { left, right } = comparison.entry.data
+
+      const origins = [left, right].filter(
+        (reference) =>
+          visibleAayahs.has(reference) && !protectedRefs.includes(reference),
+      )
+
+      if (!origins.length) return []
+
+      return (
+        <ReadingComparison
+          reading={reading}
+          key={question.id}
+          question={question}
+          questions={questions}
+          comparison={comparison}
+          onRecalled={(sessionId) => rate(question.id, sessionId)}
+          origins={origins}
+          page={shownPage}
+          source={alternate?.source}
+        />
+      )
+    }) ?? []
+
+  function changeTool(next: StudyTool | undefined) {
+    if (mistakeReturn && originStatus === 'loading') mushaf.cancelPageRequest()
+
+    setMistakeSaved(false)
+    historyEntry.current = null
+    setMistakeReturn(undefined)
+    setLogging(false)
+    openTool(next)
+  }
+
+  function closeTool() {
+    if (!tool && activeWord)
+      mushaf.highlightAayah(getAayahReference(activeWord))
+
+    changeTool(undefined)
+    menu.current?.querySelector('button')?.focus({ preventScroll: true })
+  }
+
+  function toolPanel(name: StudyTool, content: ReactNode) {
+    return (
+      <aside
+        ref={panel}
+        aria-label={name}
+        hidden={
+          logging ||
+          Boolean(mistake) ||
+          (name === 'Page notes' && readingNote) ||
+          (mistakeReturn && originStatus === 'idle')
+        }
+        className={`fixed inset-x-0 bottom-[calc(3.25rem+env(safe-area-inset-bottom))] z-10 mx-auto max-h-[46dvh] max-w-xl overflow-auto border-0 border-t border-solid border-ui-border bg-ui-surface p-3 lg:right-0 lg:left-auto lg:w-[min(26rem,calc(50vw-18rem))] [&_h2]:my-2 ${name === 'Mistake history' ? 'lg:inset-y-0 lg:max-h-none lg:border-t-0 lg:border-l lg:p-5' : 'lg:max-h-[85dvh]'}`}
+        onKeyDown={(event) => {
+          if (
+            event.key === 'Escape' &&
+            !mistake &&
+            event.target instanceof Node &&
+            event.currentTarget.contains(event.target)
+          )
+            closeTool()
+        }}
+      >
+        {!mistake && (
+          <IconButton
+            className="float-right text-ui-primary!"
+            label="Close tools"
+            icon="close"
+            onClick={closeTool}
+          />
+        )}
+
+        {content}
+      </aside>
+    )
+  }
+
   return (
     <div className="relative flex flex-col gap-3">
       <ProtectedPage
-        renderPage={(props) => (
+        renderPage={(props, cues) => (
           <div
             className={
-              mistakeReturn ? '-mx-4 [&>div]:h-[calc(100dvh-4rem)]' : '-mx-4'
+              mistakeReturn || logging
+                ? '-mx-4 [&>div]:h-[calc(100dvh-6.5rem)] min-[380px]:[&>div]:h-[calc(100dvh-5rem)]'
+                : '-mx-4'
             }
           >
             <StudyPage
               {...props}
               reading={reading}
-              tools={{ notes, mistakes }}
-              onPageChange={(number) =>
+              questions={questions}
+              tools={{ menu, recordMistake, onToolChange: changeTool }}
+              capturing={logging || Boolean(draft || mistake)}
+              onPageChange={(number) => {
+                changeTool(undefined)
                 changePage(number, addingLocation ? 'capture' : 'reading')
-              }
+              }}
             />
+
+            {tool === 'Compare and recall' &&
+              toolPanel(
+                tool,
+                <>
+                  <h2 tabIndex={-1} className="font-ui-heading text-lg">
+                    {tool}
+                  </h2>
+
+                  {cues}
+
+                  {comparisons}
+
+                  {!cues && !comparisons.length && (
+                    <p>No comparisons or recall prompts on this page.</p>
+                  )}
+                </>,
+              )}
+
+            {!tool &&
+              activeWord &&
+              props.concealedWords?.includes(activeWord) &&
+              toolPanel('Compare and recall', cues)}
           </div>
         )}
         reading={reading}
@@ -135,7 +300,7 @@ export function StudyReader({
           focusOriginalWord(
             reference,
             element,
-            mistakeReturn && pageHeading.current,
+            mistakeReturn ? pageHeading.current : null,
           )
         }
         onWordActivate={captureWord}
@@ -208,102 +373,72 @@ export function StudyReader({
         </form>
       )}
 
-      {mistakeReturn && (
-        <Button
-          icon="back"
-          variant="ghost"
-          onClick={() => {
-            const { trigger, top } = mistakeReturn
-
-            trigger.focus({ preventScroll: true })
-            setMistakeReturn(undefined)
-            requestAnimationFrame(() => {
-              const offset = trigger.getBoundingClientRect().top - top
-
-              if (offset) window.scrollBy({ top: offset, behavior: 'instant' })
-            })
-          }}
+      {(logging || mistakeSaved) && (
+        <div
+          className={
+            logging
+              ? 'flex items-center justify-between gap-2 border-t border-ui-border text-sm'
+              : 'pointer-events-none fixed inset-x-0 bottom-16 mx-auto w-fit rounded-ui-control border border-ui-border bg-ui-surface px-3 py-2 text-sm'
+          }
         >
-          Return to mistake history
-        </Button>
+          <span role="status" className="flex items-center gap-1">
+            {mistakeSaved && <Icon name="check" />}
+
+            {mistakeSaved
+              ? 'Saved on this device'
+              : 'Select a word to log a mistake.'}
+          </span>
+
+          {logging && (
+            <Button
+              ref={doneLogging}
+              variant="ghost"
+              className="shrink-0 px-0! text-ui-primary!"
+              onClick={() => changeTool('Mistake history')}
+            >
+              Done logging
+            </Button>
+          )}
+        </div>
       )}
 
-      {questions?.map((question) => {
-        const comparison = question.capture_details?.comparison
-
-        if (!comparison) return null
-
-        const { left, right } = comparison.entry.data
-
-        return [left, right]
-          .filter(
-            (reference) =>
-              visibleAayahs.has(reference) &&
-              !protectedRefs.includes(reference),
-          )
-          .map((origin) => (
-            <ReadingComparison
-              reading={reading}
-              key={`${question.id}:${origin}`}
-              question={question}
-              questions={questions}
-              comparison={comparison}
-              onRecalled={(sessionId) => rate(question.id, sessionId)}
-              origin={origin}
-              page={shownPage}
-              source={alternate?.source}
-            />
-          ))
-      })}
-
-      <div className="flex flex-wrap items-center justify-between gap-x-2">
-        <h2
-          ref={mistakes}
-          tabIndex={-1}
-          className="m-0 font-ui-heading text-xl"
-        >
-          Mistake history
-        </h2>
-
-        <Button
-          variant="ghost"
-          size="compact"
-          aria-pressed={logging}
-          disabled={Boolean(draft || mistake)}
-          onClick={() => setLogging(!logging)}
-        >
-          Log mistakes
-        </Button>
-      </div>
-
-      {logging && !mistake && (
-        <p role="status">Select a word to record a mistake.</p>
+      {mistakeReturn && originStatus === 'idle' && (
+        <RecordedMistake
+          item={mistakeReturn}
+          onReturn={() => setMistakeReturn(undefined)}
+        />
       )}
 
-      <StudyMistakes
-        accountId={accountId}
-        draft={mistake}
-        unavailable={Boolean(draft) || originStatus === 'loading'}
-        onOpen={(item, trigger) => {
-          const [surah = 0, aayah = 0] = item.word.split(':').map(Number)
+      {tool === 'Page notes' && toolPanel(tool, notes)}
 
-          setMistakeReturn({
-            trigger,
-            top: trigger.getBoundingClientRect().top,
-          })
-          void openOriginalPage({ ...item, surah, aayah })
-        }}
-        onFinish={() => {
-          setMistake(undefined)
-          mistake?.word.trigger.focus()
-        }}
-      />
-
-      {mistakeReturn && originStatus === 'failed' && (
-        <p role="alert">
-          Could not verify the recorded page. Try opening the word again.
-        </p>
-      )}
+      {tool === 'Mistake history' &&
+        toolPanel(
+          tool,
+          <StudyMistakes
+            accountId={accountId}
+            openingId={
+              originStatus === 'loading' ? mistakeReturn?.id : undefined
+            }
+            failedId={originStatus === 'failed' ? mistakeReturn?.id : undefined}
+            onLog={() => {
+              changeTool('Mistake history')
+              setLogging(true)
+            }}
+            draft={mistake}
+            unavailable={Boolean(draft) || originStatus === 'loading'}
+            onOpen={(item, trigger) => {
+              historyEntry.current = trigger
+              setMistakeReturn(item)
+              void openRecordedWord(item)
+            }}
+            onFinish={(result) => {
+              setMistakeSaved(result === 'saved')
+              setMistake(undefined)
+              if (!logging) openTool(undefined)
+              mistake?.word.trigger.focus()
+            }}
+          />,
+        )}
     </div>
   )
 }

@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import occurrenceInstructions from './occurrence-instructions.md?raw'
 import {
   comparisonSchema,
   explanationSchema,
@@ -100,13 +101,14 @@ export const captureSample = JSON.stringify(
   2,
 )
 
-export const captureInstruction = `Prepare a single private Quran Questions & Recall entry as JSON using this version 1 sample.
+export const captureInstruction = `Prepare a single private Quran Questions & Recall entry as JSON.
 1. Start similar-passage searches with Al-Isrāʾ through An-Nās (Surahs 17–114). Expand if asked or when the evidence points earlier.
 2. Use Qaf MCP for every answer. List only the works actually consulted in qafWorks. If Qaf was unavailable or supplied no evidence, leave the list empty.
 3. Prioritise memorisation. Give the main difference or sequence and a short recall cue before the full explanation.
 4. When a comparison or difficult idea benefits from visuals, use colour, tables, diagrams, charts, labelled shapes or a described image. Keep the Arabic wording, labels and numbers readable as text.
 
-Keep quotation, explanation and memoryCue separate. In sources use {"kind":"book","book":"…","author":"…","locator":"…"} or {"kind":"web","url":"https://…"}. The learner checks citations after capture.
+${occurrenceInstructions}
+For other answers use the version 1 sample below. Keep quotation, explanation and memoryCue separate. In sources use {"kind":"book","book":"…","author":"…","locator":"…"} or {"kind":"web","url":"https://…"}. The learner checks citations after capture.
 In references use {"range":"20:118–119","word":"…"} with the exact Arabic word. Include "occurrence":"20:118:1" only when the exact word position is established.
 List visual blocks in reading order. Use table (label, columns, rows), diagram (label, steps), shape (label, shape: circle, square or triangle), chart (label, points with label and value), image (label, reference URL if known, description), or text (text). Set kind to the block type and include a text fallback for unsupported content.
 

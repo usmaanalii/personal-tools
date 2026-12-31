@@ -14,6 +14,7 @@ import { buildQuestion, openRecall } from '../test-utils/study-recall-testing'
 import {
   accountId,
   questions,
+  openStudyTool,
   renderQuranQuestionsRecallPage,
 } from '../test-utils/quran-questions-recall-testing'
 import { readStudyReviews } from '../study-review-schedule'
@@ -35,7 +36,7 @@ function serveOccurrences() {
   return { example, question, recall }
 }
 
-it('focuses the matching recall cue when a saved passage leads to a covered word', async () => {
+it('focuses the covered passage cue in a dismissible tool and returns to the page menu', async () => {
   const { example } = serveOccurrences()
   const { user } = renderQuranQuestionsRecallPage(
     '/quran-questions-recall/?view=library',
@@ -52,6 +53,11 @@ it('focuses the matching recall cue when a saved passage leads to a covered word
   expect(
     await screen.findByRole('button', { name: 'Recall 17:62' }),
   ).toHaveFocus()
+
+  await user.keyboard('{Escape}')
+
+  expect(screen.queryByRole('button', { name: 'Recall 17:62' })).toBeNull()
+  expect(screen.getByRole('button', { name: 'Page menu' })).toHaveFocus()
 })
 
 it('covers all three positions from the middle aayah and rates the revealed question once', async () => {
@@ -59,6 +65,7 @@ it('covers all three positions from the middle aayah and rates the revealed ques
   const { user } = renderQuranQuestionsRecallPage(
     '/quran-questions-recall/?page=288',
   )
+  await openStudyTool(user, 'Compare and recall')
   const trigger = await screen.findByRole('button', { name: 'Recall 17:62' })
 
   await user.click(trigger)
@@ -102,5 +109,43 @@ it('shows one prompt without the printed answer in library recall and reveals th
 
   await user.click(screen.getByRole('button', { name: 'Reveal answer' }))
 
+  expect(screen.getByText(recall.reveal)).toBeVisible()
+})
+
+it('starts Study at the middle occurrence and steps to the preceding and following matches', async () => {
+  serveOccurrences()
+  const { user } = renderQuranQuestionsRecallPage(
+    '/quran-questions-recall/?page=288',
+  )
+
+  await openStudyTool(user, 'Compare and recall')
+  await user.click(await screen.findByRole('button', { name: 'Recall 17:62' }))
+  await user.click(await screen.findByRole('button', { name: 'Study' }))
+
+  const panel = within(screen.getByRole('dialog'))
+  expect(panel.getByText('17:62 · Word 1')).toBeVisible()
+
+  await user.click(panel.getByRole('button', { name: 'Previous match' }))
+
+  expect(panel.getByText('17:61 · Word 9')).toBeVisible()
+
+  await user.click(panel.getByRole('button', { name: 'Next match' }))
+  await user.click(panel.getByRole('button', { name: 'Next match' }))
+
+  expect(panel.getByText('17:63 · Word 1')).toBeVisible()
+})
+
+it('keeps a quoted match out of the library prompt until reveal', async () => {
+  const example = buildOccurrencesExample()
+  const { recall } = example.capture_details.occurrences.entry
+  recall.prompt = 'Where does «قال» appear?'
+  server.use(
+    http.get(questions, () => HttpResponse.json([buildQuestion(example)])),
+  )
+  const { user } = openRecall()
+  await user.click(await screen.findByRole('button', { name: 'Start recall' }))
+  expect(screen.getByText('Question 1 of 1')).toBeVisible()
+  expect(screen.queryByText(recall.prompt)).toBeNull()
+  await user.click(screen.getByRole('button', { name: 'Reveal answer' }))
   expect(screen.getByText(recall.reveal)).toBeVisible()
 })

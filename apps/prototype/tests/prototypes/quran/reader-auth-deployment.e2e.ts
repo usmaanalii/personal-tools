@@ -4,9 +4,7 @@ test('offers Google sign-in to guests on the deployed Quran reader', async ({
   page,
 }) => {
   await page.goto('./quran-translation-grammar/')
-  await expect(
-    page.getByRole('navigation', { name: 'Reader controls' }),
-  ).toBeVisible()
+  await expect(page.getByRole('textbox', { name: 'Arabic word' })).toBeVisible()
   await page.getByRole('button', { name: 'Page menu' }).click()
   await page.getByRole('link', { name: 'Sign in' }).click()
   await expect(

@@ -16,6 +16,7 @@ import {
 import { buildQuestion } from './test-utils/study-recall-testing'
 import {
   questions,
+  openStudyTool,
   renderQuranQuestionsRecallPage,
 } from './test-utils/quran-questions-recall-testing'
 
@@ -149,10 +150,11 @@ it('lists a passage once on each page it spans', async () => {
     ),
   )
   for (const number of [2, 3, 4]) {
-    const { unmount } = renderQuranQuestionsRecallPage(
+    const { user, unmount } = renderQuranQuestionsRecallPage(
       `${import.meta.env.BASE_URL}quran-questions-recall/?page=${number}`,
     )
     await screen.findByRole('region', { name: `Page ${number}` })
+    await openStudyTool(user, 'Page notes')
     const notes = await screen.findByRole('region', { name: 'Page notes' })
     if (number === 4) {
       expect(
@@ -192,15 +194,18 @@ it('keeps the primary Mushaf anchor and the manually entered passages after reop
   )
   const print = await screen.findByRole('region', { name: 'Page 3' })
   await user.click(within(print).getByRole('button', { name: 'إِنَّ' }))
+  await user.click(screen.getByRole('button', { name: 'Ask' }))
   await user.type(
     screen.getByRole('textbox', { name: 'Question' }),
     'A question with other confirmed references',
   )
+  await user.click(screen.getByText('Enter references or ranges'))
   await user.type(
     screen.getByRole('textbox', { name: 'Confirmed passages' }),
     '2:4–5, 1:7',
   )
   await user.click(screen.getByRole('button', { name: 'Save question' }))
+  await openStudyTool(user, 'Page notes')
   await screen.findByRole('link', {
     name: 'A question with other confirmed references',
   })
@@ -254,6 +259,7 @@ it('reopens the original word of a question spanning multiple pages', async () =
   expect(marker).toHaveAttribute('aria-hidden', 'true')
   await user.click(marker)
   expect(screen.queryByRole('button', { name: 'Save question' })).toBeNull()
+  await openStudyTool(user, 'Page notes')
   await user.click(await screen.findByRole('link', { name: row.question }))
   unmount()
 
@@ -276,7 +282,7 @@ it.each([
   { label: 'Question', message: 'Enter a question.' },
   { label: 'Image description', message: 'Describe the image.' },
   {
-    label: 'Private image (optional)',
+    label: 'Add image',
     message: 'Choose a PNG, JPEG or WebP image up to 256 KiB.',
   },
 ])(
@@ -294,6 +300,7 @@ it.each([
       screen.getByLabelText('Question'),
       label === 'Question' ? '  ' : 'What is this?',
     )
+    await user.click(screen.getByText('Private image'))
     await user.upload(
       screen.getByLabelText('Private image (optional)'),
       new File([], 'empty.png', { type: 'image/png' }),
@@ -302,7 +309,10 @@ it.each([
       screen.getByLabelText('Image description'),
       label === 'Image description' ? '  ' : 'A diagram',
     )
-    const field = screen.getByLabelText(label)
+    const field =
+      label === 'Add image'
+        ? screen.getByRole('button', { name: label })
+        : screen.getByLabelText(label)
 
     await user.click(screen.getByRole('button', { name: 'Save question' }))
 
@@ -337,6 +347,7 @@ it('shows the saved entry when the reader searches its caption or table after re
     screen.getByRole('textbox', { name: 'Question' }),
     cue,
   )
+  await initial.user.click(screen.getByText('Enter references or ranges'))
   await initial.user.type(
     screen.getByRole('textbox', { name: 'Confirmed passages' }),
     '2:6',
@@ -351,6 +362,7 @@ it('shows the saved entry when the reader searches its caption or table after re
     ),
     (character) => character.charCodeAt(0),
   )
+  await initial.user.click(screen.getByText('Private image'))
   await initial.user.upload(
     screen.getByLabelText('Private image (optional)'),
     new File([png], 'comparison.png', { type: 'image/png' }),

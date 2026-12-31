@@ -35,7 +35,18 @@ const salah = z.object({
 
 export type Salah = z.infer<typeof salah>
 
-export const completion = z.object({
+export const periods = ['Morning', 'Afternoon', 'Evening', 'Night'] as const
+export const timing = z.object({
+  recited_at: z.iso.datetime({ offset: true }).nullish(),
+  recited_timezone: z.string().nullish(),
+  recited_period: z.enum(periods).nullish(),
+  time_source: z.enum(['just_now', 'manual', 'approximate']).nullish(),
+})
+export type Timing = z.infer<typeof timing>
+export const completion = timing.extend({
+  image_added_at: z.iso.datetime({ offset: true }).nullish(),
+  full_page: z.boolean().nullish(),
+  repeats: salah.array().optional(),
   scheduled_date: z.iso.date(),
   completed_date: z.iso.date(),
   mistakes: z.int32().nonnegative().nullable(),
@@ -44,6 +55,10 @@ export const completion = z.object({
   recorded_at: z.iso.datetime({ offset: true }).nullish(),
   salah: salah.array().optional(),
 })
+
+export type Reading = z.infer<typeof completion>
+export type Correction = Timing &
+  Pick<Reading, 'image_added_at' | 'marks' | 'mistakes' | 'completed_date'>
 
 const bookPage = entry.extend({
   completions: completion.array().refine((records) => {
@@ -79,7 +94,7 @@ async function requestPages(
     url.searchParams.set('user_id', `eq.${accountId}`)
     url.searchParams.set(
       'select',
-      `${Object.keys(entry.shape).join(',')},completions:prototype_hifz_completions(scheduled_date,completed_date,mistakes,marks,repetitions,recorded_at,salah:prototype_hifz__salah(${Object.keys(salah.shape).join(',')}))`,
+      `${Object.keys(entry.shape).join(',')},completions:prototype_hifz_completions(${Object.keys(completion.omit({ salah: true, repeats: true }).shape).join(',')},repeats:prototype_hifz__repeats(${Object.keys(salah.shape).join(',')}),salah:prototype_hifz__salah(${Object.keys(salah.shape).join(',')}))`,
     )
     url.searchParams.set(
       'order',
@@ -108,6 +123,7 @@ async function requestPages(
 }
 
 export type SalahChange = {
+  readonly table: 'salah' | 'repeats'
   readonly page: BookPage
   readonly scheduled: string
   readonly passage: Omit<Salah, 'recorded_at'>
@@ -127,13 +143,13 @@ export function matchesSalah(
 
 export async function saveSalah(
   { accountId, getToken }: BookAccount,
-  { page, scheduled, passage, action }: SalahChange,
+  { page, scheduled, passage, action, table }: SalahChange,
 ) {
   const config = getSupabaseConfig()
 
   if (!config) throw new Error('Missing Supabase configuration')
 
-  const url = new URL('/rest/v1/prototype_hifz__salah', config.supabaseUrl)
+  const url = new URL(`/rest/v1/prototype_hifz__${table}`, config.supabaseUrl)
   const record = {
     user_id: accountId,
     ...entry.parse(page),
@@ -352,4 +368,39 @@ export async function getPassage(record: Entry, first: string, last: string) {
   if (!valid) return undefined
 
   return range
+}
+
+export async function correctReading(
+  { accountId, getToken }: BookAccount,
+  page: Entry,
+  scheduled_date: string,
+  changes: Partial<Correction>,
+) {
+  const config = getSupabaseConfig()
+  if (!config) throw new Error('Missing Supabase configuration')
+  const url = new URL('/rest/v1/prototype_hifz_completions', config.supabaseUrl)
+  for (const [key, value] of Object.entries({
+    user_id: accountId,
+    ...entry.parse(page),
+    scheduled_date,
+  })) {
+    url.searchParams.set(
+      key,
+      `eq.${Array.isArray(value) ? `{${value.join(',')}}` : value}`,
+    )
+  }
+  const response = await fetch(url, {
+    method: 'PATCH',
+    headers: {
+      authorization: `Bearer ${await getToken(accountId)}`,
+      apikey: config.supabasePublishableKey,
+      Prefer: 'return=representation',
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(changes),
+  })
+  if (!response.ok) throw new Error('Could not update reading')
+  const [saved] = z.tuple([completion]).parse(await response.json())
+  if (saved.scheduled_date !== scheduled_date) throw new Error('Wrong reading')
+  return saved
 }
