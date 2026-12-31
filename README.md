@@ -19,11 +19,11 @@ Choose your edition once in [Profile](https://usmaanalii.github.io/personal-tool
 
 - <img src="apps/prototype/src/app/logos/digitalkhatt.svg" width="22" height="22" alt="" align="absmiddle"> [DigitalKhatt](https://usmaanalii.github.io/personal-tools/digitalkhatt/) — Compare fixed Mushaf lines with Arabic text that reflows as you zoom.
 - <img src="apps/prototype/src/app/logos/tilawa.svg" width="22" height="22" alt="" align="absmiddle"> [Tilawa Lab](https://usmaanalii.github.io/personal-tools/tilawa-lab/) — Recite from memory and reveal the Mushaf word by word.
+- <img src="apps/prototype/src/app/logos/explorer.svg" width="22" height="22" alt="" align="absmiddle"> [Quran.com Explorer](https://usmaanalii.github.io/personal-tools/quran-com-content-explorer/?page=19) — Search in Arabic or English, select a word or aayah, hear recitations, compare translations and tafsir, and inspect API responses.
+- <img src="apps/prototype/src/app/logos/qul.svg" width="22" height="22" alt="" align="absmiddle"> [QUL Explorer](https://usmaanalii.github.io/personal-tools/qul-resource-browser/?page=19) — Select a word on a Mushaf page to browse Arabic and English QUL resources.
 
 ### Developer tools
 
-- <img src="apps/prototype/src/app/logos/explorer.svg" width="22" height="22" alt="" align="absmiddle"> [Quran.com Content Explorer](https://usmaanalii.github.io/personal-tools/quran-com-content-explorer/?page=19) — Search in Arabic or English, select a word or aayah, hear recitations, compare translations and tafsir, and inspect API responses.
-- <img src="apps/prototype/src/app/logos/qul.svg" width="22" height="22" alt="" align="absmiddle"> [QUL Resource Browser](https://usmaanalii.github.io/personal-tools/qul-resource-browser/?page=19) — Select a word on a Mushaf page to browse Arabic and English QUL resources.
 - <img src="apps/prototype/src/app/logos/coverage.svg" width="22" height="22" alt="" align="absmiddle"> [Quran Word & Root Coverage](https://usmaanalii.github.io/personal-tools/quran-word-root-coverage/) — Look up Arabic words and roots and compare dictionary matches.
 - [Next.js connection lab](https://next-vercel-supabase-app.vercel.app) — Test server-side API connectivity.
 
@@ -50,12 +50,12 @@ corepack pnpm install --frozen-lockfile
 corepack pnpm hooks:install
 ```
 
-| To work on                 | Start                                       | Setup and checks                                                                           |
-| -------------------------- | ------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| Reading and study tools    | `pnpm dev`                                  | [Prototype routes, public settings and tests](apps/prototype/README.md)                    |
-| Quran.com Content Explorer | `pnpm --filter prototype dev`               | [Live translations and API catalogue](apps/prototype/quran-com-content-explorer/README.md) |
-| Connection lab             | `pnpm dev:next`                             | [Next.js server settings and authentication](apps/next-vercel-supabase-app/README.md)      |
-| Shared controls            | `pnpm --filter @scratch-pages/ui storybook` | [Storybook and browser checks](packages/ui/README.md)                                      |
+| To work on              | Start                                       | Setup and checks                                                                           |
+| ----------------------- | ------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| Reading and study tools | `pnpm dev`                                  | [Prototype routes, public settings and tests](apps/prototype/README.md)                    |
+| Quran.com Explorer      | `pnpm --filter prototype dev`               | [Live translations and API catalogue](apps/prototype/quran-com-content-explorer/README.md) |
+| Connection lab          | `pnpm dev:next`                             | [Next.js server settings and authentication](apps/next-vercel-supabase-app/README.md)      |
+| Shared controls         | `pnpm --filter @scratch-pages/ui storybook` | [Storybook and browser checks](packages/ui/README.md)                                      |
 
 ## Change the project
 

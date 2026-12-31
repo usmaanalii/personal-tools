@@ -13,19 +13,6 @@ const destinations = [
       'Read the Quran page by page and select a word to see its reference.',
   },
   {
-    path: 'quran-com-content-explorer/',
-    logo: 'explorer',
-    title: 'Quran.com Content Explorer',
-    description:
-      'Compare translations, tafsir and recitations powered by Quran Foundation APIs.',
-  },
-  {
-    path: 'qul-resource-browser/',
-    logo: 'qul',
-    title: 'QUL Resource Browser',
-    description: 'Explore Arabic and English QUL resources from a Mushaf page.',
-  },
-  {
     path: 'quran-vocabulary-tracker/',
     logo: 'vocabulary',
     title: 'Quran Vocabulary Tracker',
@@ -81,6 +68,19 @@ const investigations = [
     title: 'DigitalKhatt',
     description:
       'Compare printed Mushaf lines with Arabic text that reflows as you zoom.',
+  },
+  {
+    path: 'quran-com-content-explorer/',
+    logo: 'explorer',
+    title: 'Quran.com Explorer',
+    description:
+      'Compare translations, tafsir and recitations powered by Quran Foundation APIs.',
+  },
+  {
+    path: 'qul-resource-browser/',
+    logo: 'qul',
+    title: 'QUL Explorer',
+    description: 'Explore Arabic and English QUL resources from a Mushaf page.',
   },
 ] as const
 

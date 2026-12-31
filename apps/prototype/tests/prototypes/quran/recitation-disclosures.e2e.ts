@@ -84,3 +84,29 @@ test('expanding a weekday keeps the date and count aligned with the book', async
     page.viewportSize()?.width,
   )
 })
+
+test('a saved sunrise keeps 21 December current at a simulated 07:30 in London', async ({
+  page,
+  context,
+}) => {
+  await expect(page.getByRole('heading', { name: 'Today' })).toBeVisible()
+  const device = await context.newCDPSession(page)
+  await device.send('Emulation.setTimezoneOverride', {
+    timezoneId: 'Europe/London',
+  })
+  await context.grantPermissions(['geolocation'])
+  await context.setGeolocation({ latitude: 51.51, longitude: -0.12 })
+  await page.clock.setFixedTime(new Date('2026-12-22T07:30:00Z'))
+  await page.reload()
+  await page.getByRole('button', { name: /Sunrise settings/ }).click()
+  await page.getByRole('button', { name: 'Use location for sunrise' }).click()
+  await expect(page.getByText(/Due by Tue 8:04 am/)).toBeVisible()
+  await page.reload()
+  await page.getByText('This week', { exact: true }).click()
+  await page.getByText('Grid view').click()
+  const calendar = page.getByRole('region', { name: 'Weekly calendar' })
+  await expect(
+    calendar.getByRole('columnheader', { name: '21 Dec' }),
+  ).toHaveAttribute('aria-current', 'date')
+  await expect(calendar.getByRole('cell', { name: 'Overdue' })).toHaveCount(0)
+})

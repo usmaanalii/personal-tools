@@ -3,8 +3,8 @@ import { mockQuranContent } from '../prototypes/quran/content-fixture'
 
 const tools = [
   'Mushaf Reader',
-  'Quran.com Content Explorer',
-  'QUL Resource Browser',
+  'Quran.com Explorer',
+  'QUL Explorer',
   'Quran Word Sources',
   'Quran Vocabulary Tracker',
   'Hifz Revision Planner',
@@ -148,8 +148,8 @@ test('keeps logos beside the Explorer, planner, questions and coverage headings'
   page,
 }) => {
   for (const name of [
-    'Quran.com Content Explorer',
-    'QUL Resource Browser',
+    'Quran.com Explorer',
+    'QUL Explorer',
     'Hifz Revision Planner',
     'Quran Questions & Recall',
     'Quran Word & Root Coverage',
@@ -160,6 +160,7 @@ test('keeps logos beside the Explorer, planner, questions and coverage headings'
 
     await link.click()
 
+    await expect(page).toHaveTitle(`${name} · Prototype`)
     const title = page.getByRole('heading', { level: 1, name, exact: true })
     expect(await getLogoSource(title)).toBe(source)
   }

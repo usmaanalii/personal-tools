@@ -181,9 +181,11 @@ For a smoke-only retry confirm the same revision is live, then rerun just **Veri
 
 ### Compare hosted checks
 
-On the first attempt after a successful publication, **Compare focused Pages checks** runs alongside the required hosted job. It runs [28 existing cases](../../apps/prototype/tests/pages/hosted-comparison.txt) and then the [Reader smoke checks](../../apps/prototype/README.md#deployment-smoke) on desktop and emulated mobile. It has read-only access and a five-minute timeout. The production queue waits for both jobs to finish. Only the full hosted job determines whether live verification passed.
+On the first attempt after a successful publication, **Compare focused Pages checks** runs alongside the required hosted job. It runs [29 Pages cases](../../apps/prototype/tests/pages/hosted-comparison.txt) and then the [Reader smoke checks](../../apps/prototype/README.md#deployment-smoke) on desktop and emulated mobile. It has read-only access and a five-minute timeout. The production queue waits for both jobs to finish. Only the full hosted job determines whether live verification passed.
 
-Compare the browser step times for the same revision. Record the Reader step separately and include it in the candidate total. Inspect failed steps even on a green release. A missing or skipped case invalidates the comparison. If a title changes, update the list and check `pnpm test:pages --test-list tests/pages/hosted-comparison.txt --list` from the repository root. Retain the Storybook audit link and the 320px logo check. Both have caught failures after publication.
+Compare the browser step times for the same revision. Record the Reader step separately and include it in the candidate total. Inspect failed steps even on a green release. Both reports must be complete with no skips, failures or flaky results. The Reader report must include the sign-in and content journeys on each device. If a smoke file or project moves, update the expected pairs in [the hosted workflow](pages-hosted.yml).
+
+The homepage case requests the linked pages after reload and expects HTML under the deployment prefix without redirects. Keep the Vocabulary logo case to cover direct entry to Library, Search and Surahs. Retain the Storybook audit link and the 320px logo check. Both have caught failures after publication. If a title changes, update the list and check `pnpm test:pages --test-list tests/pages/hosted-comparison.txt --list` from the repository root.
 
 Keep the full artifact and hosted suites required until the owner approves a separate change. If the trial delays releases, remove the comparison job through the normal review process.
 

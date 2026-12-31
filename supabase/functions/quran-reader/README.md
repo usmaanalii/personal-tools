@@ -1,8 +1,8 @@
 # Quran Translation & Grammar
 
-The `quran-reader` function also serves Quran.com Content Explorer, Quran Word & Root Coverage and the Next connection demo. Keep its route stable for all four clients.
+The `quran-reader` function also serves Quran.com Explorer, Quran Word & Root Coverage and the Next connection demo. Keep its route stable for all four clients.
 
-[Quran.com Content Explorer](../../../docs/architecture/edge-function-contracts.md#qurancom-content-explorer) uses the existing Content credentials for audio metadata and timing, source metadata, translations, tafsir, footnotes, related passages, hadith, published answers, verse scripts, words, layouts and chapter introductions. Qira’at requires its own grant. The Reader continues to use translation 85. Deploy the function before publishing the Explorer client. Both tools follow the same environment switch.
+[Quran.com Explorer](../../../docs/architecture/edge-function-contracts.md#qurancom-content-explorer) uses the existing Content credentials for audio metadata and timing, source metadata, translations, tafsir, footnotes, related passages, hadith, published answers, verse scripts, words, layouts and chapter introductions. Qira’at requires its own grant. The Reader continues to use translation 85. Deploy the function before publishing the Explorer client. Both tools follow the same environment switch.
 
 Serve public chapters, verses, word details and search through `/functions/v1/quran-reader/v3`. Quran Foundation supplies live content. [Corpus, Lane and Mufradāt](assets/data/) supply local enrichment. Standalone dictionary and coverage reads work without provider credentials. No database, service role or reader session is required.
 

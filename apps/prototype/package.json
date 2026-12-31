@@ -37,7 +37,7 @@
     "@vitejs/plugin-react": "^6.3.1",
     "edge-functions": "workspace:*",
     "jsdom": "^31.0.1",
-    "msw": "^3.0.10",
+    "msw": "^3.0.13",
     "tailwindcss": "4.3.5",
     "typescript": "^7.0.2",
     "vite": "^8.4.2",
@@ -59,6 +59,7 @@
     "react-dom": "^19.3.1",
     "react-markdown": "10.1.0",
     "remark-gfm": "4.0.1",
+    "suncalc": "2.1.4",
     "zod": "4.6.7"
   },
   "engines": {

@@ -14,6 +14,8 @@ test('shows live word data, dictionary provenance and the corpus notice after re
   await page.getByRole('tab', { name: 'Lane’s' }).click()
   const entry = page.getByRole('article').first()
   await expect(entry.getByText(/Lemma match/)).toHaveText('Lemma match · ٱسْم')
+  await entry.getByText('More from Lane', { exact: true }).click()
+  await expect(entry.getByText('name', { exact: true }).first()).toBeVisible()
 
   await page.getByRole('tab', { name: 'Mufradāt' }).click()
   await expect(page.getByRole('article', { name: 'سما' })).toBeVisible()
@@ -28,6 +30,24 @@ test('shows live word data, dictionary provenance and the corpus notice after re
       .getByRole('article')
       .first(),
   ).toBeVisible()
+
+  const field = page.getByRole('textbox', { name: 'Arabic word' })
+  await field.fill('ٱلْكِتَٰبُ')
+  await field.press('Enter')
+  await page.getByRole('tab', { name: 'Lane’s' }).click()
+  const dictionary = page.getByRole('tabpanel', { name: 'Lane’s' })
+
+  await expect(dictionary, 'Lane’s dictionary for 2:2:2').toContainText(
+    'Related entries (',
+  )
+  await dictionary.getByText(/^Related entries \(/).click()
+
+  await expect(
+    dictionary
+      .getByRole('article')
+      .last()
+      .getByText(/Related to root/),
+  ).toHaveText('Related to root · كتب')
 
   const sources = page.getByRole('region', { name: 'Sources' })
   await expect(

@@ -1,4 +1,4 @@
-# Quran.com Content Explorer
+# Quran.com Explorer
 
 Tap or click a printed word to inspect Quran Foundation data. Hold an aayah number for half a second with your finger or mouse to inspect the whole aayah. The Quran Reader service fetches the selected detail and keeps credentials on the server. The operation catalogue is read-only.
 
@@ -8,9 +8,9 @@ Look for the open book with a magnifying glass in the Prototype directory and th
 
 Open **Menu → Reading settings**. Choose **Adaptive**, tap **Done** and pinch to resize the text. Immediately tap a word to see its details. Try the last word on the page too. It stays visible above the details on a phone. Choose **Strict Mushaf** to restore the printed lines.
 
-![Content Explorer page menu with Adaptive selected](screenshots/reading-menu.png)
+![Quran.com Explorer page menu with Adaptive selected](screenshots/reading-menu.png)
 
-1. Open **Quran.com Content Explorer** from the Prototype directory. For the examples below, use the guest edition, QUL 1405H.
+1. In the Prototype directory, choose **Technology investigations → Quran.com Explorer**. For the examples below, use the guest edition, QUL 1405H.
 2. Enter `19` in **Page number** and tap **Go**. The first word at the top right is وَلَن. Use the arrows, swipe or open a page directly with `?page=19`.
 3. Tap the left arrow for page 20, then the right arrow to return to page 19. The edition follows **Profile → Reading**.
 
