@@ -62,6 +62,24 @@ test('generates a repeatable, structurally valid OpenAPI 3.1 catalogue with addi
   assert.equal(generate('full'), output)
 })
 
+for (const scope of ['full', 'public-candidate', 'pages']) {
+  test(`documents a chapter request ID for accepted reads in the ${scope} reference`, () => {
+    const revision = scope === 'pages' ? ['a'.repeat(40)] : []
+    const { paths } = JSON.parse(generate(scope, ...revision))
+    const { responses } = paths['/functions/v1/quran-reader/v3/chapters'].get
+
+    for (const status of [200, 400, 405, 429, 502, 503]) {
+      const header = responses[status].headers?.['X-Request-Id']
+
+      assert.equal(header?.required, true)
+      assert.equal(header.schema.format, 'uuid')
+      assert.match(header.description, /Access-Control-Expose-Headers/)
+    }
+
+    assert.equal(responses[403].headers?.['X-Request-Id'], undefined)
+  })
+}
+
 test('documents the verse page path coordinate and optional query parameters', () => {
   const { paths } = JSON.parse(generate('full'))
   const operation =

@@ -4,10 +4,11 @@
 
 ## Set your reading preference
 
-1. Sign in. Tap the margin, open **Profile** and find **Reading**.
+1. Sign in. Tap the margin, open [Profile](../profile/README.md) and tap **Edit** beside **Reading**.
 2. Choose **QUL 1405H**, **QUL 1421H** or **Quran Foundation 1441H**. This edition also applies to Vocabulary, Quran Questions & Recall and new Hifz Revision Planner entries. Guests and accounts without a saved edition use QUL 1405H.
-3. Under **Default reading layout**, choose **Strict Mushaf** or **Adaptive**. Tap **Save** and wait for **Reading settings saved.** Mushaf Reader and Vocabulary Tracker follow this layout unless you choose a different one in that reader.
-4. Under **Translation and tafsir**, choose a translation, a tafsir or both. Tap **Save**. Mushaf Reader and Quran Word Sources share these defaults. Choose **None** to clear either one.
+3. Under **Reading layout**, choose **Strict Mushaf** or **Adaptive**. Tap **Save changes** and wait for **Reading settings saved.** Mushaf Reader and Vocabulary Tracker follow this layout unless you choose a different one in that reader.
+4. Tap **Edit** beside **Translation and tafsir**. Choose a translation, a tafsir or both. Choose **None** to clear either one. Tap **Save changes**. Mushaf Reader and Quran Word Sources share these defaults.
+5. Tap **Return to reader** to reopen the page you left.
 
 ![Profile after saving a reading preference on a sample account](screenshots/profile.png)
 

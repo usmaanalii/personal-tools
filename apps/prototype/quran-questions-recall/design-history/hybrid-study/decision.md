@@ -113,7 +113,37 @@ From one match, open All matches. Lead with the Arabic excerpt and make the refe
 
 Compare two labelled passages. Hide and reveal differences. Open the exact word in the Mushaf, then go back to the same result and scroll position. A partial list, no matches and a failed lookup need different messages. A retry keeps the phrase.
 
-{{evidence: search}}
+### From the preview to both occurrences
+
+In the [Word Study story](https://usmaanalii.github.io/personal-tools/storybook/iframe.html?id=quran-questions-recall--word-study&viewMode=story), select **ٱلۡبَابَ** in 2:58 on QUL 1405H page 9. Choose **Find similar → All matches**. The preview stays beside the original line. The list takes the full height so each result has room for Arabic and a smaller reference. The old row linked to 12:25 once. The new list separates words 2 and 10 and skips the original aayah.
+
+{{evidence: search, d4-results-390, d4-compare-390}}
+
+The left and middle panels guide the hierarchy. The results use excerpts from the verified passage index. Compare checks the words against the reader’s edition and shows both complete aayaat, stacked on phones and side by side on desktop. The reader’s near-black text on ivory and sienna references carry through. An underline marks the exact word even when the apricot tint is hard to see.
+
+{{evidence: d4-before-320, d4-preview-320, d4-all-320}}
+
+{{evidence: d4-before-390, d4-preview-390, d4-all-390}}
+
+{{evidence: d4-before-1440, d4-preview-1440, d4-all-1440}}
+
+### Search, retry and return
+
+Search for **قال**. **Filters** opens the range control. Limit the search to Al-Isrāʾ through An-Nās, load more, switch to the whole Qur’an and switch back. The count shows how much of each list is visible. **Reset** stays beside Filters so the reader can clear the phrase and range in one tap.
+
+Select **17:62**. These examples delay the page request and then interrupt it once. **Retry** checks the same words in place. The empty example uses **ٱلۡبَابَ** in the limited range after the full index has loaded.
+
+{{evidence: d4-empty-390, d4-loading-390, d4-recovery-390}}
+
+{{evidence: d4-results-320, d4-recovery-320, d4-compare-320}}
+
+{{evidence: d4-results-1440, d4-recovery-1440, d4-compare-1440}}
+
+Choose **Compare**, show the differences, hide them and reveal them again. **Open in Mushaf** selects **قَالَ** on page 288. Back restores the list and focuses 17:62. Close returns to 2:58.
+
+{{evidence: d4-hidden-390, d4-page-390}}
+
+Local Chromium checks covered both reading layouts at 320, 390 and 1440 px. Search and comparison controls measured at least 44 px in both dimensions. Keyboard focus had a visible outline. The accessibility tree kept both references and replaced concealed words with “Hidden word”. Spoken output still needs a screen reader check. A short viewport test also checked the exact result and original word positions after opening word 10 of 12:25.
 
 ## D5 Page notes and Library
 
@@ -123,7 +153,55 @@ Page notes shows this page. Library searches all saved questions. Try a referenc
 
 Open a question. Keep its current answer prominent. Expand Study tools to compare, memorise or practise transitions. Group management actions separately. Preserve follow-ups, corrections and undo removal. Back restores the selected row, filters and scroll. Returning to the reader restores its passage. Changing accounts must never show someone else’s entries.
 
-{{evidence: library}}
+### From the page to the answer
+
+The **Navigation and Library** board shows Study, Library and Question. In the app, Study keeps the shared menu over the reader, including its green navigation labels and sienna icons. Page notes opens over the lower part of the page on phones and beside the page on desktop. Questions at the same location share one excerpt from the displayed edition. The marked word distinguishes a word link from a whole aayah.
+
+{{evidence: library, d5-after-390-study, d5-after-390-library, d5-after-390-question, d5-after-390-tools}}
+
+Library keeps the ivory background, fine dividers and smaller sienna references. Its Arabic comes from the verified QUL passage index. A reference search shows that aayah even within a longer range. The plus button creates an unlinked question. Named paste and import buttons wrap onto two lines at 320 px. Search stays above the results while scrolling. Reset remains available when Filters is closed.
+
+The current answer appears before Study tools, as agreed in the walkthrough. The menu and favourite remain available at the top. Questions with an original page keep a direct route back to it. At 320 px, scroll down through Study to reach Manage. The question used to sit below the results with study actions above its answer. There was no separate expanded state.
+
+### Try the saved question
+
+The [Saved Questions story](./iframe.html?id=quran-questions-recall--saved-questions&viewMode=story) starts with `opening`. Replace it with `1:1`, open the result and expand **Study tools**. Choose **Remove question** and **Undo removal**. Reset returns focus to search. Reload to reset the examples. Use the app for reader navigation, importing and follow-ups. The story omits the account menu and disables follow-up creation.
+
+{{evidence: d5-story-tools-390}}
+
+### Loading and recovery
+
+The Library announces loading while it waits. A failed request offers **Retry questions**. If the retry returns an empty list, focus moves to **Saved questions** and the plus button is available. A search with no matches keeps the query visible and offers **Reset**.
+
+{{evidence: d5-recovery-390-loading, d5-recovery-390-failure, d5-recovery-390-empty, d5-recovery-390-no-match}}
+
+### Before and after
+
+The paired Chromium captures use the same synthetic questions on page 1. The 390 px examples above show the new views alongside the reference. The baseline below shows the previous menu, Library and question, followed by both versions of Page notes.
+
+{{evidence: d5-before-390-study, d5-before-390-library, d5-before-390-question}}
+
+{{evidence: d5-before-390-notes, d5-after-390-notes}}
+
+### At 320 px
+
+{{evidence: d5-before-320-study, d5-after-320-study, d5-before-320-notes, d5-after-320-notes}}
+
+{{evidence: d5-before-320-library, d5-after-320-library}}
+
+{{evidence: d5-before-320-question, d5-after-320-question, d5-after-320-tools}}
+
+### At 1440 px
+
+{{evidence: d5-before-1440-study, d5-after-1440-study}}
+
+{{evidence: d5-before-1440-notes, d5-after-1440-notes}}
+
+{{evidence: d5-before-1440-library, d5-after-1440-library}}
+
+{{evidence: d5-before-1440-question, d5-after-1440-question, d5-after-1440-tools}}
+
+In the local build, keyboard return restored the focused row and position in both lists. Library also retained the query and Surah filter. A long unbroken question and twelve references fit at all three widths. The new row links and tool controls measured at least 44 px high. Chromium exposed the reference, question, answer, disclosure state and named action groups in its accessibility tree. The [preview tester](https://github.com/usmaanalii/personal-tools/issues/280#issuecomment-8262328051) confirmed VoiceOver output and that saved questions persisted after refresh.
 
 ## D6 Question editor
 

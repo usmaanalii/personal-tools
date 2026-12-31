@@ -6,7 +6,7 @@ Questions and their images sync through Supabase. Mistake history, review dates,
 
 ## Questions and passages
 
-While the original Mushaf page loads, you can still edit the question or start a draft. The library cancels the request so the page won’t open while you type. Closing, switching or removing the question also cancels the request. To try again, open the question and choose **Open original Mushaf page**.
+While the original Mushaf page loads, you can still edit the question or start a draft. The library cancels the request so the page won’t open while you type. Closing, switching or removing the question also cancels the request. To try again, open the question and choose **Open original page**.
 
 After you save or cancel a draft or edit, focus returns to the control that opened it unless you’ve moved to another control. If you leave the form while a passage check or save is in progress, an error won’t pull focus back into the form.
 
@@ -38,7 +38,7 @@ In Library, choose **Paste a ChatGPT answer** for capture instructions and sampl
 
 When a manual or pasted draft shares a phrase or passage with a saved question, you can open the existing entry, save the draft as its follow-up, or keep both. If the lookup fails, you can return and retry or save without comparing.
 
-If you move to search while the library checks your draft, focus stays in search when **Related questions** appears. **Return to draft** takes you back to the control you used to submit the draft.
+If you move focus to **Page menu** while Library checks your draft, it stays there when **Related questions** appears. After **Open existing**, use the back arrow or **Return to draft** to return to the control you used to submit the draft.
 
 ### Can ChatGPT save or retrieve a study answer directly?
 

@@ -143,7 +143,7 @@ export function PrototypeHome() {
           </h1>
         </PrototypeTitleRow>
 
-        <p className="mt-4 mb-6 max-w-[32rem] text-base leading-relaxed text-ui-muted">
+        <p className="mt-4 mb-6 max-w-[32rem] text-base leading-relaxed text-balance text-ui-muted">
           A small collection of ideas and experiments. Choose a page to explore.
         </p>
 

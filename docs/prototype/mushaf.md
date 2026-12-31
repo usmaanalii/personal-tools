@@ -77,6 +77,11 @@ Keep the first non-null word reference from each page in numerical order in `src
 
 ### Measure performance
 
+For a slow page turn, compare the JSON and WOFF2 requests in the browser's
+Network panel. In a Performance recording, the `Mushaf font QulPage19`
+measure for QUL page 19 covers checksum verification and font loading after
+the font bytes arrive. The browser records it locally on success.
+
 For local performance measurements, build Prototype, then run the benchmark
 from its directory with Chromium installed for Playwright. It writes timing
 results and local traces to `test-results/mushaf-benchmark/` by default.
@@ -259,6 +264,12 @@ explicit `source` takes precedence over the QUL override.
 
 The QUL reader rejects pages without selectable words or with duplicate word
 references before caching them. Retrying requests the page again.
+
+Once a swipe-enabled QUL page is visible, the reader loads the previous
+and next pages into the same cache. Embedded pages without swipe navigation
+and Quran Foundation pages skip this step. If a shared page request takes
+10 seconds, the reader cancels it and removes it from the cache. Choose
+**Retry** on the affected page to start a fresh request.
 
 Both sources reserve the edition's sheet space and show glyphs after verifying
 the matching font digest. The renderer shares pending requests for the same

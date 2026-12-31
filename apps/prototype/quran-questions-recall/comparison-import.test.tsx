@@ -16,6 +16,7 @@ import araf from '../public/qul-1405h/p171.json'
 import {
   deferChapterRequest,
   questions,
+  openQuestionTools,
   renderQuranQuestionsRecallPage,
 } from './test-utils/quran-questions-recall-testing'
 import comparison from './test-utils/comparison.json'
@@ -196,6 +197,7 @@ it('resets the learner’s source check and reveals the edited answer after a co
   expect(await screen.findByText('Checked by you')).toBeVisible()
 
   await user.click(screen.getByText('Original response'))
+  await openQuestionTools(user)
   await user.click(screen.getByRole('button', { name: 'Edit question' }))
   const answer = screen.getByRole('textbox', { name: 'Answer' })
   await user.clear(answer)

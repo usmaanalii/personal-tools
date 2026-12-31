@@ -6,6 +6,7 @@ import { server } from '@prototype/src/test-server'
 import {
   accountId,
   questions,
+  openQuestionTools,
   renderQuranQuestionsRecallPage,
 } from '../test-utils/quran-questions-recall-testing'
 import {
@@ -36,8 +37,11 @@ it.each(['success', 'already deleted', 'failure'] as const)(
       '/quran-questions-recall/?view=library',
     )
     await user.click(await screen.findByRole('link', { name: first.question }))
+    await openQuestionTools(user)
     await user.click(screen.getByRole('button', { name: 'Remove question' }))
+    await user.click(screen.getByRole('button', { name: 'Close question' }))
     await user.click(screen.getByRole('link', { name: second.question }))
+    await openQuestionTools(user)
     await user.click(screen.getByRole('button', { name: 'Edit question' }))
     const title = screen.getByRole('textbox', { name: 'Display title' })
     await user.type(title, 'Unsaved draft')
@@ -74,10 +78,12 @@ it('disables removal during undo and keeps focus in the second draft after resto
   )
 
   await user.click(await screen.findByRole('link', { name: first.question }))
+  await openQuestionTools(user)
   await user.click(screen.getByRole('button', { name: 'Remove question' }))
   await user.click(await screen.findByRole('button', { name: 'Undo removal' }))
   await user.click(screen.getByRole('link', { name: second.question }))
 
+  await openQuestionTools(user)
   const remove = screen.getByRole('button', { name: 'Remove question' })
   expect(remove).toBeDisabled()
 
@@ -87,14 +93,15 @@ it('disables removal during undo and keeps focus in the second draft after resto
 
   pending.resolve(new HttpResponse(null, { status: 201 }))
 
-  expect(
-    await screen.findByRole('link', { name: first.question }),
-  ).toBeVisible()
+  await waitFor(() => expect(remove).toBeEnabled())
   await new Promise(requestAnimationFrame)
 
-  expect(remove).toBeEnabled()
   expect(title).toHaveFocus()
   expect(title).toHaveValue('Unsaved draft')
+
+  await user.click(screen.getByRole('button', { name: 'Close question' }))
+
+  expect(screen.getByRole('link', { name: first.question })).toBeVisible()
 })
 
 it('disables undo during a second removal and offers it again if removal fails', async () => {
@@ -112,9 +119,11 @@ it('disables undo during a second removal and offers it again if removal fails',
   )
 
   await user.click(await screen.findByRole('link', { name: first.question }))
+  await openQuestionTools(user)
   await user.click(screen.getByRole('button', { name: 'Remove question' }))
   const undo = await screen.findByRole('button', { name: 'Undo removal' })
   await user.click(screen.getByRole('link', { name: second.question }))
+  await openQuestionTools(user)
   await user.click(screen.getByRole('button', { name: 'Remove question' }))
 
   expect(undo).toBeDisabled()
@@ -167,6 +176,7 @@ it('restores the same question link and image after retrying removal and undoing
   const note = await screen.findByRole('link', { name: original.question })
   const href = note.getAttribute('href')
   await user.click(note)
+  await openQuestionTools(user)
   await user.click(screen.getByRole('button', { name: 'Remove question' }))
   expect(await screen.findByRole('alert')).toHaveTextContent(
     'Could not remove question',
@@ -216,6 +226,7 @@ it('focuses Saved questions after removing a question that was already deleted',
   )
 
   await user.click(await screen.findByRole('link', { name: question.question }))
+  await openQuestionTools(user)
   await user.click(screen.getByRole('button', { name: 'Remove question' }))
 
   expect(await screen.findByText('No saved questions yet.')).toBeVisible()

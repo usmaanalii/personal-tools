@@ -187,13 +187,16 @@ describe('Loading chapters and verses', () => {
     window.history.pushState({}, '', '/quran-translation-grammar/')
     render(<ReaderExample />)
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Quran content is not configured yet.',
+      'Chapters are temporarily unavailable. Please try again.',
     )
     expect(
       screen.getByRole('heading', { name: 'Quran Translation & Grammar' }),
     ).toBeVisible()
     const reading = screen.getByRole('region', { name: 'Current chapter' })
     expect(reading).toHaveAttribute('aria-busy', 'false')
+    expect(
+      screen.getByRole('button', { name: 'Copy diagnostics' }),
+    ).toBeVisible()
     expect(screen.queryByText(/private server detail/)).not.toBeInTheDocument()
     server.resetHandlers()
     await userEvent.click(

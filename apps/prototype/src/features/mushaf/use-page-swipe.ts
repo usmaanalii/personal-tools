@@ -68,7 +68,7 @@ export function usePageSwipe(
           )
             return
 
-          event.preventDefault()
+          if (event.cancelable) event.preventDefault()
           const nextPage = number + (horizontal > 0 ? 1 : -1)
 
           onPageSwipe(

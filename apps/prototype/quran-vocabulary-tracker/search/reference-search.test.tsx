@@ -206,7 +206,7 @@ test('shows the valid aayah range when a result falls outside the Surah', async 
   )
 })
 
-test('focuses the Search Quran heading when retrying chapter data', async () => {
+test('offers diagnostics and restores focus to Search Quran on retry', async () => {
   server.use(
     http.get(
       chapterCatalogueEndpoint,
@@ -221,6 +221,10 @@ test('focuses the Search Quran heading when retrying chapter data', async () => 
   )
   const user = userEvent.setup()
   render(<App />)
+
+  expect(
+    await screen.findByRole('button', { name: 'Copy diagnostics' }),
+  ).toBeVisible()
 
   await user.click(
     await screen.findByRole('button', { name: 'Retry chapters' }),

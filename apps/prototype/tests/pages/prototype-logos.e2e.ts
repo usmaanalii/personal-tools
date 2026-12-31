@@ -132,7 +132,10 @@ test('keeps the Quran Word Sources logo and Page menu on one row at 320px', asyn
 
   await link.click()
 
-  const controls = page.getByRole('main')
+  const controls = page.getByRole('main').filter({
+    has: page.getByRole('button', { name: 'Page menu', exact: true }),
+  })
+
   expect(await getLogoSource(controls)).toBe(source)
   await expectOnLogoRow(controls, 'Page menu')
 })
@@ -210,7 +213,7 @@ test('Mushaf Reader and Quran Vocabulary Tracker show their logo beside Close on
     await link.click()
     const show = page.getByRole('button', { name: open })
     await expect(show).toBeAttached()
-    const logo = page.getByAltText('', { exact: true })
+    const logo = page.getByRole('presentation')
     await expect(logo).toBeHidden()
 
     await show.press('Enter')

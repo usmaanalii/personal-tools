@@ -1,7 +1,7 @@
 import { glob, mkdtemp, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { build } from 'vite'
+import { build, createServer } from 'vite'
 import { expect, it, onTestFinished, vi } from 'vitest'
 
 it('builds policy pages linking to Quran Word Sources with escaped contact details and a Quran Foundation credit in Terms', async () => {
@@ -46,13 +46,16 @@ it('builds policy pages linking to Quran Word Sources with escaped contact detai
   expect(privacy).toContain('mailto:test@example.org')
 })
 
-it('builds the default HTML entry points including DigitalKhatt and Tilawa Lab without the policy pages', async () => {
+it('builds every default entry with the opening status before JavaScript runs', async () => {
   const outDir = await mkdtemp(join(tmpdir(), 'prototype-routes-'))
   onTestFinished(() => rm(outDir, { recursive: true, force: true }))
 
   await build({ configLoader: 'runner', logLevel: 'silent', build: { outDir } })
 
   const pages = await Array.fromAsync(glob('**/index.html', { cwd: outDir }))
+  const entries = await Promise.all(
+    pages.map((path) => readFile(join(outDir, path), 'utf-8')),
+  )
 
   expect(pages.toSorted()).toEqual([
     'digitalkhatt/index.html',
@@ -75,6 +78,25 @@ it('builds the default HTML entry points including DigitalKhatt and Tilawa Lab w
     'sign-in/index.html',
     'tilawa-lab/index.html',
   ])
+
+  for (const entry of entries) {
+    expect(entry).toContain('role="status">Opening…')
+  }
+})
+
+it('serves the opening stylesheet before JavaScript runs in development', async () => {
+  const server = await createServer({
+    configLoader: 'runner',
+    server: { middlewareMode: true, ws: false, watch: null },
+    optimizeDeps: { noDiscovery: true },
+  })
+
+  onTestFinished(() => server.close())
+  const page = await readFile('mushaf-reader/index.html', 'utf8')
+
+  const html = await server.transformIndexHtml('/mushaf-reader/', page)
+
+  expect(html.split('</head>')[0]).toContain('rel="stylesheet"')
 })
 
 it('requires public policies for the hosted Mushaf', async () => {

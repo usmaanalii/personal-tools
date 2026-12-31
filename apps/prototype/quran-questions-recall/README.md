@@ -10,14 +10,14 @@ For the approved redesign, see [Hybrid study and recall](design-history/hybrid-s
 2. Tap a gap between words to hide or restore the bottom row. The text stays in place. Tap the left arrow or swipe right for page 122. Tap the right arrow to go back. With a keyboard, use the left and right arrow keys.
 3. Tap the page number, enter a number and tap **Go**. To find a passage, open **Search**, enter قال and tap the magnifying glass beside the field or press Enter. Each result shows the full Arabic aayah beside its reference, with every matching phrase highlighted and underlined. Tap anywhere on the **17:61** row to open page 288 in QUL 1405H.
 4. Open the bottom-right menu and choose **Sign in**. Use **Compare and recall** for prompts on this page. Open **Page notes** or **Mistake history** to review your records. Close each panel to return to the menu button.
-5. Choose **Library** or **Recall** for saved questions across pages. Choose **Reader** to return to the same page. **Open original page** returns to a saved question’s location even after a change in Profile.
+5. Choose **Library** or **Recall** for saved questions across pages. Use the back arrow in Library or **Reader** in Recall to return to the same page. **Open original page** returns to a saved question’s location even after a change in Profile.
 
 ![Quran Questions & Recall showing page 121](screenshots/1405h.png)
 
 ## Find a match or read one answer
 
 1. Open QUL 1405H page 9. Tap **ٱلۡبَابَ** in 2:58. An underline marks the word and its actions replace the page arrows.
-2. Tap **Find similar**. Check the excerpt from 4:154. Use the right arrow for 5:23 and the left arrow to go back. **All matches** lets you pick a reference. **Compare** shows both passages.
+2. Tap **Find similar**. Check the excerpt from 4:154. Use the right arrow for 5:23 and the left arrow to go back. Choose **Compare** to read both passages or [browse all matches](#browse-matches-and-compare-two-passages).
 3. Close the preview to return to the same word. Try **وَفُومِهَا** for a word with no other matches. If a page fails to load, tap **Retry**.
 4. After saving the [sample comparison](#import-one-qaf-comparison), select **ٱلۡبَابَ** again. Choose **More actions → Study**. Read the question, short answer and paired excerpts. Open **Memory aid** or **Sources and works** separately. For longer answers, open **Full answer** to see the formatted text and tables.
 
@@ -26,6 +26,25 @@ For the approved redesign, see [Hybrid study and recall](design-history/hybrid-s
 ![One matching phrase from 4:154 with controls to move between matches](screenshots/similar-word.png)
 
 ![The short answer and changed word order in 2:58 and 7:161](screenshots/short-answer.png)
+
+## Browse matches and compare two passages
+
+1. On [QUL 1405H page 9](https://usmaanalii.github.io/personal-tools/quran-questions-recall/?page=9), tap **ٱلۡبَابَ** in 2:58, then **Find similar → All matches**.
+
+   If a saved recall question covers **ٱلۡبَابَ**, select an uncovered word in the same aayah, open **Find similar → All matches** and search for **الباب**. Leave your saved question in place.
+
+   The last two excerpts point to different words in 12:25. The underline shows which one you’ll open.
+
+2. Replace the search text with **قال** and tap the magnifying glass. Open **Filters** and choose **Limit search to Al-Isrāʾ through An-Nās**. The first three results are 17:61, 17:62 and 17:63.
+3. Tap **Show more passages**. Choose **Search the whole Qur’an**, then limit the search again. The phrase and the longer list return. Tap **Filters** to close the controls.
+4. Tap **17:62**. If the reader can’t verify the passage, tap **Retry**. Choose **Compare** to read 2:58 and 17:62 together. Try **Show differences**, **Hide differences** and **Reveal differences**. Both references stay visible.
+5. Tap **Open in Mushaf**. The first word of 17:62 is selected on page 288. The back arrow returns to 17:62 in the list. **Reset** clears the search and puts the cursor in the field. The **×** returns to your word on page 9.
+
+![The first five results for قال in the selected range](screenshots/matching-aayaat.png)
+
+![Retry beside 17:62 with the phrase and results still in place](screenshots/match-retry.png)
+
+![The selected words in 2:58 and 17:62 with Show differences below](screenshots/compare-matches.png)
 
 ## Save a question beside a word
 
@@ -51,16 +70,36 @@ For the approved redesign, see [Hybrid study and recall](design-history/hybrid-s
 
 ## Find, edit or import a question
 
-1. In **Library**, search for part of the question or a reference such as `1:1`. Tap the result.
-2. Tap **Edit question** to change the display title, correct the answer or add a passage. **Sources** and **Private image** show counts when they contain something. Tap **Save**, then open **Superseded answers** to see the earlier answer. Use **Add follow-up** for a separate linked question.
+1. For the page you’re reading, open **Page menu → Page notes**. Words covered for recall stay hidden in the Arabic excerpt. Tap a question below it. Use the back arrow to return to that row.
+2. To look across pages, choose **Library**. Search for a word such as `opening`, then replace it with `1:1`. **Filters** narrows the list by Surah, topic, favourite or unanswered status. **Reset** clears the search and filters and puts the cursor back in search.
+3. Tap a result to read the question and current answer. Use the back arrow to return to the same result with the search and filters intact. If you open a passage, tap **Return to library results** in the reader.
+
+**Unlinked** means the question has no confirmed passage. Use **+** beside Library to add one. If the list fails to load, tap **Retry questions**.
+
+If **Related questions** appears when you save a draft, choose **Open existing** to check a match. Use the back arrow or **Return to draft** to resume editing.
+
+![Page notes groups saved questions under their passage](screenshots/page-notes.png)
+
+![Library search results for opening with a linked passage and an unlinked question](screenshots/library.png)
+
+### Change a saved question
+
+1. Open the question and expand **Study tools**. **Study** contains comparison and memorisation. For an answered question, it also offers **Practise transitions** and **Practise this answer**.
+2. Under **Manage**, tap **Edit question** to change the display title, correct the answer or add a passage. **Sources** and **Private image** show counts when they contain something. Tap **Save**, then open **Superseded answers** to see the earlier answer. Use **Add follow-up** for a separate linked question.
    - If a citation, source URL or topic needs correcting, focus moves to the field. Correct it to clear the error.
    - If saving fails, your edits stay in the form. Focus moves to **Retry changes** unless you moved elsewhere.
-3. To import instead, tap **Paste a ChatGPT answer** in **Library**. Follow the capture instructions, paste the JSON and tap **Preview answer**.
-4. If the JSON is invalid, focus returns to **Capture JSON**. Edit the text to clear the error and try again. A successful preview focuses the question field for version 1 or the question heading for version 2. If you moved to another control while waiting, focus stays there.
-5. Check the matches. For version 1, open **Answer, sources and visuals** to edit the explanation or attach images. If a reference cannot be verified, use **Edit capture JSON** to correct it or tick **Keep unverified references unlinked** before saving.
-6. Tap **Save imported answer**. If saving fails, your edits stay in the preview. Focus returns to **Save imported answer** unless you moved elsewhere. Try again or use **Edit capture JSON** to return to the original text.
+3. To delete an entry, tap **Remove question** under **Manage**. Tap **Undo removal** before leaving the view to restore it.
 
-To delete an entry, open it and tap **Remove question**. Tap **Undo removal** before leaving the view to restore it.
+![A saved question and its answer above the closed Study tools row](screenshots/saved-question.png)
+
+![Study tools expanded with separate Study and Manage groups](screenshots/study-tools.png)
+
+### Paste an answer
+
+1. Tap **Paste a ChatGPT answer** in **Library**. Follow the capture instructions, paste the JSON and tap **Preview answer**.
+2. If the JSON is invalid, focus returns to **Capture JSON**. Edit the text to clear the error and try again. A successful preview focuses the question field for version 1 or the question heading for version 2. If you moved to another control while waiting, focus stays there.
+3. Check the matches. For version 1, open **Answer, sources and visuals** to edit the explanation or attach images. If a reference cannot be verified, use **Edit capture JSON** to correct it or tick **Keep unverified references unlinked** before saving.
+4. Tap **Save imported answer**. If saving fails, your edits stay in the preview. Focus returns to **Save imported answer** unless you moved elsewhere. Try again or use **Edit capture JSON** to return to the original text.
 
 ## Import one Qaf comparison
 
@@ -190,7 +229,7 @@ To add missing screenshots, import the new file and select the same turns again.
 1. In QUL 1405H, open page 320 and tap **إِنَّ** at the start of `20:118`. Tap **Ask**, enter a question and choose **Add location**.
    - Search for `20:119` or type an Arabic phrase such as `فيها ولا`. Choose a match, then **Link this aayah**. For a single word, choose **Word**, pick its numbered position and tap **Link this word**.
    - The back arrow cancels the selection and keeps your draft. **Choose on page** lets you pick directly from the Mushaf. Check both excerpts, tap **Save** and reopen the question.
-2. Tap **Compare passages**. Differences are underlined. Use **Hide differences** to test yourself and **Reveal differences** to check.
+2. Tap **Study tools → Compare passages**. Differences are underlined. Use **Hide differences** to test yourself and **Reveal differences** to check.
 3. Under **Similar passages**, enter `قال` and tap the magnifying glass beside the field. With `20:118` and `20:119` open, the first five matches include `17:61`, `17:62` and `17:63`.
 4. Tap **Show more passages** for the next five. Tap **Search the whole Qur’an** to include earlier Surahs. The first match is now `2:11`.
 5. Tap **Limit search to Al-Isrāʾ through An-Nās**. The original five matches return and `قال` stays in the field.
@@ -202,9 +241,9 @@ To add missing screenshots, import the new file and select the same turns again.
 
 ## Memorise a sequence
 
-1. Open **Memorisation map** on a saved question. Tap **Add section**, enter a theme and a range such as `19:65–66`, then tap **Save section**. If the range is invalid, correct it and save again. Your draft stays in place.
+1. Open **Study tools → Memorisation map** on a saved question. Tap **Add section**, enter a theme and a range such as `19:65–66`, then tap **Save section**. If the range is invalid, correct it and save again. Your draft stays in place.
 2. Tap **Hide themes** to practise with just the ranges and any cues. **Reveal themes** restores the themes in the order you saved them.
-3. On an answered question, tap **Add transition**. Enter `19:65` and tap **Save transition**. Under **Saved transitions**, tap **Review 19:65–66**. If the text is unavailable, tap that entry again.
+3. On an answered question, expand **Practise transitions** under **Study** and tap **Add transition**. Enter `19:65` and tap **Save transition**. Under **Saved transitions**, tap **Review 19:65–66**. If the text is unavailable, tap that entry again.
 4. Read the ending and recite the next opening. Tap **Reveal next opening** to check the underlined words. Choose **Try again** or **Recalled**, then **Back**. The result appears beside that transition.
 
 The fields stay read-only while the app checks the reference. If you move to **Page menu** during the check, focus stays there. Reopen the question in the same browser to see your saved map and results.

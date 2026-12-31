@@ -1,5 +1,20 @@
 const origin = 'https://usmaanalii.github.io'
 
+function hasExposedRequestId(headers) {
+  const exposed = headers.get('Access-Control-Expose-Headers')
+  const id = headers.get('X-Request-Id')
+
+  return (
+    /^[a-f\d]{8}-[a-f\d]{4}-4[a-f\d]{3}-[89ab][a-f\d]{3}-[a-f\d]{12}$/i.test(
+      id,
+    ) &&
+    exposed
+      ?.toLowerCase()
+      .split(/\s*,\s*/)
+      .includes('x-request-id')
+  )
+}
+
 export async function verifyHostedFunction(
   slug,
   publicUrl,
@@ -13,6 +28,7 @@ export async function verifyHostedFunction(
       status = 200,
       method = 'GET',
       checkBody,
+      checkHeaders,
       requestOrigin = origin,
       preflightMethod = 'GET',
       privateResponse = false,
@@ -36,6 +52,7 @@ export async function verifyHostedFunction(
       )
       if (
         response.status !== status ||
+        (checkHeaders && !checkHeaders(response.headers)) ||
         response.headers.get('Access-Control-Allow-Origin') !==
           (requestOrigin === origin ? origin : null) ||
         (privateResponse &&
@@ -199,7 +216,13 @@ export async function verifyHostedFunction(
     requestOrigin: 'https://invalid.example',
   })
   await check('Quran v3 chapters', '/v3/chapters', {
+    checkHeaders: hasExposedRequestId,
     checkBody: hasOpeningChapter,
+  })
+  await check('Quran chapter query rejection', '/v3/chapters?invalid=1', {
+    checkHeaders: hasExposedRequestId,
+    status: 400,
+    checkBody: (data) => data?.code === 'INVALID_QUERY',
   })
   await check(
     'Quran v3 verses and morphology',

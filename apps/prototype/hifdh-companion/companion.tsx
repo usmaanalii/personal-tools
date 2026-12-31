@@ -1,9 +1,28 @@
 import type { WordReference } from '../src/features/mushaf/mushaf-source'
 import type { PositionCandidate, PositionEvent } from '@tilawa/core'
+import { useHistory } from './history'
+import { Report, HistoryList } from './report'
+import { Timer, QuickUndo } from './listening'
+import { chapters, getAayahs } from '../src/features/recitation/reference'
+import {
+  elapsed,
+  finishRead,
+  pagePlan,
+  startClock,
+  switchClock,
+  type Boundaries,
+} from './recitations'
 import { SessionReview } from './review'
 import { Delay, useHintPreferences } from './delay'
 import { Practice } from './practice'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import {
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 import { prepareMicrophone } from '@tilawa/core/web'
 import { useEngine } from '../src/features/recitation/engine'
 import { usePreparedPages } from '../src/features/recitation/prepared-pages'
@@ -18,9 +37,10 @@ import {
   type MushafPageProps,
 } from '../src/features/mushaf/mushaf-page'
 import { ReadingPage } from '../src/features/mushaf/reading-page'
-import { Icon } from '@scratch-pages/ui'
+import { Icon, IconButton } from '@scratch-pages/ui'
 import { useSelection } from '../src/features/recitation/selection'
 import {
+  usePrototypeSession,
   PrototypeTitleRow,
   PrototypeToolbarSlot,
 } from '../src/app/prototype-layout'
@@ -31,6 +51,11 @@ const speechThresholdDb = -48
 const foregroundRiseDb = 7
 const peakDecayDbPerSecond = 2
 const minimumConfidence = 0.7
+
+// Match the close and menu widths so the title stays on the page centreline.
+// Keep both controls icon-only when larger text leaves less room.
+const readingHeader =
+  '@container [&>div]:min-h-12 [&>div>button]:gap-1 [&>div>button]:px-0 @min-[22rem]:[&>div>button]:w-17 @max-[22rem]:[&>div>button>span]:hidden'
 
 function needsMoreEvidence({ confidence, support }: PositionCandidate) {
   return (
@@ -170,36 +195,163 @@ function getReadingPosition(
   }
 }
 
+type Session = {
+  readonly pending?: 'waiting' | 'ready' | undefined
+  readonly progress: ReadingPosition
+  readonly hints: readonly WordReference[]
+  readonly mistakes: readonly WordReference[]
+  readonly notice?:
+    | {
+        readonly word: WordReference
+        readonly removedAt?: number
+        readonly restorePractice?: boolean
+        readonly restoreMistake?: boolean
+      }
+    | undefined
+  readonly boundaries: Boundaries
+  readonly heard: ReadonlySet<string>
+  readonly clock: ReturnType<typeof startClock>
+}
+function initialSession(now: number): Session {
+  return {
+    progress: initialProgress,
+    hints: [],
+    mistakes: [],
+    clock: startClock(now),
+    boundaries: {},
+    heard: new Set(),
+  }
+}
+
+function track(
+  session: Session,
+  plan: Plan,
+  progress: ReadingPosition,
+  now: number,
+): Session {
+  const next = { ...session, progress }
+  const ref = plan.words[progress.through]
+  if (!ref) return next
+  const [s, a] = ref.split(':')
+  const key = `${s}:${a}`
+  const surah = Number(s)
+  const spoken = progress.current === ref && !progress.hint
+  // Resume speech dismisses the action while keeping the mark available.
+  if (
+    spoken &&
+    (session.progress.hint || progress.through !== session.progress.through)
+  )
+    next.notice = undefined
+  if (spoken && !session.heard.has(key))
+    next.heard = new Set(session.heard).add(key)
+
+  // A selection can start partway through a surah. Split the timer at its
+  // end even if it won't qualify for a full-read comparison.
+  if (
+    !plan.words[progress.through + 1]?.startsWith(`${s}:`) &&
+    !session.boundaries[surah]?.complete
+  ) {
+    const verses = getAayahs(surah)
+    const complete =
+      spoken &&
+      Number(a) === verses.length &&
+      verses.every(([, ayah]) => next.heard.has(`${s}:${ayah}`))
+    next.boundaries = {
+      ...session.boundaries,
+      [surah]: { at: elapsed(session.clock, now), complete },
+    }
+  }
+  return next
+}
+
 export default function Companion() {
+  const account = usePrototypeSession()
+  const owner =
+    account?.status === 'authenticated' ? account.identity.id : undefined
+  return <Recorder key={owner ?? 'guest'} owner={owner} />
+}
+
+function Recorder({ owner }: { readonly owner: string | undefined }) {
+  const history = useHistory(owner)
+  const [savedId, setSavedId] = useState<string>()
+  const [lastDeletedId, setLastDeletedId] = useState<string>()
+  const [selectedPage, setSelectedPage] = useState<number>()
+  const [browsing, setBrowsing] = useState(false)
+  const [exercise, setExercise] = useState<{
+    plan: Plan
+    round: number
+    total: number
+  }>()
+  const [pausedPage, setPausedPage] = useState<number>()
+  const paused = pausedPage !== undefined
   const { engine, busy, error, setError, prepare } = useEngine()
   const [phase, setPhase] = useState<
-    'ready' | 'starting' | 'listening' | 'review'
+    'ready' | 'starting' | 'listening' | 'review' | 'summary' | 'history'
   >('ready')
   const active = phase !== 'ready'
   const [controlsOpen, setControlsOpen] = useState(false)
   const reading = phase === 'listening' && !error
-  const hideBars = reading && !controlsOpen
+  const reviewing = phase === 'review'
+  const fullPage = reading || reviewing
+  const hideBars = fullPage && !controlsOpen
   const {
     choosing,
     setChoosing,
     selector,
-    plan,
+    plan: selection,
     page,
     last,
-    title,
+    title: selectionTitle,
     source,
     valid,
   } = useSelection(active || !!busy)
+  const plan = exercise?.plan ?? selection
+  const title = exercise
+    ? chapters[(plan.verses[0]?.surah ?? 1) - 1]
+    : selectionTitle
+  const sessions = useMemo(
+    () =>
+      history.sessions
+        .filter((item) => item.edition === source.edition)
+        .sort((a, b) => Date.parse(b.ended_at) - Date.parse(a.ended_at)),
+    [history.sessions, source.edition],
+  )
+  const deleted = useMemo(
+    () =>
+      history.deleted
+        .filter((item) => item.edition === source.edition)
+        .sort(
+          (a, b) =>
+            Date.parse(b.deleted_at ?? '') - Date.parse(a.deleted_at ?? ''),
+        ),
+    [history.deleted, source.edition],
+  )
+  const saved = sessions.find((item) => item.id === savedId)
   const { autoPractice, enabled, seconds, changePreferences } =
     useHintPreferences()
-  const [{ progress, hints, pending }, setSession] = useState<{
-    readonly pending?: 'waiting' | 'ready' | undefined
-    readonly progress: ReadingPosition
-    readonly hints: readonly WordReference[]
-  }>({ progress: initialProgress, hints: [] })
+  const [
+    { progress, hints, mistakes, pending, clock, notice, boundaries },
+    setSession,
+  ] = useState(() => initialSession(0))
   const [loaded, setLoaded] = useState<number>()
   const position = plan.words[Math.max(0, progress.through)]
-  const number = position ? plan.pageOf(position) : 1
+  const livePage = position ? plan.pageOf(position) : 1
+  const number = pausedPage ?? livePage
+  const firstPage = plan.words[0] ? plan.pageOf(plan.words[0]) : livePage
+  const canBrowse = paused && livePage > firstPage
+
+  function browsePage(destination: number | undefined) {
+    if (
+      !canBrowse ||
+      !destination ||
+      destination < firstPage ||
+      destination > livePage
+    )
+      return
+    setPausedPage(destination)
+    setSession((prev) => ({ ...prev, notice: undefined }))
+  }
+
   const label =
     !active && page && last > number
       ? `Pages ${number}–${last}`
@@ -224,22 +376,117 @@ export default function Companion() {
     return () => document.removeEventListener('visibilitychange', update)
   }, [])
 
+  function mute(muted: boolean) {
+    const now = Date.now()
+    setSession((prev) => ({
+      ...prev,
+      clock: switchClock(prev.clock, !muted, now),
+    }))
+    microphone.current?.getAudioTracks().forEach((track) => {
+      track.enabled = !muted
+    })
+    lastSpeech.current = now
+  }
+
   function togglePractice(open: boolean) {
     if (open) setSession((previous) => ({ ...previous, pending: undefined }))
 
-    microphone.current?.getAudioTracks().forEach((track) => {
-      track.enabled = !open
-    })
+    mute(open)
     setPractising(open)
   }
 
   function reset() {
     setLoaded(undefined)
-    setSession({ progress: initialProgress, hints: [] })
+    setSession(initialSession(0))
+    setPausedPage(undefined)
+    setSavedId(undefined)
+    setLastDeletedId(undefined)
+    setSelectedPage(undefined)
+    setExercise(undefined)
+    setBrowsing(false)
     setPhase('ready')
   }
 
-  async function start() {
+  function finish() {
+    stop.current()
+    setError('')
+    setPausedPage(undefined)
+    if (exercise) {
+      if (exercise.round < exercise.total && !paused && !error) {
+        setExercise({ ...exercise, round: exercise.round + 1 })
+        void start(exercise.plan)
+      } else {
+        setExercise(undefined)
+        setPhase('summary')
+      }
+      return
+    }
+    const saved = finishRead(
+      plan,
+      source.edition,
+      progress.through,
+      hints,
+      boundaries,
+      clock,
+      Date.now(),
+      mistakes,
+    )
+    history.save(saved)
+    setSavedId(saved.id)
+    setPhase(saved.reads.some((r) => r.complete) ? 'summary' : 'review')
+  }
+
+  function toggleMark(word: WordReference, restore = false) {
+    setSession((prev) => {
+      const index = prev.hints.indexOf(word)
+      if (index < 0) {
+        const prior = prev.notice
+        // Only Restore requeues a dismissed hint. A tap on a plain word
+        // counts a mistake without scheduling or retargeting practice.
+        if (!restore || prior?.word !== word || prior.removedAt === undefined) {
+          const marked = prev.mistakes.includes(word)
+          return {
+            ...prev,
+            mistakes: marked
+              ? prev.mistakes.filter((ref) => ref !== word)
+              : [...prev.mistakes, word],
+            notice: { word },
+          }
+        }
+        const hints = [...prev.hints]
+        hints.splice(prior.removedAt, 0, word)
+        return {
+          ...prev,
+          notice: { word },
+          hints,
+          mistakes: prior.restoreMistake
+            ? [...prev.mistakes, word]
+            : prev.mistakes,
+          pending:
+            autoPractice && prior.restorePractice ? 'waiting' : prev.pending,
+        }
+      }
+
+      const remaining = prev.hints.filter((ref) => ref !== word)
+      const prefix = word.slice(0, word.lastIndexOf(':') + 1)
+      const cancelPractice =
+        index === prev.hints.length - 1 && !remaining.at(-1)?.startsWith(prefix)
+      return {
+        ...prev,
+        notice: {
+          word,
+          removedAt: index,
+          restorePractice: cancelPractice && !!prev.pending,
+          restoreMistake: prev.mistakes.includes(word),
+        },
+        hints: remaining,
+        mistakes: prev.mistakes.filter((ref) => ref !== word),
+        pending: cancelPractice ? undefined : prev.pending,
+      }
+    })
+  }
+
+  async function start(plan: Plan = selection) {
     if (!engine) return
 
     setPhase('starting')
@@ -263,6 +510,7 @@ export default function Companion() {
         )
           return
 
+        const now = Date.now()
         const match = event.observed[0]
         const next = getProgress(plan, initialProgress, match?.word)
         const acquiringOpening =
@@ -289,16 +537,16 @@ export default function Companion() {
             event,
             next,
           )
+          const tracked = track(previous, plan, progress, now)
           const hint = previous.hints.at(-1)
           if (!previous.pending || !hint || !progress.current || progress.hint)
-            return { ...previous, progress }
+            return tracked
 
           const prefix = hint.slice(0, hint.lastIndexOf(':') + 1)
           const finished = !plan.words[progress.through + 1]?.startsWith(prefix)
 
           return {
-            ...previous,
-            progress,
+            ...tracked,
             pending: finished ? 'ready' : 'waiting',
           }
         })
@@ -318,6 +566,10 @@ export default function Companion() {
       await engine.listen(session, {
         prepared,
         onLevel: (db) => {
+          if (
+            microphone.current?.getAudioTracks().some((track) => !track.enabled)
+          )
+            return
           const now = Date.now()
           const elapsed = (now - lastLevelTime) / 1000
           const recentPeak = peakDb - elapsed * peakDecayDbPerSecond
@@ -331,6 +583,7 @@ export default function Companion() {
         onError: () => {
           if (session.state === 'disposed') return
 
+          mute(true)
           stop.current()
           setError(
             'Tracking stopped. Finish to review your hints and try again.',
@@ -343,10 +596,11 @@ export default function Companion() {
       if (session.state === 'disposed') return
 
       microphone.current = stream
+      setSession(initialSession(Date.now()))
       setPhase('listening')
     } catch {
       stop.current()
-      setPhase('ready')
+      reset()
       setError(
         'Could not start listening. Allow microphone access and try again.',
       )
@@ -354,6 +608,7 @@ export default function Companion() {
   }
 
   const reveal = useCallback(() => {
+    const now = Date.now()
     setSession((previous) => {
       if (
         previous.progress.through !== progress.through ||
@@ -369,7 +624,8 @@ export default function Companion() {
       const otherHints = previous.hints.filter((ref) => ref !== next.hint)
 
       return {
-        progress: next,
+        ...track(previous, plan, next, now),
+        notice: { word: next.hint },
         hints: [...otherHints, next.hint],
         pending: autoPractice ? 'waiting' : undefined,
       }
@@ -377,6 +633,7 @@ export default function Companion() {
   }, [progress.through, progress.hint, plan, autoPractice])
 
   const canHint =
+    !paused &&
     pending !== 'ready' &&
     !practising &&
     !error &&
@@ -407,79 +664,287 @@ export default function Companion() {
     onPageReady: (page) => setLoaded(page.number),
     recall: {
       ...progress,
+      hint:
+        progress.hint && hints.includes(progress.hint)
+          ? progress.hint
+          : undefined,
       showSurahOpenings: reading,
+      renderWord: (ref, text, content, tabIndex) => {
+        const confirmed = mistakes.includes(ref)
+        const marked = confirmed || hints.includes(ref)
+        const [surah, aayah, word] = ref.split(':')
+        return (
+          <span
+            data-marked={marked}
+            data-confirmed={confirmed}
+            className="relative rounded-sm data-[marked=true]:bg-amber-200 data-[marked=true]:text-stone-950 data-[marked=true]:underline decoration-amber-800 underline-offset-4 data-[confirmed=true]:bg-orange-300! data-[confirmed=true]:decoration-double"
+          >
+            {content}
+
+            {/* Put extra touch area behind neighbouring words so the printed
+                glyph always wins when two 44px targets overlap. */}
+            <button
+              type="button"
+              aria-label={`${marked ? 'Remove mark' : 'Mark mistake'} · ${chapters[Number(surah) - 1]} · aayah ${aayah}, word ${word} · ${text}`}
+              lang="en"
+              tabIndex={tabIndex}
+              className="pointer-events-auto absolute inset-0 m-auto h-[min(10cqi,100cqh/15)] min-h-0! w-full border-0 bg-transparent p-0 before:absolute before:top-1/2 before:left-1/2 before:-z-1 before:size-11 before:-translate-1/2"
+              onClick={() => toggleMark(ref)}
+            />
+          </span>
+        )
+      },
       visible: new Set(plan.words.slice(0, progress.through + 1)),
     },
   }
 
-  return (
-    <main
-      className={`${prototypeShellClassName} min-h-dvh bg-ui-surface font-ui-body text-ui-foreground **:focus-visible:outline-3 **:focus-visible:outline-offset-2 **:focus-visible:outline-ui-focus [&_button]:min-h-11 [&_button]:cursor-pointer [&_button]:rounded-lg [&_button]:font-semibold [&_button]:disabled:opacity-60`}
-    >
-      <div
-        data-review={phase === 'review'}
-        className={
-          reading
-            ? 'flex min-h-dvh flex-col portrait:h-dvh [@media(min-height:36rem)]:h-dvh'
-            : 'mx-auto flex h-dvh max-w-xl flex-col px-3 pb-[max(12px,env(safe-area-inset-bottom))] [@media(height<36rem)]:data-[review=true]:h-auto'
-        }
-      >
+  // Both live recitation and review use the whole viewport. Controls
+  // overlay the paper and never take part in its size calculation.
+  function renderPage(props: MushafPageProps) {
+    return (
+      <ReadingPage
+        {...props}
+        controlsOpen={controlsOpen}
+        setControlsOpen={setControlsOpen}
+      />
+    )
+  }
+
+  function renderTitle(summary?: ReactNode) {
+    return (
+      <>
+        {!fullPage && (
+          <h1 className="m-0 flex items-center gap-2 font-ui-heading text-base leading-tight text-green-900">
+            <PrototypeLogo
+              name="companion"
+              className={active ? 'size-8' : 'size-9'}
+            />
+
+            <span className={active ? 'max-sm:sr-only' : 'max-[24rem]:sr-only'}>
+              Hifdh
+              <br />
+              Companion
+            </span>
+          </h1>
+        )}
+
+        {reviewing ? (
+          <>
+            <h2 className="sr-only" ref={focusReview} tabIndex={-1}>
+              Session review
+            </h2>
+
+            {summary}
+          </>
+        ) : active ? (
+          <div className="@container min-w-0 flex-1 text-green-950">
+            <div className="mx-auto w-fit max-w-full text-start">
+              <h2
+                aria-label={`${title} ${label}`}
+                className="m-0 flex gap-1 font-serif text-base leading-tight whitespace-nowrap"
+              >
+                <span className="truncate">{title}</span>
+
+                <span className="shrink-0">
+                  · {label}
+                  {exercise && ` · ${exercise.round}/${exercise.total}`}
+                </span>
+              </h2>
+
+              {reading && <Timer clock={clock} paused={paused} />}
+            </div>
+          </div>
+        ) : (
+          <button
+            type="button"
+            disabled={!!busy || !valid}
+            aria-expanded={choosing}
+            onClick={() => {
+              setLoaded(undefined)
+              setChoosing(!choosing)
+            }}
+            className="grid min-w-0 justify-items-center border-0 bg-transparent text-inherit"
+          >
+            <span className="flex items-center gap-1 font-serif text-lg">
+              {title}
+
+              <span className="rotate-90">
+                <Icon name="next" />
+              </span>
+            </span>
+
+            <span className="text-sm font-normal">{label}</span>
+          </button>
+        )}
+      </>
+    )
+  }
+
+  function renderHeader(summary?: ReactNode) {
+    const action =
+      reading && notice ? (
+        <QuickUndo
+          compact={hideBars}
+          word={notice.word}
+          confirmed={mistakes.includes(notice.word)}
+          removed={
+            !hints.includes(notice.word) && !mistakes.includes(notice.word)
+          }
+          toggle={() => toggleMark(notice.word, true)}
+        />
+      ) : null
+    return (
+      <>
         <header
-          hidden={hideBars}
-          className={`border-b border-ui-border py-2 ${reading ? 'fixed inset-x-0 top-0 z-10 mx-auto max-w-2xl bg-ui-surface px-3 pt-[max(8px,env(safe-area-inset-top))]' : ''}`}
+          aria-hidden={hideBars}
+          data-active={active}
+          className={`border-b border-ui-border data-[active=false]:py-2 aria-[hidden=true]:invisible ${fullPage ? 'absolute inset-x-0 top-0 z-10 mx-auto max-w-2xl bg-ui-surface px-3 pt-[max(4px,env(safe-area-inset-top))] pb-1' : ''} ${reading ? readingHeader : ''}`}
         >
           <PrototypeTitleRow links={<PrototypeToolbarSlot />}>
-            <h1 className="m-0 flex items-center gap-2 font-ui-heading text-base leading-tight text-green-900">
-              <PrototypeLogo name="companion" className="size-9" />
-
-              <span
-                className={
-                  phase === 'review' ? 'max-sm:sr-only' : 'max-[24rem]:sr-only'
-                }
-              >
-                Hifdh
-                <br />
-                Companion
-              </span>
-            </h1>
-
-            {active ? (
-              <h2
-                ref={phase === 'review' ? focusReview : undefined}
-                tabIndex={-1}
-                className="m-0 grid min-w-0 justify-items-center text-center font-serif text-lg text-green-950"
-              >
-                {phase === 'review' ? 'Session review' : title}{' '}
-                {phase !== 'review' && (
-                  <span className="font-ui-body text-sm font-normal">
-                    {label}
-                  </span>
-                )}
-              </h2>
-            ) : (
-              <button
-                type="button"
-                disabled={!!busy || !valid}
-                aria-expanded={choosing}
-                onClick={() => {
-                  setLoaded(undefined)
-                  setChoosing(!choosing)
-                }}
-                className="grid min-w-0 justify-items-center border-0 bg-transparent text-inherit"
-              >
-                <span className="flex items-center gap-1 font-serif text-lg">
-                  {title}
-
-                  <span className="rotate-90">
-                    <Icon name="next" />
-                  </span>
-                </span>
-
-                <span className="text-sm font-normal">{label}</span>
-              </button>
+            {fullPage && (
+              <IconButton
+                icon="close"
+                label="Close page controls"
+                onClick={() => setControlsOpen(false)}
+              />
             )}
+
+            {(!hideBars && action) || renderTitle(summary)}
           </PrototypeTitleRow>
         </header>
+
+        {hideBars && action}
+      </>
+    )
+  }
+
+  if (phase === 'history' || phase === 'summary') {
+    return (
+      <main
+        className={`${prototypeShellClassName} min-h-dvh bg-ui-surface px-4 pb-6 font-ui-body text-ui-foreground [&_button]:min-h-11 [&_button]:cursor-pointer [&_button]:rounded-lg [&_button]:font-semibold [&_button]:disabled:opacity-60`}
+      >
+        <div className="mx-auto grid max-w-xl gap-3">
+          <header className="border-b border-ui-border py-2">
+            <PrototypeTitleRow links={<PrototypeToolbarSlot />}>
+              <PrototypeLogo
+                name="companion"
+                className="size-9 max-[23rem]:hidden"
+              />
+
+              <h1
+                tabIndex={-1}
+                ref={focusReview}
+                className="m-0 font-ui-heading text-xl"
+              >
+                {saved ? 'Session review' : 'Hifdh Companion'}
+              </h1>
+
+              <button
+                type="button"
+                onClick={reset}
+                className="shrink-0 whitespace-nowrap border-0 bg-transparent px-2 text-green-900"
+              >
+                Done
+              </button>
+            </PrototypeTitleRow>
+          </header>
+
+          {history.loading && <span role="status">Loading history…</span>}
+
+          {history.warning && (
+            <div role="alert">
+              {history.warning}{' '}
+              <button
+                type="button"
+                onClick={history.retry}
+                className="border-0 bg-transparent underline"
+              >
+                Retry
+              </button>
+            </div>
+          )}
+
+          {!owner && (
+            <span className="text-sm text-stone-600">
+              History is saved on this device only.
+            </span>
+          )}
+
+          {saved ? (
+            <>
+              <Report
+                history={history}
+                session={saved}
+                onDelete={() => {
+                  history.setDeleted(saved.id, true)
+                  setLastDeletedId(saved.id)
+                  setSavedId(undefined)
+                  setSelectedPage(undefined)
+                  setBrowsing(true)
+                  setPhase('history')
+                }}
+                sessions={sessions}
+                pageOf={selection.pageOf}
+                prepared={!!engine}
+                review={(page) => {
+                  setSelectedPage(page)
+                  setControlsOpen(true)
+                  setPhase('review')
+                }}
+                practise={(surah, page, total) => {
+                  const plan = pagePlan(surah, page, source.edition)
+                  if (!plan) return
+                  setExercise({ plan, round: 1, total })
+                  void start(plan)
+                }}
+              />
+
+              <button
+                type="button"
+                className="border border-green-900 bg-transparent px-3 text-green-950"
+                onClick={() => {
+                  if (browsing) {
+                    setSavedId(undefined)
+                    setPhase('history')
+                  } else {
+                    reset()
+                    void start()
+                  }
+                }}
+              >
+                {browsing ? 'Back to history' : 'Recite again'}
+              </button>
+            </>
+          ) : (
+            <HistoryList
+              history={history}
+              sessions={sessions}
+              deleted={deleted}
+              lastDeletedId={lastDeletedId}
+              open={(item) => {
+                setLastDeletedId(undefined)
+                setSavedId(item.id)
+                setPhase('summary')
+              }}
+            />
+          )}
+        </div>
+      </main>
+    )
+  }
+
+  return (
+    <main
+      className={`${prototypeShellClassName} min-h-dvh bg-ui-surface font-ui-body text-ui-foreground [&_.mushaf-sheet_section]:isolate **:focus-visible:outline-3 **:focus-visible:outline-offset-2 **:focus-visible:outline-ui-focus [&_button:not(.mushaf-sheet_*)]:min-h-11 [&_button:not(.mushaf-sheet_*)]:cursor-pointer [&_button:not(.mushaf-sheet_*)]:rounded-lg [&_button:not(.mushaf-sheet_*)]:font-semibold [&_button:not(.mushaf-sheet_*)]:disabled:opacity-60`}
+    >
+      <div
+        className={
+          fullPage
+            ? 'relative flex h-dvh flex-col overflow-clip pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]'
+            : 'mx-auto flex h-dvh max-w-xl flex-col px-3 pb-[max(12px,env(safe-area-inset-bottom))]'
+        }
+      >
+        {!reviewing && renderHeader()}
 
         {selector}
 
@@ -487,9 +952,21 @@ export default function Companion() {
 
         {error && <p role="alert">{error}</p>}
 
-        {phase === 'review' && (
+        {reviewing && saved && (
           <SessionReview
-            hints={hints}
+            renderHeader={renderHeader}
+            renderPage={renderPage}
+            hints={saved.hints}
+            selectedPage={selectedPage}
+            mistakes={saved.mistakes}
+            confirm={(ref) =>
+              history.save({
+                ...saved,
+                mistakes: saved.mistakes.includes(ref)
+                  ? saved.mistakes.filter((item) => item !== ref)
+                  : [...saved.mistakes, ref],
+              })
+            }
             engine={engine}
             number={number}
             source={source}
@@ -497,15 +974,14 @@ export default function Companion() {
           />
         )}
 
-        {reading && (
-          <ReadingPage
-            {...pageProps}
-            controlsOpen={controlsOpen}
-            setControlsOpen={setControlsOpen}
-          />
-        )}
+        {reading &&
+          renderPage({
+            ...pageProps,
+            arrowKeyNavigation: true,
+            onPageSwipe: canBrowse ? browsePage : undefined,
+          })}
 
-        {engine && !choosing && !reading && phase !== 'review' && (
+        {engine && !choosing && !reading && !reviewing && (
           <div className="flex flex-1 items-center justify-center [container-type:size] [--mushaf-available-height:100cqh] [&>.mushaf-sheet]:max-w-(--mushaf-width-limit)">
             <MushafPage {...pageProps} />
           </div>
@@ -513,33 +989,61 @@ export default function Companion() {
 
         {!choosing && (
           <div
-            hidden={hideBars}
-            className={`mt-auto gap-3 border-t border-ui-border py-3 not-[[hidden]]:grid ${phase === 'review' ? 'grid-cols-2' : ''} ${reading ? 'fixed inset-x-0 bottom-0 z-10 mx-auto max-w-2xl bg-ui-surface px-3 pb-[max(12px,env(safe-area-inset-bottom))]' : ''}`}
+            aria-hidden={hideBars}
+            data-review={reviewing}
+            className={`mt-auto grid gap-2 border-t border-ui-border aria-[hidden=true]:invisible data-[review=true]:grid-flow-col data-[review=true]:auto-cols-auto ${fullPage ? '@container absolute inset-x-0 bottom-0 z-10 mx-auto max-w-2xl bg-ui-surface px-3' : ''} ${active ? 'pt-1 pb-[max(4px,env(safe-area-inset-bottom))]' : 'py-3'}`}
           >
-            {phase === 'review' && (
+            {reviewing && (
               <>
                 <button
                   type="button"
-                  onClick={() => {
-                    reset()
-                    void start()
-                  }}
-                  className="border-0 bg-green-900 px-4 py-3 text-lg text-white"
+                  className="border-0 bg-green-900 px-2 text-white"
+                  onClick={() => setPhase('summary')}
                 >
-                  Recite again
+                  Summary
                 </button>
+
+                {!browsing && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      reset()
+                      void start()
+                    }}
+                    className="border border-green-900 bg-transparent px-2 py-2 text-green-950"
+                  >
+                    Recite again
+                  </button>
+                )}
 
                 <button
                   type="button"
                   onClick={reset}
-                  className="border border-green-900 bg-transparent px-4 py-3 text-lg text-green-950"
+                  className="border border-green-900 bg-transparent px-2 py-2 text-green-950"
                 >
                   Done
                 </button>
               </>
             )}
 
-            {!engine && !busy && (
+            {!active && (
+              <button
+                type="button"
+                className="flex items-center justify-center gap-2 border-0 bg-transparent text-green-900"
+                onClick={() => {
+                  setBrowsing(true)
+                  setPhase('history')
+                }}
+              >
+                <Icon name="history" />
+                History &amp; flags
+                {history.warning && (
+                  <span className="text-amber-900"> · Sync issue</span>
+                )}
+              </button>
+            )}
+
+            {!engine && !busy && !reviewing && (
               <>
                 <strong>Recite from memory</strong>
 
@@ -564,9 +1068,15 @@ export default function Companion() {
               <p role="alert">Reconnect and reselect the passage to retry.</p>
             )}
 
-            {engine && phase !== 'review' && (
-              <div className="flex items-center gap-2">
-                {active && !error && (
+            {engine && !reviewing && (
+              <div
+                className={
+                  reading
+                    ? 'flex h-11 items-center gap-1 [&_button]:h-11 [&_button]:min-w-[44px] [&_button]:py-0 [&_button]:leading-tight @max-[31rem]:[&_button]:px-1 @max-[31rem]:[&_button]:text-[min(0.875rem,4cqi)] @max-[31rem]:[&_button_span]:hidden @max-[20rem]:[&_button]:px-0.5'
+                    : 'flex flex-wrap items-center gap-1 max-[26rem]:[&_button]:px-2 max-[26rem]:[&_button]:text-sm max-[26rem]:[&_button_span]:hidden'
+                }
+              >
+                {phase === 'starting' && !error && (
                   <span
                     role="status"
                     className="flex grow items-center gap-1 text-sm"
@@ -574,12 +1084,30 @@ export default function Companion() {
                     <span className="size-2 rounded-full bg-green-700" />
 
                     <span className={verse ? 'max-sm:sr-only' : undefined}>
-                      {phase === 'starting' ? 'Starting…' : 'Listening'}
+                      Starting…
                     </span>
                   </span>
                 )}
 
-                {phase === 'listening' && verse && (
+                {reading && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      mute(!paused)
+                      setPausedPage(paused ? undefined : livePage)
+                      setControlsOpen(true)
+                    }}
+                    className="mr-auto flex flex-none basis-[22%] items-center justify-center gap-1 border-0 bg-green-900 px-2 text-base text-white"
+                  >
+                    <span>
+                      <Icon name={paused ? 'play' : 'pause'} />
+                    </span>
+
+                    {paused ? 'Resume' : 'Pause'}
+                  </button>
+                )}
+
+                {phase === 'listening' && verse && !paused && !error && (
                   <Practice
                     autoStart={
                       pending === 'ready' && !editing && !hidden && !error
@@ -593,24 +1121,42 @@ export default function Companion() {
                   />
                 )}
 
-                <Delay
-                  autoPractice={autoPractice}
-                  togglePractice={() => {
-                    changePreferences({ autoPractice: !autoPractice })
-                    setSession((previous) => ({
-                      ...previous,
-                      pending: undefined,
-                    }))
-                  }}
-                  enabled={enabled}
-                  toggle={() => changePreferences({ enabled: !enabled })}
-                  seconds={seconds}
-                  change={(seconds) => changePreferences({ seconds })}
-                  open={editing}
-                  setOpen={setEditing}
-                />
+                {canBrowse ? (
+                  <>
+                    <IconButton
+                      icon="previous"
+                      label="Next recited page"
+                      disabled={number === livePage}
+                      onClick={() => browsePage(number + 1)}
+                    />
 
-                {phase === 'listening' && (
+                    <IconButton
+                      icon="next"
+                      label="Previous recited page"
+                      disabled={number === firstPage}
+                      onClick={() => browsePage(number - 1)}
+                    />
+                  </>
+                ) : (
+                  <Delay
+                    autoPractice={autoPractice}
+                    togglePractice={() => {
+                      changePreferences({ autoPractice: !autoPractice })
+                      setSession((previous) => ({
+                        ...previous,
+                        pending: undefined,
+                      }))
+                    }}
+                    enabled={enabled}
+                    toggle={() => changePreferences({ enabled: !enabled })}
+                    seconds={seconds}
+                    change={(seconds) => changePreferences({ seconds })}
+                    open={editing}
+                    setOpen={setEditing}
+                  />
+                )}
+
+                {phase === 'listening' && !canBrowse && (
                   <button
                     type="button"
                     disabled={!canHint}
@@ -627,21 +1173,22 @@ export default function Companion() {
                 {phase === 'listening' && (
                   <button
                     type="button"
-                    onClick={() => {
-                      stop.current()
-                      setError('')
-                      setPhase('review')
-                    }}
-                    className="grow border-0 bg-green-900 px-3 py-3 text-base text-white"
+                    onClick={finish}
+                    className={`border border-green-900 bg-transparent px-3 py-2 text-base text-green-950 ${reading ? 'ml-auto flex-none basis-[22%]' : 'grow'}`}
                   >
-                    Finish
+                    {exercise &&
+                    exercise.round < exercise.total &&
+                    !paused &&
+                    !error
+                      ? 'Next repetition'
+                      : 'Finish'}
                   </button>
                 )}
 
                 {!active && pages === 'ready' && loaded === number && (
                   <button
                     type="button"
-                    onClick={start}
+                    onClick={() => void start()}
                     className="grow border-0 bg-green-900 px-4 py-3 text-base text-white"
                   >
                     Start reciting

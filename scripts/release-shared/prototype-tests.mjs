@@ -91,6 +91,7 @@ function getOwners(path) {
 
 function isSharedTest(path) {
   return (
+    path.startsWith(`${root}profile/`) ||
     path.startsWith(`${root}src/`) ||
     path.startsWith(`${root}tests/infrastructure/`)
   )

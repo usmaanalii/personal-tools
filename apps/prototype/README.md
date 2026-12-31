@@ -8,12 +8,21 @@ To save the whole collection on iPhone, open [Prototype home](https://usmaanalii
 
 | Walkthrough                                                                                                                                             | Try it on your phone                                | Developer reference                                                     |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- | ----------------------------------------------------------------------- |
+| [Profile](profile/README.md)                                                                                                                            | Set your reading layout and study defaults.         | [Preferences](../../docs/prototype/accounts.md#reading-preference)      |
 | <img src="src/app/logos/page.svg" width="22" height="22" alt="" align="absmiddle"> [Mushaf Reader](mushaf-reader/README.md)                             | Read a printed page and identify a word.            | [Page assets](../../docs/prototype/mushaf.md)                           |
 | <img src="src/app/logos/vocabulary.svg" width="22" height="22" alt="" align="absmiddle"> [Quran Vocabulary Tracker](quran-vocabulary-tracker/README.md) | Look up a word and review saved vocabulary.         | [Learning](../../docs/prototype/vocabulary.md)                          |
-| <img src="src/app/logos/companion.svg" width="22" height="22" alt="" align="absmiddle"> [Hifdh Companion](hifdh-companion/README.md)                    | Recite with timed hints and review assisted words.  | [Offline setup](hifdh-companion/README.md#prepare-a-passage)            |
+| <img src="src/app/logos/companion.svg" width="22" height="22" alt="" align="absmiddle"> [Hifdh Companion](hifdh-companion/README.md)                    | Compare passages and practise flagged pages.        | [Offline setup](hifdh-companion/README.md#prepare-a-passage)            |
 | <img src="src/app/logos/recitation.svg" width="22" height="22" alt="" align="absmiddle"> [Hifz Revision Planner](hifz-revision-planner/README.md)       | Schedule a passage and record a reading.            | [Scheduling](../../docs/prototype/recitation.md)                        |
 | <img src="src/app/logos/listening.svg" width="22" height="22" alt="" align="absmiddle"> [Recitation Library](recitation-library/README.md)              | Find recordings by aayah, words or reciter.         | [Import a Voice Memo](recitation-library/README.md#import-a-voice-memo) |
 | <img src="src/app/logos/library.svg" width="22" height="22" alt="" align="absmiddle"> [Quran Questions & Recall](quran-questions-recall/README.md)      | Save questions, practise recall and track mistakes. | [Storage and behaviour](quran-questions-recall/reference.md)            |
+
+## Opening a tool
+
+1. Tap a tool or open its direct link. On slower connections, you’ll see the green and gold Prototypes icon above a moving line. With reduced motion or forced colours, **Opening…** replaces the line.
+2. The tool appears as soon as it’s ready. If you sign in from a tool, you can see the same screen on the way back.
+
+<img src="screenshots/opening.png" width="195" alt="Prototypes icon and loading indicator centred on the screen.">
+<img src="screenshots/opening-reduced.png" width="195" alt="The same icon with Opening… underneath and no animation.">
 
 ## If a tool stops working
 
@@ -106,7 +115,7 @@ Use [MushafPage](../../docs/prototype/mushaf.md#compose-a-mushaf-page) to embed 
 
 Use the [route structure guide](../../docs/application-architecture.md#prototype-route-structure) to decide which files belong together and when to share code. See [Reader and Vocabulary](../../docs/prototype/reader.md#shared-chapters-and-search) for an example.
 
-1. Follow [Quran Word & Root Coverage](quran-word-root-coverage/). Add `<route>/index.html` loading `/src/main.tsx`, the page, fixtures and Vitest tests together. Register the HTML in [Vite](vite.config.ts) and check TypeScript and test discovery.
+1. Follow [Quran Word & Root Coverage](quran-word-root-coverage/). Add `<route>/index.html` loading `/src/main.tsx`, the page, fixtures and Vitest tests together. Register the HTML in [Vite](vite.config.ts) and check TypeScript and test discovery. Keep `<div id="root"></div>` empty so Vite can add the [shared opening screen](src/app/route-loading.html). It stays visible until React renders content. Browsers with the Navigation API also show it while waiting for the next tool’s HTML.
 2. Add the lazy route in [app.tsx](src/app/app.tsx) and link it from [Prototype home](src/app/prototype-home.tsx). Use the shared layout and [action labels](../../packages/ui/README.md#icons-and-actions).
 3. Register Tailwind sources in [the app stylesheet](src/app/styles.css) and [Storybook](../../packages/ui/.storybook/styles.css) for stories. Add the [catalogue entry](../../packages/ui/.storybook/prototypes) with `PrototypeStoryLink` and [component examples](../../docs/component-development.md#stories).
 4. Check direct loading and refresh of `/personal-tools/<route>/` in the built site. When moving a route, compare generated CSS and story IDs against the previous build under the same conditions. Routing can pass with missing styles. Update the route table above.
@@ -120,6 +129,7 @@ Use the [route structure guide](../../docs/application-architecture.md#prototype
 | `pnpm --filter prototype build:preview` | Local assets and notices. Use `pnpm build` for the standalone build with [publication checks](../../supabase/functions/quran-reader/assets/data/quran/README.md#publication-status).                                                               |
 | `pnpm test:e2e`                         | [Desktop and mobile journeys](tests/prototypes/quran/) through a preview build on port 5173. Deno 2.9.6 runs the [local dictionary service](tests/infrastructure/serve-reader.mjs) on port 8000 with pinned data. Provider responses are fixtures. |
 | `pnpm scan:design`                      | Run just the [rendered Impeccable scans](#rendered-impeccable-scans) against the same local preview.                                                                                                                                               |
+| `pnpm scan:design:linux`                | [Scan a committed preview in Linux Chromium](#linux-scan-before-push) with Docker.                                                                                                                                                                 |
 
 To inspect an existing build, run `pnpm --filter prototype serve:dist` on port 5173 or `pnpm --filter prototype serve:catalogue` on port 5174. Both use the [shared Pages preview server](../../docs/scripts.md#local-builds-and-checks) under `/personal-tools/`.
 
@@ -141,9 +151,21 @@ Include the trailing slash. The command includes both policies by default. For a
 
 The console and hosted job summary list **New** findings first. Review these on the rendered page. **Known** findings include the reason for keeping the design. The [reviewed exceptions](tests/infrastructure/design-scan.ts) match the route, viewport, rule, severity, selector and exact detector evidence. A changed measurement goes back to review. A warning can appear at one size or both, so compare the evidence as well as the count.
 
+If a hosted typography warning doesn't reproduce locally, check the same route and viewport in Linux Chromium before dismissing it. System fonts can produce different line breaks at the same width.
+
 Open the local Playwright report or look under `apps/prototype/test-results/` for `impeccable-<width>x<height>.json`. The hosted workflow saves both reports in the `impeccable-pages-<attempt>` artifact for seven days. Findings are advisory. A scanner failure skips the local journey scan with a warning, fails the standalone command and marks the hosted report incomplete.
 
 The [source exceptions](.impeccable/config.json) cover [Vocabulary’s approved Geist interface](quran-vocabulary-tracker/design-history/quran-vocabulary-v2/decision.md) and the default black reported before Tailwind styles the Privacy and Terms headings. The rendered URLs still receive the full check.
+
+#### Linux scan before push
+
+Default pushes skip the Linux scan. Use `pnpm scan:design` for native checks. With hooks installed and a local Docker engine already running, opt in for one push with `IMPECCABLE_LINUX_SCAN=1 git push`. The [pre-push hook](../../.githooks/pre-push) checks the commit going to `main` when the [verification rules](../../scripts/release-shared/verification-inputs.mjs) select Prototype. It skips other branches and recognised documentation-only changes. Git waits for the report. New findings and incomplete scans both allow the push.
+
+Run `pnpm scan:design:linux` to scan `HEAD` or pass a trusted commit, for example `pnpm scan:design:linux 77dd3a56`. Staged and unstaged edits stay out of the preview. The command prints **New** and **Known** findings at both sizes and exits non-zero if the scan cannot finish.
+
+Docker downloads the browser image and locked dependencies on the first run. The preview builds and runs offline with sample settings and no host ports or checkout mounts. The scan uses the local Docker socket. If the default socket is missing on macOS, it can use a running Colima instance. Set `DOCKER_CONTEXT` to select a local engine explicitly.
+
+Keep the hosted check for the published build. Fonts and available data can differ from the local preview.
 
 ## Deployment
 
@@ -161,7 +183,7 @@ Before updating an active PR, recheck its remote head. If another chat pushed, c
 
 1. Implement with TDD. Run the focused checks, review the full diff and complete the [pre-push checks](../../docs/development.md#before-committing). Show the changes and request approval to commit, push to the named branch and open a draft PR. Follow the [Git workflow](../../AGENTS.md#git-workflow) for updates too.
 2. Push the approved branch and open the draft PR. Vercel can start a protected Prototype build on the first push, before the PR opens. GitHub Actions verifies the PR separately. Check the Vercel commit against the PR head. A branch URL can still show the previous successful build while an update is pending or has failed. Supabase QA access requires a trusted open PR and a Ready preview.
-3. Once the preview is ready, open each affected tool from its homepage and refresh it. Use the PR diff and [test collections](../../.github/workflows/README.md#affected-prototype-tests) to identify the routes, including consumers of shared changes. Copy the actual paths onto the branch URL. For example, the `quran` collection opens at `/quran-translation-grammar/`.
+3. Once the preview is ready, [run the protected preview check](../../docs/development.md#verify-a-protected-prototype-preview). Open each affected tool from the homepage and refresh it. Use the PR diff and [test collections](../../.github/workflows/README.md#affected-prototype-tests) to identify the routes, including consumers of shared changes. Copy the actual paths onto the branch URL. For example, the `quran` collection opens at `/quran-translation-grammar/`.
 4. Share verified direct links in the QA handover and the authorised PR description as soon as they work, even while CI runs. Include the short commit, prerequisites, phone and desktop actions, and expected results. Report **Preview ready** separately from **Checks pending**, **Failed** or **Passed**. If an affected journey needs an unavailable backend, mark that check as blocked. Keep private data out of shared URLs.
 5. For feedback, repeat the focused checks and review, then push approved updates to the same branch. Verify the new commit at the same links. Record push time, Vercel readiness and the first successful route check in UTC for the first build and updates. Include queue time.
 6. If the PR depends on a migration, [verify the production schema and migration history](../../.github/workflows/README.md#database-verification) before merging. Pages does not apply migrations. If the migration is missing, get explicit production approval and dry-run the reviewed migration in isolation before applying it. If the Supabase connector generates a different version, confirm the applied SQL matches the reviewed migration before reconciling the version. Verify migration history, existing records and access permissions before merging.
@@ -187,6 +209,8 @@ Set the [browser URL and publishable key](#development) for `personal-tools-qa` 
 Use the stable branch link in the Vercel bot's **Ready** row. On the first build, wait for [Sync Supabase QA access](../../.github/workflows/README.md#supabase-qa-preview-access) to register that exact origin for the QA Reader and its [sign-in callback](../../docs/prototype/accounts.md#sign-in-and-callbacks). Vercel can report Ready before this finishes. A deployment-specific URL can load the UI without having backend access.
 
 During a rebuild, the previous deployment can keep QA access at the same branch URL. Check the deployed commit before reviewing new changes. Closing or merging the PR removes the origin and callback.
+
+Quran Vocabulary Tracker learning needs a separate [branch opt-in](../../docs/operations/vocabulary-previews.md#enable-one-preview). Keep it off unless the review needs account learning. Check the origin and the branch flag after closing the PR. Older flags without an ownership note need manual review.
 
 Before reporting backend readiness, open `/quran-word-root-coverage/` on the branch URL. Under **Lookup**, choose **Word form**, search for `أظلم` and check for 17 Corpus occurrences starting at 2:20, word 11. Confirm the request goes to `bponobzvbmaxxawybiac.supabase.co`. Check sign-in separately when needed. A registered callback alone cannot enable an OAuth provider or mail delivery.
 
