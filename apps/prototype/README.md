@@ -139,6 +139,8 @@ Include the trailing slash. The command includes both policies by default. For a
 
 The console and hosted job summary list **New** findings first. Review these on the rendered page. **Known** findings include the reason for keeping the design. The [reviewed exceptions](tests/infrastructure/design-scan.ts) match the route, viewport, rule, severity, selector and exact detector evidence. A changed measurement goes back to review. A warning can appear at one size or both, so compare the evidence as well as the count.
 
+If a hosted typography warning doesn't reproduce locally, check the same route and viewport in Linux Chromium before dismissing it. System fonts can produce different line breaks at the same width.
+
 Open the local Playwright report or look under `apps/prototype/test-results/` for `impeccable-<width>x<height>.json`. The hosted workflow saves both reports in the `impeccable-pages-<attempt>` artifact for seven days. Findings are advisory. A scanner failure skips the local journey scan with a warning, fails the standalone command and marks the hosted report incomplete.
 
 The [source exceptions](.impeccable/config.json) cover [Vocabulary’s approved Geist interface](quran-vocabulary-tracker/design-history/quran-vocabulary-v2/decision.md) and the default black reported before Tailwind styles the Privacy and Terms headings. The rendered URLs still receive the full check.
