@@ -32,7 +32,7 @@ Prototype sends no diagnostics. The summary includes the tool name, time, operat
 
 [Quran Word Sources](quran/README.md) compares grammar and dictionary entries for one word with translations and tafsir for its aayah. See [source selection and formatting](../../docs/prototype/reader.md).
 
-[Recitation Trial](recitation-trial/README.md) lets you choose or paste one local Voice Memo and check suggested passages. See [offline setup](recitation-trial/README.md#prepare-offline).
+[Recitation Trial](recitation-trial/README.md) lets you choose, drop or paste one local Voice Memo and check suggested passages. See [offline setup](recitation-trial/README.md#prepare-offline).
 
 [DigitalKhatt](digitalkhatt/README.md) compares fixed Mushaf lines with text that reflows as you zoom. See the [design decision](digitalkhatt/design-history/page-resizing/decision.md).
 

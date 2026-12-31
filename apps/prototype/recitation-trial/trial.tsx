@@ -42,6 +42,8 @@ export function Trial({
   const [restart, setRestart] = useState(false)
   const active = useRef<AbortController>(undefined)
   const selectionDisabled = !!job || !!editor
+  const canImport = !file && !selectionDisabled
+  const isIPhone = navigator.userAgent.includes('iPhone')
 
   useEffect(() => {
     if (!file) return
@@ -95,18 +97,25 @@ export function Trial({
     if (url) audio.current?.focus()
   }, [url])
 
-  useFilePaste((files, event) => {
-    if (file || selectionDisabled) return
-
-    event.preventDefault()
-    const [memo] = files
+  function openTransferredMemo(
+    files: FileList | readonly File[],
+    message: string,
+  ) {
+    const memo = files[0]
 
     if (files.length !== 1 || !memo?.size || !isM4A(memo)) {
-      setError(pasteError)
+      setError(message)
       return
     }
 
     choose(memo)
+  }
+
+  useFilePaste((files, event) => {
+    if (!canImport) return
+
+    event.preventDefault()
+    openTransferredMemo(files, pasteError)
   })
 
   async function run(task: Job) {
@@ -193,6 +202,17 @@ export function Trial({
 
   return (
     <main
+      onDragOver={(event) => event.preventDefault()}
+      onDrop={(event) => {
+        event.preventDefault()
+
+        if (!canImport) return
+
+        openTransferredMemo(
+          event.dataTransfer.files,
+          'Drop one M4A file or use Choose M4A.',
+        )
+      }}
       className={
         prototypeShellClassName +
         ' min-h-dvh bg-[#29152f] font-ui-body text-white'
@@ -227,7 +247,7 @@ export function Trial({
 
           {file ? (
             <div className="grid gap-2">
-              <strong>{file.name || 'Pasted memo.m4a'}</strong>
+              <strong>{file.name || 'Voice Memo.m4a'}</strong>
 
               {url && (
                 // biome-ignore lint/a11y/useMediaCaption: Local originals have no supplied transcript.
@@ -285,27 +305,36 @@ export function Trial({
                 />
               </label>
 
-              <label className="min-w-0 font-semibold">
-                Paste M4A
-                <input
-                  className={`${field} font-normal placeholder:text-current focus:outline-2`}
-                  inputMode="none"
-                  disabled={selectionDisabled}
-                  placeholder="Touch and hold, then tap Paste"
-                  value=""
-                  onChange={() => setError(pasteError)}
-                  aria-invalid={error === pasteError}
-                  aria-describedby={
-                    error === pasteError ? 'paste-error' : undefined
-                  }
-                  onPaste={(event) => {
-                    if (event.clipboardData.files.length) return
+              {isIPhone && canImport && (
+                <p className="m-0 leading-snug">
+                  In Voice Memos, drag a recording until it lifts. Keep holding
+                  it, switch back with another finger and drop it here.
+                </p>
+              )}
 
-                    event.preventDefault()
-                    setError(pasteError)
-                  }}
-                />
-              </label>
+              {!isIPhone && (
+                <label className="min-w-0 font-semibold">
+                  Paste M4A
+                  <input
+                    className={`${field} font-normal placeholder:text-current focus:outline-2`}
+                    inputMode="none"
+                    disabled={selectionDisabled}
+                    placeholder="Touch and hold, then tap Paste"
+                    value=""
+                    onChange={() => setError(pasteError)}
+                    aria-invalid={error === pasteError}
+                    aria-describedby={
+                      error === pasteError ? 'paste-error' : undefined
+                    }
+                    onPaste={(event) => {
+                      if (event.clipboardData.files.length) return
+
+                      event.preventDefault()
+                      setError(pasteError)
+                    }}
+                  />
+                </label>
+              )}
             </>
           )}
 

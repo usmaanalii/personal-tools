@@ -100,6 +100,17 @@ it('retains manual ranges on quota failure and rejects out-of-range aayahs', asy
   expect(screen.getByText(/Al-Baqarah 2:1–286/)).toBeVisible()
 })
 
+it('opens a dropped M4A and focuses the original audio player', async () => {
+  const memo = new File(['tone'], 'sample.M4A')
+  render(<Trial service={{ ...recognition, installed: async () => true }} />)
+  await screen.findByText('Ready offline')
+
+  fireEvent.drop(screen.getByRole('main'), { dataTransfer: { files: [memo] } })
+
+  expect(screen.getByText(memo.name)).toBeVisible()
+  expect(input('Original audio')).toHaveFocus()
+})
+
 it('opens a pasted M4A in the original audio player from the empty page', async () => {
   const memo = new File(['tone'], 'sample.M4A')
   render(<Trial service={{ ...recognition, installed: async () => true }} />)
@@ -111,6 +122,16 @@ it('opens a pasted M4A in the original audio player from the empty page', async 
   expect(input('Original audio')).toBeVisible()
 })
 
+it('labels a dropped M4A without a filename as Voice Memo.m4a', async () => {
+  const memo = new File(['tone'], '', { type: 'audio/x-m4a' })
+  render(<Trial service={{ ...recognition, installed: async () => true }} />)
+  await screen.findByText('Ready offline')
+
+  fireEvent.drop(input('Choose M4A'), { dataTransfer: { files: [memo] } })
+
+  expect(screen.getByText('Voice Memo.m4a')).toBeVisible()
+})
+
 it('shows a player for pasted M4A audio without a filename', async () => {
   const memo = new File(['tone'], '', { type: 'audio/mp4' })
   render(<Trial service={{ ...recognition, installed: async () => true }} />)
@@ -118,7 +139,7 @@ it('shows a player for pasted M4A audio without a filename', async () => {
 
   fireEvent.paste(input('Paste M4A'), { clipboardData: { files: [memo] } })
 
-  expect(screen.getByText('Pasted memo.m4a')).toBeVisible()
+  expect(screen.getByText('Voice Memo.m4a')).toBeVisible()
   expect(input('Original audio')).toBeVisible()
 })
 
@@ -134,7 +155,7 @@ it('moves focus from Paste M4A to the player after pasting a memo', async () => 
   expect(input('Original audio')).toHaveFocus()
 })
 
-it.each([
+const invalidTransfers = [
   { content: 'no file', files: () => [] },
   { content: 'an image', files: () => [new File(['image'], 'image.png')] },
   {
@@ -142,16 +163,37 @@ it.each([
     files: () => [new File(['a'], 'first.m4a'), new File(['b'], 'second.m4a')],
   },
   { content: 'an empty memo', files: () => [new File([], 'empty.m4a')] },
-])('offers Choose M4A after pasting $content', async ({ files }) => {
-  render(<Trial service={{ ...recognition, installed: async () => true }} />)
-  await screen.findByText('Ready offline')
-  const target = input('Paste M4A')
+]
 
-  fireEvent.paste(target, { clipboardData: { files: files() } })
+it.each(invalidTransfers)(
+  'offers Choose M4A without opening a player after dropping $content',
+  async ({ files }) => {
+    render(<Trial service={{ ...recognition, installed: async () => true }} />)
+    await screen.findByText('Ready offline')
 
-  expect(screen.getByRole('alert')).toHaveTextContent(/Choose M4A/)
-  expect(input('Choose M4A')).toBeEnabled()
-})
+    fireEvent.drop(screen.getByRole('main'), {
+      dataTransfer: { files: files() },
+    })
+
+    expect(screen.getByRole('alert')).toHaveTextContent(/Drop one M4A/)
+    expect(input('Choose M4A')).toBeEnabled()
+    expect(screen.queryByLabelText('Original audio')).toBeNull()
+  },
+)
+
+it.each(invalidTransfers)(
+  'offers Choose M4A after pasting $content',
+  async ({ files }) => {
+    render(<Trial service={{ ...recognition, installed: async () => true }} />)
+    await screen.findByText('Ready offline')
+    const target = input('Paste M4A')
+
+    fireEvent.paste(target, { clipboardData: { files: files() } })
+
+    expect(screen.getByRole('alert')).toHaveTextContent(/Choose M4A/)
+    expect(input('Choose M4A')).toBeEnabled()
+  },
+)
 
 it('clears typed text in Paste M4A and asks for a file', async () => {
   const user = userEvent.setup()
@@ -165,7 +207,7 @@ it('clears typed text in Paste M4A and asks for a file', async () => {
 })
 
 it.each(['Enter manually', 'Check download size'])(
-  'keeps Paste M4A disabled after choosing %s',
+  'keeps file selection disabled and ignores a paste and drop after choosing %s',
   async (action) => {
     const user = userEvent.setup()
     const memo = new File(['tone'], 'sample.m4a')
@@ -178,10 +220,29 @@ it.each(['Enter manually', 'Check download size'])(
 
     await user.click(button(action))
     fireEvent.paste(document.body, { clipboardData: { files: [memo] } })
+    fireEvent.drop(screen.getByRole('main'), {
+      dataTransfer: { files: [memo] },
+    })
 
     expect(input('Paste M4A')).toBeDisabled()
+    expect(input('Choose M4A')).toBeDisabled()
+    expect(screen.queryByLabelText('Original audio')).toBeNull()
   },
 )
+
+it('keeps the open memo when a different M4A is dropped on the player', async () => {
+  const user = userEvent.setup()
+  const original = new File(['tone'], 'original.m4a')
+  const replacement = new File(['other'], 'replacement.m4a')
+  render(<Trial service={{ ...recognition, installed: async () => true }} />)
+  await user.upload(input('Choose M4A'), original)
+
+  fireEvent.drop(input('Original audio'), {
+    dataTransfer: { files: [replacement] },
+  })
+
+  expect(screen.getByText(original.name)).toBeVisible()
+})
 
 it('keeps the open memo when a second M4A is pasted', async () => {
   const user = userEvent.setup()

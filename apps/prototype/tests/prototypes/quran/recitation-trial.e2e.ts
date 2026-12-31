@@ -1,5 +1,39 @@
 import { readFile } from 'node:fs/promises'
-import { expect, test } from '@playwright/test'
+import { devices, expect, test } from '@playwright/test'
+
+test.describe('iPhone import', () => {
+  test.use({ userAgent: devices['iPhone 13'].userAgent })
+
+  test('shows Choose M4A and a Voice Memos drag hint without a paste field', async ({
+    page,
+  }) => {
+    await page.goto('./recitation-trial/')
+
+    await expect(page.getByRole('button', { name: 'Choose M4A' })).toBeEnabled()
+    await expect(page.getByText(/In Voice Memos, drag/)).toBeVisible()
+    await expect(page.getByRole('textbox', { name: 'Paste M4A' })).toHaveCount(
+      0,
+    )
+  })
+
+  test('plays a recording dropped on the empty trial and restores the hint on close', async ({
+    page,
+  }) => {
+    await page.goto('./recitation-trial/')
+    const hint = page.getByText(/In Voice Memos, drag/)
+    const audio = page.getByLabel('Original audio')
+
+    await hint.drop({ files: 'tests/prototypes/quran/rumble.m4a' })
+    await audio.evaluate((player: HTMLAudioElement) => player.play())
+
+    await expect(audio).toHaveJSProperty('paused', false)
+    await expect(hint).toBeHidden()
+
+    await page.getByRole('button', { name: 'Close memo' }).click()
+
+    await expect(hint).toBeVisible()
+  })
+})
 
 test('shows one Al-Ikhlas suggestion and plays the original after an offline reload', async ({
   page,

@@ -8,15 +8,19 @@ Listen to one original M4A and check suggested passages on the device. The [appr
 2. Visit online once to cache the page for manual use. Choose **Check download size** to request the pinned release metadata. The total includes the worker with its Qur’an reference, WASM, filters, vocabulary and weights before HTTP compression. **Wait for Wi-Fi** defers setup until you check again. Safari cannot reliably tell the page which connection you are using.
 3. On Wi-Fi, choose **Download**. Keep the tab visible. **Cancel** drops an incomplete download. After **Ready offline**, disconnect and reload the same URL. **Remove model** clears the recognition files and leaves the page available. After eviction the trial asks again. If the page itself was evicted, reconnect to reopen it.
 
-<img src="screenshots/setup.png" width="270" alt="The trial offers Choose M4A, Paste M4A, a size check and manual entry"> <img src="screenshots/offline.png" width="270" alt="The cached trial with a synthetic M4A ready for analysis">
+<img src="screenshots/setup.png" width="270" alt="The iPhone trial offers Choose M4A, instructions for dragging a recording, a size check and manual entry"> <img src="screenshots/offline.png" width="270" alt="The cached trial with a synthetic M4A ready for analysis">
 
 ## Open one memo
 
-1. Copy one M4A file. On iPhone, touch and hold **Paste M4A**, then tap **Paste**. On a Mac, press **⌘V** anywhere on the empty trial. Other keyboards can use **Ctrl+V**.
-2. If Paste is missing or the browser supplies only a link or text, tap **Choose M4A** and select the file from Files. Both methods open the original on this device. Playback works before the model download.
-3. Press play to hear the original. The [synthetic tone](../tests/prototypes/quran/rumble.m4a) works for playback tests. It has no recitation to identify.
+Open the trial first, then choose one method.
 
-The trial only accepts a paste when you can choose a file. Finish any edits and tap **Close memo** before opening a different recording. Closing clears your review.
+- **On iPhone**, open Voice Memos. Hold a recording in the list and slide it until it lifts. Keep holding it while you switch back to Safari with another finger. Release anywhere on the empty trial.
+- **On desktop**, drag one M4A onto the page or copy the file and press **⌘V** on Mac or **Ctrl+V** on other keyboards.
+- **On any device**, select **Choose M4A** to open a file. On iPhone, you can save a recording from Voice Memos using **Share → Save to Files** first.
+
+Press play to hear the original before downloading recognition. The [synthetic tone](../tests/prototypes/quran/rumble.m4a) works for playback tests. It has no recitation to identify.
+
+The trial accepts a drop or paste only while **Choose M4A** is available. Finish any edits and tap **Close memo** before opening a different recording. Closing clears your review.
 
 ## Check a passage
 
