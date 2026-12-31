@@ -1,6 +1,6 @@
-# <img src="../src/app/logos/qul.svg" width="36" height="36" alt="" align="absmiddle"> QUL Resource Browser
+# <img src="../src/app/logos/qul.svg" width="36" height="36" alt="" align="absmiddle"> QUL Explorer
 
-Open [page 19](https://usmaanalii.github.io/personal-tools/qul-resource-browser/?page=19) or run [Prototype](../README.md#development) and open the same route locally. Guests can read the existing Mushaf, word meanings, catalogue descriptions and juz start references. Private data comes from the signed-in account’s Supabase Storage folder or the local development exports.
+Open [page 19](https://usmaanalii.github.io/personal-tools/qul-resource-browser/?page=19) or run [Prototype](../README.md#development) and choose **Technology investigations → QUL Explorer**. Guests can read the existing Mushaf, word meanings, catalogue descriptions and juz start references. Private data comes from the signed-in account’s Supabase Storage folder or the local development exports.
 
 ## Try the mobile reader
 
@@ -16,7 +16,7 @@ Tap or click an aayah number to hide both menus. Tap the page background to brin
 
 ## Try the private library
 
-1. On your phone, open the menu and sign in with the account that owns the library. From another prototype choose [Menu → QUL Resource Browser](screenshots/library-menu.png). The link carries a valid page number when available. Page numbers can refer to different passages across editions.
+1. On your phone, open the menu and sign in with the account that owns the library. From another prototype choose [Menu → QUL Explorer](screenshots/library-menu.png). The link carries a valid page number when available. Page numbers can refer to different passages across editions.
 2. On page 19, select the second word and open **Explore → Browse downloads**. Check the installed count. Choose a resource and expand **Original record** for the underlying fields. Some files cover specific passages. Try Mutashabihat at 2:23, Sajda at 7:206 and Similar Ayah at 2:122.
 3. Sign out under **Profile**. Reopen the reader and check that the public catalogue remains available and private previews disappear. The hosted library needs an internet connection. Audio and word images can contact external providers.
 

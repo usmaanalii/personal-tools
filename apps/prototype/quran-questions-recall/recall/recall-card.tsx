@@ -11,6 +11,7 @@ import {
   type StudyQuestion,
 } from '@prototype/src/features/study/study-question-client'
 import { StudyVisualAnswer } from '@prototype/src/features/study/study-visual-answer'
+import { exposesOccurrence } from '../mushaf/recall-targets'
 import { getRecallLocation } from './recall-location'
 import { SequenceStudy } from '../sequence-study'
 import type { Rating, RecallMode } from './session-storage'
@@ -72,7 +73,8 @@ export function RecallCard({
   const [revealed, setRevealed] = useState(false)
   const location = getRecallLocation(current, mode)
   const missingWord = mode === 'missing-word'
-  const imported = getSavedAnswer(current)?.entry
+  const saved = getSavedAnswer(current)
+  const imported = saved?.entry
   const recall =
     imported?.answer === current.answer ? imported.recall : undefined
   const instruction = missingWord
@@ -99,7 +101,9 @@ export function RecallCard({
       {heading}
 
       <p dir="auto" className="wrap-anywhere">
-        {recall?.prompt ?? instruction}
+        {saved && 'hits' in saved && exposesOccurrence(saved)
+          ? instruction
+          : (recall?.prompt ?? instruction)}
       </p>
 
       {location && (

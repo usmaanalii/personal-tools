@@ -1,3 +1,4 @@
+import { useRevisionDay } from '../revision-deadline'
 import { ReadingLink } from '../reading-link'
 import { BookSelect } from '../book-select'
 import { mistakeLabel } from '../practice'
@@ -29,12 +30,7 @@ import {
   getNextDue,
   getRecitationStatus,
 } from '../recitations'
-import {
-  buildPageSchedule,
-  getCalendarDate,
-  getToday,
-  getNextCycle,
-} from '../schedule'
+import { buildPageSchedule, getCalendarDate, getNextCycle } from '../schedule'
 import { SurahRows } from './surah-rows'
 import { DailyPages } from './daily-pages'
 import { formatBookDate } from '../book-date'
@@ -63,8 +59,8 @@ export function WeeklyCalendar({
   readonly save: CompletionSave
 }) {
   const row = useRef<HTMLButtonElement>(null)
-  const today = getToday()
-  const schedule = buildPageSchedule(selected)
+  const { today } = useRevisionDay()
+  const schedule = buildPageSchedule(selected, today)
   const openingDate = schedule.some((day) => day.date === today)
     ? today
     : selected.start_date
@@ -82,7 +78,7 @@ export function WeeklyCalendar({
   )
   const visible = pages
     .map((record) => {
-      const planned = buildPageSchedule(record)
+      const planned = buildPageSchedule(record, today)
 
       return {
         record,

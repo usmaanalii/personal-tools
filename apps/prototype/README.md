@@ -6,24 +6,39 @@ Run the Quran reading and study tools locally or add a route to the static site.
 
 To save the whole collection on iPhone, open [Prototype home](https://usmaanalii.github.io/personal-tools/) in Safari and choose **Share → Add to Home Screen**. Look for the green and gold icon beside **Prototypes**. To save just one tool with its own icon, open that tool first.
 
-| Walkthrough                                                                                                                                               | Try it on your phone                                 | Developer reference                                                                            |
-| --------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| <img src="src/app/logos/translation.svg" width="22" height="22" alt="" align="absmiddle"> [Quran Translation & Grammar](quran/README.md)                  | Find a verse, read its translation and study a word. | [Reader](../../docs/prototype/reader.md)                                                       |
-| <img src="src/app/logos/page.svg" width="22" height="22" alt="" align="absmiddle"> [Mushaf Reader](mushaf-reader/README.md)                               | Read a printed page and identify a word.             | [Page assets](../../docs/prototype/mushaf.md)                                                  |
-| <img src="src/app/logos/explorer.svg" width="22" height="22" alt="" align="absmiddle"> [Quran.com Content Explorer](quran-com-content-explorer/README.md) | Read a translation and inspect its API response.     | [Explorer reads](../../docs/architecture/edge-function-contracts.md#qurancom-content-explorer) |
-| <img src="src/app/logos/qul.svg" width="22" height="22" alt="" align="absmiddle"> [QUL Resource Browser](qul-resource-browser/README.md)                  | Explore Arabic and English resources from a word.    | [Local exports](qul-resource-browser/README.md#local-exports)                                  |
-| <img src="src/app/logos/vocabulary.svg" width="22" height="22" alt="" align="absmiddle"> [Quran Vocabulary Tracker](quran-vocabulary-tracker/README.md)   | Look up a word and review saved vocabulary.          | [Learning](../../docs/prototype/vocabulary.md)                                                 |
-| <img src="src/app/logos/companion.svg" width="22" height="22" alt="" align="absmiddle"> [Hifdh Companion](hifdh-companion/README.md)                      | Recite with timed hints and review assisted words.   | [Offline setup](hifdh-companion/README.md#prepare-a-passage)                                   |
-| <img src="src/app/logos/recitation.svg" width="22" height="22" alt="" align="absmiddle"> [Hifz Revision Planner](hifz-revision-planner/README.md)         | Schedule a passage and record a reading.             | [Scheduling](../../docs/prototype/recitation.md)                                               |
-| <img src="src/app/logos/listening.svg" width="22" height="22" alt="" align="absmiddle"> [Recitation Library](recitation-library/README.md)                | Find recordings by aayah, words or reciter.          | [Import a Voice Memo](recitation-library/README.md#import-a-voice-memo)                        |
-| <img src="src/app/logos/library.svg" width="22" height="22" alt="" align="absmiddle"> [Quran Questions & Recall](quran-questions-recall/README.md)        | Save questions, practise recall and track mistakes.  | [Storage and behaviour](quran-questions-recall/reference.md)                                   |
-| <img src="src/app/logos/coverage.svg" width="22" height="22" alt="" align="absmiddle"> [Quran Word & Root Coverage](quran-word-root-coverage/README.md)   | Check an Arabic word or root across sources.         | [Source data](../../docs/prototype/reader.md#quran-word--root-coverage)                        |
+| Walkthrough                                                                                                                                             | Try it on your phone                                 | Developer reference                                                     |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- | ----------------------------------------------------------------------- |
+| <img src="src/app/logos/translation.svg" width="22" height="22" alt="" align="absmiddle"> [Quran Translation & Grammar](quran/README.md)                | Find a verse, read its translation and study a word. | [Reader](../../docs/prototype/reader.md)                                |
+| <img src="src/app/logos/page.svg" width="22" height="22" alt="" align="absmiddle"> [Mushaf Reader](mushaf-reader/README.md)                             | Read a printed page and identify a word.             | [Page assets](../../docs/prototype/mushaf.md)                           |
+| <img src="src/app/logos/vocabulary.svg" width="22" height="22" alt="" align="absmiddle"> [Quran Vocabulary Tracker](quran-vocabulary-tracker/README.md) | Look up a word and review saved vocabulary.          | [Learning](../../docs/prototype/vocabulary.md)                          |
+| <img src="src/app/logos/companion.svg" width="22" height="22" alt="" align="absmiddle"> [Hifdh Companion](hifdh-companion/README.md)                    | Recite with timed hints and review assisted words.   | [Offline setup](hifdh-companion/README.md#prepare-a-passage)            |
+| <img src="src/app/logos/recitation.svg" width="22" height="22" alt="" align="absmiddle"> [Hifz Revision Planner](hifz-revision-planner/README.md)       | Schedule a passage and record a reading.             | [Scheduling](../../docs/prototype/recitation.md)                        |
+| <img src="src/app/logos/listening.svg" width="22" height="22" alt="" align="absmiddle"> [Recitation Library](recitation-library/README.md)              | Find recordings by aayah, words or reciter.          | [Import a Voice Memo](recitation-library/README.md#import-a-voice-memo) |
+| <img src="src/app/logos/library.svg" width="22" height="22" alt="" align="absmiddle"> [Quran Questions & Recall](quran-questions-recall/README.md)      | Save questions, practise recall and track mistakes.  | [Storage and behaviour](quran-questions-recall/reference.md)            |
+| <img src="src/app/logos/coverage.svg" width="22" height="22" alt="" align="absmiddle"> [Quran Word & Root Coverage](quran-word-root-coverage/README.md) | Check an Arabic word or root across sources.         | [Source data](../../docs/prototype/reader.md#quran-word--root-coverage) |
+
+## If a tool stops working
+
+Look for the tool’s name and logo. **Try again** has keyboard focus. In Hifdh Companion and Tilawa Lab, it sits at the bottom where you normally start reciting.
+
+1. To keep a record before you reload, tap **Copy diagnostics**. This works offline. **Diagnostics copied** means you can paste the summary into a message or a new support session. The short reference alone cannot retrieve a report.
+2. If your browser blocks copying, select all the text in the box below the button and choose **Copy**.
+3. Check your connection and tap **Try again** to reload the page. **Back to tools** opens the directory. Reloading or leaving the page clears the local report.
+
+Prototype sends no diagnostics. The summary includes the tool name, time, operation, reason, environment, build and a random reference. Review it before sharing. See [how failure reports work](../../docs/application-architecture.md#prototype-failure-recovery).
+
+<img src="screenshots/tool-recovery.png" width="260" alt="Recitation Library is unavailable. Try again has focus above Back to tools and the local reference.">
+<img src="screenshots/tool-recovery-manual.png" width="260" alt="Hifz Revision Planner shows selectable text below Copy diagnostics when the browser blocks copying.">
 
 ## Technology investigations
 
 [DigitalKhatt](digitalkhatt/README.md) compares fixed Mushaf lines with text that reflows as you zoom. See the [design decision](digitalkhatt/design-history/page-resizing/decision.md).
 
 [Tilawa Lab](tilawa-lab/README.md) reveals the Mushaf as you recite from memory. Recordings stay in this browser. Mistake checks are optional and experimental.
+
+[Quran.com Explorer](quran-com-content-explorer/README.md) lets you compare translations and inspect the [API responses](../../docs/architecture/edge-function-contracts.md#qurancom-content-explorer).
+
+[QUL Explorer](qul-resource-browser/README.md) shows Arabic and English resources for a word you select on a Mushaf page. See [local exports](qul-resource-browser/README.md#local-exports).
 
 ## Development
 
@@ -108,7 +123,7 @@ Before updating an active PR, recheck its remote head. If another chat pushed, c
 3. Once the preview is ready, open each affected tool from its homepage and refresh it. Use the PR diff and [test collections](../../.github/workflows/README.md#affected-prototype-tests) to identify the routes, including consumers of shared changes. Copy the actual paths onto the branch URL. For example, the `quran` collection opens at `/quran-translation-grammar/`.
 4. Share verified direct links in the QA handover and the authorised PR description as soon as they work, even while CI runs. Include the short commit, prerequisites, phone and desktop actions, and expected results. Report **Preview ready** separately from **Checks pending**, **Failed** or **Passed**. If an affected journey needs an unavailable backend, mark that check as blocked. Keep private data out of shared URLs.
 5. For feedback, repeat the focused checks and review, then push approved updates to the same branch. Verify the new commit at the same links. Record push time, Vercel readiness and the first successful route check in UTC for the first build and updates. Include queue time.
-6. If the PR depends on a migration, [verify the production schema and migration history](../../.github/workflows/README.md#database-verification) before merging. Pages does not apply migrations. If the migration is missing, get explicit production approval, dry-run the reviewed migration in isolation and verify it after applying it.
+6. If the PR depends on a migration, [verify the production schema and migration history](../../.github/workflows/README.md#database-verification) before merging. Pages does not apply migrations. If the migration is missing, get explicit production approval and dry-run the reviewed migration in isolation before applying it. If the Supabase connector generates a different version, confirm the applied SQL matches the reviewed migration before reconciling the version. Verify migration history, existing records and access permissions before merging.
 7. Before merging, confirm required CI, manual QA, review and merge approval for the current change. After merge, follow the [Pages release](../../.github/workflows/README.md) through publication and live verification.
 
 #### One-time setup
@@ -156,4 +171,6 @@ Check an existing deployment against real services, including the trailing slash
 PLAYWRIGHT_BASE_URL=https://usmaanalii.github.io/personal-tools/ pnpm --filter prototype test:smoke
 ```
 
-The smoke checks include the live chapter catalogue, translation and word details after refresh. The manual [E2E workflow](../../.github/workflows/e2e.yml) accepts the same URL as `deployment_url`. Local outputs are `pages-test-results/` and `smoke-test-results/` under this app. Each suite clears its own directory on startup.
+Expect four passes. Desktop and emulated mobile each check the guest Google sign-in offer and the live chapter catalogue, translation, word details and data notices. If Lane’s dictionary is unavailable for `2:2:2`, inspect the word response in the trace. HTTP 200 can still carry `temporarily_unavailable` for grammar and both dictionaries.
+
+The [hosted comparison](../../.github/workflows/README.md#compare-hosted-checks) checks that both journeys ran on each device. The manual [E2E workflow](../../.github/workflows/e2e.yml) accepts the same URL as `deployment_url`. Local outputs are `pages-test-results/` and `smoke-test-results/` under this app. Each suite clears its own directory on startup.

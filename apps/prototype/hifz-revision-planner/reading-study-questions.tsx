@@ -30,7 +30,7 @@ export function ReadingStudyQuestions({
   const count = `${marks.length} ${marks.length === 1 ? 'draft' : 'drafts'}`
   const reading = [
     `Page ${page.page}`,
-    formatBookDate(read.completed_date, 'medium'),
+    `${formatBookDate(read.completed_date)} ${read.completed_date.slice(0, 4)}`,
     readingTime(read),
     dueLabel(read),
   ]

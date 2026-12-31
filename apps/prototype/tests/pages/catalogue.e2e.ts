@@ -28,11 +28,7 @@ test('opens prototype documentation with working links to each app', async ({
 }) => {
   const destinations = [
     ['Mushaf Reader', 'mushaf-reader', 'prototypes-mushaf-reader'],
-    [
-      'QUL Resource Browser',
-      'qul-resource-browser',
-      'prototypes-qul-resource-browser',
-    ],
+    ['QUL Explorer', 'qul-resource-browser', 'prototypes-qul-resource-browser'],
     [
       'Quran Translation & Grammar',
       'quran-translation-grammar',
@@ -54,6 +50,17 @@ test('opens prototype documentation with working links to each app', async ({
   await expect(
     sidebar.getByRole('row', { name: /^(Foundations|Components)$/ }),
   ).toHaveText(['Foundations', 'Components'])
+
+  const qul = sidebar.getByRole('row', { name: 'QUL Explorer', exact: true })
+
+  await expect(qul).toBeVisible()
+  await sidebar
+    .getByRole('button', { name: 'Collapse Technology investigations' })
+    .click()
+  await expect(qul).toBeHidden()
+  await sidebar
+    .getByRole('button', { name: 'Expand Technology investigations' })
+    .click()
 
   const preview = page.frameLocator('iframe[title="storybook-preview-iframe"]')
 
@@ -235,24 +242,48 @@ test('preserves Foundation fixture word positions as the viewport changes', asyn
   }
 })
 
-for (const [route, heading] of [
-  ['./', 'Prototypes'],
-  ['./quran-translation-grammar/', 'Al-Fātiḥah'],
-] as const) {
-  test(`shows ${route} on direct entry and reload`, async ({ page }) => {
-    // Assembly risk: publishing the catalogue must retain each existing static entry and its assets.
-    const hostedReader =
-      route === './quran-translation-grammar/' &&
-      Boolean(process.env['PLAYWRIGHT_BASE_URL'])
-    if (route === './quran-translation-grammar/' && !hostedReader)
-      await mockQuranContent(page)
-    const name = hostedReader ? 'Al-Fatihah' : heading
-    await page.goto(route)
-    await expect(page.getByRole('heading', { name, exact: true })).toBeVisible()
-    await page.reload()
-    await expect(page.getByRole('heading', { name, exact: true })).toBeVisible()
-  })
-}
+test('shows Prototypes on direct entry and reload with working homepage links', async ({
+  page,
+}) => {
+  const heading = page.getByRole('heading', { name: 'Prototypes', exact: true })
+
+  await page.goto('./')
+  await expect(heading).toBeVisible()
+  await page.reload()
+  await expect(heading).toBeVisible()
+
+  const destinations = await page.evaluate(() =>
+    Array.from(document.links, (link) => link.href),
+  )
+
+  expect(destinations.length).toBeGreaterThan(0)
+
+  await Promise.all(
+    destinations.map(async (url) => {
+      expect(url.startsWith(page.url()), url).toBe(true)
+
+      const response = await page.request.get(url, { maxRedirects: 0 })
+
+      expect(response.status(), url).toBe(200)
+      expect(response.headers()['content-type'], url).toMatch(/^text\/html\b/i)
+    }),
+  )
+})
+
+test('shows ./quran-translation-grammar/ on direct entry and reload', async ({
+  page,
+}) => {
+  const hosted = Boolean(process.env['PLAYWRIGHT_BASE_URL'])
+  const name = hosted ? 'Al-Fatihah' : 'Al-Fātiḥah'
+  const heading = page.getByRole('heading', { name, exact: true })
+
+  if (!hosted) await mockQuranContent(page)
+
+  await page.goto('./quran-translation-grammar/')
+  await expect(heading).toBeVisible()
+  await page.reload()
+  await expect(heading).toBeVisible()
+})
 
 test('shows the study question states and guest Mushaf in Storybook', async ({
   page,

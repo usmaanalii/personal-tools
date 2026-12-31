@@ -1,4 +1,5 @@
 import { Icon } from '@scratch-pages/ui'
+import { getPrototypePathname } from './account-location'
 import { PrototypeTitleRow } from './prototype-layout'
 import { PrototypeLogo } from './prototype-logo'
 import { prototypeShellClassName } from './prototype-shell'
@@ -11,19 +12,6 @@ const destinations = [
     title: 'Mushaf Reader',
     description:
       'Read the Quran page by page and select a word to see its reference.',
-  },
-  {
-    path: 'quran-com-content-explorer/',
-    logo: 'explorer',
-    title: 'Quran.com Content Explorer',
-    description:
-      'Compare translations, tafsir and recitations powered by Quran Foundation APIs.',
-  },
-  {
-    path: 'qul-resource-browser/',
-    logo: 'qul',
-    title: 'QUL Resource Browser',
-    description: 'Explore Arabic and English QUL resources from a Mushaf page.',
   },
   {
     path: 'quran-translation-grammar/',
@@ -82,6 +70,19 @@ const investigations = [
     description:
       'Compare printed Mushaf lines with Arabic text that reflows as you zoom.',
   },
+  {
+    path: 'quran-com-content-explorer/',
+    logo: 'explorer',
+    title: 'Quran.com Explorer',
+    description:
+      'Compare translations, tafsir and recitations powered by Quran Foundation APIs.',
+  },
+  {
+    path: 'qul-resource-browser/',
+    logo: 'qul',
+    title: 'QUL Explorer',
+    description: 'Explore Arabic and English QUL resources from a Mushaf page.',
+  },
 ] as const
 
 const tools = [
@@ -98,6 +99,15 @@ const tools = [
     description: 'Explore components, themes and design decisions.',
   },
 ] as const
+
+export function getPrototypeTool(pathname: string) {
+  const path = getPrototypePathname(pathname)
+  const tool = [...destinations, ...investigations, ...tools].find((entry) =>
+    path.startsWith(basePath + entry.path),
+  )
+
+  return tool && 'logo' in tool ? tool : undefined
+}
 
 export function PrototypeHome() {
   return (

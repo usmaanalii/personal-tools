@@ -186,7 +186,7 @@ describe('Prototype navigation', () => {
     expect(screen.getByRole('link', { name: 'Sign in' })).toBeVisible()
   })
 
-  it('links to Quran.com Content Explorer alongside the prototypes separately from developer tools', () => {
+  it('groups home links by purpose with both resource explorers under Technology investigations', () => {
     renderAtPath(import.meta.env.BASE_URL)
 
     const destinations = (name: string) =>
@@ -194,17 +194,25 @@ describe('Prototype navigation', () => {
         .getAllByRole('link')
         .map((link) => link.getAttribute('href'))
 
+    const investigations = within(
+      screen.getByRole('navigation', { name: 'Technology investigations' }),
+    )
+
     expect(
-      screen.getByRole('link', { name: /Quran\.com Content Explorer/ }),
+      investigations.getByRole('link', { name: /Quran\.com Explorer/ }),
     ).toHaveAttribute(
       'href',
       `${import.meta.env.BASE_URL}quran-com-content-explorer/`,
     )
+    expect(
+      investigations.getByRole('link', { name: /QUL Explorer/ }),
+    ).toHaveAttribute(
+      'href',
+      `${import.meta.env.BASE_URL}qul-resource-browser/`,
+    )
     expect(destinations('Prototypes')).toEqual(
       [
         'mushaf-reader/',
-        'quran-com-content-explorer/',
-        'qul-resource-browser/',
         'quran-translation-grammar/',
         'quran-vocabulary-tracker/',
         'hifdh-companion/',

@@ -92,6 +92,8 @@ If a passage fails to load, tap **Retry verification**. If the preview flags a s
 2. Tap **Save imported answer**, reload **Library** and reopen the question. Tap the right arrow for the next match and the left arrow to go back. From the second match, tap **Show all matches**, then **Return to match 2**. You should see 17:62 again.
 3. Tap the underlined **17:62** beside **Page 288 · Word 1**. On page 288, tap **17:62** in the **Recall** row. All three positions are covered. **Study** starts at the middle match. Close study and tap **Reveal answer** to check which two aayaat start with قَالَ. **Recalled** records one rating for the question.
 
+To practise the plural and singular together, paste the [four Al-Isrāʾ endings](test-utils/al-isra-alternatives.json) using the same steps. **Show all matches** highlights ثُمَّ لَا تَجِدُواْ twice and ثُمَّ لَا تَجِدُ twice. Open 17:75 on page 289 or 17:86 on page 290. Recall covers all three words at each matched position on that page. One rating covers the entry. Use the [Qaf project instructions](occurrence-instructions.md) for future exports.
+
 If the answer gives only **Examples**, the list may omit other matches. For a repeated word in one aayah, include enough surrounding words to identify each position. If the page fails to load, keep the JSON and tap **Preview answer** again.
 
 ![Second match with its passage link and marked Arabic phrase](screenshots/occurrence-selected.png)

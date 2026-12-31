@@ -419,10 +419,7 @@ function PrototypeRoute({
     return (
       <Suspense
         fallback={
-          <RouteLoading
-            title="QUL Resource Browser"
-            message="Loading QUL Resource Browser…"
-          />
+          <RouteLoading title="QUL Explorer" message="Loading QUL Explorer…" />
         }
       >
         <QulResourceBrowser />
@@ -435,7 +432,7 @@ function PrototypeRoute({
       <Suspense
         fallback={
           <RouteLoading
-            title="Quran.com Content Explorer"
+            title="Quran.com Explorer"
             message="Opening the Mushaf…"
           />
         }

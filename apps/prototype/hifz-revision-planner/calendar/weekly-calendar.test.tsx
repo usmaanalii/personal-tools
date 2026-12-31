@@ -49,7 +49,7 @@ it('lists pages in numeric order within named surahs in Today and Progression', 
   server.use(http.get(endpoint, () => bookResponse(pages)))
   const { user } = openBook()
 
-  expect(await screen.findByText('Monday 28 December 2026')).toBeVisible()
+  expect(await screen.findByText('Mon 28 Dec 2026')).toBeVisible()
   expect(
     screen.getByRole('region', { name: 'Weekly calendar' }),
   ).not.toBeVisible()

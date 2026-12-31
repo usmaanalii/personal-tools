@@ -1,5 +1,5 @@
 import { StrictMode } from 'react'
-import { createRoot } from 'react-dom/client'
+import { createPrototypeRoot } from './app/tool-recovery'
 import App, { getPrototypeRoute } from './app/app'
 import { takeAuthCallback } from './app/auth-callback'
 import { getSupabaseConfig } from './app/supabase-config'
@@ -14,7 +14,7 @@ import './app/styles.css'
 const rootElement = document.getElementById('root')
 if (!rootElement) throw new Error('The app root element was not found.')
 
-const root = createRoot(rootElement)
+const root = createPrototypeRoot(rootElement)
 
 const route = getPrototypeRoute()
 const incoming =

@@ -1,11 +1,12 @@
 import { createEditionSource } from '../src/features/mushaf/edition-source'
-import { getChapters } from '../src/features/quran/quran-api'
+import { ZodError } from 'zod'
+import { aayahCounts } from '../src/features/mushaf/aayah-counts'
 import type { Occurrences } from '../src/features/study/qaf-comparison'
 import {
   getAayahReference,
   getRangePages,
 } from '../src/features/study/study-mushaf-location'
-import { confirmPassages } from '../src/features/study/study-passages'
+import { parseStudyPassage } from '../src/features/study/study-passages'
 import {
   describeSpan,
   getExcerptSpans,
@@ -13,8 +14,49 @@ import {
 } from './verify-comparison'
 import { readableArabic } from '../src/features/mushaf/mushaf-source'
 
-function lookupFailed(): never {
-  throw new Error('Could not check the full passage. Preview again to retry.')
+function endpoint(ref: string, field: string) {
+  const passage = parseStudyPassage(ref)
+  if (!passage || passage.end > (aayahCounts[passage.surah - 1] ?? 0))
+    throw new Error(`data.${field} · Enter a valid aayah such as 17:68.`)
+  return passage
+}
+
+export function occurrenceMatcher(data: Occurrences['data']) {
+  const phrases = (data.queries ?? [data.query ?? '']).map((phrase, index) => {
+    const field = data.queries ? `data.queries.${index}` : 'data.query'
+    if (phrase.includes('/'))
+      throw new Error(
+        `${field} · Use data.queries for alternatives instead of a slash.`,
+      )
+    const terms = normalizeExcerpt(phrase).split(/\s+/u)
+    if (
+      !terms.every(
+        (term) =>
+          term && [...term].every((letter) => readableArabic.test(letter)),
+      )
+    )
+      throw new Error(`${field} · Enter Arabic words.`)
+    return terms.join(' ')
+  })
+  const alternatives = [...new Set(phrases)]
+
+  return (words: Parameters<typeof getExcerptSpans>[0]) => {
+    const owners = new Map<string, string>()
+    return alternatives.flatMap((phrase) => {
+      const spans = getExcerptSpans(words, phrase)
+      for (const span of spans) {
+        for (const { ref } of span) {
+          const owner = owners.get(ref)
+          if (owner && owner !== phrase)
+            throw new Error(
+              `data.queries · Phrases overlap at ${ref}. Use distinct alternatives.`,
+            )
+          owners.set(ref, phrase)
+        }
+      }
+      return spans
+    })
+  }
 }
 
 export async function verifyOccurrences(
@@ -22,28 +64,14 @@ export async function verifyOccurrences(
   edition: Parameters<typeof createEditionSource>[0],
   signal: AbortSignal,
 ) {
-  if (
-    !normalizeExcerpt(data.query)
-      .split(/\s+/u)
-      .every(
-        (term) =>
-          term && [...term].every((letter) => readableArabic.test(letter)),
-      )
-  )
-    throw new Error('data.query · Enter Arabic words.')
+  const findSpans = occurrenceMatcher(data)
 
   if (data.coverage === 'examples' && !data.matches.length)
     throw new Error('data.matches · Provide at least one example.')
 
   const source = createEditionSource(edition)
-  const catalogue = getChapters(signal).catch(lookupFailed)
-  const [from, to = from] = await confirmPassages(
-    [data.from, data.to].join(','),
-    signal,
-    catalogue,
-  )
-
-  if (!from || !to) throw new Error('Check the search interval.')
+  const from = endpoint(data.from, 'from')
+  const to = endpoint(data.to, 'to')
 
   if (
     from.surah > to.surah ||
@@ -51,21 +79,18 @@ export async function verifyOccurrences(
   )
     throw new Error('data.to · End the interval at or after its start.')
 
-  const chapters = (await catalogue).filter(
-    ({ id }) => id >= from.surah && id <= to.surah,
-  )
+  const references = aayahCounts
+    .slice(from.surah - 1, to.surah)
+    .flatMap((verses, index) => {
+      const id = from.surah + index
+      const first = id === from.surah ? from.start : 1
+      const last = id === to.surah ? to.start : verses
 
-  if (chapters.length !== to.surah - from.surah + 1) lookupFailed()
-
-  const references = chapters.flatMap(({ id, verses }) => {
-    const first = id === from.surah ? from.start : 1
-    const last = id === to.surah ? to.start : verses
-
-    return Array.from(
-      { length: last - first + 1 },
-      (_, i) => `${id}:${first + i}`,
-    )
-  })
+      return Array.from(
+        { length: last - first + 1 },
+        (_, i) => `${id}:${first + i}`,
+      )
+    })
   const interval = new Set(references)
 
   const pages = await getRangePages(
@@ -73,14 +98,34 @@ export async function verifyOccurrences(
     [from.surah, from.start],
     [to.surah, to.start],
     signal,
-  ).catch(lookupFailed)
+  ).catch(() => {
+    signal.throwIfAborted()
+    throw new Error(
+      `Could not locate the passage (${edition}). Preview again to retry.`,
+    )
+  })
   const tokens = await Promise.all(
-    pages.map(async (page) =>
-      (await source.loadWords(page, { signal })).flatMap(({ ref, text }) =>
-        ref ? [{ ref, text, page }] : [],
-      ),
-    ),
-  ).catch(lookupFailed)
+    pages.map(async (page) => {
+      try {
+        const words = await source.loadWords(page, { signal })
+        return words.flatMap(({ ref, text }) =>
+          ref ? [{ ref, text, page }] : [],
+        )
+      } catch (error) {
+        signal.throwIfAborted()
+        const reason =
+          error instanceof ZodError ||
+          error instanceof SyntaxError ||
+          error instanceof RangeError
+            ? 'Invalid data for'
+            : 'Could not load'
+        throw new Error(
+          `${reason} page ${page} (${edition}). Preview again to retry.`,
+        )
+      }
+    }),
+  )
+  signal.throwIfAborted()
   const printed = tokens.flat()
   const groups = Object.groupBy(printed, (word) => getAayahReference(word.ref))
 
@@ -91,14 +136,19 @@ export async function verifyOccurrences(
           .map((match) => match.ref)
           .filter((ref) => interval.has(ref))
 
-  if (
-    required.some(
-      (ref) =>
-        !groups[ref]?.length ||
-        groups[ref]?.some((word, i) => word.ref !== `${ref}:${i + 1}`),
-    )
+  const incomplete = required.find(
+    (ref) =>
+      !groups[ref]?.length ||
+      groups[ref]?.some((word, i) => word.ref !== `${ref}:${i + 1}`),
   )
-    lookupFailed()
+  if (incomplete)
+    throw new Error(
+      `Incomplete word references for ${incomplete} (${edition}). Preview again to retry.`,
+    )
+
+  const spansByRef = new Map(
+    [...new Set(required)].map((ref) => [ref, findSpans(groups[ref] ?? [])]),
+  )
 
   const evidence = data.matches.map(({ ref, context }, index) => {
     const field = `data.matches.${index}`
@@ -108,7 +158,12 @@ export async function verifyOccurrences(
 
     const words = groups[ref] ?? []
     const [excerpt, another] = getExcerptSpans(words, context)
-    const [span, repeat] = getExcerptSpans(excerpt ?? [], data.query)
+    const [span, repeat] = (spansByRef.get(ref) ?? []).filter((span) =>
+      span.every((word) => excerpt?.includes(word)),
+    )
+
+    if (repeat && data.queries)
+      throw new Error(`${field}.context · Include only one matching phrase.`)
 
     if (another || repeat)
       throw new Error(
@@ -140,7 +195,7 @@ export async function verifyOccurrences(
   const missing =
     data.coverage === 'complete' &&
     references
-      .flatMap((ref) => getExcerptSpans(groups[ref] ?? [], data.query))
+      .flatMap((ref) => spansByRef.get(ref) ?? [])
       .find(([word]) => word && !byStart.has(word.ref))
 
   if (missing)
