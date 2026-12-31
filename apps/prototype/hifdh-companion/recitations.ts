@@ -14,6 +14,8 @@ const read = z.object({
   surah: chapter,
   from: z.int().positive(),
   to: z.int().positive(),
+  // Older sessions record only the aayah range.
+  lastWord: z.int().positive().optional(),
   complete: z.boolean(),
   scoring: z.literal('retained-marks').optional(),
   active_ms: duration,
@@ -151,6 +153,16 @@ export function finishRead(
     if (current.pages.at(-1) !== page) current.pages.push(page)
     current.complete = current.from === 1 && !!boundaries[surah]?.complete
   }
+  const last = reads.at(-1)
+  const finalWord = plan.words[through]
+  if (
+    last &&
+    finalWord &&
+    plan.words[through + 1]?.startsWith(`${last.surah}:${last.to}:`)
+  ) {
+    last.lastWord = Number(finalWord.split(':')[2])
+  }
+
   // Hints and manual marks can overlap when a phrase is repeated.
   const marks = [...new Set([...hints, ...mistakes])]
   return {
@@ -173,14 +185,34 @@ export function fullReads(history: Recitation[], surah: number) {
   )
 }
 
+function reaches(read: Read, aayah: number, word = Infinity) {
+  return (
+    read.to > aayah ||
+    (read.to === aayah && (read.lastWord ?? Infinity) >= word)
+  )
+}
+
+export function coversRead(previous: Read, current: Read) {
+  return (
+    previous.surah === current.surah &&
+    previous.from <= current.from &&
+    reaches(previous, current.to, current.lastWord)
+  )
+}
+
 export function pageCounts(
   session: Recitation,
   read: Read,
   pageOf: Plan['pageOf'],
 ) {
-  const mistakes = session.mistakes.filter((ref) =>
-    ref.startsWith(`${read.surah}:`),
-  )
+  const mistakes = session.mistakes.filter((ref) => {
+    const [surah, aayah, word] = ref.split(':')
+    return (
+      Number(surah) === read.surah &&
+      Number(aayah) >= read.from &&
+      reaches(read, Number(aayah), Number(word))
+    )
+  })
   return read.pages.map((page) => ({
     page,
     count: mistakes.filter((ref) => pageOf(ref) === page).length,

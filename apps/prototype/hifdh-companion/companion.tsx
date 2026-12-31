@@ -702,13 +702,11 @@ function Recorder({ owner }: { readonly owner: string | undefined }) {
   // overlay the paper and never take part in its size calculation.
   function renderPage(props: MushafPageProps) {
     return (
-      <div className="flex min-h-0 flex-1 flex-col [&>div]:[container-type:size] [&_.mushaf-sheet]:max-w-(--mushaf-width-limit) [&_section]:isolate">
-        <ReadingPage
-          {...props}
-          controlsOpen={controlsOpen}
-          setControlsOpen={setControlsOpen}
-        />
-      </div>
+      <ReadingPage
+        {...props}
+        controlsOpen={controlsOpen}
+        setControlsOpen={setControlsOpen}
+      />
     )
   }
 
@@ -937,7 +935,7 @@ function Recorder({ owner }: { readonly owner: string | undefined }) {
 
   return (
     <main
-      className={`${prototypeShellClassName} min-h-dvh bg-ui-surface font-ui-body text-ui-foreground **:focus-visible:outline-3 **:focus-visible:outline-offset-2 **:focus-visible:outline-ui-focus [&_button]:min-h-11 [&_button]:cursor-pointer [&_button]:rounded-lg [&_button]:font-semibold [&_button]:disabled:opacity-60`}
+      className={`${prototypeShellClassName} min-h-dvh bg-ui-surface font-ui-body text-ui-foreground [&_.mushaf-sheet_section]:isolate **:focus-visible:outline-3 **:focus-visible:outline-offset-2 **:focus-visible:outline-ui-focus [&_button:not(.mushaf-sheet_*)]:min-h-11 [&_button:not(.mushaf-sheet_*)]:cursor-pointer [&_button:not(.mushaf-sheet_*)]:rounded-lg [&_button:not(.mushaf-sheet_*)]:font-semibold [&_button:not(.mushaf-sheet_*)]:disabled:opacity-60`}
     >
       <div
         className={

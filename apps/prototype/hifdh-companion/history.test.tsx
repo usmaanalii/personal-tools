@@ -371,3 +371,80 @@ it('preserves explicit exclusions after reopening even when no mistakes remain',
   expect(reopened.mistakes).toEqual([])
   expect(reopened.hints).toEqual(session.hints)
 })
+
+it('compares the latest covering passage and counts only its shared words on the same page', async () => {
+  const passage = buildPlan({ surah: 112, fromAyah: 2, toAyah: 4 }, 'qul-1405h')
+  const current = finishRead(
+    passage,
+    'qul-1405h',
+    2,
+    [],
+    {},
+    startClock(90000),
+    99000,
+  )
+  const shorter = finishRead(
+    passage,
+    'qul-1405h',
+    1,
+    [],
+    {},
+    startClock(80000),
+    82000,
+  )
+  const longer = finishRead(
+    plan,
+    'qul-1405h',
+    9,
+    ['112:1:1', '112:2:1', '112:3:1', '112:3:2'],
+    {},
+    startClock(60000),
+    72000,
+  )
+  const key = 'hifdh-companion:history:guest'
+  localStorage.setItem(
+    key,
+    JSON.stringify({
+      sessions: [read(0), longer, shorter, current],
+      rules: [],
+    }),
+  )
+  onTestFinished(() => localStorage.removeItem(key))
+  const user = userEvent.setup()
+  render(<Companion />)
+  await user.click(screen.getByRole('button', { name: 'History & flags' }))
+  await user.click(screen.getByRole('button', { name: /9s Partial read/ }))
+  expect(
+    screen.getByRole('row', { name: 'Mistakes 0 2 2 fewer' }),
+  ).toBeVisible()
+  expect(screen.getByRole('row', { name: '604 0 2 —' })).toBeVisible()
+  expect(
+    screen.getByRole('row', { name: 'Active time 9s 2–3 · word 1 12s 1–3 —' }),
+  ).toBeVisible()
+})
+
+it('compares active time for matching partial reads and skips a newer read starting too late', async () => {
+  const passage = buildPlan({ surah: 112, fromAyah: 2, toAyah: 3 }, 'qul-1405h')
+  const laterStart = buildPlan(
+    { surah: 112, fromAyah: 3, toAyah: 4 },
+    'qul-1405h',
+  )
+  const sessions = [
+    finishRead(passage, 'qul-1405h', 5, ['112:2:1'], {}, startClock(0), 11000),
+    finishRead(laterStart, 'qul-1405h', 6, [], {}, startClock(20000), 28000),
+    finishRead(passage, 'qul-1405h', 5, [], {}, startClock(30000), 39000),
+  ]
+  const key = 'hifdh-companion:history:guest'
+  localStorage.setItem(key, JSON.stringify({ sessions, rules: [] }))
+  onTestFinished(() => localStorage.removeItem(key))
+  const user = userEvent.setup()
+  render(<Companion />)
+  await user.click(screen.getByRole('button', { name: 'History & flags' }))
+  await user.click(screen.getByRole('button', { name: /9s Partial read/ }))
+  expect(
+    screen.getByRole('row', { name: 'Mistakes 0 1 1 fewer' }),
+  ).toBeVisible()
+  expect(
+    screen.getByRole('row', { name: 'Active time 9s 11s 2s less' }),
+  ).toBeVisible()
+})
