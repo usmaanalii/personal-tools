@@ -1,0 +1,18 @@
+@import "tailwindcss" source(none);
+@source "./*.tsx";
+
+@theme {
+  --color-ink: #201f1d;
+  --color-muted: #605d59;
+  --color-line: #e6e2de;
+  --color-soft: #f5f4f2;
+  --color-action: #bb3904;
+  --color-tint: #fff3e9;
+  --font-sans: system-ui, sans-serif;
+}
+
+@layer base {
+  button {
+    @apply cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-action;
+  }
+}

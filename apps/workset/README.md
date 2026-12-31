@@ -4,6 +4,14 @@
 
 Workset is the mobile-first training log in Personal Tools. [Open the owner-only Site](https://workset-training-log.steelyhoneysuckle.chatgpt.site). See [the handoff](HANDOFF.md) for deployment status and [design decisions](DESIGN.md) for the original Gym Hero reference.
 
+## Mobile v3 sample
+
+Use `pnpm --filter workset dev --mode workset-v3` for the [v3 walkthrough](https://github.com/usmaanalii/personal-tools/pull/274#issuecomment-8250495419). The stacked branch `feat/274-workset-v3` builds this entry at `/workset/` in Preview. Look for **Sample data · Local only**. Start in a fresh private window. Closing all private windows discards the sample.
+
+The sample opens only the `workset-v3-synthetic` IndexedDB database. It has no login, remote save, import or shared archive. Keep both Workset Supabase settings scoped to the parent branch. The regular build, standalone file and Site still use the original logger described below.
+
+Run `pnpm --filter workset build:v3` followed by `pnpm --filter workset exec playwright test` with Chromium installed to check the built sample. These commands replace the local Prototype build’s `dist/workset` directory.
+
 ## Log a workout
 
 1. Open **Log** and tap a recent exercise or search for a movement. **Prefill** starts a scheduled session, saved template or recent workout. Expand **Workout details** to change the gym, date, purpose or notes.

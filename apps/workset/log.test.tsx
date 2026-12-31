@@ -15,11 +15,116 @@ import { WorkoutLog } from './log.tsx'
 import type { Workout } from './model.ts'
 import { createState } from './storage.ts'
 import { createPrefill } from './training.ts'
+import { Training } from './v3/training.tsx'
 
 afterEach(() => {
   cleanup()
   discardDraft()
   vi.restoreAllMocks()
+})
+
+test('starting Upper A with warm-ups off shows three planned 50 kg sets of 6–8 and zero logged sets', async () => {
+  const user = userEvent.setup()
+  render(<Training />)
+
+  screen.getByRole('heading', { name: 'Upper A' })
+  screen.getByText('Warm-ups off')
+  await user.click(screen.getByRole('button', { name: 'Start workout' }))
+
+  screen.getByRole('heading', { name: 'Lat Pulldown' })
+  const sets = screen.getAllByRole('listitem')
+  expect(sets).toHaveLength(3)
+  sets.forEach((row, index) => {
+    within(row).getByText(`Set ${index + 1}`)
+    within(row).getByText('Planned')
+    within(row).getByText('50 kg × 6–8')
+  })
+  screen.getByText('0 logged')
+  screen.getByRole('button', { name: 'Log set 1' })
+})
+
+function openTraining() {
+  const user = userEvent.setup()
+  render(<Training />)
+
+  return {
+    tap: (name: string | RegExp) =>
+      user.click(screen.getByRole('button', { name })),
+  }
+}
+
+test('Plan shows the setup, working sets and grouped rule that Today starts', async () => {
+  const { tap } = openTraining()
+
+  await tap('Plan')
+  await tap('Base')
+  await tap('Upper A')
+  await tap(/Lat Pulldown/)
+
+  screen.getByText('Tower 2 · Wide neutral')
+  screen.getByText('Multi-grip bar')
+  screen.getByText('3 × 6–8 · 50 kg')
+  screen.getByText('Double progression · Together · v1')
+  screen.getByText(/all 3 sets.*8 reps.*2.5 kg/i)
+
+  await tap('Today')
+  screen.getByText('Base · Round 5 of 12')
+  await tap('Start workout')
+
+  screen.getByText('Tower 2 · Wide neutral')
+  screen.getByText('Multi-grip bar')
+})
+
+test('one tap confirms set 1, starts rest and readies set 2 beside the previous workout', async () => {
+  const { tap } = openTraining()
+  await tap('Start workout')
+
+  await tap('Log set 1')
+
+  screen.getByText('1 logged')
+  screen.getByText('50 kg × 8')
+  screen.getByText('Last time · 50 kg × 8 / 8 / 7')
+  screen.getByRole('timer', { name: 'Rest remaining' })
+  screen.getByRole('button', { name: 'Log set 2' })
+  expect(screen.getAllByText('Planned')).toHaveLength(2)
+})
+
+test('a 35 kg × 6 drop stays under set 1 and leaves set 2 ready at 50 kg', async () => {
+  const { tap } = openTraining()
+  await tap('Start workout')
+  await tap('Log set 1')
+
+  await tap('Drop on set 1')
+  await tap('Log drop')
+
+  const first = screen.getByRole('listitem', { name: 'Set 1' })
+  within(first).getByText('Drop 1')
+  within(first).getByText('35 kg × 6')
+  screen.getByText('1 logged')
+  screen.getByRole('button', { name: 'Log set 2' })
+  expect(
+    screen.getByRole('spinbutton', { name: 'Weight in kg' }),
+  ).toHaveProperty('value', '50')
+})
+
+test('a rejected local save leaves the active set and rep edit ready to retry', async () => {
+  const user = userEvent.setup()
+  const save = vi
+    .fn()
+    .mockResolvedValueOnce(undefined)
+    .mockRejectedValueOnce(new Error('Full'))
+  render(<Training save={save} />)
+
+  await user.click(screen.getByRole('button', { name: 'Start workout' }))
+  await user.click(screen.getByRole('button', { name: 'Decrease reps' }))
+  await user.click(screen.getByRole('button', { name: 'Log set 1' }))
+
+  expect((await screen.findByRole('alert')).textContent).toMatch(/try again/i)
+  screen.getByText('0 logged')
+  expect(screen.getByRole('spinbutton', { name: 'Reps' })).toHaveProperty(
+    'value',
+    '7',
+  )
 })
 
 function openLog() {
