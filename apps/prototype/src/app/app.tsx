@@ -26,9 +26,6 @@ import {
   ReadingAccountContext,
   ReadingSettings,
 } from './reading-settings'
-import { RouteLoading } from './route-loading'
-import { ReaderLayout } from '../../quran/reader-layout'
-import { WordSourcesHeader } from '../../quran/word-sources-header'
 import { ReaderAccount, type ReaderAuth } from './reader-account'
 import { prototypeShellClassName } from './prototype-shell'
 
@@ -127,6 +124,9 @@ export default function App({
     if (profileSignInHref) window.location.replace(profileSignInHref)
   }, [profileSignInHref])
 
+  // Word Sources also receives sign-in returns for every other prototype.
+  if (authLoading && route === 'quran-translation-grammar') return null
+
   return (
     <PrototypeLayout
       session={session}
@@ -147,7 +147,11 @@ export default function App({
 
 function ReadingRoute(props: Parameters<typeof PrototypeRoute>[0]) {
   const { auth, session, route } = props
-  const content = <PrototypeRoute {...props} />
+  const content = (
+    <Suspense fallback={null}>
+      <PrototypeRoute {...props} />
+    </Suspense>
+  )
 
   if (
     !route ||
@@ -167,12 +171,7 @@ function ReadingRoute(props: Parameters<typeof PrototypeRoute>[0]) {
   )
     return content
 
-  if (!session)
-    return (
-      <main>
-        <p role="status">Loading account…</p>
-      </main>
-    )
+  if (!session) return null
   if (session.status === 'guest' || !auth?.reading) return content
 
   return (
@@ -214,10 +213,12 @@ function AccountPage({
     ? 'Back to the word'
     : (returnTo?.label ?? 'Back to prototypes')
 
+  if (!accountSession) return null
+
   if (vocabularySignIn) {
     return (
       <VocabularySignIn
-        key={accountSession?.status ?? 'guest'}
+        key={accountSession.status}
         title={title}
         auth={auth}
         session={accountSession}
@@ -270,13 +271,7 @@ function AccountPage({
         </p>
       )}
 
-      {!accountSession && (
-        <p role="status">
-          {route === 'profile' ? 'Loading profile…' : 'Loading sign-in…'}
-        </p>
-      )}
-
-      {accountSession && auth && (
+      {auth && (
         <ReaderAccount
           auth={auth}
           session={accountSession}
@@ -284,9 +279,7 @@ function AccountPage({
         />
       )}
 
-      {accountSession && !auth && (
-        <p role="status">Sign-in is currently unavailable.</p>
-      )}
+      {!auth && <p role="status">Sign-in is currently unavailable.</p>}
 
       <a
         className="inline-flex min-h-11 items-center text-ui-primary underline focus-visible:outline-3 focus-visible:outline-solid focus-visible:outline-offset-3 focus-visible:outline-ui-focus"
@@ -315,174 +308,47 @@ function PrototypeRoute({
   const accountId =
     session?.status === 'authenticated' ? session.identity.id : undefined
 
-  if (route === 'recitation-library') {
-    return (
-      <Suspense
-        fallback={
-          <RouteLoading
-            title="Recitation Library"
-            message="Loading Recitation Library…"
-          />
-        }
-      >
-        <RecitationLibrary />
-      </Suspense>
-    )
-  }
+  if (route === 'recitation-library') return <RecitationLibrary />
 
   if (route === 'hifz-revision-planner') {
     return (
-      <Suspense
-        fallback={
-          <RouteLoading
-            title="Hifz Revision Planner"
-            message="Loading Hifz Revision Planner…"
-          />
-        }
-      >
-        <RecitationBook
-          accountId={accountId}
-          getToken={auth?.getAccountAccessToken}
-        />
-      </Suspense>
+      <RecitationBook
+        accountId={accountId}
+        getToken={auth?.getAccountAccessToken}
+      />
     )
   }
 
   if (route === 'quran-questions-recall') {
     return (
-      <Suspense
-        fallback={
-          <RouteLoading
-            title="Quran Questions & Recall"
-            message="Loading Quran Questions & Recall…"
-          />
-        }
-      >
-        <QuranQuestionsRecallPage
-          getAccessToken={auth?.getAccountAccessToken}
-        />
-      </Suspense>
+      <QuranQuestionsRecallPage getAccessToken={auth?.getAccountAccessToken} />
     )
   }
 
   if (route === 'vocabulary-library') {
-    return (
-      <Suspense
-        fallback={
-          <RouteLoading
-            title="Learned vocabulary"
-            message="Loading vocabulary library…"
-          />
-        }
-      >
-        <VocabularyLibrary getAccessToken={auth?.getAccountAccessToken} />
-      </Suspense>
-    )
+    return <VocabularyLibrary getAccessToken={auth?.getAccountAccessToken} />
   }
 
-  if (route === 'vocabulary-search') {
-    return (
-      <Suspense
-        fallback={
-          <RouteLoading title="Search Quran" message="Loading search…" />
-        }
-      >
-        <VocabularySearch />
-      </Suspense>
-    )
-  }
-
-  if (route === 'surahs') {
-    return (
-      <Suspense
-        fallback={<RouteLoading title="Chapters" message="Loading chapters…" />}
-      >
-        <Surahs />
-      </Suspense>
-    )
-  }
+  if (route === 'vocabulary-search') return <VocabularySearch />
+  if (route === 'surahs') return <Surahs />
 
   if (route === 'quran-vocabulary-tracker') {
     return (
-      <Suspense
-        fallback={
-          <RouteLoading
-            title="Quran Vocabulary Tracker"
-            message="Loading reader…"
-          />
-        }
-      >
-        <VocabularyReader
-          key={accountId ?? 'guest'}
-          getAccessToken={auth?.getAccountAccessToken}
-        />
-      </Suspense>
+      <VocabularyReader
+        key={accountId ?? 'guest'}
+        getAccessToken={auth?.getAccountAccessToken}
+      />
     )
   }
 
-  if (route === 'qul-resource-browser') {
-    return (
-      <Suspense
-        fallback={
-          <RouteLoading title="QUL Explorer" message="Loading QUL Explorer…" />
-        }
-      >
-        <QulResourceBrowser />
-      </Suspense>
-    )
-  }
-
-  if (route === 'quran-com-content-explorer') {
-    return (
-      <Suspense
-        fallback={
-          <RouteLoading
-            title="Quran.com Explorer"
-            message="Opening the Mushaf…"
-          />
-        }
-      >
-        <QuranComContentExplorer />
-      </Suspense>
-    )
-  }
-
-  if (route === 'digitalkhatt') {
-    return (
-      <Suspense
-        fallback={<RouteLoading title="DigitalKhatt" message="Opening page…" />}
-      >
-        <DigitalKhatt />
-      </Suspense>
-    )
-  }
-
-  if (route === 'mushaf-reader') {
-    return (
-      <Suspense
-        fallback={
-          <RouteLoading
-            title="Mushaf Reader"
-            message="Loading Mushaf Reader…"
-          />
-        }
-      >
-        <MushafReader />
-      </Suspense>
-    )
-  }
+  if (route === 'qul-resource-browser') return <QulResourceBrowser />
+  if (route === 'quran-com-content-explorer') return <QuranComContentExplorer />
+  if (route === 'digitalkhatt') return <DigitalKhatt />
+  if (route === 'mushaf-reader') return <MushafReader />
 
   if (route === 'quran-translation-grammar') {
     return (
-      <Suspense
-        fallback={
-          <ReaderLayout showSources={false}>
-            <WordSourcesHeader />
-
-            <p role="status">Loading Quran Word Sources…</p>
-          </ReaderLayout>
-        }
-      >
+      <>
         <ReadingAccountContext
           value={
             accountId && auth?.reading
@@ -496,51 +362,13 @@ function PrototypeRoute({
         {(auth?.callback || auth?.deletionCallback) && (
           <ReaderAccount auth={auth} session={session} />
         )}
-      </Suspense>
+      </>
     )
   }
 
-  if (route === 'hifdh-companion') {
-    return (
-      <Suspense
-        fallback={
-          <RouteLoading
-            title="Hifdh Companion"
-            message="Loading Hifdh Companion…"
-          />
-        }
-      >
-        <Companion />
-      </Suspense>
-    )
-  }
-
-  if (route === 'tilawa-lab') {
-    return (
-      <Suspense
-        fallback={
-          <RouteLoading title="Tilawa Lab" message="Loading Tilawa Lab…" />
-        }
-      >
-        <TilawaLab />
-      </Suspense>
-    )
-  }
-
-  if (route === 'quran-word-root-coverage') {
-    return (
-      <Suspense
-        fallback={
-          <RouteLoading
-            title="Quran Word & Root Coverage"
-            message="Loading coverage…"
-          />
-        }
-      >
-        <QuranWordRootCoverage />
-      </Suspense>
-    )
-  }
+  if (route === 'hifdh-companion') return <Companion />
+  if (route === 'tilawa-lab') return <TilawaLab />
+  if (route === 'quran-word-root-coverage') return <QuranWordRootCoverage />
 
   return <PrototypeHome />
 }

@@ -15,6 +15,14 @@ To save the whole collection on iPhone, open [Prototype home](https://usmaanalii
 | <img src="src/app/logos/listening.svg" width="22" height="22" alt="" align="absmiddle"> [Recitation Library](recitation-library/README.md)              | Find recordings by aayah, words or reciter.         | [Import a Voice Memo](recitation-library/README.md#import-a-voice-memo) |
 | <img src="src/app/logos/library.svg" width="22" height="22" alt="" align="absmiddle"> [Quran Questions & Recall](quran-questions-recall/README.md)      | Save questions, practise recall and track mistakes. | [Storage and behaviour](quran-questions-recall/reference.md)            |
 
+## Opening a tool
+
+1. Tap a tool or open its direct link. On slower connections, you’ll see the green and gold Prototypes icon above a moving line. With reduced motion or forced colours, **Opening…** replaces the line.
+2. The tool appears as soon as it’s ready. If you sign in from a tool, you can see the same screen on the way back.
+
+<img src="screenshots/opening.png" width="195" alt="Prototypes icon and loading indicator centred on the screen.">
+<img src="screenshots/opening-reduced.png" width="195" alt="The same icon with Opening… underneath and no animation.">
+
 ## If a tool stops working
 
 Look for the tool’s name and logo. **Try again** has keyboard focus. In Hifdh Companion and Tilawa Lab, it sits at the bottom where you normally start reciting.
@@ -104,7 +112,7 @@ Use [MushafPage](../../docs/prototype/mushaf.md#compose-a-mushaf-page) to embed 
 
 Use the [route structure guide](../../docs/application-architecture.md#prototype-route-structure) to decide which files belong together and when to share code. See [Reader and Vocabulary](../../docs/prototype/reader.md#shared-chapters-and-search) for an example.
 
-1. Follow [Quran Word & Root Coverage](quran-word-root-coverage/). Add `<route>/index.html` loading `/src/main.tsx`, the page, fixtures and Vitest tests together. Register the HTML in [Vite](vite.config.ts) and check TypeScript and test discovery.
+1. Follow [Quran Word & Root Coverage](quran-word-root-coverage/). Add `<route>/index.html` loading `/src/main.tsx`, the page, fixtures and Vitest tests together. Register the HTML in [Vite](vite.config.ts) and check TypeScript and test discovery. Keep `<div id="root"></div>` empty so Vite can add the [shared opening screen](src/app/route-loading.html). It stays visible until React renders content. Browsers with the Navigation API also show it while waiting for the next tool’s HTML.
 2. Add the lazy route in [app.tsx](src/app/app.tsx) and link it from [Prototype home](src/app/prototype-home.tsx). Use the shared layout and [action labels](../../packages/ui/README.md#icons-and-actions).
 3. Register Tailwind sources in [the app stylesheet](src/app/styles.css) and [Storybook](../../packages/ui/.storybook/styles.css) for stories. Add the [catalogue entry](../../packages/ui/.storybook/prototypes) with `PrototypeStoryLink` and [component examples](../../docs/component-development.md#stories).
 4. Check direct loading and refresh of `/personal-tools/<route>/` in the built site. When moving a route, compare generated CSS and story IDs against the previous build under the same conditions. Routing can pass with missing styles. Update the route table above.

@@ -186,15 +186,17 @@ describe('Prototype navigation', () => {
     ).toBeVisible()
   })
 
-  it('shows a loading status while Profile waits for the account', () => {
-    window.history.pushState({}, '', `${import.meta.env.BASE_URL}profile/`)
-    render(<App authLoading />)
+  it.each(['profile', 'sign-in', 'mushaf-reader', 'quran-translation-grammar'])(
+    'leaves the opening screen in place while %s waits for the account',
+    async (route) => {
+      window.history.pushState({}, '', `${import.meta.env.BASE_URL}${route}/`)
 
-    expect(screen.getByRole('status')).toHaveTextContent('Loading profile…')
-    expect(
-      screen.queryByRole('link', { name: 'Continue to sign in' }),
-    ).not.toBeInTheDocument()
-  })
+      const { container } = render(<App authLoading />)
+      await act(() => vi.dynamicImportSettled())
+
+      expect(container).toBeEmptyDOMElement()
+    },
+  )
 
   it('shows the reader’s initial in the Profile link', async () => {
     window.history.pushState(

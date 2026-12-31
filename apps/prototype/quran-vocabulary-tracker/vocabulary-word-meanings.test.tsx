@@ -48,6 +48,8 @@ describe('Vocabulary reader', () => {
     )
 
     renderAtPath('/personal-tools/quran-vocabulary-tracker/?page=1')
+    await act(() => vi.dynamicImportSettled())
+
     await user.click(await screen.findByRole('button', { name: 'بِسۡمِ' }))
     await waitFor(() => expect(request).toHaveBeenCalledTimes(1))
     await user.click(screen.getByRole('button', { name: 'Next word' }))

@@ -17,7 +17,7 @@ export function VocabularySignIn({
 }: {
   readonly title: string
   readonly auth: ReaderAuth | undefined
-  readonly session: Session | undefined
+  readonly session: Session
   readonly returnHref: string
   readonly returnLabel: string
   readonly context?: ReactNode
@@ -56,9 +56,7 @@ export function VocabularySignIn({
           </>
         )}
 
-        {!session && <p role="status">Loading sign-in…</p>}
-
-        {session && auth && (
+        {auth && (
           <ReaderAccount
             auth={auth}
             session={session}
@@ -68,9 +66,7 @@ export function VocabularySignIn({
           />
         )}
 
-        {session && !auth && (
-          <p role="status">Sign-in is currently unavailable.</p>
-        )}
+        {!auth && <p role="status">Sign-in is currently unavailable.</p>}
       </main>
     </div>
   )
