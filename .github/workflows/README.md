@@ -33,6 +33,8 @@ For rotation, create a 90-day [scoped token](https://supabase.com/dashboard/acco
 
 ### Check a preview against shared QA
 
+For this rehearsal, compare the first **Shared QA** summary with the one after Vercel finishes. After closing the draft, confirm that QA removed its Reader origin and sign-in callback.
+
 After access sync, find the PR and commit in the **Shared QA** summary. A green job can include waiting or partial previews.
 
 - **Waiting for Vercel** means the current commit has no matching Ready deployment yet.
