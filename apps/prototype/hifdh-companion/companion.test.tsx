@@ -20,6 +20,7 @@ import type {
   PositionCandidate,
   PositionEvent,
 } from '@tilawa/core'
+import { buildPlan } from '../src/features/recitation/recall'
 import Companion from './companion'
 import { SessionReview } from './review'
 
@@ -110,7 +111,7 @@ function servePages(...pages: number[]) {
   }
 }
 
-async function preparePassage(mode: 'passage' | 'page' = 'passage') {
+async function preparePassage(mode: 'passage' | 'page' | 'range' = 'passage') {
   vi.stubGlobal(
     'AudioContext',
     class {
@@ -118,7 +119,8 @@ async function preparePassage(mode: 'passage' | 'page' = 'passage') {
       async close() {}
     },
   )
-  servePages(604)
+  if (mode === 'range') servePages(602, 603, 604)
+  else servePages(604)
   onTestFinished(() => {
     localStorage.clear()
     vi.useRealTimers()
@@ -133,9 +135,15 @@ async function preparePassage(mode: 'passage' | 'page' = 'passage') {
   const user = userEvent.setup()
   render(<Companion />)
 
-  if (mode === 'page') {
+  if (mode !== 'passage') {
     await user.click(screen.getByRole('button', { name: /Al-Ikhlas/ }))
     await user.click(screen.getByRole('button', { name: 'Page' }))
+    if (mode === 'range') {
+      const page = screen.getByLabelText('Page number')
+      await user.clear(page)
+      await user.type(page, '602')
+      await user.type(screen.getByLabelText('Through page'), '604')
+    }
     await user.click(screen.getByRole('button', { name: 'Done' }))
   }
 
@@ -1240,4 +1248,79 @@ it('compares only tracked full reads and updates the page count when a hint is c
   expect(screen.getByText('Compared with your last full read')).toBeVisible()
   expect(screen.getByText('1 fewer')).toBeVisible()
   expect(screen.getByText('2s less')).toBeVisible()
+})
+
+it('hides the quick action after speech and lets the reciter remove an earlier mark without losing the latest one', async () => {
+  await startReciting()
+  click('Hint')
+  expect(screen.getByText('Marked for review')).toBeVisible()
+  hear(1)
+  expect(screen.queryByText('Marked for review')).not.toBeInTheDocument()
+  click('Hint')
+  hear(3)
+  click('Hide page controls')
+  const earlier = /Remove mark.*aayah 1, word 1/i
+  fireEvent.click(screen.getByRole('button', { name: earlier }))
+  expect(
+    screen.getByRole('button', { name: 'Show page controls' }),
+  ).toBeInTheDocument()
+  expect(screen.getByText('قُلۡ')).toBeInTheDocument()
+  expect(
+    screen.queryByRole('button', { name: earlier }),
+  ).not.toBeInTheDocument()
+  click('Restore')
+  expect(screen.getByRole('button', { name: earlier })).toBeVisible()
+  fireEvent.click(screen.getByRole('button', { name: earlier }))
+  hear(4)
+  expect(screen.queryByText('Removed from review')).not.toBeInTheDocument()
+  click('Show page controls')
+  await act(async () => click('Finish'))
+  expect(screen.getByRole('mark')).toHaveTextContent('هُوَ')
+})
+
+it('browses only recited pages while paused, clears a past mark and resumes at the live word', async () => {
+  const start = await preparePassage('range')
+  await act(async () => fireEvent.click(start))
+  click('Show page controls')
+  click('Hint')
+  act(() => {
+    for (const ref of buildPlan(602, 'qul-1405h').words) {
+      const [surah, ayah, word] = ref.split(':')
+      hear({ surah: Number(surah), ayah: Number(ayah), word: Number(word) })
+    }
+  })
+  hear({ surah: 109, ayah: 1, word: 1 })
+  click('Pause')
+  vi.useRealTimers()
+  async function swipe(number: number, delta: number) {
+    const region = await screen.findByRole('region', { name: `Page ${number}` })
+    fireEvent.touchStart(region, { touches: [{ clientX: 160, clientY: 60 }] })
+    fireEvent.touchEnd(region, {
+      touches: [],
+      changedTouches: [{ clientX: 160 + delta, clientY: 60 }],
+    })
+  }
+  await swipe(603, 100)
+  expect(
+    screen.getByRole('button', { name: 'Next recited page' }),
+  ).toBeDisabled()
+  await swipe(603, -100)
+  await swipe(602, -100)
+  expect(
+    screen.getByRole('button', { name: 'Previous recited page' }),
+  ).toBeDisabled()
+  expect(screen.getByText('Tap a mark to remove it')).toBeVisible()
+  fireEvent.click(await screen.findByRole('button', { name: /Remove mark/i }))
+  expect(sdk.getAudioTracks()[0]?.enabled).toBe(false)
+  await swipe(602, 100)
+  await screen.findByRole('region', { name: 'Page 603' })
+  click('Previous recited page')
+  await screen.findByRole('region', { name: 'Page 602' })
+  click('Resume')
+  const current = await screen.findByRole('region', { name: 'Page 603' })
+  expect(within(current).queryByText('يَٰٓأَيُّهَا')).not.toBeInTheDocument()
+  hear({ surah: 109, ayah: 1, word: 2 })
+  expect(within(current).getByText('يَٰٓأَيُّهَا')).toBeInTheDocument()
+  click('Finish')
+  expect(screen.getByText('No hints used this session.')).toBeVisible()
 })

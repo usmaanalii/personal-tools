@@ -38,7 +38,7 @@ import {
   type MushafPageProps,
 } from '../src/features/mushaf/mushaf-page'
 import { ReadingPage } from '../src/features/mushaf/reading-page'
-import { Icon } from '@scratch-pages/ui'
+import { Icon, IconButton } from '@scratch-pages/ui'
 import { useSelection } from '../src/features/recitation/selection'
 import {
   usePrototypeSession,
@@ -195,7 +195,13 @@ type Session = {
   readonly pending?: 'waiting' | 'ready' | undefined
   readonly progress: ReadingPosition
   readonly hints: readonly WordReference[]
-  readonly removed?: WordReference | undefined
+  readonly notice?:
+    | {
+        readonly word: WordReference
+        readonly removedAt?: number
+        readonly restorePractice?: boolean
+      }
+    | undefined
   readonly boundaries: Boundaries
   readonly heard: ReadonlySet<string>
   readonly clock: ReturnType<typeof startClock>
@@ -223,6 +229,12 @@ function track(
   const key = `${s}:${a}`
   const surah = Number(s)
   const spoken = progress.current === ref && !progress.hint
+  // Resume speech dismisses the action while keeping the mark available.
+  if (
+    spoken &&
+    (session.progress.hint || progress.through !== session.progress.through)
+  )
+    next.notice = undefined
   if (spoken && !session.heard.has(key))
     next.heard = new Set(session.heard).add(key)
 
@@ -263,7 +275,8 @@ function Recorder({ owner }: { readonly owner: string | undefined }) {
     round: number
     total: number
   }>()
-  const [paused, setPaused] = useState(false)
+  const [pausedPage, setPausedPage] = useState<number>()
+  const paused = pausedPage !== undefined
   const { engine, busy, error, setError, prepare } = useEngine()
   const [phase, setPhase] = useState<
     'ready' | 'starting' | 'listening' | 'review' | 'summary' | 'history'
@@ -309,11 +322,29 @@ function Recorder({ owner }: { readonly owner: string | undefined }) {
   const saved = sessions.find((item) => item.id === savedId)
   const { autoPractice, enabled, seconds, changePreferences } =
     useHintPreferences()
-  const [{ progress, hints, pending, clock, removed, boundaries }, setSession] =
+  const [{ progress, hints, pending, clock, notice, boundaries }, setSession] =
     useState(() => initialSession(0))
   const [loaded, setLoaded] = useState<number>()
   const position = plan.words[Math.max(0, progress.through)]
-  const number = position ? plan.pageOf(position) : 1
+  const livePage = position ? plan.pageOf(position) : 1
+  const number = pausedPage ?? livePage
+  const firstPage = plan.words[0] ? plan.pageOf(plan.words[0]) : livePage
+  const canBrowse = paused && livePage > firstPage
+  const hasPageMarks =
+    paused && hints.some((ref) => plan.pageOf(ref) === number)
+
+  function browsePage(destination: number | undefined) {
+    if (
+      !canBrowse ||
+      !destination ||
+      destination < firstPage ||
+      destination > livePage
+    )
+      return
+    setPausedPage(destination)
+    setSession((prev) => ({ ...prev, notice: undefined }))
+  }
+
   const label =
     !active && page && last > number
       ? `Pages ${number}–${last}`
@@ -324,7 +355,6 @@ function Recorder({ owner }: { readonly owner: string | undefined }) {
   const microphone = useRef<MediaStream | null>(null)
   const [practising, setPractising] = useState(false)
   const latest = hints.at(-1)
-  const quickMark = removed ?? latest
   const verse = latest?.slice(0, latest.lastIndexOf(':'))
   const [editing, setEditing] = useState(false)
   const [hidden, setHidden] = useState(document.visibilityState === 'hidden')
@@ -361,7 +391,7 @@ function Recorder({ owner }: { readonly owner: string | undefined }) {
   function reset() {
     setLoaded(undefined)
     setSession(initialSession(0))
-    setPaused(false)
+    setPausedPage(undefined)
     setSavedId(undefined)
     setLastDeletedId(undefined)
     setSelectedPage(undefined)
@@ -373,7 +403,7 @@ function Recorder({ owner }: { readonly owner: string | undefined }) {
   function finish() {
     stop.current()
     setError('')
-    setPaused(false)
+    setPausedPage(undefined)
     if (exercise) {
       if (exercise.round < exercise.total && !paused && !error) {
         setExercise({ ...exercise, round: exercise.round + 1 })
@@ -398,24 +428,36 @@ function Recorder({ owner }: { readonly owner: string | undefined }) {
     setPhase(saved.reads.some((r) => r.complete) ? 'summary' : 'review')
   }
 
-  function undo() {
+  function toggleMark(word: WordReference) {
     setSession((prev) => {
-      if (prev.removed)
+      const index = prev.hints.indexOf(word)
+      if (index < 0) {
+        const prior = prev.notice
+        if (prior?.word !== word || prior.removedAt === undefined) return prev
+        const hints = [...prev.hints]
+        hints.splice(prior.removedAt, 0, word)
         return {
           ...prev,
-          removed: undefined,
-          hints: [...prev.hints, prev.removed],
-          pending: autoPractice ? 'waiting' : undefined,
+          notice: { word },
+          hints,
+          pending:
+            autoPractice && prior.restorePractice ? 'waiting' : prev.pending,
         }
-      const word = prev.hints.at(-1)
-      if (!word) return prev
-      const rest = prev.hints.slice(0, -1)
+      }
+
+      const remaining = prev.hints.filter((ref) => ref !== word)
       const prefix = word.slice(0, word.lastIndexOf(':') + 1)
+      const cancelPractice =
+        index === prev.hints.length - 1 && !remaining.at(-1)?.startsWith(prefix)
       return {
         ...prev,
-        removed: word,
-        hints: rest,
-        pending: rest.at(-1)?.startsWith(prefix) ? prev.pending : undefined,
+        notice: {
+          word,
+          removedAt: index,
+          restorePractice: cancelPractice && !!prev.pending,
+        },
+        hints: remaining,
+        pending: cancelPractice ? undefined : prev.pending,
       }
     })
   }
@@ -559,7 +601,7 @@ function Recorder({ owner }: { readonly owner: string | undefined }) {
 
       return {
         ...track(previous, plan, next, now),
-        removed: undefined,
+        notice: { word: next.hint },
         hints: [...otherHints, next.hint],
         pending: autoPractice ? 'waiting' : undefined,
       }
@@ -595,7 +637,7 @@ function Recorder({ owner }: { readonly owner: string | undefined }) {
   // Follow the current line when the full-size print needs to scroll.
   useLayoutEffect(() => {
     const area = readingArea.current
-    if (!reading || !area || loaded !== number) return
+    if (!reading || paused || !area || loaded !== number) return
     if (!progress.current && !progress.hint) return
 
     const selector = progress.hint ? '[data-hint=true]' : '[aria-current=true]'
@@ -607,7 +649,7 @@ function Recorder({ owner }: { readonly owner: string | undefined }) {
     followLine()
     window.addEventListener('resize', followLine)
     return () => window.removeEventListener('resize', followLine)
-  }, [number, loaded, progress.current, progress.hint, reading])
+  }, [number, loaded, progress.current, progress.hint, reading, paused])
 
   const pageProps: MushafPageProps = {
     number,
@@ -615,7 +657,10 @@ function Recorder({ owner }: { readonly owner: string | undefined }) {
     onPageReady: (page) => setLoaded(page.number),
     recall: {
       ...progress,
-      ...(removed && removed === progress.hint ? { hint: undefined } : {}),
+      hint:
+        progress.hint && hints.includes(progress.hint)
+          ? progress.hint
+          : undefined,
       showSurahOpenings: reading,
       visible: new Set(plan.words.slice(0, progress.through + 1)),
     },
@@ -660,7 +705,13 @@ function Recorder({ owner }: { readonly owner: string | undefined }) {
                 {exercise && ` · ${exercise.round}/${exercise.total}`}
               </h2>
 
-              {reading && <Timer clock={clock} paused={paused} />}
+              {reading && (
+                <Timer
+                  clock={clock}
+                  paused={paused}
+                  hasPageMarks={hasPageMarks}
+                />
+              )}
             </div>
           ) : (
             <button
@@ -848,10 +899,28 @@ function Recorder({ owner }: { readonly owner: string | undefined }) {
           <div
             key={number}
             ref={readingArea}
-            className="flex flex-1 flex-col overflow-y-auto scroll-py-2 [&>div]:[container-type:normal] [&>div]:[--mushaf-available-height:100dvh]"
+            className="flex flex-1 flex-col overflow-y-auto scroll-py-2 [&>div]:items-start [&>div]:[container-type:normal] [&>div]:[--mushaf-available-height:100dvh]"
           >
             <ReadingPage
               {...pageProps}
+              onPageSwipe={canBrowse ? browsePage : undefined}
+              highlightedWords={hints}
+              renderHighlightedWord={(ref, text, content) => {
+                const [surah, aayah, word] = ref.split(':')
+                return (
+                  <span className="relative rounded-sm bg-amber-200 text-stone-950 underline decoration-amber-800 underline-offset-4">
+                    {content}
+
+                    <button
+                      type="button"
+                      aria-label={`Remove mark · ${chapters[Number(surah) - 1]} · aayah ${aayah}, word ${word} · ${text}`}
+                      lang="en"
+                      className="pointer-events-auto absolute top-1/2 left-1/2 h-11 w-full min-w-11 -translate-x-1/2 -translate-y-1/2 border-0 bg-transparent p-0"
+                      onClick={() => toggleMark(ref)}
+                    />
+                  </span>
+                )
+              }}
               controlsOpen={controlsOpen}
               setControlsOpen={setControlsOpen}
             />
@@ -864,8 +933,12 @@ function Recorder({ owner }: { readonly owner: string | undefined }) {
           </div>
         )}
 
-        {reading && quickMark && (
-          <QuickUndo word={quickMark} removed={!!removed} toggle={undo} />
+        {reading && notice && (
+          <QuickUndo
+            word={notice.word}
+            removed={notice.removedAt !== undefined}
+            toggle={() => toggleMark(notice.word)}
+          />
         )}
 
         {!choosing && (
@@ -969,7 +1042,7 @@ function Recorder({ owner }: { readonly owner: string | undefined }) {
                     type="button"
                     onClick={() => {
                       mute(!paused)
-                      setPaused(!paused)
+                      setPausedPage(paused ? undefined : livePage)
                       setControlsOpen(true)
                     }}
                     className="flex grow items-center justify-center gap-1 border-0 bg-green-900 px-2 text-base text-white"
@@ -996,24 +1069,42 @@ function Recorder({ owner }: { readonly owner: string | undefined }) {
                   />
                 )}
 
-                <Delay
-                  autoPractice={autoPractice}
-                  togglePractice={() => {
-                    changePreferences({ autoPractice: !autoPractice })
-                    setSession((previous) => ({
-                      ...previous,
-                      pending: undefined,
-                    }))
-                  }}
-                  enabled={enabled}
-                  toggle={() => changePreferences({ enabled: !enabled })}
-                  seconds={seconds}
-                  change={(seconds) => changePreferences({ seconds })}
-                  open={editing}
-                  setOpen={setEditing}
-                />
+                {canBrowse ? (
+                  <>
+                    <IconButton
+                      icon="previous"
+                      label="Next recited page"
+                      disabled={number === livePage}
+                      onClick={() => browsePage(number + 1)}
+                    />
 
-                {phase === 'listening' && (
+                    <IconButton
+                      icon="next"
+                      label="Previous recited page"
+                      disabled={number === firstPage}
+                      onClick={() => browsePage(number - 1)}
+                    />
+                  </>
+                ) : (
+                  <Delay
+                    autoPractice={autoPractice}
+                    togglePractice={() => {
+                      changePreferences({ autoPractice: !autoPractice })
+                      setSession((previous) => ({
+                        ...previous,
+                        pending: undefined,
+                      }))
+                    }}
+                    enabled={enabled}
+                    toggle={() => changePreferences({ enabled: !enabled })}
+                    seconds={seconds}
+                    change={(seconds) => changePreferences({ seconds })}
+                    open={editing}
+                    setOpen={setEditing}
+                  />
+                )}
+
+                {phase === 'listening' && !canBrowse && (
                   <button
                     type="button"
                     disabled={!canHint}

@@ -17,15 +17,24 @@ The default Mushaf is QUL 1405H. If you have a saved edition, Companion uses you
 ## Recite hands-free
 
 1. Tap the delay (initially **5s**) or **Off** to set a delay of 1 to 60 seconds. This browser remembers the delay and both **Automatic hints** and **Practise after hints** switches across sessions, including offline. If storage is unavailable, changes last for the current session. Tap **Done**.
-2. Tap **Start reciting** and allow microphone access. Both bars disappear. Tap anywhere on the page to show them and tap again to hide them. The printed words stay in place when the controls appear. If the page is taller than the space between the bars, it scrolls to follow the current line.
+2. Tap **Start reciting** and allow microphone access. Both bars disappear. Tap an unmarked area to show them and tap again to hide them. The printed words stay in place when the controls appear. If the page is taller than the space between the bars, it scrolls to follow the current line.
 3. Repeat a phrase within the current aayah. When Tilawa recognises it, the underline moves back and later words in that aayah disappear. Once you reach the next aayah, repeating an earlier one leaves completed aayaat visible.
 4. Skip from the first aayah to the third. The page should hold at the gap. Return to the missing words, or pause for the configured delay to see one word. Each further pause of that length reveals one more word.
 5. Tap the page and choose **Hint** for immediate help, even with automatic hints off. Opening the delay settings pauses the timer. Returning from a hidden tab starts a fresh interval.
 6. Tap **Pause** to mute the microphone and freeze the timer, hints and tracking. **Resume** continues from the same place with a fresh hint interval. The start time is when listening began.
-7. Tap **Undo mark** under the page, even with the controls hidden. The word stays visible, the amber clears and the mark drops out of review. **Restore** brings it back until another hint appears.
 
-<img src="screenshots/paused.png" width="250" alt="Paused recitation with the microphone off, the active timer and Resume">
+## Clear a mark or look back while paused
+
+1. After a hint, tap **Undo mark** to clear it immediately. If you keep reciting, the prompt disappears as soon as the tracker picks up your reading. The word stays highlighted for review. Only words you confirm during review count towards mistake totals.
+2. Tap any amber, underlined word to remove its mark while listening or paused. The word stays visible. Tap **Restore** to put the mark back before continuing, getting another hint or changing pages.
+3. To try a longer session, select pages 418–419. After reaching page 419, tap **Pause**. Swipe left to page 418 and right to page 419, or use the arrows beside **Resume**. You can visit any page reached in this session. Words ahead of your position stay hidden.
+4. Tap **Resume** from either page. The Mushaf returns to where you paused. When you finish, check that only the marks you kept appear in review.
+
 <img src="screenshots/undo.png" width="250" alt="One-tap Undo mark below the Mushaf while the controls are hidden">
+<img src="screenshots/paused.png" width="250" alt="Paused on page 419 with two marked words, a frozen timer and page arrows">
+<img src="screenshots/paused-restore.png" width="250" alt="Page 418 with one remaining highlight and Restore for the mark just cleared">
+
+### Recite across surahs
 
 Companion tells Tilawa the first and last aayaat of your selection, even when a page spans several surahs. To try it, choose **Page** and enter **604**. When you start, the decorated surah names and unnumbered basmalahs appear in their printed positions. Recite Al-Ikhlas, then the basmalah and Al-Falaq. The tracker waits at the end of Al-Ikhlas until it recognises the opening of Al-Falaq. If you need a hint here, it reveals the first word of Al-Falaq. In Al-Fatihah, the basmalah is aayah 1 and appears word by word.
 

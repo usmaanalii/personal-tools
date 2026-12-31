@@ -771,7 +771,9 @@ function MushafLineContent({
           aria-current={recall.current === ref || undefined}
           data-hint={recall.hint === ref || undefined}
         >
-          {content}
+          {highlighted && !concealed && renderHighlightedWord
+            ? renderHighlightedWord(ref, text, content)
+            : content}
         </span>
       )
     }

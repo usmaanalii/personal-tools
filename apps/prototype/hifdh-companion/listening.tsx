@@ -6,9 +6,11 @@ import { displayTime, elapsed, timeOfDay, type Clock } from './recitations'
 export function Timer({
   clock,
   paused,
+  hasPageMarks,
 }: {
   readonly clock: Clock
   readonly paused: boolean
+  readonly hasPageMarks: boolean
 }) {
   const [now, setNow] = useState(Date.now)
   useEffect(() => {
@@ -25,7 +27,9 @@ export function Timer({
       <strong>{displayTime(elapsed(clock, now), true)}</strong>
 
       <span className="text-xs text-stone-600">
-        Started {timeOfDay(clock.start)}
+        {hasPageMarks
+          ? 'Tap a mark to remove it'
+          : `Started ${timeOfDay(clock.start)}`}
       </span>
     </div>
   )
