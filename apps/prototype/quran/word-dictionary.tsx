@@ -5,9 +5,9 @@ import type { LaneEntry } from '@scratch-pages/api-contracts/quran-lane'
 import { getLaneEvidence } from './lane-reading'
 import { DictionaryReview } from './dictionary-review'
 import { DictionarySources } from './word-tools'
+import { EntryExpansion } from '../src/features/quran/entry-expansion'
 import {
   EntryChoice,
-  EntryExpansion,
   EntryHeading,
   definitionStyle,
   getOpening,
