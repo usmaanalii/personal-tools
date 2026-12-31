@@ -41,7 +41,6 @@ const subjects = {
   page: 'the reader',
   vocabulary: 'the tracker',
   companion: 'practice',
-  qul: 'the resource browser',
   explorer: 'the explorer',
   digitalkhatt: 'DigitalKhatt',
   tilawa: 'practice',
@@ -60,7 +59,10 @@ function getFailureHeading(
       : 'This tool stopped working'
   if (downloadFailed && tool.logo === 'listening') return 'Library unavailable'
 
-  const subject = tool.logo === 'translation' ? tool.title : subjects[tool.logo]
+  const subject =
+    tool.logo === 'translation' || tool.logo === 'qul'
+      ? tool.title
+      : subjects[tool.logo]
 
   return downloadFailed
     ? `Couldn’t load ${subject}`

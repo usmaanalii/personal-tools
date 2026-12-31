@@ -160,7 +160,7 @@ export function EmailLinkForm({
                 </p>
               )}
 
-              <p id={`${id}-identity`} className="m-0 text-sm">
+              <p id={`${id}-identity`} className="m-0 text-sm text-pretty">
                 If you use the same verified address for Google and email, both
                 methods may sign you into the same account.
               </p>

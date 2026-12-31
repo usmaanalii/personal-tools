@@ -136,10 +136,6 @@ export function PrototypeHome() {
       className={`${prototypeShellClassName} grid min-h-dvh content-start bg-ui-background px-3 py-12 font-ui-body text-ui-foreground sm:content-center sm:px-6`}
     >
       <div className="mx-auto w-full max-w-[40rem]">
-        <p className="m-0 mb-3 text-xs font-bold tracking-widest text-ui-muted">
-          PERSONAL TOOLS
-        </p>
-
         <PrototypeTitleRow>
           <h1 className="m-0 flex items-center gap-2 font-ui-heading text-4xl leading-tight font-bold sm:gap-3 sm:text-5xl">
             <PrototypeLogo name="home" className="size-9 shrink-0 sm:size-12" />

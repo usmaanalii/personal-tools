@@ -12,6 +12,7 @@ import {
 } from './practice-words'
 import type { useVocabularyLearning } from '../use-vocabulary-learning'
 import { PracticeRound } from './practice-round'
+import { getReviewSelection, ReviewMode } from './review-mode'
 import type { MushafPageProps } from '@prototype/src/features/mushaf/mushaf-page'
 
 type PracticeProps = WordSource & {
@@ -26,7 +27,7 @@ type PracticeProps = WordSource & {
 
 type Selection = {
   readonly words: readonly Word[]
-  readonly inMushaf: boolean
+  readonly mode: ReviewMode
 }
 
 export function PagePractice(props: PracticeProps) {
@@ -40,7 +41,7 @@ export function PagePractice(props: PracticeProps) {
 
         return review.start(
           choice.words.map((word) => word.ref),
-          choice.inMushaf ? 'mushaf' : 'guided',
+          choice.mode,
         )
       },
       networkMode: 'always',
@@ -108,7 +109,8 @@ export function PagePractice(props: PracticeProps) {
           onFinish={props.onClose}
           selection={selection.words}
           words={words.data}
-          renderPassage={selection.inMushaf ? renderPassage : undefined}
+          mode={selection.mode}
+          renderPassage={renderPassage}
         />
       )}
 
@@ -174,13 +176,14 @@ function Picker({
   readonly onStart: (selection: Selection) => void
 }) {
   const [picked, setPicked] = useState<readonly Word[]>([])
-  const [inMushaf, setInMushaf] = useState(false)
+  const [mode, setMode] = useState<ReviewMode>('guided')
   const eligible = words.filter(
     (word) =>
       word.meaning &&
       (!learning.verifiedWords || learning.verifiedWords.has(word.ref)),
   )
   const selection = picked.filter((word) => eligible.includes(word))
+  const round = getReviewSelection(mode, selection, (word) => word.meaning)
 
   if (learning.verifying) return <p role="status">Loading words…</p>
 
@@ -216,7 +219,7 @@ function Picker({
         </output>
       </div>
 
-      <ReviewMode inMushaf={inMushaf} setInMushaf={setInMushaf} />
+      <ReviewMode mode={mode} setMode={setMode} notice={round.notice} />
 
       <div className="min-h-32 flex-1 overflow-y-auto">
         {eligible.map((word) => (
@@ -251,41 +254,11 @@ function Picker({
       </div>
 
       <Button
-        disabled={!selection.length || pending}
-        onClick={() => onStart({ words: selection, inMushaf })}
+        disabled={!round.words.length || pending}
+        onClick={() => onStart({ words: round.words, mode })}
       >
-        Start review
+        {round.label}
       </Button>
     </>
-  )
-}
-
-export function ReviewMode({
-  inMushaf,
-  setInMushaf,
-}: {
-  readonly inMushaf: boolean
-  readonly setInMushaf: (value: boolean) => void
-}) {
-  return (
-    <div className="grid grid-cols-2 gap-1 rounded-ui-control bg-ui-surface p-1">
-      <Button
-        variant="ghost"
-        size="compact"
-        aria-pressed={!inMushaf}
-        onClick={() => setInMushaf(false)}
-      >
-        Guided recall
-      </Button>
-
-      <Button
-        variant="ghost"
-        size="compact"
-        aria-pressed={inMushaf}
-        onClick={() => setInMushaf(true)}
-      >
-        In the Mushaf
-      </Button>
-    </div>
   )
 }
