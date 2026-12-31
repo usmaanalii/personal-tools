@@ -231,6 +231,20 @@ Log the second occurrence of the same word on page 1 on two dates. Expand the wo
 
 {{evidence: mistakes}}
 
+### D9 in the Mistake History story
+
+Open [Mistake History](?path=/story/quran-questions-recall--mistake-history). The story starts with two synthetic dates for ٱلرَّحِيمِ at 1:3:2. Choose **20 Dec 2026**, then **Mistake history** below the page. Focus returns to that date. Choose **+ Log** and select the same word to try the form.
+
+The owner chose **By word** after reviewing this first implementation. The updated story puts totals behind **Daily counts**, uses the whole date row to open a word and keeps the mistake type in the return footer. The local **Mistake history options** record compares the approved boards with the updated reader.
+
+### First implementation
+
+{{evidence: d9-log, d9-history, d9-word}}
+
+The sheet opens above or below the word on phones and to the right on desktop. **Save** stays in the header so it remains visible on short screens. The reader keeps its printed lines and marks the word in apricot with a sienna underline. These captures use the verified QUL 1405H page and full word reference in place of the board’s illustrative text.
+
+The daily bars use the reader’s sienna alongside numeric counts. Each group names the mistake type, word, count and status. The date rows use the browser’s saved calendar dates. The return control sits below the reader navigation with the edition, page, reference and selected date.
+
 ## Page and range practice
 
 **Page practice · [#264](https://github.com/usmaanalii/personal-tools/issues/264).** Try page 9 with two questions on aayah 58 and one each on 59 and 60. Tap a marker or the page count. Group prompts by opening words and count. Practise one, both on 58 or the full page. Advance in Mushaf order, count each question once and leave future answers covered. Report completion in the footer and return to reading. An empty page offers no empty session.

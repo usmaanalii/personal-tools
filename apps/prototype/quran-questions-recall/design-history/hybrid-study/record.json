@@ -1181,6 +1181,45 @@
       "file": "evidence/d7-after-1280.png",
       "alt": "Review turns groups the three selections under Passage comparisons with one save action.",
       "publication": "local"
+    },
+    {
+      "id": "d9-log",
+      "kind": "screenshot",
+      "phase": "final",
+      "capturedAt": "2026-12-30T17:22:14Z",
+      "revision": "f0a614ef05cb21c8eb60213414da904be0ffa6ab",
+      "state": "D9 · Record a mistake",
+      "viewport": "390 × 844 px",
+      "fixture": "Chromium · Mistake History story · synthetic 1:3:2 · QUL 1405H · local #284 changes on the recorded base",
+      "file": "evidence/d9-log.png",
+      "alt": "The sheet shows Forgotten word, 21 December and Add a note below the highlighted word.",
+      "publication": "local"
+    },
+    {
+      "id": "d9-history",
+      "kind": "screenshot",
+      "phase": "final",
+      "capturedAt": "2026-12-30T17:22:14Z",
+      "revision": "f0a614ef05cb21c8eb60213414da904be0ffa6ab",
+      "state": "D9 · Two dates for one word",
+      "viewport": "390 × 844 px",
+      "fixture": "Chromium · Mistake History story · synthetic 1:3:2 · QUL 1405H · local #284 changes on the recorded base",
+      "file": "evidence/d9-history.png",
+      "alt": "Daily counts and the expanded Forgotten word group with Open word for each date.",
+      "publication": "local"
+    },
+    {
+      "id": "d9-word",
+      "kind": "screenshot",
+      "phase": "final",
+      "capturedAt": "2026-12-30T17:22:14Z",
+      "revision": "f0a614ef05cb21c8eb60213414da904be0ffa6ab",
+      "state": "D9 · Return to 20 December",
+      "viewport": "390 × 844 px",
+      "fixture": "Chromium · Mistake History story · synthetic 1:3:2 · QUL 1405H · local #284 changes on the recorded base",
+      "file": "evidence/d9-word.png",
+      "alt": "The second ٱلرَّحِيمِ on page 1 with Mistake history and 20 December below the page.",
+      "publication": "local"
     }
   ]
 }

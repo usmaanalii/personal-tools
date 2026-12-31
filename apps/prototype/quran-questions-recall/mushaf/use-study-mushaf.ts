@@ -10,6 +10,7 @@ import { pageCount } from '../../src/features/mushaf/mushaf-pages'
 import { getQulPassagePage } from '../../src/features/mushaf/qul-passage-page'
 import type { StudyQuestion } from '@prototype/src/features/study/study-question-client'
 import type { StudyPassage } from '@prototype/src/features/study/study-passages'
+import type { Observation } from '../study-mistakes'
 import {
   getAayahReference,
   getPassagePages,
@@ -175,6 +176,24 @@ export function useStudyMushaf(
 
       return false
     }
+  }
+
+  async function openRecordedWord(item: Observation) {
+    cancelPageRequest()
+    const { edition, page: number, word } = item
+    const visible =
+      shownEdition === edition &&
+      shownPage === number &&
+      visibleWords.some(({ ref }) => ref === word)
+
+    if (visible) highlightWord(word)
+    else if (
+      !(await openEditionPage(edition, number, getAayahReference(word), word))
+    )
+      return
+
+    pendingPassageFocus.current = word
+    leaveLibrary()
   }
 
   async function openOriginalPage(
@@ -356,8 +375,10 @@ export function useStudyMushaf(
     selected,
     selectedAyah,
     originStatus,
+    cancelPageRequest,
     cancelQuestionPage,
     changePage,
+    openRecordedWord,
     openOriginalPage,
     openPassage,
     focusOriginalWord,

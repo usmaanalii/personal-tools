@@ -217,13 +217,21 @@ The fields stay read-only while the app checks the reference. If you move to **P
 
 ## Track a recitation mistake
 
-1. Tap a word and choose **More actions → Log mistake**. Choose **Wrong wording**, **Forgotten word** or **Vowel error**.
-2. Scroll inside the panel, check the date and tap **Save mistake**. Open **Page menu → Mistake history** to see the daily count. Turn on **Log mistakes** to record several words in a row. Turn it off to resume normal selection.
-3. Tap **Open word** beside a date. The reader scrolls to the original page and highlights the word. If the page is taller than the screen, the reader centres the word.
-4. Tap **Return to mistake history** below the page to go back to the same dated entry. **Resolve** keeps its history. Recording it again reopens it.
+1. Sign in and open **Page menu → Mistake history**. Choose **Log mistakes** for an empty history or **+ Log** if you have entries. Tap the second ٱلرَّحِيمِ on page 1. The word stays underlined beside the sheet. For a single entry, tap a word while reading and choose **More actions → Log mistake**.
+2. Check **Page 1** and the word reference **1:3:2**. Choose **Wrong wording**, **Forgotten word** or **Vowel error**. Tap **Add a note** if you want to record what happened.
 
 ![Forgotten word selected for the highlighted second word of 1:3](screenshots/mistake.png)
 
-![QUL page 1 with the second ٱلرَّحِيمِ highlighted and Return to mistake history below it](screenshots/open-mistake.png)
+3. **Date** starts on today’s date. To log an earlier recitation, tap the date and choose a day. The arrows change months. **Today** resets the date. **Cancel** closes the calendar and keeps your choice.
+
+![December 2026 calendar with 21 selected and today, 31, underlined](screenshots/mistake-date.png)
+
+4. Tap **Save** at the top. Look for **Saved on this device**. If saving fails, your choices and note stay in the sheet. Try **Save** again. **Cancel** on the sheet discards the draft. In logging mode, select another word or tap **Done logging** to see your history.
+5. Expand the word and mistake type. Tap a date to open the exact word on the original page, even after changing editions. If you saved the same mistake twice that day, **First entry** and **Second entry** show the order you saved them. If the page fails to open, tap **Retry** on that row.
+6. Tap **Mistake history** below the page to return to the same entry. **Mark resolved** keeps all dates. Recording the same mistake again reopens the group. Expand **Daily counts** to compare totals across days.
+
+![Two dates for the same forgotten word with focus back on 20 December](screenshots/mistake-history.png)
+
+![The second ٱلرَّحِيمِ highlighted on page 1 with 20 Dec 2026 and Mistake history below](screenshots/open-mistake.png)
 
 Signing out leaves the mistake history on this phone. Anyone with access to browser storage can read it. Clearing site data removes it.

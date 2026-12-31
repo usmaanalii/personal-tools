@@ -156,16 +156,41 @@ test('the selected mistake stays in view when Adaptive wraps onto more lines', a
   await page.getByRole('button', { name: 'Mistake history' }).click()
   await page.getByRole('button', { name: 'Log mistakes' }).click()
   await page.getByRole('button', { name: 'سَوَآءٌ', exact: true }).click()
-  const heading = page.getByRole('heading', { name: /Record mistake.*2:6:4/ })
+  const heading = page.getByRole('heading', { name: 'Log mistake' })
+  await expect(page.getByRole('dialog').getByText('2:6:4')).toBeVisible()
   await expect(heading).toBeFocused()
-  const lineCount = () =>
-    page.getByRole('region', { name: 'Page 3' }).locator('canvas').count()
+  const passage = page.getByRole('region', {
+    name: 'Page 3',
+    includeHidden: true,
+  })
+  const lineCount = () => passage.locator('canvas').count()
   const before = await lineCount()
 
   await page.setViewportSize({ width: 320, height: 844 })
 
   await expect.poll(lineCount).toBeGreaterThan(before)
   await expect(heading).toBeInViewport({ ratio: 1 })
+
+  const selected = passage.getByRole('button', {
+    pressed: true,
+    includeHidden: true,
+  })
+  const sheet = page.getByRole('dialog')
+
+  await expect(selected).toBeInViewport({ ratio: 1 })
+  await expect
+    .poll(async () => {
+      const [word, panel] = await Promise.all([
+        selected.boundingBox(),
+        sheet.boundingBox(),
+      ])
+
+      if (!word || !panel)
+        throw new Error('Expected the selected word and its sheet')
+
+      return word.y + word.height <= panel.y || word.y >= panel.y + panel.height
+    })
+    .toBe(true)
 })
 
 test('Adaptive carries from the reader to missing-word recall and conceals the answer until reveal', async ({

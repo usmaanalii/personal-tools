@@ -235,9 +235,9 @@ it('opens the mistake form at the selected occurrence from More actions', async 
   await user.click(screen.getByRole('button', { name: 'More actions' }))
   await user.click(screen.getByRole('button', { name: 'Log mistake' }))
 
-  expect(
-    screen.getByRole('heading', { name: /Record mistake.*2:61:/ }),
-  ).toHaveFocus()
+  expect(screen.getByRole('heading', { name: 'Log mistake' })).toHaveFocus()
+  const sheet = screen.getByRole('dialog', { name: 'Log mistake' })
+  expect(within(sheet).getByText('2:61:20')).toBeVisible()
 
   await user.click(screen.getByRole('button', { name: 'Cancel' }))
 
