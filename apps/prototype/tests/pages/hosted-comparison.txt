@@ -3,7 +3,7 @@ catalogue.e2e.ts › keeps the selected button story open after reload
 catalogue.e2e.ts › opens prototype documentation with working links to each app
 catalogue.e2e.ts › links to the original vocabulary audit after reload
 catalogue.e2e.ts › loads separate fonts for QUL and Foundation on page 1
-catalogue.e2e.ts › shows Prototypes on direct entry and reload with working homepage links
+catalogue.e2e.ts › shows Prototypes on direct entry and reload with working Pages links and the Vercel lab URL
 catalogue.e2e.ts › shows ./quran-translation-grammar/ on direct entry and reload
 catalogue.e2e.ts › shows the study question states and guest Mushaf in Storybook
 digitalkhatt.e2e.ts › shows printed page 3 and adaptive text in the embedded catalogue

@@ -82,9 +82,6 @@ const investigations = [
     title: 'QUL Explorer',
     description: 'Explore Arabic and English QUL resources from a Mushaf page.',
   },
-] as const
-
-const tools = [
   {
     path: 'quran-word-root-coverage/',
     logo: 'coverage',
@@ -92,10 +89,13 @@ const tools = [
     description:
       'Look up Arabic words and roots and compare dictionary matches.',
   },
+] as const
+
+const platformExperiments = [
   {
-    path: 'storybook/',
-    title: 'Storybook',
-    description: 'Explore components, themes and design decisions.',
+    href: 'https://next-vercel-supabase-app.vercel.app/',
+    title: 'Next.js connection lab',
+    description: 'Check the connection from Next.js on Vercel to Supabase.',
   },
 ] as const
 
@@ -123,7 +123,7 @@ export function PrototypeHome() {
         {[
           { name: 'Prototypes', links: destinations },
           { name: 'Technology investigations', links: investigations },
-          { name: 'Developer tools', links: tools },
+          { name: 'Platform experiments', links: platformExperiments },
         ].map(({ name, links }) => (
           <nav className="grid gap-4" key={name} aria-label={name}>
             {name !== 'Prototypes' && (
@@ -134,9 +134,13 @@ export function PrototypeHome() {
 
             {links.map((destination) => (
               <a
-                key={destination.path}
+                key={destination.title}
                 className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 rounded-ui-card border border-solid border-ui-border bg-ui-surface p-6 text-ui-foreground no-underline shadow-ui-card transition-colors hover:border-ui-primary hover:bg-ui-background focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-ui-focus max-sm:has-[img]:gap-2 max-sm:has-[img]:p-4.5"
-                href={`${basePath}${destination.path}`}
+                href={
+                  'path' in destination
+                    ? `${basePath}${destination.path}`
+                    : destination.href
+                }
               >
                 <span className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-y-2">
                   {'logo' in destination && (
@@ -163,26 +167,20 @@ export function PrototypeHome() {
           </nav>
         ))}
 
-        {import.meta.env.VITE_PROTOTYPE_POLICY_EFFECTIVE_DATE && (
-          <nav
-            className="mt-8 flex flex-wrap gap-x-6 gap-y-2"
-            aria-label="Policies"
-          >
-            <a
-              href={`${basePath}privacy/`}
-              className="text-ui-foreground underline"
-            >
-              Privacy Policy
-            </a>
+        <nav
+          className="mt-8 flex flex-wrap gap-x-6 gap-y-2 *:inline-flex *:min-h-11 *:items-center *:text-ui-foreground *:underline *:focus-visible:outline-3 *:focus-visible:outline-offset-3 *:focus-visible:outline-ui-focus"
+          aria-label="Site links"
+        >
+          <a href={`${basePath}storybook/`}>Storybook</a>
 
-            <a
-              href={`${basePath}terms/`}
-              className="text-ui-foreground underline"
-            >
-              Terms of Use
-            </a>
-          </nav>
-        )}
+          {import.meta.env.VITE_PROTOTYPE_POLICY_EFFECTIVE_DATE && (
+            <>
+              <a href={`${basePath}privacy/`}>Privacy Policy</a>
+
+              <a href={`${basePath}terms/`}>Terms of Use</a>
+            </>
+          )}
+        </nav>
       </div>
     </main>
   )

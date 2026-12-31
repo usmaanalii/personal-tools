@@ -186,13 +186,12 @@ describe('Prototype navigation', () => {
     expect(screen.getByRole('link', { name: 'Sign in' })).toBeVisible()
   })
 
-  it('groups home links by purpose with both resource explorers under Technology investigations', () => {
+  it('groups home links by purpose with the explorers and coverage under Technology investigations', () => {
     renderAtPath(import.meta.env.BASE_URL)
 
-    const destinations = (name: string) =>
-      within(screen.getByRole('navigation', { name }))
-        .getAllByRole('link')
-        .map((link) => link.getAttribute('href'))
+    const prototypes = within(
+      screen.getByRole('navigation', { name: 'Prototypes' }),
+    )
 
     const investigations = within(
       screen.getByRole('navigation', { name: 'Technology investigations' }),
@@ -210,7 +209,15 @@ describe('Prototype navigation', () => {
       'href',
       `${import.meta.env.BASE_URL}qul-resource-browser/`,
     )
-    expect(destinations('Prototypes')).toEqual(
+    expect(
+      investigations.getByRole('link', { name: /Quran Word & Root Coverage/ }),
+    ).toHaveAttribute(
+      'href',
+      `${import.meta.env.BASE_URL}quran-word-root-coverage/`,
+    )
+    expect(
+      prototypes.getAllByRole('link').map((link) => link.getAttribute('href')),
+    ).toEqual(
       [
         'mushaf-reader/',
         'quran-translation-grammar/',
@@ -221,10 +228,38 @@ describe('Prototype navigation', () => {
         'quran-questions-recall/',
       ].map((path) => import.meta.env.BASE_URL + path),
     )
-    expect(destinations('Developer tools')).toEqual([
-      `${import.meta.env.BASE_URL}quran-word-root-coverage/`,
-      `${import.meta.env.BASE_URL}storybook/`,
-    ])
+  })
+
+  it('links to the Next.js connection lab on Vercel under Platform experiments', () => {
+    renderAtPath(import.meta.env.BASE_URL)
+
+    const experiments = screen.getByRole('navigation', {
+      name: 'Platform experiments',
+    })
+
+    expect(
+      within(experiments).getByRole('heading', {
+        name: 'Platform experiments',
+      }),
+    ).toBeVisible()
+    expect(
+      within(experiments).getByRole('link', {
+        name: /Next\.js connection lab/,
+      }),
+    ).toHaveAttribute('href', 'https://next-vercel-supabase-app.vercel.app/')
+  })
+
+  it('links to Storybook under Site links', () => {
+    renderAtPath(import.meta.env.BASE_URL)
+
+    const links = screen.getByRole('navigation', { name: 'Site links' })
+
+    expect(
+      within(links).getByRole('link', { name: 'Storybook' }),
+    ).toHaveAttribute('href', `${import.meta.env.BASE_URL}storybook/`)
+    expect(
+      screen.queryByRole('heading', { name: 'Developer tools' }),
+    ).not.toBeInTheDocument()
   })
 
   it('links to Sign in from a directly opened policy page', async () => {

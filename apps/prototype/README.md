@@ -15,7 +15,6 @@ To save the whole collection on iPhone, open [Prototype home](https://usmaanalii
 | <img src="src/app/logos/recitation.svg" width="22" height="22" alt="" align="absmiddle"> [Hifz Revision Planner](hifz-revision-planner/README.md)       | Schedule a passage and record a reading.             | [Scheduling](../../docs/prototype/recitation.md)                        |
 | <img src="src/app/logos/listening.svg" width="22" height="22" alt="" align="absmiddle"> [Recitation Library](recitation-library/README.md)              | Find recordings by aayah, words or reciter.          | [Import a Voice Memo](recitation-library/README.md#import-a-voice-memo) |
 | <img src="src/app/logos/library.svg" width="22" height="22" alt="" align="absmiddle"> [Quran Questions & Recall](quran-questions-recall/README.md)      | Save questions, practise recall and track mistakes.  | [Storage and behaviour](quran-questions-recall/reference.md)            |
-| <img src="src/app/logos/coverage.svg" width="22" height="22" alt="" align="absmiddle"> [Quran Word & Root Coverage](quran-word-root-coverage/README.md) | Check an Arabic word or root across sources.         | [Source data](../../docs/prototype/reader.md#quran-word--root-coverage) |
 
 ## Technology investigations
 
@@ -27,7 +26,20 @@ To save the whole collection on iPhone, open [Prototype home](https://usmaanalii
 
 [QUL Explorer](qul-resource-browser/README.md) shows Arabic and English resources for a word you select on a Mushaf page. See [local exports](qul-resource-browser/README.md#local-exports).
 
+[Quran Word & Root Coverage](quran-word-root-coverage/README.md) compares dictionary matches for an Arabic word or root. See [source data](../../docs/prototype/reader.md#quran-word--root-coverage).
+
+## Platform experiments
+
+Platform experiments test how we build and host tools. You can try the [Next.js connection lab](../next-vercel-supabase-app/README.md) as a guest.
+
+1. On [Prototype home](https://usmaanalii.github.io/personal-tools/), scroll to **Platform experiments** and choose **Next.js connection lab**. The lab opens on Vercel.
+2. Select **Check connection**. The Next.js server requests chapters from Supabase. Look for **Al-Fatihah** with **7 verses** in the chapter list.
+
+![Next.js connection lab under Platform experiments, with Storybook and policy links below](screenshots/platform-experiments.png)
+
 ## Development
+
+Open [Storybook](https://usmaanalii.github.io/personal-tools/storybook/) from the bottom of the homepage to browse components and themes.
 
 Use Node 24, Python 3 and `unzip`. Follow the [workspace setup](../../README.md#run-locally) and run commands from the repository root.
 
@@ -37,7 +49,7 @@ For live data or sign-in, copy [`.env.example`](.env.example) to `apps/prototype
 pnpm dev
 ```
 
-Open [the local directory](http://localhost:5173/personal-tools/) on Vite's default port. Each guide's directory name is its route under `/personal-tools/`.
+Open [the local directory](http://localhost:5173/personal-tools/) on Vite's default port. Prototype routes use the `/personal-tools/` prefix. The lab link always opens Vercel. To run the lab locally, follow the [Next.js setup](../next-vercel-supabase-app/README.md#run-locally).
 
 When a mobile journey changes, repeat it on the current build and update the route README and affected screenshots together. Use a 390 × 844 touch viewport and sample data. Check the labels, result and image descriptions. Keep screenshots in the route’s `screenshots/` folder and add new guides to the table above.
 
