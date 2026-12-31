@@ -19,6 +19,8 @@ A reader sees the passage. A lifter sees the current exercise and today's sets. 
 
 For a new tool or redesign, [choose an independent design, selected principles or a direct match](../../docs/design/review.md#choose-the-direction). An existing tool keeps its approved identity through every state. The tokens above describe the [shared light theme](../../packages/design-tokens/src/styles.css). They are a starting point when no local direction exists.
 
+Before a tool opens, use the [shared opening screen](README.md#opening-a-tool). Centre the Prototypes mark above a short moving line. Show **Opening…** in place of motion for reduced motion and forced colours. Once the tool appears, keep its content in place while individual sections load.
+
 **Key characteristics**
 
 - Recognisable content at first glance.

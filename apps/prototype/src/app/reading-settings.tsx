@@ -66,12 +66,8 @@ export function AccountReading({
 }: ReadingAccount & { readonly children: ReactNode }) {
   const settings = useReadingAccount(account)
 
-  if (settings.isPending)
-    return (
-      <main>
-        <p role="status">Loading page…</p>
-      </main>
-    )
+  if (settings.isPending) return null
+
   if (settings.isError)
     return (
       <main>

@@ -17,6 +17,31 @@ Workspace commands run the corresponding script wherever it exists. `test:all` i
 
 Use Vitest for page behaviour and handlers. Reserve Playwright for production builds, direct navigation, refresh and browser behaviour. Each app's `test:smoke` uses an existing deployment and its real backend. [Test allocation](../AGENTS.md#test-allocation) explains how to choose.
 
+## Verify a protected Prototype preview
+
+After each approved push, get the PR number and full head SHA from GitHub. Wait for the Vercel check to succeed. Run the [Playwright check](../scripts/preview-access/protected.smoke.mjs) from a clean, reviewed `main` checkout with Node 24, workspace dependencies and [Chromium](../apps/prototype/README.md#tests). Keep PR code, install scripts and untrusted dependencies away from the credential.
+
+For Hifdh Companion, set `PR_NUMBER` and `PR_SHA` to the values you checked. For other tools, replace the top-level path and accessible heading. The homepage link must include the heading.
+
+```sh
+node --use-env-proxy scripts/preview-access/protected.smoke.mjs "$PR_NUMBER" "$PR_SHA" /hifdh-companion/ 'Hifdh Companion'
+```
+
+The [verifier](../scripts/preview-access/browser.mjs) reads public GitHub records for a trusted same-repository PR targeting `main`. It checks Vercel's bot identity, the team and project in the commit status, the Preview deployment and its successful status at that SHA. It accepts only the deployment-specific HTTPS host. A merged PR can still have a retained deployment.
+
+### Configure access in Codex Cloud
+
+1. In the [preview project's protection settings](https://vercel.com/usyyys-projects/personal-tools-preview/settings/deployment-protection), keep **Vercel Authentication** on. Use only this project's [automation bypass](https://vercel.com/docs/deployment-protection/methods-to-bypass-deployment-protection/protection-bypass-automation). Keep Next.js release credentials separate.
+2. Run the command without a secret first. It stops after reporting the verified origin. Match the exact hostname to **Visit** on the Ready Preview for `usyyys-projects/personal-tools-preview` and confirm the source commit. Stop on a mismatch, a missing record or an API failure.
+3. In [Settings → Codex Cloud](https://learn.chatgpt.com/docs/environments/cloud-environments), edit `personal-tools`. Under **HTTP secrets → Manage**, request `VERCEL_AUTOMATION_BYPASS_SECRET` as a personal network secret. Supply its value only through **Personal vault**. Set **Allowed domains** to the verified hostname alone. Never scope it to `*.vercel.app`, a branch alias or a hostname pattern. Network access to `api.github.com`, previews and QA is separate from secret access.
+4. Save and republish the environment. Run the command in a fresh Cloud task. For each new deployment, verify its hostname before replacing the previous domain. Reuse the vault value. If the environment cannot restrict the destination, stop and report Cloud verification blocked. Remove the binding to revoke Cloud access without rotating the shared credential.
+
+The proxy substitutes the placeholder on HTTPS port 443. The verifier requests a scoped cookie once with redirects disabled. Playwright uses the cookie for subsequent navigation. Keep debugging, traces and recordings off. Never put the secret in a URL, a global header, a file, a direct Cloud variable or `VITE_*`.
+
+Expect a separate anonymous request to redirect to Vercel SSO. The authenticated homepage must show the tool link. Look for direct-load and refresh passes at 390 × 844 and 1366 × 900. The check verifies the heading, URL and horizontal fit. Report the execution environment and revision. If authentication fails, recheck the exact host, proxy and vault binding without printing headers.
+
+Check [shared Supabase QA](../apps/prototype/README.md#shared-supabase-qa-project) separately on the registered branch origin while the PR is open. The deployment URL can load the UI while the QA Reader denies that origin. Never widen the QA allowlist for this check.
+
 ## Module and spec placement
 
 Start with a change a caller can observe. Find the closest existing case and follow its public call to the code that makes that decision. Keep a small capability together. Give it a directory when its parts change together and have a name callers recognise.

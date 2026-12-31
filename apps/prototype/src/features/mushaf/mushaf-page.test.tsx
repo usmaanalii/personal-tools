@@ -265,6 +265,25 @@ it('shares concurrent page requests and keeps the font until both readers leave'
   expect(fonts.size).toBe(0)
 })
 
+it('rejects a QUL page cancelled while its font is decoding', async () => {
+  mockPageFontAndGetRegistry()
+  server.use(http.get(getQulAssetUrl('p1.json'), buildQulPageResponse))
+  const controller = new AbortController()
+  const decode = vi
+    .spyOn(FontFace.prototype, 'load')
+    .mockImplementationOnce(async function (this: FontFace) {
+      controller.abort()
+
+      return this
+    })
+
+  onTestFinished(() => decode.mockRestore())
+
+  const page = createQulSource().load(1, controller.signal, false)
+
+  await expect(page).rejects.toMatchObject({ name: 'AbortError' })
+})
+
 it('shows the first page from a custom asset directory', async () => {
   mockPageFontAndGetRegistry()
   const directory = new URL('/catalogue/qul/', window.location.origin)
