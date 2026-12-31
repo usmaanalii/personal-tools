@@ -371,7 +371,7 @@ export default function MushafReader() {
               <Button
                 variant="ghost"
                 size="compact"
-                className="text-balance whitespace-normal leading-tight text-ui-primary"
+                className="max-w-max flex-1 text-balance whitespace-normal leading-tight text-ui-primary"
                 onKeyDown={handleStripKey}
               >
                 Translation and tafsir
