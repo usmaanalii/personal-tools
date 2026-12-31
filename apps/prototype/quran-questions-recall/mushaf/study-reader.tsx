@@ -250,7 +250,12 @@ export function StudyReader({
               {...props}
               reading={reading}
               questions={questions}
-              tools={{ menu, recordMistake, onToolChange: changeTool }}
+              tools={{
+                menu,
+                recordMistake,
+                onToolChange: changeTool,
+                onRate: rate,
+              }}
               capturing={logging || Boolean(draft || mistake)}
               onPageChange={(number) => {
                 changeTool(undefined)
