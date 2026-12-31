@@ -12,6 +12,18 @@ The sample opens only the `workset-v3-synthetic` IndexedDB database. It has no l
 
 Run `pnpm --filter workset build:v3` followed by `pnpm --filter workset exec playwright test` with Chromium installed to check the built sample. These commands replace the local Prototype build’s `dist/workset` directory.
 
+### Check the sample on a phone
+
+**Setup.** Open the [stacked preview](https://personal-tools-preview-git-feat-274-workset-v3-usyyys-projects.vercel.app/workset/) in a fresh private window with JavaScript and browser storage enabled. Vercel may require project access. Look for **Sample data · Local only**. If Workset asks you to sign in or import an archive, stop and check the branch.
+
+1. Inspect **Plan → Base → Upper A → Lat Pulldown**. Look for Tower 2, wide neutral, the multi-grip bar and a grouped 2.5 kg increase. Return to Today.
+2. Tap **Start workout**. With warm-ups off, expect three planned 50 kg sets of 6–8 and zero logged. Reload once. Log set 1, **Drop on set 1 → Log drop** at 35 kg × 6, then log set 2. Decrease reps once and log set 3.
+3. Choose **Finish → Save & finish**. Expect a partial Upper A, a 50 kg hold for round 6, and unchanged 85 and 45 kg targets. Reload before Continue. Lower A should be next in round 5.
+4. Open **History → R5 · Upper A → Lat Pulldown → Set 3**. Increase reps to eight and choose **Save & recalculate**. Open **Earlier versions**. Revision 1 should still show 8/8/7. The drop stays under set 1. Total reps change from 29 to 30.
+5. Choose **View progress → Why this load?**. Check 23 → 24 prescribed reps against R4 and three 52.5 kg targets from revision 2. Under Today, adjust Squat to 95 kg once and choose to resume 100 kg. Upper A should still show 52.5 kg.
+
+**Cleanup.** Close the private session when finished. No account changes or archive cleanup are needed.
+
 ## Log a workout
 
 1. Open **Log** and tap a recent exercise or search for a movement. **Prefill** starts a scheduled session, saved template or recent workout. Expand **Workout details** to change the gym, date, purpose or notes.

@@ -1,12 +1,24 @@
-# Workset handoff · 30 December 2026
+# Workset handoff · 31 December 2026
+
+## Resume v3 on draft #347
+
+[Tracker and checks](https://github.com/usmaanalii/personal-tools/pull/347) · [Synthetic preview](https://personal-tools-preview-git-feat-274-workset-v3-usyyys-projects.vercel.app/workset/) · [Mobile v3 designs and walkthrough](https://github.com/usmaanalii/personal-tools/pull/274#issuecomment-8250495419) · [Training decisions](DATA.md#agreed-training-behaviour)
+
+Continue on `feat/274-workset-v3` in the separate `workset-v3` worktree. Check the current remote tips, comments and preview before continuing. The base is `codex/workset-workout-log` at [94b0a90](https://github.com/usmaanalii/personal-tools/commit/94b0a9014aece36ad77b9ee78412c21683611207), which includes main through `77dd3a5`. Keep both drafts open pending review. Merging the child updates the parent deployment.
+
+**Step 1.** The sample starts with warm-ups off. Only Lat Pulldown is interactive in Upper A. Bench Press and Cable Row demonstrate a partial finish. Lower A exposes a one-off Squat target. History keeps corrections, and Progress compares the accepted revision with Base R4. See [mobile checks](README.md#check-the-sample-on-a-phone). A new private session gives a fresh sample.
+
+**Next.** Complete phone and assistive technology review, then continue with step 2, equipment and variations. Start with the first failing switch-scope test. Steps 3–5 cover progression choices, complete logging and recovery, blocks and Freestyle. Steps 6–7 require a reviewed storage design, two-client migration and recovery rehearsal, then separate release approval. Never send this synthetic subset to the current save function.
+
+**Recovery.** If another tab saved first, reload and check History for the copy marked **For review**. Reconciliation is manual. Keep the browser profile open while reviewing. The sample has no cloud queue, cross-device restore or production account access. Keep the parent settings and redirect unchanged. Leave the private Site alone.
+
+**Verification.** At [620418f](https://github.com/usmaanalii/personal-tools/commit/620418f71d92415595f31eeb09897e1f876de3b7), 58 Workset tests and five Chromium tests passed. The local production build was exercised at 320, 398 and 768 px. Automated accessibility checks covered Today, logging, the saved summary, revisions, Progress and the explanation at 398 px. A physical phone and screen reader still need review. The parent baseline passed the workspace, Pages fixture, database, ownership and local API suites. No test here verifies a live account or a cross-device save.
+
+## Existing logger on #274 · historical context
 
 [Open the Vercel branch preview](https://personal-tools-preview-git-codex-workset-e84ac6-usyyys-projects.vercel.app/workset/) · [Draft PR #274](https://github.com/usmaanalii/personal-tools/pull/274) · [Design archive](design-history/mobile-logging/README.md) · [Setup guide](README.md)
 
-## Resume on the PR branch
-
-Use the [mobile v2 handoff](https://github.com/usmaanalii/personal-tools/pull/274#issuecomment-8249601911) for navigation and the [Workset data guide](DATA.md) for the agreed redesign. Start with [how rep scheme changes affect starting loads](DATA.md#starting-loads-and-rep-scheme-changes) and the [integration checks](DATA.md#mobile-v2-integration-checks). The hosting and verification notes below describe the existing app.
-
-Use `/workspace/personal-tools` in Cloud or clone `usmaanalii/personal-tools`. Fetch origin and check out `codex/workset-workout-log`. Check the latest PR checks, branch head and Vercel deployment before working. Push completed checkpoints to that branch. Leave main unchanged.
+The hosting and verification notes below describe the original logger. The mobile v3 handoff above supersedes the earlier design directions.
 
 The user logs almost every workout on a phone. Keep **Log workout** first. Flat, incline, dumbbell and incline dumbbell bench are distinct exercises. Choose the movement before its rep range. Keep machine and gym identity with each lift. Rest targets, actual rest and fatigue notes belong to the set after the break. The [design notes](DESIGN.md) cover the Gym Hero reference.
 

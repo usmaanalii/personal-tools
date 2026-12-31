@@ -1,8 +1,10 @@
 # Workset data guide
 
-Before changing how Workset saves history, check the [current save contract](#current-save-contract). Use the [mobile v2 prototype](https://github.com/usmaanalii/personal-tools/pull/274#issuecomment-8249601911) for navigation and the [agreed training behaviour](#agreed-training-behaviour) for data decisions.
+Before changing how Workset saves history, check the [current save contract](#current-save-contract). Use the [mobile v3 prototype](https://github.com/usmaanalii/personal-tools/pull/274#issuecomment-8250495419) for navigation and the [agreed training behaviour](#agreed-training-behaviour) for data decisions.
 
 The first two sections describe the existing database. The redesign, proposed records and migration still need implementation. The [earlier schema handoff](https://github.com/usmaanalii/personal-tools/pull/274#issuecomment-8235945929) includes a relationship diagram, example JSON and acceptance cases. Where its proposals differ, follow this guide. All examples here are fictional.
+
+The [v3 sample](README.md#mobile-v3-sample) has a separate IndexedDB database. A single local transaction compares the sample version and writes either the new state or a conflicting copy. Finishing binds the frozen occurrence, results, recommendation and local operation to a revision and clears the draft together. Corrections append revisions and leave the original targets intact. A changed source revision invalidates an earlier one-off choice. This sample never submits an operation to either hosted client. The physical schema and remote write protocol remain open for engineering review.
 
 ## Archive ownership and access
 
