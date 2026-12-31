@@ -41,6 +41,8 @@ Omit the CSV option for a blank standalone file. Keep personal builds outside th
 
 [Open the Workset branch preview](https://personal-tools-preview-git-codex-workset-e84ac6-usyyys-projects.vercel.app/workset/). The Personal Tools preview builds Workset alongside Prototype when both `VITE_WORKSET_SUPABASE_URL` and `VITE_WORKSET_SUPABASE_PUBLISHABLE_KEY` are configured. These are public client settings, scoped to the Git branch in Vercel. Prototype uses a different QA database. Keep its environment variables unchanged.
 
+Before testing a redesign on a new branch, verify which Supabase project the preview connects to. A separate branch can still write to the live archive. Use an isolated database with synthetic records until migration and recovery checks pass and the owner approves the switch.
+
 **Sign in with email.** Enter the verified address linked to the archive and choose **Send sign-in link**. Open the newest message in the same browser on the same device. An email app’s built-in browser may need **Open in Safari** or **Open in Chrome**. If you start on your laptop, open the link there. **Sign in with Google** is also available for an identity linked to that same Supabase user. The password option remains available for an existing account.
 
 **Redirect setup.** In the workout project's Supabase Auth redirect list, include the exact branch address `https://personal-tools-preview-git-codex-workset-e84ac6-usyyys-projects.vercel.app/workset/` with the trailing slash. Keep the Site URL unchanged. Other prototypes use a different QA project, so their registration workflow does not manage this entry. Use the stable URL for login. Remove its entry when retiring the branch.
