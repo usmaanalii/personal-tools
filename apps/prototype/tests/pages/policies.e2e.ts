@@ -1,6 +1,26 @@
 import { expect, test } from '../infrastructure/accessibility'
 
-test('reloads both public policies with links to Quran Translation & Grammar under the Pages prefix', async ({
+for (const route of ['privacy', 'terms']) {
+  test(`centres the ${route} text in a 42rem column on desktop`, async ({
+    page,
+  }) => {
+    test.skip(!process.env['VITE_PROTOTYPE_POLICY_EFFECTIVE_DATE'])
+
+    const viewport = { width: 1440, height: 900 }
+    await page.setViewportSize(viewport)
+
+    await page.goto(`${route}/`)
+
+    const text = await page.getByRole('paragraph').first().boundingBox()
+
+    if (!text) throw new Error('Missing policy text')
+
+    expect(text.width).toBe(42 * 16)
+    expect(text.x).toBe((viewport.width - text.width) / 2)
+  })
+}
+
+test('reloads both public policies with links to Quran Word Sources under the Pages prefix', async ({
   page,
   expectNoAxeViolations,
 }) => {
@@ -8,7 +28,7 @@ test('reloads both public policies with links to Quran Translation & Grammar und
 
   await page.setViewportSize({ width: 390, height: 844 })
   const readerLink = page.getByRole('link', {
-    name: 'Quran Translation & Grammar',
+    name: 'Quran Word Sources',
     exact: true,
   })
 

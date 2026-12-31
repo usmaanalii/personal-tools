@@ -2,6 +2,7 @@ import { screen } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { assert, expect, it } from 'vitest'
 import page42 from '../public/qul-1405h/p42.json'
+import page290 from '../public/qul-1405h/p290.json'
 import page291 from '../public/qul-1405h/p291.json'
 import page292 from '../public/qul-1405h/p292.json'
 import { getQulAssetUrl } from '../src/features/mushaf/mushaf.test-data'
@@ -117,10 +118,14 @@ it('keeps the first and last quarters separate and flags both missing neighbours
     await screen.findByText('Suggested for salah · 17:87–89'),
   ).toBeVisible()
   expect(screen.getByText('Quarter 1 · Marks on 17:87')).toBeVisible()
-  expect(screen.getByText('Previous aayah unavailable.')).toBeVisible()
+  expect(
+    screen.getByText('Previous aayah outside this assignment.'),
+  ).toBeVisible()
   expect(screen.getByText('Suggested for salah · 17:94–96')).toBeVisible()
   expect(screen.getByText('Quarter 4 · Marks on 17:96')).toBeVisible()
-  expect(screen.getByText('Following aayah unavailable.')).toBeVisible()
+  expect(
+    screen.getByText('Following aayah outside this assignment.'),
+  ).toBeVisible()
 })
 
 it('keeps Undo available for the saved second suggestion while editing its range', async () => {
@@ -195,7 +200,9 @@ it('offers the full assignment for all four quarters, including its crossover', 
       'Full assignment (quarters 1–4) · Marks on 17:88, 17:90, 17:93, 17:95',
     ),
   ).toBeVisible()
-  expect(screen.getByText('Previous aayah unavailable.')).toBeVisible()
+  expect(
+    screen.getByText('Previous aayah outside this assignment.'),
+  ).toBeVisible()
 })
 
 it('joins practice across pages and stops at the final assigned aayah', async () => {
@@ -209,8 +216,12 @@ it('joins practice across pages and stops at the final assigned aayah', async ()
       'Page 291 quarter 4, page 292 quarter 1 · Marks on 17:96, 17:97',
     ),
   ).toBeVisible()
-  expect(screen.getByText('Following aayah unavailable.')).toBeVisible()
-  expect(screen.queryByText('Previous aayah unavailable.')).toBeNull()
+  expect(
+    screen.getByText('Following aayah outside this assignment.'),
+  ).toBeVisible()
+  expect(
+    screen.queryByText('Previous aayah outside this assignment.'),
+  ).toBeNull()
 })
 
 it('keeps page 292 as the label for a saved portion starting on page 291', async () => {
@@ -292,7 +303,9 @@ it('uses the saved Foundation layout for a long aayah crossing two quarters', as
   expect(
     screen.getByText('Half page (quarters 3–4) · Marks on 1:7'),
   ).toBeVisible()
-  expect(screen.getByText('Following aayah unavailable.')).toBeVisible()
+  expect(
+    screen.getByText('Following aayah outside this assignment.'),
+  ).toBeVisible()
 })
 
 it('includes crossover marks once when all four assigned page quarters already require the full passage', async () => {
@@ -309,4 +322,38 @@ it('includes crossover marks once when all four assigned page quarters already r
       'Full assignment (quarters 1–4, page 292 quarter 4) · Marks on 17:88, 17:90, 17:93, 17:95, 17:103',
     ),
   ).toBeVisible()
+})
+
+it('shows the transition across printed pages without adding a second mark', async () => {
+  server.use(
+    http.get(getQulAssetUrl('p290.json'), () => HttpResponse.json(page290)),
+  )
+  const { user } = openResult(['17:87:1'])
+  await user.click(await screen.findByText('Reading results'))
+  const row = screen.getByRole('region', { name: '17:87' })
+  expect(await screen.findByText('﴿٨٦﴾')).toBeVisible()
+  expect(row).toHaveTextContent('… بِهِۦ عَلَيۡنَا وَكِيلًا ﴿٨٦﴾ إِلَّا رَحۡمَةٗ مِّن …')
+  expect(row.querySelectorAll('mark')).toHaveLength(1)
+  expect(row.querySelector('mark')).toHaveTextContent('إِلَّا')
+  await user.click(screen.getByRole('button', { name: /Full aayah 87/ }))
+  expect(row).toHaveTextContent('كَبِيرٗا')
+})
+
+it('keeps the first aayah of a surah free of preceding text', async () => {
+  const { user } = openResult(['2:1:1'], {
+    page: 2,
+    first_aayah: [2, 1],
+    last_aayah: [2, 5],
+  })
+  await user.click(await screen.findByText('Reading results'))
+  const mark = await screen.findByText('الٓمٓ', { selector: 'mark' })
+  expect(mark.closest('[lang="ar"]')?.textContent?.trim()).toBe('الٓمٓ')
+})
+
+it('still shows the mistake if the preceding page cannot load', async () => {
+  server.use(http.get(getQulAssetUrl('p290.json'), () => HttpResponse.error()))
+  const { user } = openResult(['17:87:1'])
+  await user.click(await screen.findByText('Reading results'))
+  expect(await screen.findByText('إِلَّا', { selector: 'mark' })).toBeVisible()
+  expect(screen.queryByText('﴿٨٦﴾')).toBeNull()
 })

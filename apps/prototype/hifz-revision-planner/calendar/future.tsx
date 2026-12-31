@@ -1,3 +1,5 @@
+import { BookDetails, useBookSection } from '../book-details'
+import { useRevisionDay } from '../revision-deadline'
 import { BookSelect } from '../book-select'
 import { useState } from 'react'
 import { formatBookDate } from '../book-date'
@@ -21,7 +23,7 @@ import {
   summaryCount,
   tabButton,
 } from '../recitation-styles'
-import { buildPageSchedule, getCalendarDate, getToday } from '../schedule'
+import { buildPageSchedule, getCalendarDate } from '../schedule'
 import { DailyPages } from './daily-pages'
 
 function upcoming(record: BookPage, from: string) {
@@ -46,7 +48,7 @@ export function PageFuture({
   readonly record: BookPage
   readonly from: string
 }) {
-  const today = getToday()
+  const { today } = useRevisionDay()
   const days = upcoming(record, today).filter((day) => day.date >= from)
   const rows = days.map((day, index) => {
     const previous = days[index - 1]?.date
@@ -111,10 +113,12 @@ export function FutureReadings({
   readonly onSelect: (record: BookPage) => void
   readonly save: PracticeSave
 }) {
-  const [open, setOpen] = useState(false)
+  const section = useBookSection('future')
+  const { open } = section
   const [byPage, setByPage] = useState(false)
-  const today = getToday()
-  const [date, setDate] = useState(getCalendarDate(today, 1))
+  const { today } = useRevisionDay()
+  const [selectedDate, setDate] = useState<string>()
+  const date = selectedDate ?? getCalendarDate(today, 1)
   const from = date.localeCompare(today) >= 0 ? date : today
   const last = intervalsFor(selected).at(-1)?.read
   const readings =
@@ -133,7 +137,8 @@ export function FutureReadings({
   const dates = [...groupBy(readings, (item) => item.date)]
   function renderDay([day, items]: (typeof dates)[number], nested: boolean) {
     return (
-      <details
+      <BookDetails
+        section={`future-${day}`}
         key={day}
         open={day === readings[0]?.date}
         className={nested ? undefined : bookRow}
@@ -147,14 +152,11 @@ export function FutureReadings({
         </summary>
 
         <DailyPages readings={items} />
-      </details>
+      </BookDetails>
     )
   }
   return (
-    <details
-      className={bookSection}
-      onToggle={(e) => setOpen(e.currentTarget.open)}
-    >
+    <details className={bookSection} {...section}>
       <summary className={sectionSummary}>Future readings</summary>
 
       {open && (
@@ -228,7 +230,11 @@ export function FutureReadings({
                   month.format(new Date(day)),
                 ),
               ].map(([name, days]) => (
-                <details key={name} className={bookRow}>
+                <BookDetails
+                  section={`month-${name}`}
+                  key={name}
+                  className={bookRow}
+                >
                   <summary className={rowSummary}>
                     {name}
 
@@ -238,7 +244,7 @@ export function FutureReadings({
                   </summary>
 
                   {days.map((day) => renderDay(day, true))}
-                </details>
+                </BookDetails>
               ))}
             </>
           )}

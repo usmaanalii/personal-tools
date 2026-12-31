@@ -1,6 +1,5 @@
 import { expect, test } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
-import { mockQuranContent } from '../prototypes/quran/content-fixture'
 
 test('keeps the selected button story open after reload', async ({ page }) => {
   // Served-app risk: the manager must load its index and iframe assets under the nested prefix.
@@ -28,13 +27,9 @@ test('opens prototype documentation with working links to each app', async ({
 }) => {
   const destinations = [
     ['Mushaf Reader', 'mushaf-reader', 'prototypes-mushaf-reader'],
+    ['QUL Explorer', 'qul-resource-browser', 'prototypes-qul-resource-browser'],
     [
-      'QUL Resource Browser',
-      'qul-resource-browser',
-      'prototypes-qul-resource-browser',
-    ],
-    [
-      'Quran Translation & Grammar',
+      'Quran Word Sources',
       'quran-translation-grammar',
       'prototypes-quran-reader',
     ],
@@ -54,6 +49,23 @@ test('opens prototype documentation with working links to each app', async ({
   await expect(
     sidebar.getByRole('row', { name: /^(Foundations|Components)$/ }),
   ).toHaveText(['Foundations', 'Components'])
+
+  const qul = sidebar.getByRole('row', { name: 'QUL Explorer', exact: true })
+  const coverage = sidebar.getByRole('row', {
+    name: 'Quran Word & Root Coverage',
+    exact: true,
+  })
+
+  await expect(qul).toBeVisible()
+  await expect(coverage).toBeVisible()
+  await sidebar
+    .getByRole('button', { name: 'Collapse Technology investigations' })
+    .click()
+  await expect(qul).toBeHidden()
+  await expect(coverage).toBeHidden()
+  await sidebar
+    .getByRole('button', { name: 'Expand Technology investigations' })
+    .click()
 
   const preview = page.frameLocator('iframe[title="storybook-preview-iframe"]')
 
@@ -235,24 +247,51 @@ test('preserves Foundation fixture word positions as the viewport changes', asyn
   }
 })
 
-for (const [route, heading] of [
-  ['./', 'Prototypes'],
-  ['./quran-translation-grammar/', 'Al-Fātiḥah'],
-] as const) {
-  test(`shows ${route} on direct entry and reload`, async ({ page }) => {
-    // Assembly risk: publishing the catalogue must retain each existing static entry and its assets.
-    const hostedReader =
-      route === './quran-translation-grammar/' &&
-      Boolean(process.env['PLAYWRIGHT_BASE_URL'])
-    if (route === './quran-translation-grammar/' && !hostedReader)
-      await mockQuranContent(page)
-    const name = hostedReader ? 'Al-Fatihah' : heading
-    await page.goto(route)
-    await expect(page.getByRole('heading', { name, exact: true })).toBeVisible()
-    await page.reload()
-    await expect(page.getByRole('heading', { name, exact: true })).toBeVisible()
+test('shows Prototypes on direct entry and reload with working Pages links and the Vercel lab URL', async ({
+  page,
+}) => {
+  const heading = page.getByRole('heading', { name: 'Prototypes', exact: true })
+
+  await page.goto('./')
+  await expect(heading).toBeVisible()
+  await page.reload()
+  await expect(heading).toBeVisible()
+
+  const destinations = await page.evaluate(() =>
+    Array.from(document.links, (link) => link.href),
+  )
+
+  const labUrl = 'https://next-vercel-supabase-app.vercel.app/'
+  const pages = destinations.filter((url) => url !== labUrl)
+
+  expect(destinations).toContain(labUrl)
+  expect(pages.length).toBeGreaterThan(0)
+
+  await Promise.all(
+    pages.map(async (url) => {
+      expect(url.startsWith(page.url()), url).toBe(true)
+
+      const response = await page.request.get(url, { maxRedirects: 0 })
+
+      expect(response.status(), url).toBe(200)
+      expect(response.headers()['content-type'], url).toMatch(/^text\/html\b/i)
+    }),
+  )
+})
+
+test('shows ./quran-translation-grammar/ on direct entry and reload', async ({
+  page,
+}) => {
+  const heading = page.getByRole('heading', {
+    name: 'Quran Word Sources',
+    exact: true,
   })
-}
+
+  await page.goto('./quran-translation-grammar/')
+  await expect(heading).toBeVisible()
+  await page.reload()
+  await expect(heading).toBeVisible()
+})
 
 test('shows the study question states and guest Mushaf in Storybook', async ({
   page,

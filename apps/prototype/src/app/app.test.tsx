@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import App from './app'
 import { renderAtPath } from './test-utils/render-at-path'
+import { buildSwitchableReaderAuth } from '../../quran-vocabulary-tracker/test-utils/vocabulary-learning'
 
 afterEach(() => window.history.pushState({}, '', '/'))
 
@@ -156,56 +157,82 @@ describe('Prototype navigation', () => {
     )
   })
 
-  it('shows the Quran Translation & Grammar menu while loading and reveals its account links', async () => {
+  it('opens the word investigation at the previous reader address with account links and a search example', async () => {
     renderAtPath('/personal-tools/quran-translation-grammar/')
 
     expect(screen.getByRole('status')).toHaveTextContent(
-      'Loading Quran Translation & Grammar…',
+      'Loading Quran Word Sources…',
     )
     expect(
-      screen.getByRole('heading', { name: 'Quran Translation & Grammar' }),
+      screen.getByRole('heading', { name: 'Quran Word Sources' }),
     ).toBeVisible()
-    expect(
-      screen.getByRole('region', { name: 'Current chapter' }),
-    ).toHaveAttribute('aria-busy', 'true')
-
+    expect(screen.getByText('Tech investigation')).toBeVisible()
     expect(screen.getByRole('button', { name: 'Page menu' })).toBeVisible()
+    expect(await screen.findByRole('button', { name: 'Try بسم' })).toBeVisible()
     expect(
-      await screen.findByRole('heading', { name: 'Al-Fātiḥah' }),
-    ).toBeVisible()
-    expect(
-      screen.queryByText('Loading Quran Translation & Grammar…'),
-    ).not.toBeInTheDocument()
-    const controls = screen.getByRole('navigation', { name: 'Reader controls' })
+      screen.queryByRole('navigation', { name: 'Reader controls' }),
+    ).toBeNull()
 
-    await userEvent.click(
-      within(controls).getByRole('button', { name: 'Page menu' }),
-    )
+    await userEvent.click(screen.getByRole('button', { name: 'Page menu' }))
 
     expect(screen.getByRole('link', { name: 'Home' })).toBeVisible()
     expect(screen.getByRole('link', { name: 'Sign in' })).toBeVisible()
   })
 
-  it('links to Quran.com Content Explorer alongside the prototypes separately from developer tools', () => {
+  it('keeps Home, Profile and Review flags in the signed-in Word Sources menu without the QUL shortcut', async () => {
+    const { auth } = buildSwitchableReaderAuth()
+    renderAtPath('/personal-tools/quran-translation-grammar/', auth)
+    await screen.findByRole('textbox', { name: 'Arabic word' })
+
+    await userEvent.click(screen.getByRole('button', { name: 'Page menu' }))
+
+    const menu = within(screen.getByRole('dialog', { name: 'Menu' }))
+    expect(menu.getByRole('button', { name: 'Review flags' })).toBeVisible()
+    expect(menu.getByRole('link', { name: 'Home' })).toBeVisible()
+    expect(menu.getByRole('link', { name: 'Profile' })).toBeVisible()
+    expect(menu.queryByRole('link', { name: /QUL/ })).toBeNull()
+  })
+
+  it('groups Word Sources, both explorers and Coverage under Technology investigations and keeps the study tools under Prototypes', () => {
     renderAtPath(import.meta.env.BASE_URL)
 
-    const destinations = (name: string) =>
-      within(screen.getByRole('navigation', { name }))
-        .getAllByRole('link')
-        .map((link) => link.getAttribute('href'))
+    const prototypes = within(
+      screen.getByRole('navigation', { name: 'Prototypes' }),
+    )
+
+    const investigations = within(
+      screen.getByRole('navigation', { name: 'Technology investigations' }),
+    )
 
     expect(
-      screen.getByRole('link', { name: /Quran\.com Content Explorer/ }),
+      investigations.getByRole('link', { name: /Quran\.com Explorer/ }),
     ).toHaveAttribute(
       'href',
       `${import.meta.env.BASE_URL}quran-com-content-explorer/`,
     )
-    expect(destinations('Prototypes')).toEqual(
+    expect(
+      investigations.getByRole('link', { name: /Quran Word Sources/ }),
+    ).toHaveAttribute(
+      'href',
+      `${import.meta.env.BASE_URL}quran-translation-grammar/`,
+    )
+    expect(
+      investigations.getByRole('link', { name: /QUL Explorer/ }),
+    ).toHaveAttribute(
+      'href',
+      `${import.meta.env.BASE_URL}qul-resource-browser/`,
+    )
+    expect(
+      investigations.getByRole('link', { name: /Quran Word & Root Coverage/ }),
+    ).toHaveAttribute(
+      'href',
+      `${import.meta.env.BASE_URL}quran-word-root-coverage/`,
+    )
+    expect(
+      prototypes.getAllByRole('link').map((link) => link.getAttribute('href')),
+    ).toEqual(
       [
         'mushaf-reader/',
-        'quran-com-content-explorer/',
-        'qul-resource-browser/',
-        'quran-translation-grammar/',
         'quran-vocabulary-tracker/',
         'hifdh-companion/',
         'hifz-revision-planner/',
@@ -213,10 +240,47 @@ describe('Prototype navigation', () => {
         'quran-questions-recall/',
       ].map((path) => import.meta.env.BASE_URL + path),
     )
-    expect(destinations('Developer tools')).toEqual([
-      `${import.meta.env.BASE_URL}quran-word-root-coverage/`,
+  })
+
+  it('links to the Next.js connection lab on Vercel under Platform experiments', () => {
+    renderAtPath(import.meta.env.BASE_URL)
+
+    const experiments = screen.getByRole('navigation', {
+      name: 'Platform experiments',
+    })
+
+    expect(
+      within(experiments).getByRole('heading', {
+        name: 'Platform experiments',
+      }),
+    ).toBeVisible()
+    expect(
+      within(experiments).getByRole('link', {
+        name: /Next\.js connection lab/,
+      }),
+    ).toHaveAttribute('href', 'https://next-vercel-supabase-app.vercel.app/')
+  })
+
+  it('links to Storybook and API documentation under Developer resources instead of Developer tools', () => {
+    renderAtPath(import.meta.env.BASE_URL)
+
+    const resources = within(
+      screen.getByRole('navigation', { name: 'Developer resources' }),
+    )
+
+    expect(
+      resources.getByRole('heading', { name: 'Developer resources' }),
+    ).toBeVisible()
+    expect(resources.getByRole('link', { name: /Storybook/ })).toHaveAttribute(
+      'href',
       `${import.meta.env.BASE_URL}storybook/`,
-    ])
+    )
+    expect(
+      resources.getByRole('link', { name: /API documentation/ }),
+    ).toHaveAttribute('href', `${import.meta.env.BASE_URL}api-docs/`)
+    expect(
+      screen.queryByRole('heading', { name: 'Developer tools' }),
+    ).not.toBeInTheDocument()
   })
 
   it('links to Sign in from a directly opened policy page', async () => {

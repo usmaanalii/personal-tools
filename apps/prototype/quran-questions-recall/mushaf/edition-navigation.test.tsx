@@ -1,11 +1,14 @@
-import { readFileSync } from 'node:fs'
 import { screen, within } from '@testing-library/react'
 import { expect, it, onTestFinished, vi } from 'vitest'
 import {
   buildFontResponse,
   buildQulPageResponse,
 } from '@prototype/src/features/mushaf/mushaf.test-data'
-import { editionPages, serveStudyEditions } from '../test-utils/study-editions'
+import {
+  buildPageHandlers,
+  editionPages,
+  serveStudyEditions,
+} from '../test-utils/study-editions'
 import { http, HttpResponse } from 'msw'
 import { server } from '@prototype/src/test-server'
 import { buildQuestion } from '../test-utils/study-recall-testing'
@@ -51,21 +54,6 @@ it('saves the default edition privately and links to the page by number', async 
     expect.objectContaining({ edition: 'qul-1405h', page: 1, word: '1:1:1' }),
   ])
 })
-
-function buildPageHandlers(path: string) {
-  const base = import.meta.env.BASE_URL
-
-  return [
-    http.get(`${base}${path}.json`, () =>
-      HttpResponse.text(readFileSync(`public/${path}.json`, 'utf8')),
-    ),
-    http.get(`${base}${path}.woff2`, () =>
-      HttpResponse.arrayBuffer(
-        new Uint8Array(readFileSync(`public/${path}.woff2`)).buffer,
-      ),
-    ),
-  ]
-}
 
 it('opens study tools from the page menu with the current page as the return destination', async () => {
   serveStudyEditions()
@@ -172,6 +160,7 @@ it('returns to the original 1405H page after browsing another page for a locatio
   await user.click(await screen.findByRole('button', { name: 'بِسۡمِ' }))
   await user.click(screen.getByRole('button', { name: 'Ask' }))
   await user.click(screen.getByRole('button', { name: 'Add location' }))
+  await user.click(screen.getByRole('button', { name: 'Choose on page' }))
   const input = screen.getByRole('spinbutton', { name: 'Page' })
   await user.clear(input)
   await user.type(input, '2')

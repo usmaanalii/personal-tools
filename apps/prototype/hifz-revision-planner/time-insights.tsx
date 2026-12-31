@@ -1,3 +1,4 @@
+import { useBookSection } from './book-details'
 import { BookSelect } from './book-select'
 import { useState } from 'react'
 import { type BookPage, periods, pageKey } from './enrolment'
@@ -77,7 +78,8 @@ export function TimeInsights({
   readonly pages: readonly BookPage[]
   readonly edit: EditReading
 }) {
-  const [open, setOpen] = useState(false)
+  const section = useBookSection('time')
+  const { open } = section
   const [same, setSame] = useState(false)
   const [days, setDays] = useState(90)
   const [first, setFirst] = useState('Morning')
@@ -134,10 +136,7 @@ export function TimeInsights({
     )
   }
   return (
-    <details
-      className={bookRow}
-      onToggle={(e) => setOpen(e.currentTarget.open)}
-    >
+    <details className={bookRow} {...section}>
       <summary className={rowSummary}>Mistakes by time of day</summary>
 
       {open && (

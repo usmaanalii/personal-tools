@@ -35,7 +35,7 @@ owners:
     consumers:
       [
         Quran Translation & Grammar,
-        Quran.com Content Explorer,
+        Quran.com Explorer,
         Quran Word & Root Coverage,
         Next connection demo,
       ]
@@ -52,7 +52,7 @@ owners:
     consumers:
       [
         Mushaf Reader,
-        Quran.com Content Explorer,
+        Quran.com Explorer,
         Quran Vocabulary Tracker,
         Hifz Revision Planner,
         Quran Questions & Recall,
@@ -91,6 +91,7 @@ owners:
       - public.prototype_quran_vocabulary__rate_review(uuid, text, text, boolean)
       - public.prototype_quran_vocabulary__review_state()
       - public.prototype_quran_vocabulary__start_review(uuid, text[], text, text, uuid)
+      - quran_vocabulary_private.prototype_quran_vocabulary__client_attempts(jsonb)
       - quran_vocabulary_private.prototype_quran_vocabulary__round_json(quran_vocabulary_private.prototype_quran_vocabulary__rounds)
       - public.prototype_quran_vocabulary__known_keys(text[])
       - public.prototype_quran_vocabulary__learn_word(uuid, text, integer, text)

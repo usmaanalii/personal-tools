@@ -3,6 +3,9 @@ import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { afterEach, expect, it, vi } from 'vitest'
 import { server } from '../src/test-server'
+import { renderAtPath } from '../src/app/test-utils/render-at-path'
+import { serveOpeningStudy } from '../src/features/quran/test-utils/study'
+import { buildSwitchableReaderAuth } from '../quran-vocabulary-tracker/test-utils/vocabulary-learning'
 import {
   getQulAssetUrl,
   fontIntegrity,
@@ -16,6 +19,41 @@ import '../src/features/mushaf/test-digital-khatt'
 import { goToPage, resetMushafReader } from './test-utils/mushaf-reading'
 
 afterEach(resetMushafReader)
+
+it('shows the saved translation and tafsir for the selected aayah only when opened from the word strip', async () => {
+  const user = userEvent.setup()
+  const { auth } = buildSwitchableReaderAuth()
+  mockPageFontAndGetRegistry()
+  server.use(http.get(getQulAssetUrl('p1.json'), buildQulPageResponse))
+  serveOpeningStudy()
+  renderAtPath('/personal-tools/mushaf-reader/', {
+    ...auth,
+    reading: {
+      load: async () => ({
+        edition: 'qul-1405h',
+        layout: 'strict',
+        sources: { translation: '20', tafsir: '14' },
+      }),
+      save: async () => {},
+    },
+  })
+
+  await user.click(await screen.findByRole('button', { name: 'بِسۡمِ' }))
+
+  const strip = within(screen.getByRole('region', { name: 'Selected word' }))
+  expect(screen.queryByRole('dialog')).toBeNull()
+
+  await user.click(
+    strip.getByRole('button', { name: 'Translation and tafsir' }),
+  )
+
+  const panel = within(
+    screen.getByRole('dialog', { name: 'Translation and tafsir' }),
+  )
+  expect(panel.getByText('Aayah 1:1 · Quran Foundation')).toBeVisible()
+  expect(await panel.findByText('Translation for 1:1')).toBeVisible()
+  expect(await panel.findByText('تفسير 1:1')).toBeVisible()
+})
 
 it('offers resizing only in Adaptive and removes it when restoring the strict profile layout', async () => {
   const user = userEvent.setup()
@@ -104,6 +142,32 @@ it('returns focus to the selected word after showing its Arabic text and referen
   await user.keyboard('{Escape}')
 
   expect(details).not.toBeInTheDocument()
+  expect(word).toHaveFocus()
+  expect(word).toHaveAttribute('aria-pressed', 'false')
+})
+
+it('returns focus from the guest source panel to the strip and then to the selected word on Escape', async () => {
+  const user = userEvent.setup()
+  mockPageFontAndGetRegistry()
+  server.use(http.get(getQulAssetUrl('p1.json'), buildQulPageResponse))
+  render(<MushafReader />)
+  const word = await screen.findByRole('button', { name: 'بِسۡمِ' })
+  await user.click(word)
+  const trigger = screen.getByRole('button', { name: 'Translation and tafsir' })
+
+  await user.click(trigger)
+
+  expect(screen.getByRole('combobox', { name: 'Translation' })).toHaveValue('')
+  expect(screen.getByRole('combobox', { name: 'Tafsir' })).toHaveValue('')
+
+  await user.keyboard('{Escape}')
+
+  expect(screen.queryByRole('dialog')).toBeNull()
+  expect(trigger).toHaveFocus()
+  expect(word).toHaveAttribute('aria-pressed', 'true')
+
+  await user.keyboard('{Escape}')
+
   expect(word).toHaveFocus()
   expect(word).toHaveAttribute('aria-pressed', 'false')
 })

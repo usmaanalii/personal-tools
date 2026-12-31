@@ -688,10 +688,13 @@ Direct grants to roles other than the object owner, including defaults for PUBLI
 | <code>Column</code> | <code>public.prototype_quran_questions_recall__questions.favourite</code> | <code>authenticated</code> | <code>postgres</code> | <code>UPDATE</code> | No |
 | <code>Column</code> | <code>public.prototype_quran_questions_recall__questions.id</code> | <code>authenticated</code> | <code>postgres</code> | <code>INSERT</code> | No |
 | <code>Column</code> | <code>public.prototype_quran_questions_recall__questions.image_data</code> | <code>authenticated</code> | <code>postgres</code> | <code>INSERT</code> | No |
+| <code>Column</code> | <code>public.prototype_quran_questions_recall__questions.image_data</code> | <code>authenticated</code> | <code>postgres</code> | <code>UPDATE</code> | No |
 | <code>Column</code> | <code>public.prototype_quran_questions_recall__questions.image_description</code> | <code>authenticated</code> | <code>postgres</code> | <code>INSERT</code> | No |
+| <code>Column</code> | <code>public.prototype_quran_questions_recall__questions.image_description</code> | <code>authenticated</code> | <code>postgres</code> | <code>UPDATE</code> | No |
 | <code>Column</code> | <code>public.prototype_quran_questions_recall__questions.page</code> | <code>authenticated</code> | <code>postgres</code> | <code>INSERT</code> | No |
 | <code>Column</code> | <code>public.prototype_quran_questions_recall__questions.parent_id</code> | <code>authenticated</code> | <code>postgres</code> | <code>INSERT</code> | No |
 | <code>Column</code> | <code>public.prototype_quran_questions_recall__questions.passages</code> | <code>authenticated</code> | <code>postgres</code> | <code>INSERT</code> | No |
+| <code>Column</code> | <code>public.prototype_quran_questions_recall__questions.passages</code> | <code>authenticated</code> | <code>postgres</code> | <code>UPDATE</code> | No |
 | <code>Column</code> | <code>public.prototype_quran_questions_recall__questions.personal_note</code> | <code>authenticated</code> | <code>postgres</code> | <code>INSERT</code> | No |
 | <code>Column</code> | <code>public.prototype_quran_questions_recall__questions.personal_note</code> | <code>authenticated</code> | <code>postgres</code> | <code>UPDATE</code> | No |
 | <code>Column</code> | <code>public.prototype_quran_questions_recall__questions.question</code> | <code>authenticated</code> | <code>postgres</code> | <code>INSERT</code> | No |

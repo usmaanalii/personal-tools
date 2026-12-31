@@ -1,7 +1,7 @@
 import { appendFileSync } from 'node:fs'
 import { githubRepository } from '../release-shared/github.mjs'
 import { readInventory } from './qa.mjs'
-import { getChanges, getPreviews } from './sync.mjs'
+import { getChanges, getPreviews, parseRegistrations } from './sync.mjs'
 
 const project = 'https://bponobzvbmaxxawybiac.supabase.co'
 
@@ -44,6 +44,7 @@ export function getBlockers(files, { versions, functions, catalogue }) {
 }
 
 class PreviewProblem extends Error {}
+class PreviewPending extends PreviewProblem {}
 
 export function checkDeployment({ origins, deployments }, statuses) {
   const status = statuses.find(({ context }) => context === 'Vercel')
@@ -56,7 +57,7 @@ export function checkDeployment({ origins, deployments }, statuses) {
     status?.state !== 'success' ||
     !deployments.includes(status.target_url)
   )
-    throw new PreviewProblem('Waiting for Vercel at this commit')
+    throw new PreviewPending('Waiting for Vercel at this commit')
 }
 
 export function getWarnings(dates, now = Date.now()) {
@@ -115,8 +116,8 @@ export async function checkReader(origin, request = fetch) {
     throw new PreviewProblem('Expected 114 chapters in order')
 }
 
-export function reportPreviews(previews, inspect) {
-  return Promise.all(
+export async function reportPreviews(previews, inspect) {
+  const rows = await Promise.all(
     previews.map(async (preview) => {
       const label = `#${preview.number} ${preview.sha.slice(0, 8)}`
 
@@ -126,12 +127,23 @@ export function reportPreviews(previews, inspect) {
           ? `Partial. ${blockers.join('. ')}`
           : 'Checks passed'
 
-        return `[${label}](${origin}/) — ${result}`
+        return { line: `[${label}](${origin}/) — ${result}`, failed: false }
       } catch (error) {
-        return `${label} — ${error instanceof PreviewProblem ? error.message : 'Check failed'}`
+        const result =
+          error instanceof PreviewProblem ? error.message : 'Check failed'
+
+        return {
+          line: `${label} — ${result}`,
+          failed: !(error instanceof PreviewPending),
+        }
       }
     }),
   )
+
+  return {
+    lines: rows.map(({ line }) => line),
+    failed: rows.some(({ failed }) => failed),
+  }
 }
 
 export async function inspectPreview(
@@ -139,6 +151,7 @@ export async function inspectPreview(
   github,
   inventory,
   request = fetch,
+  registrations,
 ) {
   const {
     sha,
@@ -147,6 +160,15 @@ export async function inspectPreview(
   } = preview
   const { statuses } = await github(`commits/${sha}/status`)
   checkDeployment(preview, statuses)
+
+  if (
+    registrations &&
+    !registrations.some(
+      (entry) =>
+        entry.number === number && entry.sha === sha && entry.origin === origin,
+    )
+  )
+    throw new PreviewPending('Waiting for QA registration')
 
   const [files] = await Promise.all([
     getChanges(github, number, sha),
@@ -169,6 +191,11 @@ if (import.meta.main) {
     console.log(`::warning::${message}`)
   })
 
+  const registrations =
+    env.GITHUB_ACTIONS === 'true'
+      ? parseRegistrations(env.QA_REGISTRATIONS)
+      : undefined
+
   if (!env.GITHUB_TOKEN) throw new Error('Missing GitHub credentials')
 
   const github = githubRepository('usmaanalii/personal-tools', env.GITHUB_TOKEN)
@@ -176,24 +203,19 @@ if (import.meta.main) {
     getPreviews(github),
     readInventory(),
   ])
-  const results = await reportPreviews(previews, (preview) =>
-    inspectPreview(preview, github, inventory),
+  const { lines, failed } = await reportPreviews(previews, (preview) =>
+    inspectPreview(preview, github, inventory, fetch, registrations),
   )
   const summary = [
     '## Shared QA',
     'Checks cover the Vercel commit, Reader catalogue and browser origin, Google redirect and PR migration versions. Confirm sign-in and feature journeys manually.',
     ...warnings,
-    ...results,
+    ...lines,
   ].join('\n\n')
 
   console.log(summary)
 
   if (env.GITHUB_STEP_SUMMARY)
     appendFileSync(env.GITHUB_STEP_SUMMARY, `${summary}\n`)
-  if (
-    results.some(
-      (line) => line.startsWith('#') && !line.includes('Waiting for Vercel'),
-    )
-  )
-    process.exitCode = 1
+  if (failed) process.exitCode = 1
 }

@@ -7,6 +7,7 @@ import {
   InvalidQuranCursor,
 } from '../src/features/quran/quran-api'
 import type { MufradatResult } from './mufradat-data'
+import type { WordReference } from '@scratch-pages/api-contracts/quran-word-details'
 
 type Details = Awaited<ReturnType<typeof getWordOccurrence>>
 type Source = 'lane' | 'mufradat'
@@ -29,7 +30,7 @@ function getNext(page: NonNullable<Details[Source]>) {
 export function createOccurrenceDictionaries() {
   const first = new Map<string, Promise<Details>>()
 
-  function select(word: QuranWord, signal: AbortSignal) {
+  function select(word: WordReference, signal: AbortSignal) {
     const key = occurrenceKey(word)
     const cached = first.get(key)
 

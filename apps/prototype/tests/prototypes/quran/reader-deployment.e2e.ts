@@ -1,55 +1,45 @@
 import { expect, test } from '@playwright/test'
 
-// Deployment smoke: no asset replacement or backend response interception.
-test('shows verses, dictionary entries and the corpus notice after reloading the deployed reader', async ({
+test('shows live word data, dictionary provenance and the corpus notice after reloading Quran Word Sources', async ({
   page,
 }) => {
   await page.goto('./quran-translation-grammar/')
-  await expect(
-    page.getByRole('heading', { name: 'Al-Fatihah', exact: true }),
-  ).toBeVisible()
-  await expect(page.getByRole('article').first()).toBeVisible()
-  await expect(page.getByText(/· Quran Foundation/)).toBeVisible()
+  const example = page.getByRole('button', { name: 'Try بسم' })
+  await expect(example).toBeVisible()
+  await page.reload()
+  await example.click()
+  await expect(page.getByText('In (the) name', { exact: true })).toBeVisible()
+  await expect(page.getByText('Stem · Noun')).toBeVisible()
+
+  await page.getByRole('tab', { name: 'Lane’s' }).click()
+  const entry = page.getByRole('article').first()
+  await expect(entry.getByText(/Lemma match/)).toHaveText('Lemma match · ٱسْم')
+  await entry.getByText('More from Lane', { exact: true }).click()
+  await expect(entry.getByText('name', { exact: true }).first()).toBeVisible()
+
+  await page.getByRole('tab', { name: 'Mufradāt' }).click()
+  await expect(page.getByRole('article', { name: 'سما' })).toBeVisible()
+
+  await page.getByText('Translations and tafsir').click()
+  await page
+    .getByRole('combobox', { name: 'Translation' })
+    .selectOption('Saheeh International')
   await expect(
     page
+      .getByRole('region', { name: 'Translation' })
       .getByRole('article')
-      .first()
-      .getByRole('paragraph')
-      .filter({ hasText: /^In the name of God, the Lord of Mercy/i }),
+      .first(),
   ).toBeVisible()
-  await page.reload()
-  await expect(
-    page.getByRole('heading', { name: 'Al-Fatihah', exact: true }),
-  ).toBeVisible()
-  await expect(page.getByRole('article').first()).toBeVisible()
-  await expect(page.getByRole('alert')).toHaveCount(0)
-  await page.getByRole('button', { name: / · 1:1:1$/ }).click()
-  const word = page.getByRole('dialog', { name: 'Word meaning' })
-  await expect(word.getByText('In (the) name', { exact: true })).toBeVisible()
-  await expect(word.getByText("bis'mi", { exact: true })).toBeVisible()
-  // Checks the published UI and live bundled corpus together, without interception.
-  await expect(word.getByText('Stem · Noun', { exact: true })).toBeVisible()
-  await word.getByRole('tab', { name: 'Lane’s', exact: true }).click()
-  const dictionary = word.getByRole('region', { name: 'Lane’s dictionary' })
-  const entry = dictionary.getByRole('article').first()
-  await expect(entry).toBeVisible()
-  // Release gate: the published reader must consume the live backend's provenance.
-  await expect(entry.getByText(/Lemma match/)).toHaveText('Lemma match · ٱسْم')
-  await expect(entry.getByRole('button', { name: 'Read more' })).toHaveCount(0)
 
-  await entry.getByText('More from Lane', { exact: true }).click()
+  const field = page.getByRole('textbox', { name: 'Arabic word' })
+  await field.fill('ٱلْكِتَٰبُ')
+  await field.press('Enter')
+  await page.getByRole('tab', { name: 'Lane’s' }).click()
+  const dictionary = page.getByRole('tabpanel', { name: 'Lane’s' })
 
-  await expect(entry.getByText('name', { exact: true }).first()).toBeVisible()
-  // Confirms the published client can read the Mufradat files bundled on Supabase.
-  await word.getByRole('tab', { name: 'Mufradāt', exact: true }).click()
-  await expect(
-    word.getByRole('article', { name: 'سما', exact: true }),
-  ).toBeVisible()
-  await word.getByRole('button', { name: 'Close word meaning' }).click()
-  await page.getByRole('button', { name: 'Chapters' }).click()
-  await page.getByRole('button', { name: /^2\s*Al-Baqarah/ }).click()
-  await page.getByRole('button', { name: / · 2:2:2$/ }).click()
-  await word.getByRole('tab', { name: 'Lane’s', exact: true }).click()
+  await expect(dictionary, 'Lane’s dictionary for 2:2:2').toContainText(
+    'Related entries (',
+  )
   await dictionary.getByText(/^Related entries \(/).click()
 
   await expect(
@@ -58,7 +48,7 @@ test('shows verses, dictionary entries and the corpus notice after reloading the
       .last()
       .getByText(/Related to root/),
   ).toHaveText('Related to root · كتب')
-  await word.getByRole('button', { name: 'Close word meaning' }).click()
+
   const sources = page.getByRole('region', { name: 'Sources' })
   await expect(
     sources.getByRole('link', { name: 'Quranic Arabic Corpus v0.4' }),

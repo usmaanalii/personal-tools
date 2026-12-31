@@ -12,6 +12,7 @@
   --color-book-rule: #8794a4;
   --color-book-square: #dce5df;
   --color-book-mark: #a20c46;
+  --color-book-peek: #754200;
   --color-book-margin: #bd4260;
   --color-book-wash: #f5e4e5;
   --font-book-slab: "Recitation Slab", Rockwell, Georgia, serif;
@@ -88,7 +89,7 @@
 }
 
 .book-preview [data-highlighted][data-mistake="Peek"] {
-  color: #754200;
+  color: var(--color-book-peek);
   border-bottom: 2px dotted;
 }
 

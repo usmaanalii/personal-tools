@@ -13,6 +13,61 @@ export type MorphologyReader = (
   signal: AbortSignal,
 ) => Promise<unknown>
 const grammarBudgetMs = 200
+type PendingChapter = ReturnType<typeof startChapterRead>
+const pendingChapters = new WeakMap<
+  MorphologyReader,
+  Map<number, PendingChapter>
+>()
+
+function startChapterRead(
+  readChapter: MorphologyReader,
+  chapter: number,
+  expiresAt: number,
+) {
+  const controller = new AbortController()
+
+  async function load() {
+    const timer = setTimeout(() => controller.abort(), grammarBudgetMs)
+
+    try {
+      const { signal } = controller
+      const raw = await waitForSource(readChapter(chapter, signal), signal)
+
+      if (Date.now() >= expiresAt) throw new Error('Grammar budget exceeded')
+
+      return MorphologyChapterSchema.parse(raw)
+    } finally {
+      clearTimeout(timer)
+    }
+  }
+
+  return { controller, work: load(), readers: new Set<AbortSignal>() }
+}
+
+async function readValidatedChapter(
+  readChapter: MorphologyReader,
+  chapter: number,
+  signal: AbortSignal,
+  expiresAt: number,
+) {
+  const pending =
+    pendingChapters.get(readChapter) ?? new Map<number, PendingChapter>()
+  const shared =
+    pending.get(chapter) ?? startChapterRead(readChapter, chapter, expiresAt)
+
+  shared.readers.add(signal)
+  pending.set(chapter, shared)
+  pendingChapters.set(readChapter, pending)
+
+  try {
+    return await waitForSource(shared.work, signal)
+  } finally {
+    shared.readers.delete(signal)
+
+    if (shared.readers.size === 0) pending.delete(chapter)
+    if (signal.aborted && shared.readers.size === 0) shared.controller.abort()
+  }
+}
 
 function corpusAvailability(
   grammar: WordGrammar,
@@ -71,10 +126,15 @@ async function withMorphology<T>(
 
   try {
     signal.throwIfAborted()
-    const raw = await waitForSource(readChapter(chapter, signal), signal)
+    const morphology = await readValidatedChapter(
+      readChapter,
+      chapter,
+      signal,
+      expiresAt,
+    )
 
     if (Date.now() >= expiresAt) throw new Error('Grammar budget exceeded')
-    const morphology = MorphologyChapterSchema.parse(raw)
+
     const enriched = apply((word) => {
       const analysis = lookupMorphology(morphology, word)
       if (!analysis) return { status: 'unavailable' }

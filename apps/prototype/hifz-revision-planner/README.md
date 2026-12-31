@@ -84,22 +84,35 @@ Use QUL 1405H with the printed layout. The page number identifies one assignment
 
 A scheduled passage appears once per due date under **Today**, under the page number you entered. The excerpt uses the beginning and end of the entire assignment. When reviewing a screenshot of the core page, use **Add a word manually** for mistakes on the other page.
 
+## Recite after midnight
+
+1. Sign in and open **Today**. Tap the sunrise icon beside the date to see the deadline, choose **Use location for sunrise** and allow location access. The planner rounds your coordinates to the nearest tenth of a degree and stores them in this browser. It calculates sunrise on the device.
+2. Check the weekday and time. In this London example, Thursday’s readings stay due until Friday at 8:05 am. If you finish at 1:00 am on Friday, tap **Just now** and **Complete**. Thursday gets the credit and the reading keeps its Friday timestamp.
+3. Once you finish Thursday’s last scheduled reading, **Today** shows Friday’s queue immediately. Open **Completed yesterday** to check Thursday’s readings. You can start Friday’s readings before sunrise and they count toward Friday. If Thursday was already clear, Friday opens at midnight.
+4. At the displayed cutoff, any unfinished Thursday readings become overdue. Tap **Update location** when travelling or **Forget location** to remove the saved area.
+
+The planner uses 6:00 am local time without a saved area, after a time zone change until you update your location, or on days without a local sunrise. New page enrolments and practice logs still follow calendar dates.
+
+![Thursday’s revision day with the estimated Friday sunrise and location controls](screenshots/sunrise.png)
+
+![Friday’s queue at 1 am with Thursday’s readings under Completed yesterday](screenshots/yesterday.png)
+
 ## Complete a scheduled reading
 
 These examples use a signed-in test book with simulated readings. The sample book above has its own review flow.
 
-Tap a section heading to open or close it. An open section has a navy heading. Short marks in the notebook margin connect its rows, and the open row has a pink background. A dashed rule separates further details such as **Marked words**. The headings and Arabic text stay aligned as you expand each level.
+Tap a section heading to open or close it. The planner remembers your choices for this account in the current browser tab, including after a refresh. A new session starts with the usual defaults. An open section has a navy heading. Short marks in the notebook margin connect its rows, and the open row has a pink background. A dashed rule separates further details such as **Marked words**. The headings and Arabic text stay aligned as you expand each level.
 
 1. Open **Today**. One passage is ready to review. Tap its page number for a preview or pick a different reading from **Up next** or **Overdue**. Switching between queued readings keeps your draft while you stay on this screen.
 2. Review a screenshot or choose **Enter mistakes manually**. For editions without screenshot recognition, use the manual fields directly. Enter `0` for a clean reading. Leave the count blank if you didn’t record mistakes.
 3. Optionally add the recitation time, then tap **Complete**. Check the saved page and count above the next passage. Tap **Edit** for a correction. If saving fails, your screenshot and marks stay in the form for **Retry save**.
-4. **Scheduled** counts only readings due today. Expand **Completed today** to see everything recited today, including catch-up readings with their original due date. The list opens when the last outstanding reading is complete. Tap a row to see its marks or edit it. Close the reading to return to that row.
+4. **Scheduled** counts only readings due today. Expand **Completed today** to see everything recited today, including catch-up readings with their original due date. The list opens when the last outstanding reading is complete unless you closed it earlier in the session. Each row shows up to two lines from the opening aayah. An ellipsis means the passage continues. Tap a row to see its marks or edit it. Close the reading to return to that row.
 
 ![Today with one open passage and the queue below](screenshots/today.png)
 
 ![The saved page, mistake count and Edit action above the next passage](screenshots/saved.png)
 
-![Completed today with the recitation time, original due date and mistake count](screenshots/completed.png)
+![Completed today with Arabic excerpts, recitation times, due date and mistake counts](screenshots/completed.png)
 
 ![The collapsed sections of the planner](screenshots/days-closed.png)
 
@@ -107,7 +120,7 @@ Tap a section heading to open or close it. An open section has a navy heading. S
 
 1. Copy a full QUL 1405H page including its printed number. On a phone, choose **Copy** or **Copy Photo** in the image viewer, return to the planner, tap **Paste image** and allow paste if prompted. On desktop you can also paste directly into the active review. Use **Upload image** to choose a PNG or JPEG if clipboard access is unavailable.
 2. Check the page number. If it’s unclear, confirm the page yourself. A different detected page must be corrected before recognition. **Zoom in** lets you scroll through the screenshot independently. **Fit full page** restores the whole image.
-3. Check each aayah with all its highlighted words together. Expand **Full aayah** for context. Open an individual mark to correct its type, history or grouping. Add missing words by reference. Adjacent marks in one aayah count as one mistake. On the second mark, open **Automatic** and select **Count separately** to split them. A history colour carries no extra weight.
+3. Check each aayah with all its highlighted words together. When the first word is marked, read the previous aayah’s last three words and number before the highlighted opening. This works across printed pages within the same surah. Expand **Full aayah** for context. Open an individual mark to correct its type, history or grouping. Add missing words by reference. Adjacent marks in one aayah count as one mistake. On the second mark, open **Automatic** and select **Count separately** to split them. A history colour carries no extra weight.
 4. For the wrong screenshot, tap **Change image**, paste or upload the replacement and check **New marks** against the full page. **Cancel change** keeps the original marks. **Replace marks** uses the new highlights and keeps the recitation time. For a saved result, start with **Edit reading** and finish with **Save changes**.
 5. **Manual count** keeps the marks available while you switch modes. Return to the screenshot or **Mark words** to continue editing. If the count would replace marks, choose **Cancel** to keep them or **Remove marks and save** to save just the count.
 
@@ -174,6 +187,8 @@ Tap a section heading to open or close it. An open section has a navy heading. S
 ![Reading results with practice in the gap](screenshots/salah.png)
 
 ![Arabic excerpts with individually marked words](screenshots/marked.png)
+
+![Transitions into aayaat 87 and 90 of Al-Isra, with the first word marked](screenshots/transition.png)
 
 ![Mistakes by reading](screenshots/reading-history.png)
 

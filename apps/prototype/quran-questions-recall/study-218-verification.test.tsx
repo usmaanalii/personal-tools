@@ -199,6 +199,7 @@ it('keeps the primary Mushaf anchor and the manually entered passages after reop
     screen.getByRole('textbox', { name: 'Question' }),
     'A question with other confirmed references',
   )
+  await user.click(screen.getByText('Enter references or ranges'))
   await user.type(
     screen.getByRole('textbox', { name: 'Confirmed passages' }),
     '2:4–5, 1:7',
@@ -281,7 +282,7 @@ it.each([
   { label: 'Question', message: 'Enter a question.' },
   { label: 'Image description', message: 'Describe the image.' },
   {
-    label: 'Private image (optional)',
+    label: 'Add image',
     message: 'Choose a PNG, JPEG or WebP image up to 256 KiB.',
   },
 ])(
@@ -299,6 +300,7 @@ it.each([
       screen.getByLabelText('Question'),
       label === 'Question' ? '  ' : 'What is this?',
     )
+    await user.click(screen.getByText('Private image'))
     await user.upload(
       screen.getByLabelText('Private image (optional)'),
       new File([], 'empty.png', { type: 'image/png' }),
@@ -307,7 +309,10 @@ it.each([
       screen.getByLabelText('Image description'),
       label === 'Image description' ? '  ' : 'A diagram',
     )
-    const field = screen.getByLabelText(label)
+    const field =
+      label === 'Add image'
+        ? screen.getByRole('button', { name: label })
+        : screen.getByLabelText(label)
 
     await user.click(screen.getByRole('button', { name: 'Save question' }))
 
@@ -342,6 +347,7 @@ it('shows the saved entry when the reader searches its caption or table after re
     screen.getByRole('textbox', { name: 'Question' }),
     cue,
   )
+  await initial.user.click(screen.getByText('Enter references or ranges'))
   await initial.user.type(
     screen.getByRole('textbox', { name: 'Confirmed passages' }),
     '2:6',
@@ -356,6 +362,7 @@ it('shows the saved entry when the reader searches its caption or table after re
     ),
     (character) => character.charCodeAt(0),
   )
+  await initial.user.click(screen.getByText('Private image'))
   await initial.user.upload(
     screen.getByLabelText('Private image (optional)'),
     new File([png], 'comparison.png', { type: 'image/png' }),

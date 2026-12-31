@@ -14,6 +14,21 @@ export const editionPages = 'https://edition.example.test/pages'
 export const editionFonts =
   'https://verses.quran.foundation/fonts/quran/hafs/v2/woff2'
 
+export function buildPageHandlers(path: string) {
+  const base = import.meta.env.BASE_URL
+
+  return [
+    http.get(`${base}${path}.json`, () =>
+      HttpResponse.text(readFileSync(`public/${path}.json`, 'utf8')),
+    ),
+    http.get(`${base}${path}.woff2`, () =>
+      HttpResponse.arrayBuffer(
+        new Uint8Array(readFileSync(`public/${path}.woff2`)).buffer,
+      ),
+    ),
+  ]
+}
+
 export function serveStudyEditions() {
   mockPageFontAndGetRegistry()
   vi.stubEnv('VITE_MUSHAF_READER_HOSTED_URL', `${editionPages}/1`)

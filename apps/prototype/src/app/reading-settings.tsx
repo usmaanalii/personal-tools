@@ -20,6 +20,8 @@ import {
   type ReadingLayout,
 } from '../features/mushaf/reading-layout'
 import { useAccountQueryClient } from './use-account-query-client'
+import { StudySelect } from '../features/quran/study-select'
+import type { StudyDefaults } from '../features/quran/study-works'
 
 export const ReadingEdition =
   createContext<MushafSource['edition']>(defaultQulEdition)
@@ -27,6 +29,7 @@ export const ReadingEdition =
 export const ReadingDefaults = createContext<{
   readonly layout: ReadingLayout
   readonly accountId?: string
+  readonly sources?: StudyDefaults | undefined
 }>({ layout: 'strict' })
 
 export function useReadingEdition() {
@@ -38,7 +41,11 @@ type ReadingAccount = {
   readonly reading: NonNullable<ReaderAuth['reading']>
 }
 
-function useReadingAccount({ accountId, reading }: ReadingAccount) {
+export const ReadingAccountContext = createContext<ReadingAccount | undefined>(
+  undefined,
+)
+
+export function useReadingAccount({ accountId, reading }: ReadingAccount) {
   const client = useAccountQueryClient()
 
   useEffect(() => {
@@ -85,7 +92,11 @@ export function AccountReading({
   return (
     <ReadingEdition key={settings.data.edition} value={settings.data.edition}>
       <ReadingDefaults
-        value={{ layout: settings.data.layout, accountId: account.accountId }}
+        value={{
+          layout: settings.data.layout,
+          accountId: account.accountId,
+          sources: settings.data.sources,
+        }}
       >
         {children}
       </ReadingDefaults>
@@ -98,13 +109,15 @@ export function ReadingSettings(account: ReadingAccount) {
   const client = useAccountQueryClient()
   const [draft, setDraft] = useState<MushafSource['edition']>()
   const [layoutDraft, setLayoutDraft] = useState<ReadingLayout>()
+  const [sourcesDraft, setSourcesDraft] = useState<StudyDefaults>()
   const save = useMutation(
     {
       mutationFn: ({
         edition,
         layout,
+        sources,
       }: Awaited<ReturnType<ReadingAccount['reading']['load']>>) =>
-        account.reading.save(account.accountId, edition, layout),
+        account.reading.save(account.accountId, edition, layout, sources),
       networkMode: 'always',
     },
     client,
@@ -121,6 +134,12 @@ export function ReadingSettings(account: ReadingAccount) {
 
   const edition = draft ?? settings.data.edition
   const layout = layoutDraft ?? settings.data.layout
+  const sources = sourcesDraft ?? settings.data.sources
+
+  function setSource(kind: keyof StudyDefaults, value: string) {
+    setSourcesDraft({ ...sources, [kind]: value || undefined })
+    save.reset()
+  }
 
   return (
     <section className="mb-8 grid gap-3" aria-labelledby="reading-heading">
@@ -189,9 +208,38 @@ export function ReadingSettings(account: ReadingAccount) {
         </p>
       </fieldset>
 
+      <fieldset
+        disabled={save.isPending}
+        className="m-0 grid min-w-0 gap-3 border-0 p-0"
+      >
+        <legend className="mb-2 text-lg font-bold">
+          Translation and tafsir
+        </legend>
+
+        <p className="m-0 text-sm text-ui-muted">
+          Applies to Mushaf Reader and Quran Word Sources.
+        </p>
+
+        <StudySelect
+          label="Default translation"
+          kind="translation"
+          value={sources?.translation ?? ''}
+          onChange={(value) => setSource('translation', value)}
+        />
+
+        <StudySelect
+          label="Default tafsir"
+          kind="tafsir"
+          value={sources?.tafsir ?? ''}
+          onChange={(value) => setSource('tafsir', value)}
+        />
+      </fieldset>
+
       <Button
         disabled={save.isPending}
-        onClick={() => save.mutate({ edition, layout })}
+        onClick={() =>
+          save.mutate({ edition, layout, ...(sources && { sources }) })
+        }
       >
         Save
       </Button>

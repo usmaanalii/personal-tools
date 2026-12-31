@@ -1,3 +1,5 @@
+import { BookDetails, useBookSection } from './book-details'
+import { useRevisionDay } from './revision-deadline'
 import { useState } from 'react'
 import { PassageExcerpt } from './passage-excerpt'
 import { useAccountQueryClient } from '../src/app/use-account-query-client'
@@ -24,7 +26,7 @@ import {
   summaryCount,
   disclosure,
 } from './recitation-styles'
-import { getCalendarDate, getGraduation, getToday } from './schedule'
+import { getCalendarDate, getGraduation } from './schedule'
 
 export function ReadingResults({
   pages,
@@ -35,12 +37,12 @@ export function ReadingResults({
   readonly save: PracticeSave
   readonly edit: EditReading
 }) {
-  const [history, setHistory] = useState(false)
+  const history = useBookSection('earlier')
   const client = useAccountQueryClient()
-  const today = getToday()
+  const { today } = useRevisionDay()
   const results = pages
     .flatMap((page) => {
-      const final = getGraduation(page)
+      const final = getGraduation(page, today)
       const intervals = intervalsFor(page)
       return intervals.map((interval, index) => {
         const { read } = interval
@@ -85,7 +87,8 @@ export function ReadingResults({
     const label = `${describePage(page)}, started ${page.start_date}, scheduled ${read.scheduled_date}`
     const marks = read.marks ?? []
     return (
-      <details
+      <BookDetails
+        section={`result-${pageKey(page)}-${read.scheduled_date}`}
         key={pageKey(page) + read.scheduled_date}
         open={index === 0}
         className={recent ? bookRow : undefined}
@@ -157,13 +160,15 @@ export function ReadingResults({
             <AayahRows page={page} marks={marks} />
           ) : (
             marks.length > 0 && (
-              <details>
+              <BookDetails
+                section={`marks-${pageKey(page)}-${read.scheduled_date}`}
+              >
                 <summary className={disclosure}>
                   <span>Marked words</span> · {marks.length}
                 </summary>
 
                 <AayahRows page={page} marks={marks} />
-              </details>
+              </BookDetails>
             )
           )}
 
@@ -177,7 +182,7 @@ export function ReadingResults({
             <PracticeLog page={page} read={read} save={save} suggest={active} />
           )}
         </article>
-      </details>
+      </BookDetails>
     )
   }
   return (
@@ -185,7 +190,11 @@ export function ReadingResults({
       aria-label="Reading results"
       className="mb-3 border-0 border-solid border-book-ink has-[>details:not([open])]:border-b"
     >
-      <details open={initiallyOpen} className={bookSection}>
+      <BookDetails
+        section="results"
+        open={initiallyOpen}
+        className={bookSection}
+      >
         <summary className={sectionSummary}>
           <span>Reading results</span>
 
@@ -197,10 +206,7 @@ export function ReadingResults({
         {current.map(renderResult)}
 
         {earlier.length > 0 && (
-          <details
-            className={bookRow}
-            onToggle={(event) => setHistory(event.currentTarget.open)}
-          >
+          <details className={bookRow} {...history}>
             <summary className={rowSummary}>
               <span>Earlier readings</span>
 
@@ -209,12 +215,12 @@ export function ReadingResults({
               </small>
             </summary>
 
-            {history && earlier.map(renderResult)}
+            {history.open && earlier.map(renderResult)}
           </details>
         )}
 
         <TimeInsights pages={pages} edit={edit} />
-      </details>
+      </BookDetails>
     </section>
   )
 }

@@ -1,3 +1,5 @@
+import { BookDetails } from '../book-details'
+import { useRevisionDay } from '../revision-deadline'
 import { formatBookDate } from '../book-date'
 import {
   chapters,
@@ -45,7 +47,6 @@ import {
   buildPageSchedule,
   getGraduation,
   getPlannedGraduation,
-  getToday,
   stages,
 } from '../schedule'
 import { SurahRows } from './surah-rows'
@@ -59,7 +60,7 @@ function Graduated({
   readonly pages: readonly BookPage[]
   readonly save: PracticeSave
 }) {
-  const today = getToday()
+  const { today } = useRevisionDay()
   const records = pages.flatMap((page) => {
     const final = getGraduation(page, today)
 
@@ -149,7 +150,8 @@ export function AllPages({
   readonly onSelect: (page: BookPage) => void
   readonly save: PracticeSave
 }) {
-  const active = pages.filter((p) => !getGraduation(p))
+  const { today } = useRevisionDay()
+  const active = pages.filter((p) => !getGraduation(p, today))
   const [archive, setArchive] = useState(!active.length)
   const [query, setQuery] = useState('')
   const filtered = pages.filter((page) => {
@@ -158,7 +160,9 @@ export function AllPages({
       (label) => label && normalize(label).includes(normalize(query.trim())),
     )
   })
-  const matching = filtered.filter((p) => Boolean(getGraduation(p)) === archive)
+  const matching = filtered.filter(
+    (p) => Boolean(getGraduation(p, today)) === archive,
+  )
   const current = matching.find((p) => p === selected) ?? matching[0]
   return (
     <>
@@ -214,7 +218,7 @@ function Progression({
   readonly selected: BookPage
   readonly onSelect: (record: BookPage) => void
 }) {
-  const today = getToday()
+  const { today } = useRevisionDay()
   const origin = useRef<HTMLButtonElement>(null)
   const [open, setOpen] = useState(false)
 
@@ -290,7 +294,7 @@ function Progression({
         </SurahRows>
       </table>
 
-      <details className={bookSection}>
+      <BookDetails section="compare" className={bookSection}>
         <summary className={sectionSummary}>Compare stages</summary>
 
         <section
@@ -385,7 +389,7 @@ function Progression({
             </SurahRows>
           </table>
         </section>
-      </details>
+      </BookDetails>
 
       <DialogRoot open={open} onOpenChange={setOpen}>
         <DialogContent

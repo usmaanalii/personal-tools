@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(20);
+select plan(21);
 
 select ok(
   to_regclass('public.prototype_study_questions') is null
@@ -64,6 +64,17 @@ select lives_ok(
      set display_title = 'An updated title', answer = 'A private answer'
      where id = '21700000-0000-4000-8000-000000000003' $$,
   'The database accepts an owner’s update to the display title and answer'
+);
+
+select results_eq(
+  $$ update public.prototype_quran_questions_recall__questions
+     set passages = passages || '[{"surah":20,"start":119,"end":119}]'::jsonb,
+         image_data = 'data:image/png;base64,AQID', image_description = 'Two openings'
+     where id = '21700000-0000-4000-8000-000000000003'
+     returning passages -> -1, image_data, image_description, answer $$,
+  $$ values ('{"surah":20,"start":119,"end":119}'::jsonb, 'data:image/png;base64,AQID'::text,
+             'Two openings'::text, 'A private answer'::text) $$,
+  'An owner can add a passage and replace the described image on a saved answer'
 );
 
 select throws_ok(

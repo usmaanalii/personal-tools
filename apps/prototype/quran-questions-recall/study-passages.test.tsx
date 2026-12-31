@@ -41,6 +41,7 @@ it('keeps focus in search when passage validation reports an invalid range', asy
   )
 
   await user.type(screen.getByRole('textbox', { name: 'Question' }), 'Why?')
+  await user.click(screen.getByText('Enter references or ranges'))
   await user.type(
     screen.getByRole('textbox', { name: 'Confirmed passages' }),
     '1:7-8',
@@ -78,6 +79,7 @@ it('saves confirmed references from two Surahs with the original wording', async
     await screen.findByRole('button', { name: 'New unlinked question' }),
   )
   await user.type(screen.getByRole('textbox', { name: 'Question' }), question)
+  await user.click(screen.getByText('Enter references or ranges'))
   await user.type(
     screen.getByRole('textbox', { name: 'Confirmed passages' }),
     '١:٦–٧, 2:5',
@@ -264,7 +266,7 @@ it('groups questions by the exact word occurrence and lists repeated words separ
   ).toBeVisible()
 })
 
-it('focuses the invalid range, keeps the draft and saves the corrected range', async () => {
+it('opens the collapsed range field on error and saves the corrected range with the draft', async () => {
   const saved: unknown[] = []
   const question = 'A remembered question about Maryam'
   server.use(
@@ -286,9 +288,13 @@ it('focuses the invalid range, keeps the draft and saves the corrected range', a
     await screen.findByRole('button', { name: 'New unlinked question' }),
   )
   const draft = screen.getByRole('textbox', { name: 'Question' })
+  expect(screen.getByLabelText('Confirmed passages')).not.toBeVisible()
+
+  await user.click(screen.getByText('Enter references or ranges'))
   const passages = screen.getByRole('textbox', { name: 'Confirmed passages' })
   await user.type(draft, question)
   await user.type(passages, '1:7-8')
+  await user.click(screen.getByText('Enter references or ranges'))
 
   await user.click(screen.getByRole('button', { name: 'Save question' }))
 
@@ -296,6 +302,7 @@ it('focuses the invalid range, keeps the draft and saves the corrected range', a
     'Enter valid aayahs or ranges',
   )
   expect(draft).toHaveValue(question)
+  expect(passages).toBeVisible()
   expect(passages).toHaveValue('1:7-8')
   expect(passages).toHaveFocus()
   expect(saved).toHaveLength(0)

@@ -1,3 +1,9 @@
+import { BookSession } from './book-details'
+import {
+  RevisionClock,
+  useRevisionClock,
+  RevisionDeadline,
+} from './revision-deadline'
 import { FutureReadings } from './calendar/future'
 import { Icon } from '@scratch-pages/ui'
 import { queryOptions, useMutation, useQuery } from '@tanstack/react-query'
@@ -24,7 +30,7 @@ import { Recitations } from './recitations'
 import { formatBookDate } from './book-date'
 import { ReadingActions, type EditReading } from './reading-link'
 import { ReadingResults } from './reading-results'
-import { getGraduation, getToday, getNextCycle } from './schedule'
+import { getGraduation, getNextCycle } from './schedule'
 import { primaryButton, tabButton, viewHeading } from './recitation-styles'
 
 export function AccountBook({ accountId, getToken }: BookAccount) {
@@ -46,6 +52,8 @@ export function AccountBook({ accountId, getToken }: BookAccount) {
     ...record,
     cycleStart: data.cycleStart,
   }))
+  const clock = useRevisionClock(pages)
+  const { today } = clock
   const [adding, setAdding] = useState(false)
   const [view, setView] = useState('Today')
   const [picked, setPicked] = useState('')
@@ -88,7 +96,7 @@ export function AccountBook({ accountId, getToken }: BookAccount) {
 
   const [selection, setSelection] = useState<string>()
   const [anchor, setAnchor] = useState<string>()
-  const active = pages?.filter((page) => !getGraduation(page)) ?? []
+  const active = pages?.filter((page) => !getGraduation(page, today)) ?? []
   const scheduled = data?.cycleStart && pages ? pages : active
   const selected =
     scheduled.find((record) => pageKey(record) === selection) ?? scheduled[0]
@@ -227,7 +235,7 @@ export function AccountBook({ accountId, getToken }: BookAccount) {
     />
   )
 
-  return (
+  const content = (
     <ReadingActions
       value={{
         edit,
@@ -270,7 +278,7 @@ export function AccountBook({ accountId, getToken }: BookAccount) {
       {!adding && view === 'Progression' && data?.cycleStart && (
         <p className="text-book-muted">
           Next cycle ·{' '}
-          {formatBookDate(getNextCycle(data.cycleStart, getToday()), 'weekday')}
+          {formatBookDate(getNextCycle(data.cycleStart, today), 'weekday')}
         </p>
       )}
 
@@ -286,11 +294,7 @@ export function AccountBook({ accountId, getToken }: BookAccount) {
       )}
 
       <Activity mode={!adding && view === 'Today' ? 'visible' : 'hidden'}>
-        {pages.length === 0 && (
-          <time dateTime={getToday()} className="block mt-1 text-book-muted">
-            {formatBookDate(getToday(), 'full')}
-          </time>
-        )}
+        {pages.length === 0 && <RevisionDeadline />}
 
         {pages.length > 0 && (
           <Recitations
@@ -298,7 +302,6 @@ export function AccountBook({ accountId, getToken }: BookAccount) {
             picked={picked}
             setPicked={setPicked}
             pages={pages}
-            today={getToday()}
             save={save}
             onSaved={(record, date) => {
               if (
@@ -363,5 +366,11 @@ export function AccountBook({ accountId, getToken }: BookAccount) {
         </div>
       </Activity>
     </ReadingActions>
+  )
+
+  return (
+    <BookSession value={accountId}>
+      <RevisionClock value={clock}>{content}</RevisionClock>
+    </BookSession>
   )
 }

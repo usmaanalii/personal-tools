@@ -24,6 +24,7 @@ for (const route of ['qul-resource-browser', 'quran-com-content-explorer']) {
     await button('Adaptive').click()
     await page.getByRole('slider', { name: 'Text size' }).press('End')
     await button('Done').click()
+    await expect(button('Page menu')).toBeFocused()
 
     await button('Hide page controls').press('Enter')
     const sheet = page.getByRole('region', { name: 'Page 3' })
@@ -215,7 +216,10 @@ test('the Arabic surah title and aayah controls still work without the title fon
   await expect(page.getByRole('dialog', { name: 'Aayah 42:1' })).toBeVisible()
 })
 
-for (const route of ['qul-resource-browser', 'quran-com-content-explorer']) {
+for (const [route, explorer] of [
+  ['qul-resource-browser', 'QUL Explorer'],
+  ['quran-com-content-explorer', 'Quran.com Explorer'],
+] as const) {
   test(`${route} restores focus to the reflowed selection and remembers Adaptive on reload`, async ({
     page,
   }) => {
@@ -241,10 +245,14 @@ for (const route of ['qul-resource-browser', 'quran-com-content-explorer']) {
     await page.reload()
 
     await expect(page.locator('canvas').first()).toBeVisible()
+    await openReadingSettings(page)
+    await expect(
+      page.getByText(`Only in ${explorer} on this device`),
+    ).toBeVisible()
   })
 }
 
-test('the 1421H surah title switches to local V2 calligraphy in QUL Resource Browser', async ({
+test('the 1421H surah title switches to local V2 calligraphy in QUL Explorer', async ({
   page,
 }) => {
   await page.goto('./qul-resource-browser/')

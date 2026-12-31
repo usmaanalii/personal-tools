@@ -7,6 +7,11 @@
       "source": "/storybook/",
       "destination": "https://usmaanalii.github.io/personal-tools/storybook/",
       "permanent": false
+    },
+    {
+      "source": "/api-docs/",
+      "destination": "https://usmaanalii.github.io/personal-tools/api-docs/",
+      "permanent": false
     }
   ],
   "git": {

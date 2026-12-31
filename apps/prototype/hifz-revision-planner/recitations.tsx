@@ -1,3 +1,5 @@
+import { BookDetails } from './book-details'
+import { RevisionDeadline, useRevisionDay } from './revision-deadline'
 import { Icon } from '@scratch-pages/ui'
 import { useState, useLayoutEffect, useRef, type Ref } from 'react'
 import { canRestoreFormFocus } from '../src/components/form-focus'
@@ -25,8 +27,9 @@ import {
 import { chapters } from '../src/features/mushaf/surah-names'
 import { getAssignedPassage } from './practice-passages'
 import { DailyPages } from './calendar/daily-pages'
-import { ReadingLink, dueLabel } from './reading-link'
-import { readingTime } from './reading-insights'
+import { ReadingLink } from './reading-link'
+import { CompletedReadings } from './completed-readings'
+import { completionGroup } from './revision-day'
 import { mistakeLabel } from './practice'
 import { ReadingForm } from './reading-form'
 import { PagePreview } from './passage-preview'
@@ -49,7 +52,7 @@ function getAction(status: CompletionSave['status']) {
   return 'Complete'
 }
 
-// The save timestamp only orders entries. It never supplies a recitation time.
+// Order by when the reading was logged, keeping its recitation time separate.
 function loggedAt(read: Reading) {
   const stamp = read.recorded_at ?? read.recited_at
   return stamp ? Date.parse(stamp) : 0
@@ -110,7 +113,6 @@ export function Recitations({
   picked,
   setPicked,
   pages,
-  today,
   save,
   onSaved,
 }: {
@@ -118,11 +120,12 @@ export function Recitations({
   readonly setPicked: (id: string) => void
   readonly heading: Ref<HTMLHeadingElement>
   readonly pages: readonly BookPage[]
-  readonly today: string
   readonly save: CompletionSave
   readonly onSaved: (record: BookPage, date: string) => void
 }) {
   const client = useAccountQueryClient()
+  const day = useRevisionDay()
+  const { today } = day
   const tomorrow = getCalendarDate(today, 1)
   const readings = [...pages]
     .sort((a, b) => a.page - b.page)
@@ -137,17 +140,19 @@ export function Recitations({
 
   const recitations = readings.filter(({ date }) => date <= today)
   const upcoming = readings.filter(({ date }) => date === tomorrow)
-  const completed = pages
+  const recent = pages
     .flatMap((page) =>
-      page.completions
-        .filter((item) => item.completed_date === today)
-        .map((read) => ({ page, read })),
+      page.completions.flatMap((read) => {
+        const group = completionGroup(read, day)
+        return group ? [{ group, page, read }] : []
+      }),
     )
     .sort(
       (a, b) =>
         loggedAt(b.read) - loggedAt(a.read) ||
         b.read.scheduled_date.localeCompare(a.read.scheduled_date),
     )
+  const completed = Object.groupBy(recent, (item) => item.group)
   const read = pages.reduce(
     (sum, page) => sum + Number(Boolean(getCompletion(page, today))),
     0,
@@ -175,7 +180,7 @@ export function Recitations({
   function queue(title: string, items: typeof recitations) {
     if (!items.length) return null
     return (
-      <details className={bookRow}>
+      <BookDetails section={title} className={bookRow}>
         <summary className={rowSummary}>
           {title}
 
@@ -192,7 +197,7 @@ export function Recitations({
               key={key}
               type="button"
               className={`${backButton} mt-0! w-full flex-wrap justify-between text-start text-sm!`}
-              onClick={(e) => {
+              onClick={() => {
                 setVisited((old) => [
                   ...new Set([
                     ...old,
@@ -204,7 +209,6 @@ export function Recitations({
                 ])
                 activate.current = true
                 setPicked(key)
-                e.currentTarget.closest('details')?.removeAttribute('open')
               }}
             >
               <span>
@@ -218,13 +222,13 @@ export function Recitations({
             </button>
           )
         })}
-      </details>
+      </BookDetails>
     )
   }
 
   return (
     <>
-      <details open className={`${bookSection} mt-4`}>
+      <BookDetails section="today" open className={`${bookSection} mt-4`}>
         <summary className={sectionSummary}>
           <h2
             ref={heading}
@@ -239,13 +243,11 @@ export function Recitations({
           </small>
         </summary>
 
-        <time dateTime={today} className="block pt-2 text-book-muted">
-          {formatBookDate(today, 'full')}
-        </time>
+        <RevisionDeadline />
 
         <div role="status" aria-atomic="true">
           {saved && savedPage && (
-            <div className="mt-3 flex items-center justify-between gap-2 bg-book-wash px-3 text-sm text-book-ink">
+            <div className="mb-3 flex items-center justify-between gap-2 bg-book-wash px-3 text-sm text-book-ink">
               <strong>
                 Page {savedPage.page} saved · {mistakeLabel(saved.mistakes)}
               </strong>
@@ -257,7 +259,7 @@ export function Recitations({
           )}
         </div>
 
-        <section aria-label="Recitations" className="mt-4">
+        <section aria-label="Recitations">
           {recitations.length === 0 && <p>No outstanding recitations.</p>}
 
           <ul className="m-0 list-none p-0">
@@ -276,6 +278,7 @@ export function Recitations({
               return (
                 <li
                   key={pageKey(record) + date}
+                  onChangeCapture={() => setPicked(pageKey(record) + date)}
                   hidden={!open}
                   id={open ? 'active-reading' : undefined}
                   tabIndex={-1}
@@ -375,66 +378,23 @@ export function Recitations({
             recitations.filter((item) => item !== current && item.date < today),
           )}
 
-          {completed.length > 0 && (
-            <details
-              open={!recitations.length}
-              className={`${bookRow} [&>button]:bg-book-paper [&>button]:hover:bg-book-wash [&>button]:py-3 [&>button+button]:border-t [&>button+button]:border-solid [&>button+button]:border-book-rule`}
-            >
-              <summary className={rowSummary}>
-                <span>Completed today</span>
+          <CompletedReadings
+            group="today"
+            readings={completed.today}
+            pages={pages}
+            initial={!recitations.length}
+          />
 
-                <small className={summaryCount}>
-                  {completed.length}{' '}
-                  {completed.length === 1 ? 'reading' : 'readings'}
-                </small>
-              </summary>
-
-              {completed.map(({ page, read }) => {
-                const detail = [readingTime(read), dueLabel(read)]
-                  .filter(Boolean)
-                  .join(' · ')
-                return (
-                  <ReadingLink
-                    page={page}
-                    read={read}
-                    key={pageKey(page) + read.scheduled_date}
-                  >
-                    <Icon name="check" />
-
-                    <span className="me-auto">
-                      <strong className="block font-book-slab text-base">
-                        Page {page.page} · {chapters[page.first_aayah[0] - 1]}
-                      </strong>
-
-                      {pages.filter((p) => p.page === page.page).length > 1 && (
-                        <span className="block">
-                          {getAssignedPassage(page)}
-
-                          {hasRepeatedPassage(pages, page) &&
-                            ` · Started ${formatBookDate(page.start_date, 'full')}`}
-                        </span>
-                      )}
-
-                      {detail && (
-                        <span className="block text-book-muted">{detail}</span>
-                      )}
-                    </span>
-
-                    <span>
-                      {read.mistakes === 0
-                        ? 'No mistakes'
-                        : mistakeLabel(read.mistakes)}
-                    </span>
-                  </ReadingLink>
-                )
-              })}
-            </details>
-          )}
+          <CompletedReadings
+            group="yesterday"
+            readings={completed.yesterday}
+            pages={pages}
+          />
         </section>
-      </details>
+      </BookDetails>
 
       <section aria-labelledby="tomorrow">
-        <details className={bookSection}>
+        <BookDetails section="tomorrow" className={bookSection}>
           <summary className={sectionSummary}>
             <h2
               id="tomorrow"
@@ -457,7 +417,7 @@ export function Recitations({
           ) : (
             <p>No recitations scheduled.</p>
           )}
-        </details>
+        </BookDetails>
       </section>
     </>
   )

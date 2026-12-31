@@ -20,6 +20,7 @@ export type VersePage = Omit<VersesResponse, 'verses'> & { verses: Ayah[] }
 export const {
   getChapters,
   getWordOccurrence,
+  getStudy,
   getWordGrammar,
   getSearchResults,
   lookupCoverage,

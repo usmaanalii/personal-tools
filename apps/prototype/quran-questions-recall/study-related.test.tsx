@@ -73,6 +73,7 @@ it('keeps search focused during comparison and restores Save question on return 
     saved.question,
   )
 
+  await user.click(screen.getByText('Enter references or ranges'))
   await user.type(
     screen.getByRole('textbox', { name: 'Confirmed passages' }),
     '1:3',

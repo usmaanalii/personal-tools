@@ -43,19 +43,18 @@ export function DraftForm({
       key={draft.id}
       followUp={Boolean(draft.parentId)}
       passage={draft.word}
+      words={draft.origin?.words ?? []}
       busy={saving}
       saveFailed={saveFailed}
-      locationPicker={
-        draft.origin && !library
-          ? {
-              locations: draft.locations,
-              active: addingLocation,
-              buttonRef: addLocationButton,
-              onToggle: toggleLocation,
-              onRemove: removeLocation,
-            }
-          : undefined
-      }
+      locationPicker={{
+        edition: draft.origin?.edition ?? form.shownEdition,
+        onLink: form.addLocation,
+        locations: draft.locations,
+        active: addingLocation,
+        buttonRef: addLocationButton,
+        onToggle: draft.origin && !library ? toggleLocation : undefined,
+        onRemove: removeLocation,
+      }}
       onSave={reviewQuestion}
       onCancel={closeDraft}
     />

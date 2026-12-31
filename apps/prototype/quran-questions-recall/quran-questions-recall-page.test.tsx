@@ -93,11 +93,12 @@ it('opens a saved answer directly and focuses its selected word on the original 
   expect(word).toHaveFocus()
 })
 
-it('shows an unlinked question, answer and described image in the library', async () => {
+it('shows the selected filename and reopens the described image on an unlinked question', async () => {
   const saved: unknown[] = []
   const question = 'A draft for later'
   const answer = 'A short answer.'
   const description = 'A sketch of the example'
+  const image = new File(['synthetic'], 'example.png', { type: 'image/png' })
   server.use(
     http.get(questions, () => HttpResponse.json(saved)),
     http.post(questions, async ({ request }) => {
@@ -125,14 +126,22 @@ it('shows an unlinked question, answer and described image in the library', asyn
   )
   await user.type(screen.getByRole('textbox', { name: 'Question' }), question)
   await user.type(screen.getByRole('textbox', { name: /Answer/ }), answer)
-  await user.upload(
-    screen.getByLabelText(/Private image/),
-    new File(['synthetic'], 'example.png', { type: 'image/png' }),
-  )
+  await user.click(screen.getByText('Private image'))
+  const add = screen.getByRole('button', { name: 'Add image' })
+
+  expect(add).toHaveAccessibleDescription('PNG, JPEG or WebP, up to 256 KiB.')
+
+  await user.upload(screen.getByLabelText('Private image (optional)'), image)
+
+  expect(screen.getByText(image.name)).toBeVisible()
   await user.type(
     screen.getByRole('textbox', { name: 'Image description' }),
     description,
   )
+  await user.click(screen.getByText('Private image · 1'))
+
+  expect(screen.getByText(image.name)).not.toBeVisible()
+
   await user.click(screen.getByRole('button', { name: 'Save question' }))
   await user.click(await screen.findByRole('link', { name: question }))
 

@@ -1,4 +1,5 @@
 import { hash } from 'node:crypto'
+import { appendFileSync } from 'node:fs'
 import { githubRepository } from '../release-shared/github.mjs'
 
 const branchOrigin =
@@ -44,12 +45,40 @@ async function allPages(github, query, page = 1) {
   return rows.concat(await allPages(github, query, page + 1))
 }
 
-export async function getChanges(github, number, sha) {
-  if (
-    !Number.isSafeInteger(number) ||
-    number < 1 ||
-    !/^[a-f0-9]{40}$/.test(sha)
+function isPullRevision(number, sha) {
+  return (
+    Number.isSafeInteger(number) &&
+    number > 0 &&
+    typeof sha === 'string' &&
+    /^[a-f0-9]{40}$/.test(sha)
   )
+}
+
+function isRegistration(entry) {
+  return (
+    isPullRevision(entry?.number, entry?.sha) &&
+    typeof entry.origin === 'string' &&
+    branchOrigin.test(entry.origin)
+  )
+}
+
+export function parseRegistrations(value) {
+  let entries
+
+  try {
+    entries = JSON.parse(value)
+  } catch {
+    throw new Error('Invalid QA registrations')
+  }
+
+  if (!Array.isArray(entries) || !entries.every(isRegistration))
+    throw new Error('Invalid QA registrations')
+
+  return entries
+}
+
+export async function getChanges(github, number, sha) {
+  if (!isPullRevision(number, sha))
     throw new Error('Invalid PR number or full commit SHA')
 
   const files = await allPages(github, `pulls/${number}/files?`)
@@ -89,11 +118,14 @@ export async function getPreviews(github, registered = []) {
   )
 }
 
-export async function getPreviewOrigins(github, registered = []) {
+export async function getPreviewAccess(github, registered = []) {
   const previews = await getPreviews(github, registered)
-  const origins = previews.flatMap((preview) => preview.origins)
+  const registrations = previews.flatMap(({ number, sha, origins }) =>
+    origins.map((origin) => ({ number, sha, origin })),
+  )
+  const origins = registrations.map(({ origin }) => origin)
 
-  return [...new Set(origins)].sort()
+  return { registrations, origins: [...new Set(origins)].sort() }
 }
 
 const qa = 'https://api.supabase.com/v1/projects/bponobzvbmaxxawybiac'
@@ -145,7 +177,7 @@ export async function syncAccess(github, token, request = fetch) {
     .map((url) => url.trim())
     .filter(Boolean)
   const registered = getRegisteredOrigins(existing, current?.value)
-  const origins = await getPreviewOrigins(github, registered)
+  const { origins, registrations } = await getPreviewAccess(github, registered)
   const other = existing.filter((url) => !managedRedirect(url))
   const redirects = other.concat(origins.map((url) => url + callback)).join(',')
 
@@ -172,6 +204,8 @@ export async function syncAccess(github, token, request = fetch) {
   if (failures.length > 1) {
     throw new AggregateError(failures, 'Both QA access updates failed')
   }
+
+  return registrations
 }
 
 if (import.meta.main) {
@@ -181,8 +215,14 @@ if (import.meta.main) {
     throw new Error('Missing QA workflow credentials')
   }
 
-  await syncAccess(
+  const registrations = await syncAccess(
     githubRepository(repository, GITHUB_TOKEN),
     SUPABASE_QA_ACCESS_TOKEN,
   )
+
+  if (process.env.GITHUB_OUTPUT)
+    appendFileSync(
+      process.env.GITHUB_OUTPUT,
+      `registrations=${JSON.stringify(registrations)}\n`,
+    )
 }

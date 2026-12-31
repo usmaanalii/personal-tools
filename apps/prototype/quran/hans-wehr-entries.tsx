@@ -7,12 +7,14 @@ import type {
   HansWehrLookup,
 } from './hans-wehr-data'
 import { useAccountQueryClient } from '../src/app/use-account-query-client'
-import { getDictionaryPreview } from './use-dictionary-lookup'
+import {
+  EntryExpansion,
+  getEntryPreview,
+} from '../src/features/quran/entry-expansion'
 import { DictionaryReview } from './dictionary-review'
 import { DictionarySources } from './word-tools'
 import {
   EntryChoice,
-  EntryExpansion,
   EntryHeading,
   definitionStyle,
   getOpening,
@@ -201,7 +203,7 @@ function Entry({
   const preview =
     reading || entry.match === 'headword'
       ? entry.definition
-      : getDictionaryPreview(entry.definition)
+      : getEntryPreview(entry.definition)
   const definition = full ? entry.definition : preview
   const reference = getReference(entry, reading, related)
   const title = reading ?? spelling

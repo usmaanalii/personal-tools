@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { build } from 'vite'
 import { expect, it, onTestFinished, vi } from 'vitest'
 
-it('builds policy pages with escaped contact details and a linked Quran Foundation credit in Terms', async () => {
+it('builds policy pages linking to Quran Word Sources with escaped contact details and a Quran Foundation credit in Terms', async () => {
   const outDir = await mkdtemp(join(tmpdir(), 'prototype-policies-'))
   onTestFinished(() => rm(outDir, { recursive: true, force: true }))
   vi.stubEnv('VITE_PROTOTYPE_POLICY_EFFECTIVE_DATE', '2026-12-09')
@@ -22,13 +22,21 @@ it('builds policy pages with escaped contact details and a linked Quran Foundati
 
   await build({ configLoader: 'runner', logLevel: 'silent', build: { outDir } })
 
-  const [privacy, terms] = await Promise.all([
+  const [privacy, terms, investigation] = await Promise.all([
     readFile(join(outDir, 'privacy/index.html'), 'utf-8'),
     readFile(join(outDir, 'terms/index.html'), 'utf-8'),
+    readFile(join(outDir, 'quran-translation-grammar/index.html'), 'utf-8'),
   ])
 
   expect(privacy).toContain('<h1>Privacy Policy</h1>')
   expect(terms).toContain('<h1>Terms of Use</h1>')
+  expect(investigation).toContain('<title>Quran Word Sources</title>')
+  expect(privacy).toContain(
+    'href="../quran-translation-grammar/">Quran Word Sources</a>',
+  )
+  expect(terms).toContain(
+    'href="../quran-translation-grammar/">Quran Word Sources</a>',
+  )
   expect(terms).toContain(
     'Quran data provided by <a href="https://quran.foundation/">Quran Foundation</a>.',
   )

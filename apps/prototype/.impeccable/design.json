@@ -1,0 +1,276 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-31T08:09:41Z",
+  "title": "Personal Tools design language",
+  "extensions": {
+    "colorMeta": {
+      "background": {
+        "role": "background",
+        "displayName": "Background",
+        "canonical": "#f7f8f5",
+        "tonalRamp": [
+          "oklch(15% 0.0015 122)",
+          "oklch(26% 0.0027 122)",
+          "oklch(38% 0.0039 122)",
+          "oklch(49% 0.0041 122)",
+          "oklch(61% 0.0041 122)",
+          "oklch(72% 0.0033 122)",
+          "oklch(84% 0.0019 122)",
+          "oklch(95% 0.0006 122)"
+        ]
+      },
+      "surface": {
+        "role": "surface",
+        "displayName": "Surface",
+        "canonical": "#fbfcf9",
+        "tonalRamp": [
+          "oklch(15% 0.0015 122)",
+          "oklch(26% 0.0027 122)",
+          "oklch(38% 0.0039 122)",
+          "oklch(49% 0.0041 122)",
+          "oklch(61% 0.0041 122)",
+          "oklch(72% 0.0033 122)",
+          "oklch(84% 0.0019 122)",
+          "oklch(95% 0.0006 122)"
+        ]
+      },
+      "foreground": {
+        "role": "foreground",
+        "displayName": "Ink",
+        "canonical": "#24312d",
+        "tonalRamp": [
+          "oklch(15% 0.0071 174)",
+          "oklch(26% 0.0123 174)",
+          "oklch(38% 0.0180 174)",
+          "oklch(49% 0.0190 174)",
+          "oklch(61% 0.0190 174)",
+          "oklch(72% 0.0152 174)",
+          "oklch(84% 0.0087 174)",
+          "oklch(95% 0.0027 174)"
+        ]
+      },
+      "muted": {
+        "role": "muted",
+        "displayName": "Secondary text",
+        "canonical": "#526158",
+        "tonalRamp": [
+          "oklch(15% 0.0088 159)",
+          "oklch(26% 0.0152 159)",
+          "oklch(38% 0.0222 159)",
+          "oklch(49% 0.0233 159)",
+          "oklch(61% 0.0233 159)",
+          "oklch(72% 0.0187 159)",
+          "oklch(84% 0.0107 159)",
+          "oklch(95% 0.0033 159)"
+        ]
+      },
+      "border": {
+        "role": "border",
+        "displayName": "Border",
+        "canonical": "#c6d4c7",
+        "tonalRamp": [
+          "oklch(15% 0.0087 147)",
+          "oklch(26% 0.0152 147)",
+          "oklch(38% 0.0221 147)",
+          "oklch(49% 0.0233 147)",
+          "oklch(61% 0.0233 147)",
+          "oklch(72% 0.0187 147)",
+          "oklch(84% 0.0107 147)",
+          "oklch(95% 0.0033 147)"
+        ]
+      },
+      "primary": {
+        "role": "primary",
+        "displayName": "Primary",
+        "canonical": "#355c48",
+        "tonalRamp": [
+          "oklch(15% 0.0209 161)",
+          "oklch(26% 0.0363 161)",
+          "oklch(38% 0.0530 161)",
+          "oklch(49% 0.0558 161)",
+          "oklch(61% 0.0558 161)",
+          "oklch(72% 0.0447 161)",
+          "oklch(84% 0.0255 161)",
+          "oklch(95% 0.0080 161)"
+        ]
+      },
+      "primary-hover": {
+        "role": "primary-hover",
+        "displayName": "Primary hover",
+        "canonical": "#294a39",
+        "tonalRamp": [
+          "oklch(15% 0.0184 160)",
+          "oklch(26% 0.0319 160)",
+          "oklch(38% 0.0466 160)",
+          "oklch(49% 0.0490 160)",
+          "oklch(61% 0.0490 160)",
+          "oklch(72% 0.0392 160)",
+          "oklch(84% 0.0224 160)",
+          "oklch(95% 0.0070 160)"
+        ]
+      },
+      "on-primary": {
+        "role": "on-primary",
+        "displayName": "On primary",
+        "canonical": "#fff",
+        "tonalRamp": [
+          "oklch(15% 0.0000 0)",
+          "oklch(26% 0.0000 0)",
+          "oklch(38% 0.0000 0)",
+          "oklch(49% 0.0000 0)",
+          "oklch(61% 0.0000 0)",
+          "oklch(72% 0.0000 0)",
+          "oklch(84% 0.0000 0)",
+          "oklch(95% 0.0000 0)"
+        ]
+      },
+      "focus": {
+        "role": "focus",
+        "displayName": "Focus",
+        "canonical": "#355c48",
+        "tonalRamp": [
+          "oklch(15% 0.0209 161)",
+          "oklch(26% 0.0363 161)",
+          "oklch(38% 0.0530 161)",
+          "oklch(49% 0.0558 161)",
+          "oklch(61% 0.0558 161)",
+          "oklch(72% 0.0447 161)",
+          "oklch(84% 0.0255 161)",
+          "oklch(95% 0.0080 161)"
+        ]
+      },
+      "error": {
+        "role": "error",
+        "displayName": "Error",
+        "canonical": "#8c2f32",
+        "tonalRamp": [
+          "oklch(15% 0.0474 22)",
+          "oklch(26% 0.0822 22)",
+          "oklch(38% 0.1201 22)",
+          "oklch(49% 0.1264 22)",
+          "oklch(61% 0.1264 22)",
+          "oklch(72% 0.1011 22)",
+          "oklch(84% 0.0578 22)",
+          "oklch(95% 0.0181 22)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "body": {
+        "displayName": "Body",
+        "purpose": "Shared text and fields."
+      },
+      "heading": {
+        "displayName": "Heading",
+        "purpose": "Default headings."
+      },
+      "button": {
+        "displayName": "Button",
+        "purpose": "Default action labels."
+      }
+    },
+    "shadows": [
+      {
+        "name": "card",
+        "value": "0 8px 24px #24312d14",
+        "purpose": "Shared raised surface."
+      }
+    ],
+    "motion": [
+      {
+        "name": "fast",
+        "value": "150ms",
+        "purpose": "Colour feedback."
+      },
+      {
+        "name": "reduced",
+        "value": "0ms",
+        "purpose": "Reduced motion."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "40rem"
+      },
+      {
+        "name": "md",
+        "value": "48rem"
+      },
+      {
+        "name": "lg",
+        "value": "64rem"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Confirms the main decision.",
+      "html": "<button class=\"ds-button\" type=\"button\">Save reading</button>",
+      "css": ".ds-button{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:.5rem;min-height:2.75rem;padding:.75rem 1rem;font:700 1rem/1.5 system-ui,sans-serif;border:0;border-radius:.5rem;cursor:pointer;transition:color 150ms,background-color 150ms}.ds-button:focus-visible{outline:3px solid #355c48;outline-offset:3px}.ds-button:disabled{opacity:.6;cursor:default}@media(prefers-reduced-motion:reduce){.ds-button{transition:none}}.ds-button{background:#355c48;color:#fff}.ds-button:hover:enabled,.ds-button:active:enabled{background:#294a39}"
+    },
+    {
+      "name": "Outline",
+      "kind": "button",
+      "refersTo": "button-outline",
+      "description": "Offers an alternative input.",
+      "html": "<button class=\"ds-button\" type=\"button\">Upload image</button>",
+      "css": ".ds-button{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:.5rem;min-height:2.75rem;padding:.75rem 1rem;font:700 1rem/1.5 system-ui,sans-serif;border:0;border-radius:.5rem;cursor:pointer;transition:color 150ms,background-color 150ms}.ds-button:focus-visible{outline:3px solid #355c48;outline-offset:3px}.ds-button:disabled{opacity:.6;cursor:default}@media(prefers-reduced-motion:reduce){.ds-button{transition:none}}.ds-button{background:#fbfcf9;color:#24312d;border:1px solid #c6d4c7}.ds-button:hover:enabled,.ds-button:active:enabled{background:#f7f8f5}"
+    },
+    {
+      "name": "Ghost",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "Keeps secondary actions available.",
+      "html": "<button class=\"ds-button\" type=\"button\">History</button>",
+      "css": ".ds-button{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:.5rem;min-height:2.75rem;padding:.75rem 1rem;font:700 1rem/1.5 system-ui,sans-serif;border:0;border-radius:.5rem;cursor:pointer;transition:color 150ms,background-color 150ms}.ds-button:focus-visible{outline:3px solid #355c48;outline-offset:3px}.ds-button:disabled{opacity:.6;cursor:default}@media(prefers-reduced-motion:reduce){.ds-button{transition:none}}.ds-button{background:transparent;color:#526158}.ds-button:hover:enabled,.ds-button:active:enabled{background:#f7f8f5}.ds-button[aria-pressed=true]{background:#355c48;color:#fff}.ds-button[aria-pressed=true]:hover:enabled{background:#294a39}"
+    },
+    {
+      "name": "Search",
+      "kind": "button",
+      "refersTo": "icon-button",
+      "description": "Runs the search beside the field.",
+      "html": "<button class=\"ds-button\" type=\"button\" aria-label=\"Search\" title=\"Search\"><svg aria-hidden=\"true\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><path d=\"m17 17 4 4\"/></svg></button>",
+      "css": ".ds-button{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:.5rem;min-height:2.75rem;padding:.75rem 1rem;font:700 1rem/1.5 system-ui,sans-serif;border:0;border-radius:.5rem;cursor:pointer;transition:color 150ms,background-color 150ms}.ds-button:focus-visible{outline:3px solid #355c48;outline-offset:3px}.ds-button:disabled{opacity:.6;cursor:default}@media(prefers-reduced-motion:reduce){.ds-button{transition:none}}.ds-button{background:transparent;color:#526158}.ds-button:hover:enabled,.ds-button:active:enabled{background:#f7f8f5}.ds-button[aria-pressed=true]{background:#355c48;color:#fff}.ds-button[aria-pressed=true]:hover:enabled{background:#294a39}.ds-button{width:2.75rem;height:2.75rem;padding:0}"
+    },
+    {
+      "name": "Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Keeps a visible label above a single-line field.",
+      "html": "<label class=\"ds-label\">Reciter<input type=\"text\" class=\"ds-input\"></label>",
+      "css": ".ds-label{display:grid;gap:.5rem;color:#24312d;font:1rem/1.5 system-ui,sans-serif}.ds-input{box-sizing:border-box;min-width:0;width:100%;height:2.75rem;background:#fbfcf9;color:#24312d;border:1px solid #c6d4c7;border-radius:.5rem;padding:0 .75rem;font:inherit}.ds-input:hover,.ds-input:active{cursor:text}.ds-input:focus-visible{outline:3px solid #355c48;outline-offset:2px}.ds-input:disabled{opacity:.6}"
+    }
+  ],
+  "narrative": {
+    "northStar": "Content first, quiet controls. Let each tool have its own character.",
+    "overview": "A reader sees the passage. A lifter sees the current exercise and today's sets. A learner sees what to practise next. Keep the information needed to act in view, with a clear way to reach the rest. A blank screen with the work hidden behind a menu misses the point just as much as a crowded one.\n\nFor a new tool or redesign, [choose an independent design, selected principles or a direct match](../../docs/design/review.md#choose-the-direction). An existing tool keeps its approved identity through every state. The tokens above describe the [shared light theme](../../packages/design-tokens/src/styles.css). They are a starting point when no local direction exists.",
+    "keyCharacteristics": [
+      "Recognisable content at first glance.",
+      "Compact actions with comfortable touch targets.",
+      "Stable positions through loading, selection and return.",
+      "A visual identity that carries through to the smallest sheet or error."
+    ],
+    "rules": [],
+    "dos": [
+      "Do put a 20px search icon in a 44px target beside its field and give it an accessible name.",
+      "Do show the matching words with enough surrounding text to recognise the result.",
+      "Do keep choices people compare one tap away. Label the route to infrequent options.",
+      "Do check the [screen review](../../docs/design/review.md#review-the-screen) with real content and a return journey."
+    ],
+    "donts": [
+      "Don't give every secondary action a full-width filled button or hide the main action in More.",
+      "Don't make a person decode a record number, raw payload or unexplained stage code.",
+      "Don't let a status message move a drag handle, cover the selected word or replace the whole task.",
+      "Don't reuse another tool's colours simply because its components are shared."
+    ]
+  },
+  "designMdFingerprint": {
+    "algorithm": "sha256",
+    "normalization": "lf-v1",
+    "digest": "012eeef5ad6ce4366e5854a0c760a42903fd1e01992685e42aec29fcf8de966d"
+  }
+}

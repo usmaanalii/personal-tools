@@ -852,7 +852,10 @@ test('the PR selector reports a Quran function README-only pull request as unaff
 })
 
 test('the PR selector reports a Prototype guide-only pull request as unaffected', (t) => {
-  const output = getPullRequestSelection(t, ['apps/prototype/AGENTS.md'])
+  const output = getPullRequestSelection(t, [
+    'apps/prototype/AGENTS.md',
+    'apps/prototype/hifdh-companion/AGENTS.md',
+  ])
 
   assert.equal(
     output,

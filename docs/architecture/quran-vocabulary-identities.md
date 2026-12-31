@@ -86,6 +86,12 @@ Pages and PR previews support review in QUL editions. Guests can practise withou
 
 The account owns one active round. Starting another returns the active one. A rating locks that round and updates its next position and the occurrence’s schedule in one transaction. Duplicate submissions return the saved progress. A separate retry keeps the first results and leaves scheduling alone. The first round fixes the account’s time zone for calendar dates across devices. Server time determines the review day.
 
+Before enabling signed-in choices, apply the [recognition migration](../../supabase/migrations/20261229235744_prototype_quran_vocabulary_recognition.sql). It replaces the rating function and the private round formatter without rewriting saved rounds. Keep the previous review migration in place. Deploy the database change first. To roll back the interface, keep this compatible migration and restore the previous client.
+
+Guided recall sends `recognised` to `rate_review` as soon as the learner selects the correct meaning. The database stores that rating and adds a new occurrence to the review list without a due date. Existing schedules, streaks, reminders and Known records stay intact. Wrong choices use the existing `missed` rating. The app waits for confirmation before enabling the next card. If confirmation fails, **Retry save** resubmits the original answer.
+
+Older clients accept only three ratings. The round response projects a recognition as `rating: "skipped"` with `recognised: true` in both current and first attempts. Older clients can resume and display it as skipped. Updated clients read the flag and count it only as recognised. Actual skips omit the flag. The existing account deletion cascade covers both attempts and review items.
+
 ### Practice reminders in the reader
 
 Deploy the Learning function before publishing the reader. The existing review migration supplies the data. The signed-in QUL reader requests reminders with `includePractice: true` on the learned-word status request. Other callers keep the previous response and skip the extra lookup.

@@ -2,7 +2,7 @@
 
 Choose an operation and check its access rules, pagination and failure responses. Use [OpenAPI](../../supabase/functions/README.md#openapi-catalogue) for exact request and response schemas. See [the migration baseline](edge-function-baseline.md) for earlier consumers and measurements.
 
-- [Quran Translation & Grammar](#quran-reader-v3) uses the shared `quran-reader/v3` service for public text, search and word study.
+- [Quran Word Sources](#quran-reader-v3) uses the shared `quran-reader/v3` service for word lookup, grammar, dictionaries, translations and tafsir.
 - [Learning v1](#prototype-learned-vocabulary-v1) stores a signed-in reader's known words.
 - [Account deletion v1](#account-deletion-v1) handles proof and confirmation.
 - [Mushaf and migration](#mushaf-and-migration) covers printed pages and retired routes.
@@ -29,7 +29,9 @@ Reader admits up to 60 attempts per isolate per minute after origin, method and 
 
 Service failures use 503 `CONTENT_UNAVAILABLE` when a required capability is unavailable, or 502 `UPSTREAM_UNAVAILABLE` when required provider content fails or violates the provider contract. The sections below specify when to return a successful partial result.
 
-### Quran.com Content Explorer
+<a id="qurancom-content-explorer"></a>
+
+### Quran.com Explorer
 
 All five reads require an allowed origin and return `Cache-Control: no-store`. The server chooses the provider host and paths. It pauses Explorer reads on that isolate after an upstream 429 for the supplied delay in seconds (1–86400, otherwise 60).
 

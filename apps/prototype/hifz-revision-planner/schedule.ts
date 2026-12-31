@@ -94,13 +94,13 @@ export function getPlannedGraduation(page: BookPage) {
   return { read, date }
 }
 
-export function getGraduation(page: BookPage, today = getToday()) {
+export function getGraduation(page: BookPage, today: string) {
   const graduation = getPlannedGraduation(page)
 
   return graduation && graduation.date <= today ? graduation : undefined
 }
 
-export function buildPageSchedule(page: BookPage, today = getToday()) {
+export function buildPageSchedule(page: BookPage, today: string) {
   if (!page.cycleStart) return buildSchedule(page.start_date)
 
   const length = Math.max(
