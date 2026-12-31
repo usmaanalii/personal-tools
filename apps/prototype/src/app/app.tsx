@@ -264,7 +264,7 @@ function AccountPage({
       )}
 
       {session?.status === 'guest' && (
-        <p className="mb-6 text-ui-muted">
+        <p className="mb-6 text-pretty text-ui-muted sm:text-balance">
           Use Google or request a sign-in link by email. If sign-ups are
           enabled, either option can create an account.
         </p>
