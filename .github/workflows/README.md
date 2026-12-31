@@ -35,6 +35,8 @@ For rotation, create a 90-day [scoped token](https://supabase.com/dashboard/acco
 
 The **Clean up opted-in previews** job in [Sync Supabase QA access](preview-access.yml) removes registered QA origins and Vercel branch flags after a same-repository PR closes or merges. Hourly and manual runs on `main` recover missed events. The job never enables a feature. Reader access and readiness run independently.
 
+If a workflow run is cancelled, check the cleanup job separately. A superseded Reader sync can leave a successful cleanup job in a cancelled run. Verify both providers before retrying.
+
 Vocabulary is the first consumer. Follow its [setup, verification and recovery guide](../../docs/operations/vocabulary-previews.md) before setting `QA_VOCABULARY_CLEANUP=true`. The Reader's empty comma list breaks the Vocabulary function, which requires at least one entry.
 
 The job serialises runs and processes enabled features one at a time. A conflict between feature definitions stops the whole job before any write. If one feature fails its ownership checks or a provider request, the job attempts the remaining features and reports failures by feature ID. Check both providers for each affected feature before retrying.
