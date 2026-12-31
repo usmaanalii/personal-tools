@@ -8,6 +8,15 @@ import { buildSwitchableReaderAuth } from '../../quran-vocabulary-tracker/test-u
 afterEach(() => window.history.pushState({}, '', '/'))
 
 describe('Prototype navigation', () => {
+  it('shows the Prototypes heading without a separate Personal Tools label', () => {
+    renderAtPath(import.meta.env.BASE_URL)
+
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Prototypes' }),
+    ).toBeVisible()
+    expect(screen.queryByText(/^personal tools$/i)).not.toBeInTheDocument()
+  })
+
   it('opens Hifdh Companion from Prototypes with Al-Ikhlas selected', async () => {
     renderAtPath(import.meta.env.BASE_URL)
     const group = screen.getByRole('navigation', { name: 'Prototypes' })
