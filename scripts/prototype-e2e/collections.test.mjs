@@ -58,12 +58,14 @@ test('the manual check returns app-relative Vitest files and exact Playwright fi
   )
 })
 
-test('a Quran Questions & Recall change selects shared checks and both mistake and reading journeys', () => {
+test('a Quran Questions & Recall change includes Profile and shared checks alongside the mistake and reading journeys', () => {
+  const profile = 'apps/prototype/profile/profile.test.tsx'
   const files = [
     study,
     studyTest,
     readerTest,
     shared,
+    profile,
     infrastructure,
     mistakes,
     reading,
@@ -73,7 +75,7 @@ test('a Quran Questions & Recall change selects shared checks and both mistake a
   const plan = getPrototypeTests([study], files)
 
   assert.deepEqual(plan.collections, ['quran-questions-recall'])
-  assert.deepEqual(plan.vitest, [studyTest, shared, infrastructure])
+  assert.deepEqual(plan.vitest, [studyTest, shared, profile, infrastructure])
   assert.deepEqual(plan.browser, [mistakes, reading])
 })
 
