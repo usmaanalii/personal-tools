@@ -1,5 +1,8 @@
-import { Button, IconButton } from '@scratch-pages/ui'
-import { useEffect, useRef, useState } from 'react'
+import { Button, Icon, IconButton } from '@scratch-pages/ui'
+import { getConfirmedPassages } from '@prototype/src/features/study/study-passages'
+import { StudyPassageComparison } from '../study-passage-comparison'
+import { StudyMemoryMap } from '../study-memory-map'
+import { type ReactNode, useEffect, useRef, useState } from 'react'
 import type { useStudyMushaf } from '../mushaf/use-study-mushaf'
 import {
   type StudyQuestion,
@@ -16,10 +19,13 @@ import { RemoveQuestion, type useQuestionRemoval } from './question-removal'
 import type { useStudyQuestions } from '@prototype/src/features/study/use-study-questions'
 
 export function QuestionDetail({
+  menu,
+  page,
   accountId,
   detail,
   questions,
   comparing,
+  focusOnOpen = true,
   mushaf,
   showOriginalPage,
   updateQuestion,
@@ -27,10 +33,13 @@ export function QuestionDetail({
   onFollowUp,
   onClose,
 }: {
+  readonly menu: ReactNode
+  readonly page: number
   readonly accountId: string
   readonly detail: StudyQuestion
   readonly questions: readonly StudyQuestion[] | undefined
   readonly comparing: boolean
+  readonly focusOnOpen?: boolean
   readonly mushaf: Pick<
     ReturnType<typeof useStudyMushaf>,
     'originStatus' | 'openPassage' | 'openOriginalPage' | 'cancelQuestionPage'
@@ -44,14 +53,20 @@ export function QuestionDetail({
   readonly onClose: (() => void) | undefined
 }) {
   const { originStatus, openPassage, openOriginalPage } = mushaf
+  const Heading = menu ? 'h1' : 'span'
   const detailId = detail.id
+  const [toolsOpen, setToolsOpen] = useState(false)
   const [favouriteStatus, setFavouriteStatus] = useState<
     'idle' | 'saving' | 'failed'
   >('idle')
   const detailHeading = useRef<HTMLHeadingElement>(null)
+  const focusHeading = useRef(focusOnOpen)
 
   useEffect(() => {
     setFavouriteStatus('idle')
+
+    if (!focusHeading.current) return
+
     if (comparing) {
       const frame = requestAnimationFrame(() => detailHeading.current?.focus())
 
@@ -77,26 +92,55 @@ export function QuestionDetail({
   return (
     <section
       aria-labelledby="study-question-title"
-      className="min-w-0 rounded-ui-card border border-ui-border bg-ui-surface p-4"
+      className="min-w-0 wrap-anywhere pb-6"
     >
+      <div className="flex items-center justify-between gap-2 text-ui-primary">
+        {onClose ? (
+          <IconButton icon="back" label="Close question" onClick={onClose} />
+        ) : (
+          <a
+            href={`${studyPath}?view=library&page=${page}`}
+            aria-label="Library"
+            className="grid size-11 place-items-center text-ui-primary focus-visible:outline-2 focus-visible:outline-ui-focus"
+          >
+            <Icon name="back" />
+          </a>
+        )}
+
+        <Heading className="m-0 grow font-serif text-xl font-bold">
+          Question
+        </Heading>
+
+        <IconButton
+          icon="favourite"
+          label="Favourite"
+          aria-pressed={Boolean(detail.favourite)}
+          disabled={favouriteStatus === 'saving'}
+          onClick={() => void toggleFavourite(detail)}
+        />
+
+        {menu}
+      </div>
+
+      {favouriteStatus === 'failed' && (
+        <p role="alert">Could not change favourite. Try again.</p>
+      )}
+
+      <QuestionPassages
+        detail={detail}
+        opening={originStatus === 'loading'}
+        openPassage={openPassage}
+      />
+
       <h2
         id="study-question-title"
-        className="wrap-anywhere font-ui-heading text-xl font-bold"
+        className="mt-2 wrap-anywhere font-serif text-2xl font-semibold"
         ref={detailHeading}
         tabIndex={-1}
         dir="auto"
       >
         {detail.display_title ?? detail.question}
       </h2>
-
-      {detail.answer?.trim() && (
-        <a
-          href={`${studyPath}?view=recall&question=${detail.id}`}
-          className="inline-block min-h-11 py-2 text-ui-primary underline"
-        >
-          Practise this answer
-        </a>
-      )}
 
       {detail.display_title && (
         <p className="wrap-anywhere" dir="auto">
@@ -117,13 +161,6 @@ export function QuestionDetail({
             : detail.capture_details.summary}
         </p>
       )}
-
-      <QuestionPassages
-        accountId={accountId}
-        detail={detail}
-        opening={originStatus === 'loading'}
-        openPassage={openPassage}
-      />
 
       <QuestionAnswer
         detail={detail}
@@ -185,41 +222,67 @@ export function QuestionDetail({
 
       <QuestionLinks detail={detail} questions={questions} />
 
-      <fieldset
-        aria-label="Question actions"
-        className="mx-0 my-2 flex min-w-0 flex-wrap items-center gap-2 border-0 border-t border-solid border-ui-border p-0 pt-2 [&_form]:w-full"
+      <Button
+        variant="ghost"
+        icon="controls"
+        aria-expanded={toolsOpen}
+        className="w-full rounded-none! border-y! border-solid! border-ui-border! px-0! font-serif! text-lg! text-ui-primary!"
+        onClick={() => setToolsOpen(!toolsOpen)}
       >
-        <Button
-          icon="add"
-          variant="ghost"
-          size="compact"
-          disabled={!onFollowUp}
-          onClick={(event) => onFollowUp?.(event.currentTarget)}
-        >
-          Add follow-up
-        </Button>
+        <span className="grow text-left">Study tools</span>
 
-        <IconButton
-          icon="favourite"
-          label="Favourite"
-          aria-pressed={Boolean(detail.favourite)}
-          disabled={favouriteStatus === 'saving'}
-          onClick={() => void toggleFavourite(detail)}
-        />
+        <span className={toolsOpen ? '-rotate-90' : 'rotate-90'}>
+          <Icon name="next" />
+        </span>
+      </Button>
 
-        {favouriteStatus === 'failed' && (
-          <p role="alert">Could not change favourite. Try again.</p>
-        )}
+      <div
+        hidden={!toolsOpen}
+        className="[&_fieldset]:mx-0 [&_fieldset]:min-w-0 [&_fieldset]:border-0 [&_fieldset]:px-0 [&_legend]:pt-3 [&_legend]:font-semibold [&_legend]:text-ui-primary"
+      >
+        <fieldset className="grid gap-2">
+          <legend>Study</legend>
 
-        <StudyQuestionEditor
-          key={detail.id}
-          question={detail}
-          onStartEdit={() => mushaf.cancelQuestionPage(detail.id)}
-          onUpdate={(changes) => updateQuestion(detail, changes)}
-        />
-      </fieldset>
+          <StudyPassageComparison passages={getConfirmedPassages(detail)} />
 
-      <RemoveQuestion actions={removalActions} detail={detail} />
+          <StudyMemoryMap
+            accountId={accountId}
+            question={detail}
+            onOpen={openPassage}
+          />
+
+          {detail.answer?.trim() && (
+            <a
+              href={`${studyPath}?view=recall&question=${detail.id}`}
+              className="flex min-h-11 w-fit items-center text-ui-primary underline focus-visible:outline-2 focus-visible:outline-ui-focus"
+            >
+              Practise this answer
+            </a>
+          )}
+        </fieldset>
+
+        <fieldset className="grid justify-items-start gap-2 [&_form]:w-full">
+          <legend>Manage</legend>
+
+          <StudyQuestionEditor
+            question={detail}
+            onStartEdit={() => mushaf.cancelQuestionPage(detail.id)}
+            onUpdate={(changes) => updateQuestion(detail, changes)}
+          />
+
+          <Button
+            icon="add"
+            variant="ghost"
+            size="compact"
+            disabled={!onFollowUp}
+            onClick={(event) => onFollowUp?.(event.currentTarget)}
+          >
+            Add follow-up
+          </Button>
+
+          <RemoveQuestion actions={removalActions} detail={detail} />
+        </fieldset>
+      </div>
 
       {showOriginalPage && detail.page !== null && (
         <Button
@@ -235,10 +298,6 @@ export function QuestionDetail({
 
       {originStatus === 'failed' && (
         <p role="alert">Could not verify the original page. Try again.</p>
-      )}
-
-      {onClose && (
-        <IconButton icon="close" label="Close question" onClick={onClose} />
       )}
     </section>
   )

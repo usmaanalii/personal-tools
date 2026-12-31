@@ -2,17 +2,23 @@ import type { StudyQuestion } from '@prototype/src/features/study/study-question
 import {
   formatPassage,
   getConfirmedPassages,
+  type StudyPassage,
 } from '@prototype/src/features/study/study-passages'
 import { normalizeStudySearch } from '@prototype/src/features/study/study-search-text'
 
 export { normalizeStudySearch }
 
-export function rankQuestion(question: StudyQuestion, query: string) {
-  const passages = getConfirmedPassages(question)
+const referencePattern = /^[1-9]\d*:[1-9]\d*$/u
+
+export function matchesReference(
+  passages: readonly StudyPassage[],
+  query: string,
+) {
+  if (!referencePattern.test(query)) return false
+
   const [surah, aayah] = query.split(':').map(Number)
-  const reference = /^[1-9]\d*:[1-9]\d*$/u.test(query)
-  if (
-    reference &&
+
+  return (
     aayah !== undefined &&
     passages.some(
       (passage) =>
@@ -21,7 +27,12 @@ export function rankQuestion(question: StudyQuestion, query: string) {
         aayah <= passage.end,
     )
   )
-    return 3
+}
+
+export function rankQuestion(question: StudyQuestion, query: string) {
+  const passages = getConfirmedPassages(question)
+
+  if (matchesReference(passages, query)) return 3
 
   const visualText =
     question.capture_details?.blocks?.flatMap((block) => {
@@ -44,7 +55,7 @@ export function rankQuestion(question: StudyQuestion, query: string) {
   if (fields.includes(query)) return 2
 
   return fields.some((field) =>
-    reference
+    referencePattern.test(query)
       ? field.match(/\d+:\d+/gu)?.includes(query)
       : field.includes(query),
   )

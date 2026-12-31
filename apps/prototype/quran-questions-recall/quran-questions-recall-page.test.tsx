@@ -8,6 +8,7 @@ import {
   mockPageFontAndGetRegistry,
 } from '../src/features/mushaf/mushaf.test-data'
 import { server } from '../src/test-server'
+import { buildQuestion } from './test-utils/study-recall-testing'
 
 import {
   accountId,
@@ -83,6 +84,7 @@ it('opens a saved answer directly and focuses its selected word on the original 
   )
 
   expect(await screen.findByRole('heading', { name: question })).toBeVisible()
+  expect(screen.getByText('1:1')).toBeVisible()
   expect(screen.getByText(answer)).toBeVisible()
 
   await user.click(screen.getByRole('button', { name: 'Open original page' }))
@@ -351,26 +353,19 @@ it('shows only confirmed aayahs on the visible page in Page notes', async () => 
     http.get(getQulAssetUrl('p1.json'), buildQulPageResponse),
     http.get(questions, () =>
       HttpResponse.json([
-        {
-          id: '4ba125c7-28c4-4154-86e0-9a5294006557',
+        buildQuestion({
           question,
           answer: null,
-          edition: null,
-          page: null,
-          surah: 1,
-          aayah: 1,
-          word: null,
-        },
-        {
-          id: '0451d908-0808-46fc-b65b-8fc57a18e976',
+          passages: [{ surah: 1, start: 1, end: 1 }],
+        }),
+        buildQuestion({
           question: otherQuestion,
           answer: null,
           edition: 'qul-1405h',
           page: 1,
           surah: 1,
           aayah: 2,
-          word: null,
-        },
+        }),
       ]),
     ),
   )
@@ -385,4 +380,5 @@ it('shows only confirmed aayahs on the visible page in Page notes', async () => 
     await within(notes).findByRole('link', { name: question }),
   ).toBeVisible()
   expect(within(notes).queryByRole('link', { name: otherQuestion })).toBeNull()
+  expect(within(notes).getByText('بِسۡمِ')).toBeVisible()
 })

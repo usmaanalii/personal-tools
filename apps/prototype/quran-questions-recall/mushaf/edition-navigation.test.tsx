@@ -15,6 +15,7 @@ import { buildQuestion } from '../test-utils/study-recall-testing'
 import {
   questions,
   openStudyTool,
+  openQuestionTools,
   renderQuranQuestionsRecallPage,
 } from '../test-utils/quran-questions-recall-testing'
 
@@ -302,6 +303,7 @@ it('shows the next question without the previous page verification error', async
     'Could not verify the original page',
   )
 
+  await user.click(screen.getByRole('button', { name: 'Close question' }))
   await user.click(screen.getByRole('link', { name: next.question }))
 
   expect(screen.getByRole('heading', { name: next.question })).toBeVisible()
@@ -344,6 +346,7 @@ async function openPendingOriginalPage() {
 it('cancels the original page request when editing starts', async () => {
   const { user, signal } = await openPendingOriginalPage()
 
+  await openQuestionTools(user)
   await user.click(screen.getByRole('button', { name: 'Edit question' }))
 
   expect(signal.aborted).toBe(true)
@@ -356,6 +359,7 @@ it('cancels the original page request when editing starts', async () => {
 it('cancels the original page request when starting a follow-up', async () => {
   const { user, signal } = await openPendingOriginalPage()
 
+  await openQuestionTools(user)
   await user.click(screen.getByRole('button', { name: 'Add follow-up' }))
 
   expect(signal.aborted).toBe(true)
@@ -366,6 +370,7 @@ it('cancels the original page request when its question is removed', async () =>
   const { user, question, signal } = await openPendingOriginalPage()
   server.use(http.delete(questions, () => HttpResponse.json([question])))
 
+  await openQuestionTools(user)
   await user.click(screen.getByRole('button', { name: 'Remove question' }))
 
   expect(

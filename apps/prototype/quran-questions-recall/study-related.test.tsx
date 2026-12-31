@@ -8,9 +8,11 @@ import {
   mockUnavailableStudyPage,
 } from './test-utils/saved-questions'
 import {
+  openQuestionTools,
   questions,
   renderQuranQuestionsRecallPage,
 } from './test-utils/quran-questions-recall-testing'
+import { buildQuestion } from './test-utils/study-recall-testing'
 
 beforeEach(mockUnavailableStudyPage)
 
@@ -46,7 +48,7 @@ it('focuses Related questions as soon as it opens after pressing Enter on Save q
   ).toHaveFocus()
 })
 
-it('keeps search focused during comparison and restores Save question on return to the draft', async () => {
+it('keeps Page menu focused during comparison and restores Save question on return to the draft', async () => {
   const saved = buildSavedQuestion()
   const pending = Promise.withResolvers<Response>()
   server.use(
@@ -60,13 +62,12 @@ it('keeps search focused during comparison and restores Save question on return 
   const { user } = renderQuranQuestionsRecallPage(
     '/quran-questions-recall/?view=library',
   )
-  const search = await screen.findByRole('searchbox', {
-    name: 'Search questions',
-  })
 
   await user.click(
-    screen.getByRole('button', { name: 'New unlinked question' }),
+    await screen.findByRole('button', { name: 'New unlinked question' }),
   )
+
+  const menu = screen.getByRole('button', { name: 'Page menu' })
 
   await user.type(
     screen.getByRole('textbox', { name: 'Question' }),
@@ -80,7 +81,7 @@ it('keeps search focused during comparison and restores Save question on return 
   )
 
   await user.click(screen.getByRole('button', { name: 'Save question' }))
-  await user.type(search, 'original')
+  menu.focus()
   pending.resolve(HttpResponse.json({ items: chapters }))
 
   expect(
@@ -88,12 +89,66 @@ it('keeps search focused during comparison and restores Save question on return 
   ).toBeVisible()
   await new Promise(requestAnimationFrame)
 
-  expect(search).toHaveFocus()
+  expect(menu).toHaveFocus()
 
   await user.click(screen.getByRole('button', { name: 'Return to draft' }))
 
   await waitFor(() =>
     expect(screen.getByRole('button', { name: 'Save question' })).toHaveFocus(),
+  )
+})
+
+it('restores the unsaved draft when the learner closes a related question', async () => {
+  const saved = buildSavedQuestion()
+  const draft = `${saved.question} with a new ending`
+  server.use(http.get(questions, () => HttpResponse.json([saved])))
+
+  const { user } = renderQuranQuestionsRecallPage(
+    '/quran-questions-recall/?view=library',
+  )
+
+  await user.click(
+    await screen.findByRole('button', { name: 'New unlinked question' }),
+  )
+  await user.type(screen.getByRole('textbox', { name: 'Question' }), draft)
+  await user.click(screen.getByRole('button', { name: 'Save question' }))
+  await user.click(await screen.findByRole('button', { name: 'Open existing' }))
+
+  await user.click(screen.getByRole('button', { name: 'Close question' }))
+
+  expect(screen.getByRole('textbox', { name: 'Question' })).toHaveValue(draft)
+  await waitFor(() =>
+    expect(screen.getByRole('button', { name: 'Save question' })).toHaveFocus(),
+  )
+})
+
+it('returns focus to Save follow-up after closing a match from another question', async () => {
+  const parent = buildSavedQuestion()
+  const match = buildQuestion({ question: 'Which words begin the first pair?' })
+  server.use(http.get(questions, () => HttpResponse.json([parent, match])))
+
+  const { user } = renderQuranQuestionsRecallPage(
+    `/quran-questions-recall/?question=${parent.id}`,
+  )
+
+  await openQuestionTools(user)
+  await user.click(screen.getByRole('button', { name: 'Add follow-up' }))
+  await user.type(
+    screen.getByRole('textbox', { name: 'Follow-up title' }),
+    match.question,
+  )
+  await user.click(screen.getByRole('button', { name: 'Save follow-up' }))
+  await user.click(await screen.findByRole('button', { name: 'Open existing' }))
+
+  await user.click(screen.getByRole('button', { name: 'Close question' }))
+
+  expect(screen.getByRole('textbox', { name: 'Follow-up title' })).toHaveValue(
+    match.question,
+  )
+  await waitFor(() =>
+    expect(
+      screen.getByRole('button', { name: 'Save follow-up' }),
+    ).toHaveFocus(),
   )
 })
 
