@@ -16,6 +16,7 @@ import type { Workout } from './model.ts'
 import { createState } from './storage.ts'
 import { createPrefill } from './training.ts'
 import { Training } from './v3/training.tsx'
+import { openTraining } from './test-utils/training.tsx'
 
 afterEach(() => {
   cleanup()
@@ -42,16 +43,6 @@ test('starting Upper A with warm-ups off shows three planned 50 kg sets of 6–8
   screen.getByText('0 logged')
   screen.getByRole('button', { name: 'Log set 1' })
 })
-
-function openTraining(props: Parameters<typeof Training>[0] = {}) {
-  const user = userEvent.setup()
-  render(<Training {...props} />)
-
-  return {
-    tap: (name: string | RegExp) =>
-      user.click(screen.getByRole('button', { name })),
-  }
-}
 
 test('Plan shows the setup, working sets and grouped rule that Today starts', async () => {
   const { tap } = openTraining()

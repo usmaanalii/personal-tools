@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { primary } from './controls.tsx'
+import { focusElement, primary } from './controls.tsx'
 import type { Adjustment, squat } from './plan.ts'
 
 export function Adjust({
@@ -130,6 +130,7 @@ function Stepper({
 }
 
 export function Editor({
+  focusAction,
   kg,
   reps,
   step,
@@ -144,6 +145,7 @@ export function Editor({
   maxKg: number
   action: string
   note?: string
+  focusAction?: boolean
   submit: (kg: number, reps: number) => void
 }) {
   return (
@@ -164,7 +166,11 @@ export function Editor({
 
       {note && <p className="text-sm text-muted">{note}</p>}
 
-      <button type="submit" className={primary}>
+      <button
+        type="submit"
+        className={primary}
+        ref={focusAction ? focusElement : undefined}
+      >
         {action}
       </button>
     </form>

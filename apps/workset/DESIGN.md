@@ -4,6 +4,8 @@
 
 Follow the [approved mobile v3 walkthrough](https://github.com/usmaanalii/personal-tools/pull/274#issuecomment-8250495419) for the synthetic branch. Today, Plan, History and Progress share a white surface, system type, tabular numbers and burnt orange actions. Keep working sets visible around one editor. Show the calculation on request. The [handoff](HANDOFF.md) records the current scope.
 
+Use the same setup editor in Plan and the logger. Plan saves the recurring setup. During a workout, **Continue** opens the scope choices for a change. The approved setup and switch screens keep machine and attachment choices behind rows, with width and palm direction visible together. A fixed handle explains its grip. Label every row in a mixed exercise so the active machine cannot be mistaken for the machine used earlier. Return focus to **Switch** on cancellation and to the log action after applying a change.
+
 ## Original logger decisions
 
 The initial concepts explored starting with a workout, a training ledger and a movement library. The owner prioritised logging at the gym and a phone-first layout. Workset opens the logger on every screen. Prefill offers scheduled sessions, templates and recent history. Collapse an exercise to see the rest of the workout, or keep it open for quick set entry.

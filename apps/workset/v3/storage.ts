@@ -52,10 +52,17 @@ export async function openSample() {
           return
         }
 
-        const { draft, revisions, choices, version } = candidate
+        const { draft, revisions, choices, version, configured } = candidate
         const conflicts = [
           ...saved.conflicts,
-          { id: crypto.randomUUID(), draft, revisions, choices, version },
+          {
+            id: crypto.randomUUID(),
+            draft,
+            revisions,
+            choices,
+            version,
+            configured,
+          },
         ]
         store.put({ ...saved, conflicts }, 'sample')
         tx.oncomplete = () => reject(new SampleConflict())

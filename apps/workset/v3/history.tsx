@@ -6,10 +6,12 @@ import {
   previous,
   type Revision,
   type Sample,
+  type Draft,
 } from './plan.ts'
 import { Editor } from './editor.tsx'
 import { Row, focusElement } from './controls.tsx'
 import { Why } from './progress.tsx'
+import { getDescription, stations } from './equipment.ts'
 
 export function History({
   sample,
@@ -19,6 +21,7 @@ export function History({
   open: () => void
 }) {
   const current = sample.revisions.at(-1)
+  const [expanded, expand] = useState(false)
 
   return (
     <div>
@@ -60,8 +63,57 @@ export function History({
         title={`R${previous.round} · ${previous.name}`}
         note={`${previous.lift.name} · ${getSummary(previous.results)}`}
       />
+
+      <h2 className="mt-5 text-sm font-semibold text-muted">Sample import</h2>
+
+      <button
+        type="button"
+        className="min-h-12 w-full text-left font-bold text-action"
+        aria-expanded={expanded}
+        onClick={() => expand(!expanded)}
+      >
+        Lat Pulldown (single)
+      </button>
+
+      {expanded && (
+        <div className="space-y-1 rounded-xl bg-soft p-4">
+          <strong>Setup unknown</strong>
+
+          <p>70 kg × 8</p>
+
+          <p className="text-sm text-muted">
+            Grip, machine and load basis unconfirmed. Excluded from progression.
+          </p>
+        </div>
+      )}
     </div>
   )
+}
+
+export function SeparateExercises({ extras }: Pick<Draft, 'extras'>) {
+  return extras.map((extra) => (
+    <section key={extra.id} className="space-y-2 border-y border-line py-3">
+      <h2 className="font-bold">
+        Separate exercise · {getDescription(extra.equipment)}
+      </h2>
+
+      <p>{getSummary(extra.results)}</p>
+
+      {extra.results.map((row, index) => (
+        <div key={row.target} className="text-sm text-muted">
+          <p>
+            Set {index + 1} · {getDescription(row.equipment)}
+          </p>
+
+          {row.drops.map((drop, i) => (
+            <p key={drop.at}>
+              Drop {i + 1} · {drop.kg} kg × {drop.reps}
+            </p>
+          ))}
+        </div>
+      ))}
+    </section>
+  ))
 }
 
 function Totals({ revision }: { revision: Revision }) {
@@ -134,14 +186,19 @@ export function Evidence({
             1}
         </h2>
 
+        <p>{getDescription(selected.equipment)}</p>
+
         <Editor
           action="Save & recalculate"
           kg={selected.kg}
           maxKg={
+            current.switches.findLast((change) =>
+              change.targets.includes(selected.target),
+            )?.kg ??
             lift.targets.find((target) => target.id === selected.target)?.kg ??
             selected.kg
           }
-          step={lift.rule.step}
+          step={stations[selected.equipment.station].step}
           reps={selected.reps}
           submit={recalculate}
         />
@@ -189,6 +246,8 @@ export function Evidence({
           </div>
         ))}
 
+      <SeparateExercises extras={current.extras} />
+
       <h2 className="text-lg font-bold">Working sets</h2>
 
       <div>
@@ -205,7 +264,7 @@ export function Evidence({
               <Row
                 restoreFocus={returnTo === row.target}
                 title={`Set ${index + 1}`}
-                note={getSummary([row]) + rest}
+                note={`${getSummary([row])}${rest} · ${getDescription(row.equipment)}`}
                 onClick={() => {
                   setReturnTo(row.target)
                   setEditing(row.target)

@@ -1,7 +1,11 @@
 import { useState } from 'react'
 import { Logger } from './logger.tsx'
+import { SetupEditor } from './setup.tsx'
+import { getDescription, matches, stations } from './equipment.ts'
 import {
   buildRevision,
+  hasOtherSetup,
+  getPlanned,
   getSummary,
   getRule,
   getScheme,
@@ -14,7 +18,7 @@ import {
 } from './plan.ts'
 import { Adjust } from './editor.tsx'
 import { SampleConflict } from './storage.ts'
-import { Evidence, History } from './history.tsx'
+import { Evidence, History, SeparateExercises } from './history.tsx'
 import { Progress } from './progress.tsx'
 import {
   Bar,
@@ -31,6 +35,7 @@ type Page =
   | 'Base'
   | 'Upper A'
   | 'Exercise'
+  | 'Setup'
   | 'Review'
   | 'Saved'
   | 'History'
@@ -58,12 +63,21 @@ export function Training({
   const choice = sample.choices.find(
     (item) => item.slot === current?.plan.lift.slot,
   )
-  const stale = choice && choice.source !== current?.operation.id
-  const upcoming = current?.recommendation.targets.at(0)
+  const planned = getPlanned(sample)
+  const { lift } = planned
+  const changed =
+    current &&
+    (!matches(current.plan.lift.equipment, lift.equipment) ||
+      sample.configured.at(-1)?.after === current.operation.id)
+  const source = changed ? lift.prescription : current?.operation.id
+  const stale = choice && choice.source !== source
+  const upcoming = changed
+    ? lift.targets.at(0)
+    : current?.recommendation.targets.at(0)
+  const nextSetup = changed ? `${getDescription(lift.equipment)} · ` : ''
   const nextLabel =
     choice && !stale ? `${choice.kg} kg · Once` : `${upcoming?.kg} kg`
   const [page, go] = useState<Page>('Today')
-  const { lift } = upper
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
 
@@ -138,6 +152,12 @@ export function Training({
 
         <Row title={draft.plan.lift.name} note={getSummary(draft.results)} />
 
+        {hasOtherSetup(draft) && (
+          <p className="text-action">Different setups used</p>
+        )}
+
+        <SeparateExercises extras={draft.extras} />
+
         {draft.plan.remaining.map((item) => (
           <Row
             key={item.slot}
@@ -166,6 +186,7 @@ export function Training({
         {warning}
 
         <Logger
+          sample={sample}
           review={() => go('Review')}
           draft={draft}
           update={(next) => commit({ ...sample, draft: next })}
@@ -173,6 +194,32 @@ export function Training({
       </>
     )
   }
+
+  if (page === 'Setup')
+    return (
+      <>
+        {warning}
+
+        <SetupEditor
+          initial={lift.equipment}
+          sample={sample}
+          cancel={() => go('Exercise')}
+          save={async (equipment, kg) => {
+            const configured = [
+              ...sample.configured,
+              {
+                prescription: crypto.randomUUID(),
+                equipment,
+                kg,
+                after: current?.operation.id,
+              },
+            ]
+
+            if (await commit({ ...sample, configured })) go('Exercise')
+          }}
+        />
+      </>
+    )
 
   const exercise = (
     <Row
@@ -193,8 +240,10 @@ export function Training({
 
   function content() {
     switch (page) {
+      case 'Setup':
+        return null
       case 'Target':
-        if (!current || !upcoming) return null
+        if (!current || !upcoming || !source) return null
 
         return (
           <>
@@ -204,8 +253,8 @@ export function Training({
               target={{
                 slot: current.plan.lift.slot,
                 kg: upcoming.kg,
-                step: current.plan.lift.rule.step,
-                source: current.operation.id,
+                step: stations[lift.equipment.station].step,
+                source,
               }}
               submit={adjust}
               cancel={() => go('Today')}
@@ -333,6 +382,12 @@ export function Training({
               </div>
             </div>
 
+            <Row
+              title="Setup"
+              note={lift.equipment.cue || stations[lift.equipment.station].gym}
+              onClick={() => go('Setup')}
+            />
+
             <Row title="Working sets" note={getScheme(lift)} />
 
             <Row title="Progression" note={getRule(lift)} />
@@ -363,7 +418,7 @@ export function Training({
 
               <Row
                 title="Next Upper A"
-                note={`Round ${current.plan.round + 1} · ${current.plan.lift.name} · ${nextLabel}`}
+                note={`Round ${current.plan.round + 1} · ${current.plan.lift.name} · ${nextSetup}${nextLabel}`}
                 onClick={() => go('Target')}
               />
 
@@ -406,7 +461,9 @@ export function Training({
             <button
               type="button"
               className={primary}
-              onClick={() => commit({ ...sample, draft: startWorkout(upper) })}
+              onClick={() =>
+                commit({ ...sample, draft: startWorkout(planned) })
+              }
             >
               Start workout
             </button>
@@ -418,6 +475,7 @@ export function Training({
   }
 
   const titles = {
+    Setup: 'Setup',
     Squat: 'Squat',
     Target: lift.name,
     History: 'History',

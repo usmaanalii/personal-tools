@@ -1,5 +1,12 @@
 import { useId, useState } from 'react'
-import { previous, getSummary, getRule, type Revision } from './plan.ts'
+import {
+  previous,
+  getSummary,
+  getRule,
+  hasOtherSetup,
+  type Revision,
+} from './plan.ts'
+import { getDescription, matches } from './equipment.ts'
 import { Bar } from './controls.tsx'
 
 export function Why({ current }: { current: Revision }) {
@@ -68,10 +75,48 @@ export function Progress({ current }: { current: Revision }) {
   const before = getReps(previous.results)
   const after = getReps(results)
   const change = after - before
+
+  if (hasOtherSetup(current))
+    return (
+      <>
+        <p>Different setups used</p>
+
+        {results.map((row, index) => (
+          <div key={row.target} className="border-b border-line py-3">
+            <strong>
+              Set {index + 1} · {getDescription(row.equipment)}
+            </strong>
+
+            <p>{getSummary([row])}</p>
+          </div>
+        ))}
+
+        <Why current={current} />
+      </>
+    )
+
+  if (!matches(lift.equipment, previous.lift.equipment))
+    return (
+      <>
+        <strong>
+          {lift.setup} · {lift.attachment}
+        </strong>
+
+        <p>One comparable workout</p>
+
+        <p>
+          Base R{plan.round} · {getSummary(results)}
+        </p>
+
+        <Why current={current} />
+      </>
+    )
+
   const kg = previous.results.at(0)?.kg
   const comparable =
     lift.slot === previous.lift.slot &&
-    lift.prescription === previous.lift.prescription &&
+    lift.min === previous.lift.min &&
+    lift.max === previous.lift.max &&
     lift.targets.length === previous.results.length &&
     previous.results.every((prior) =>
       results.some(

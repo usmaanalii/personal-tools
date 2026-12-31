@@ -24,6 +24,25 @@ Run `pnpm --filter workset build:v3` followed by `pnpm --filter workset exec pla
 
 **Cleanup.** Close the private session when finished. No account changes or archive cleanup are needed.
 
+### Check equipment and variations
+
+Use the v3 build containing **Switch**. If the button is missing after **Start workout**, check the deployed revision. Open a fresh private session for each row below. Confirm **Sample data · Local only** before logging.
+
+**Set up each switch.** Tap **Start workout → Log set 1 → Drop on set 1 → Log drop**. Leave the defaults at 50 kg × 8 and 35 kg × 6. Choose **Switch → Machine → Tower 1 → Continue**. Check for 40 kg and one unchanged result. Wait for the logger to return before reloading.
+
+| Choose                        | Check                                                                                                                                                                                                                |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **This set only**             | Reload after 40 kg appears. Set 1 keeps Tower 2 and its drop. Tap **Log set 2**. Set 3 returns to Tower 2 at 50 kg.                                                                                                  |
+| **All remaining sets**        | Tap **Log set 2**. Set 3 stays on Tower 1 at 40 kg.                                                                                                                                                                  |
+| **Start a separate exercise** | Enter 2 sets and 10 reps per set. Tap **Start separate exercise → Log set 1**. After **Work 2 of 2** appears, reload. Check 40 kg × 10. Tap **Resume planned exercise** and check that set 2 is still open at 50 kg. |
+| **Keep current setup**        | Check 50 kg, the drop, the rest timer and focus on **Switch**.                                                                                                                                                       |
+
+**Review mixed sets.** After either of the first two paths, tap **Log set 3 → Finish**. Check for **Different setups used**. Tap **Save & finish** and wait for **Upper A saved**. Reload, then choose **History → R5 · Upper A · Partial → Lat Pulldown → View progress → Why this load?**. Each set identifies its tower. The next planned load stays at 50 kg.
+
+**Check grip history.** In a fresh sample, tap **Start workout** and log all three sets at 50 kg × 8. Choose **Finish → Save & finish → Plan → Base → Upper A → Lat Pulldown → Setup**. Choose **Close** with neutral palms. Expect 55 kg and 8/8/7. Enter **Seat 4** under **Setup cue** and tap **Use setup**. Reopen **Setup → Wide**. Expect 52.5 kg and 8/8/8. Choose **Attachment → Parallel handle** and check that the grip is fixed at close neutral.
+
+**Cleanup.** Close the private session to discard its sample.
+
 ## Log a workout
 
 1. Open **Log** and tap a recent exercise or search for a movement. **Prefill** starts a scheduled session, saved template or recent workout. Expand **Workout details** to change the gym, date, purpose or notes.

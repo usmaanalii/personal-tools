@@ -1,4 +1,13 @@
 import { z } from 'zod'
+import {
+  original,
+  setupSchema,
+  matches,
+  profiles,
+  getLabel,
+  getAttachment,
+  type Setup,
+} from './equipment.ts'
 
 const text = z.string().min(1)
 const load = z.number().positive()
@@ -13,6 +22,7 @@ const plan = z.strictObject({
     z.strictObject({ slot: text, name: text, scheme: text, kg: load }),
   ),
   lift: z.strictObject({
+    equipment: setupSchema.default(original),
     slot: text,
     prescription: text,
     name: text,
@@ -43,7 +53,7 @@ export const upper = plan.parse({
     { slot: 'upper-a:row', name: 'Cable Row', scheme: '3 × 10', kg: 45 },
   ],
   lift: {
-    slot: 'upper-a:pull',
+    slot: original.role,
     prescription: 'pull-v1',
     name: 'Lat Pulldown',
     setup: 'Tower 2 · Wide neutral',
@@ -76,6 +86,7 @@ export function getRule(lift: typeof upper.lift) {
 }
 
 const resultSchema = z.strictObject({
+  equipment: setupSchema.default(original),
   target: text,
   kg: load,
   reps: count,
@@ -84,6 +95,33 @@ const resultSchema = z.strictObject({
   drops: z.array(z.strictObject({ kg: load, reps: count, at: z.number() })),
 })
 const draftSchema = z.strictObject({
+  activeEntry: text.nullable().default(null),
+  extras: z
+    .array(
+      z.strictObject({
+        id: text,
+        targets: z.array(plan.shape.lift.shape.targets.element),
+        reps: count,
+        equipment: setupSchema,
+        results: z.array(resultSchema),
+      }),
+    )
+    .default([]),
+  switches: z
+    .array(
+      z.strictObject({
+        from: setupSchema,
+        to: setupSchema,
+        kg: load,
+        scope: z.enum([
+          'This set only',
+          'All remaining sets',
+          'Start a separate exercise',
+        ]),
+        targets: z.array(text),
+      }),
+    )
+    .default([]),
   timer: z
     .strictObject({
       start: z.number(),
@@ -124,6 +162,16 @@ export const squat = {
   step: 2.5,
 }
 const snapshot = z.strictObject({
+  configured: z
+    .array(
+      z.strictObject({
+        prescription: text,
+        equipment: setupSchema,
+        kg: load,
+        after: text.optional(),
+      }),
+    )
+    .default([]),
   version: z.int().nonnegative().default(0),
   choices: z.array(adjustment).default([]),
   draft: draftSchema.nullable(),
@@ -135,8 +183,142 @@ export const sampleSchema = snapshot.extend({
 export type Revision = z.infer<typeof revisionSchema>
 export type Sample = z.infer<typeof sampleSchema>
 export type Draft = z.infer<typeof draftSchema>
+type Switch = Draft['switches'][number]
+export type SwitchChoice = Pick<Switch, 'to' | 'kg'> &
+  (
+    | { scope: Exclude<Switch['scope'], 'Start a separate exercise'> }
+    | { scope: 'Start a separate exercise'; sets: number; reps: number }
+  )
 
-function getHoldReason({ plan: { lift }, results }: Draft) {
+export function buildSwitchedDraft(
+  draft: Draft,
+  pending: ReturnType<typeof getTargets>,
+  choice: SwitchChoice,
+): Draft {
+  const [active] = pending
+
+  if (!active) throw new Error('Switching requires a pending target')
+
+  const { scope, to, kg } = choice
+  const affected = scope === 'This set only' ? [active] : pending
+  const change = { from: active.equipment, to, kg, scope }
+
+  if (scope !== 'Start a separate exercise') {
+    const targets = affected.map((target) => target.id)
+
+    return { ...draft, switches: [...draft.switches, { ...change, targets }] }
+  }
+
+  const id = crypto.randomUUID()
+  const targets = Array.from(
+    { length: choice.sets },
+    (_, index) => `${id}:${index}`,
+  )
+  const extra = {
+    id,
+    reps: choice.reps,
+    equipment: to,
+    results: [],
+    targets: targets.map((target) => ({ id: target, kg, side: active.side })),
+  }
+
+  return {
+    ...draft,
+    activeEntry: id,
+    extras: [...draft.extras, extra],
+    switches: [...draft.switches, { ...change, targets }],
+  }
+}
+
+export function getProfile(setup: Setup, sample?: Sample) {
+  const current = sample?.revisions.at(-1)
+  const configured = sample?.configured.findLast((item) =>
+    matches(item.equipment, setup),
+  )
+  const prior = profiles.find((item) => matches(item.equipment, setup))
+
+  if (
+    current &&
+    matches(current.plan.lift.equipment, setup) &&
+    !hasOtherSetup(current)
+  ) {
+    return {
+      kg:
+        configured?.after === current.operation.id
+          ? configured.kg
+          : current.recommendation.targets[0]?.kg,
+      last: getSummary(current.results),
+    }
+  }
+
+  return {
+    kg: configured?.kg ?? prior?.kg,
+    last: prior && `${prior.kg} kg × ${prior.reps.join(' / ')}`,
+  }
+}
+
+export function getPlanned(sample: Sample) {
+  const saved = sample.configured.at(-1)
+
+  if (!saved) return upper
+
+  const { equipment, kg } = saved
+
+  return {
+    ...upper,
+    lift: {
+      ...upper.lift,
+      prescription: saved.prescription,
+      equipment,
+      setup: getLabel(equipment),
+      attachment: getAttachment(equipment),
+      targets: upper.lift.targets.map((target) => ({ ...target, kg })),
+    },
+  }
+}
+
+export function getEntry(draft: Draft) {
+  const entry = draft.extras.find((item) => item.id === draft.activeEntry)
+
+  return (
+    entry ?? {
+      ...draft.plan.lift,
+      results: draft.results,
+      id: null,
+      reps: undefined,
+    }
+  )
+}
+
+export function getTargets(draft: Draft) {
+  const lift = getEntry(draft)
+
+  return lift.targets.map((target) => {
+    const change = draft.switches.findLast((item) =>
+      item.targets.includes(target.id),
+    )
+
+    return {
+      ...target,
+      kg: change?.kg ?? target.kg,
+      equipment: change?.to ?? lift.equipment,
+    }
+  })
+}
+
+export function hasOtherSetup({ plan: { lift }, results }: Draft) {
+  return results.some((row) => !matches(row.equipment, lift.equipment))
+}
+
+function getHoldReason(draft: Draft) {
+  const {
+    plan: { lift },
+    results,
+  } = draft
+
+  if (hasOtherSetup(draft))
+    return 'Hold · Different setups used. Only planned setups qualify.'
+
   return lift.targets
     .map((target, index) => {
       const set = `Hold · Set ${index + 1}`
@@ -168,6 +350,9 @@ export function buildRevision(draft: Draft, prior?: Revision): Revision {
     hold ?? `All sets reached ${lift.max} reps at the prescribed load.`
 
   return {
+    extras: draft.extras,
+    activeEntry: draft.activeEntry,
+    switches: draft.switches,
     plan,
     results,
     started,
@@ -202,5 +387,5 @@ export function getSummary(results: typeof previous.results) {
 }
 
 export function startWorkout(plan: typeof upper): Draft {
-  return { plan, started: Date.now(), results: [] }
+  return draftSchema.parse({ plan, started: Date.now(), results: [] })
 }

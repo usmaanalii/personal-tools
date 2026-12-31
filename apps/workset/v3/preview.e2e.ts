@@ -56,6 +56,32 @@ test('refresh reopens the planned targets without confirming any results', async
   await expect(page.getByText('50 kg × 6–8', { exact: true })).toHaveCount(3)
 })
 
+test('reload after a one-set switch restores the original tower on the logged and following sets', async ({
+  page,
+}) => {
+  await page.goto('./')
+  const tap = (name: string) =>
+    page.getByRole('button', { name, exact: true }).click()
+  await tap('Start workout')
+  await tap('Log set 1')
+  await tap('Switch')
+  await tap('Machine')
+  await tap('Tower 1')
+  await tap('Continue')
+  await tap('This set only')
+  await expect(page.getByLabel('Weight in kg')).toHaveValue('40')
+
+  await page.reload()
+
+  const set = (number: number) =>
+    page.getByRole('listitem', { name: `Set ${number}` })
+  await expect(set(1)).toContainText('Tower 2')
+  await expect(set(2)).toContainText('Tower 1')
+  await expect(set(3)).toContainText('Tower 2')
+  await tap('Log set 2')
+  await expect(page.getByLabel('Weight in kg')).toHaveValue('50')
+})
+
 async function saveUpper(page: Page) {
   await page.goto('./')
   const tap = (name: string) =>

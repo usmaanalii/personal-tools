@@ -6,6 +6,12 @@ The first two sections describe the existing database. The redesign, proposed re
 
 The [v3 sample](README.md#mobile-v3-sample) has a separate IndexedDB database. A single local transaction compares the sample version and writes either the new state or a conflicting copy. Finishing binds the frozen occurrence, results, recommendation and local operation to a revision and clears the draft together. Corrections append revisions and leave the original targets intact. A changed source revision invalidates an earlier one-off choice. This sample never submits an operation to either hosted client. The physical schema and remote write protocol remain open for engineering review.
 
+### Equipment in the v3 sample
+
+Plan saves a new prescription with each confirmed setup. Starting freezes the prescription and the planned target IDs. Each switch stores its scope, affected IDs, original setup, chosen setup and work weight. The last switch affecting a target determines its pending setup. Each confirmed result keeps the equipment used. Separate exercises have their own targets and results. They cannot complete the planned group.
+
+The sample matches the physical station, exercise, role and variation independently of display names and fit cues. The Lat Pulldown editor offers the three sample stations and compatible grips from the walkthrough. Other exercise identities are covered by matching tests. The unresolved example in History is fictional. It supplies no load. The sample uses fixed station increments for entry. Irregular stack positions, supplementary plates and confirmation of feasible recommendations belong to step 3.
+
 ## Archive ownership and access
 
 The [training migration](../../supabase/migrations/20261229075206_workset_training_sync.sql) creates one archive. The [owner migration](../../supabase/migrations/20261229184831_workset_owner_sync.sql) links its settings row to Supabase Auth. Two clients share the same revision, workouts and database functions.
