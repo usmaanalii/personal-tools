@@ -21,11 +21,8 @@ import {
   PrototypeTitleRow,
 } from './prototype-layout'
 import { PrototypeHome } from './prototype-home'
-import {
-  AccountReading,
-  ReadingAccountContext,
-  ReadingSettings,
-} from './reading-settings'
+import { AccountReading, ReadingAccountContext } from './reading-settings'
+import { Profile } from '../../profile/profile'
 import { RouteLoading } from './route-loading'
 import { ReaderLayout } from '../../quran/reader-layout'
 import { WordSourcesHeader } from '../../quran/word-sources-header'
@@ -214,6 +211,18 @@ function AccountPage({
     ? 'Back to the word'
     : (returnTo?.label ?? 'Back to prototypes')
 
+  if (route === 'profile' && signedIn && auth) {
+    return (
+      <Profile
+        key={accountSession.identity.id}
+        session={accountSession}
+        auth={auth}
+        returnHref={returnHref}
+        returnLabel={returnLabel}
+      />
+    )
+  }
+
   if (vocabularySignIn) {
     return (
       <VocabularySignIn
@@ -248,20 +257,6 @@ function AccountPage({
       >
         <h1 className="m-0 text-3xl font-bold">{title}</h1>
       </PrototypeTitleRow>
-
-      {route === 'profile' && signedIn && (
-        <p className="mt-2 mb-6 wrap-anywhere text-ui-muted">
-          {accountSession.identity.label}
-        </p>
-      )}
-
-      {route === 'profile' && signedIn && auth?.reading && (
-        <ReadingSettings
-          key={accountSession.identity.id}
-          accountId={accountSession.identity.id}
-          reading={auth.reading}
-        />
-      )}
 
       {session?.status === 'guest' && (
         <p className="mb-6 text-pretty text-ui-muted sm:text-balance">

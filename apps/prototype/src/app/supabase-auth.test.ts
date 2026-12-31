@@ -701,6 +701,7 @@ it('keeps the draft and reports an error when the account response does not conf
   const profile = `${import.meta.env.BASE_URL}profile/`
   const endpoint = `${config.supabaseUrl}/auth/v1/user`
   const pending = Promise.withResolvers<Response>()
+
   server.use(
     http.post(`${config.supabaseUrl}/auth/v1/token`, tokenResponse),
     http.get(endpoint, () => HttpResponse.json({ id: accountId })),
@@ -713,16 +714,20 @@ it('keeps the draft and reports an error when the account response does not conf
   const auth = createSupabaseAuth(config)
   expect(await auth.callback).toBe('complete')
   renderAtPath(profile, auth)
-  const selector = await screen.findByRole('combobox', {
+  await user.click(await screen.findByRole('button', { name: 'Edit reading' }))
+  const selector = screen.getByRole('combobox', {
     name: 'Mushaf edition',
   })
+
   expect(selector).toHaveValue('qul-1405h')
 
   await user.selectOptions(selector, 'qul-1421h')
-  await user.click(screen.getByRole('button', { name: 'Save' }))
+  await user.click(screen.getByRole('button', { name: 'Save changes' }))
 
-  expect(await screen.findByText('Saving…')).toBeVisible()
+  expect(await screen.findByRole('status')).toHaveTextContent('Saving…')
+  expect(screen.getByRole('button', { name: 'Save changes' })).toBeDisabled()
   expect(selector).toBeDisabled()
+  expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled()
 
   pending.resolve(
     HttpResponse.json({
@@ -732,16 +737,17 @@ it('keeps the draft and reports an error when the account response does not conf
   )
 
   expect(await screen.findByRole('alert')).toHaveTextContent(
-    'Could not save reading settings',
+    'Couldn’t save. Your choices are still here.',
   )
   expect(selector).toHaveValue('qul-1421h')
-  expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled()
+  expect(screen.getByRole('button', { name: 'Try again' })).toBeEnabled()
 })
 
 it('clears the translation without clearing the saved tafsir', async () => {
   const user = userEvent.setup()
   const endpoint = `${config.supabaseUrl}/auth/v1/user`
   const profile = `${import.meta.env.BASE_URL}profile/`
+
   server.use(
     http.post(`${config.supabaseUrl}/auth/v1/token`, tokenResponse),
     http.get(endpoint, () =>
@@ -775,34 +781,61 @@ it('clears the translation without clearing the saved tafsir', async () => {
   const auth = createSupabaseAuth(config)
   await auth.callback
   const view = renderAtPath(profile, auth)
-  const translation = await screen.findByLabelText('Default translation')
+  const editSources = { name: 'Edit translation and tafsir' }
+  await user.click(await screen.findByRole('button', editSources))
+  const translation = screen.getByLabelText('Translation')
+
   expect(translation).toHaveValue('20')
 
   await user.selectOptions(translation, 'None')
-  await user.click(screen.getByRole('button', { name: 'Save' }))
-  await screen.findByText('Reading settings saved.')
+  await user.click(screen.getByRole('button', { name: 'Save changes' }))
+  await screen.findByText('Translation and tafsir saved.')
   view.unmount()
   renderAtPath(profile, auth)
+  await user.click(await screen.findByRole('button', editSources))
 
-  expect(await screen.findByLabelText('Default translation')).toHaveValue('')
-  expect(screen.getByLabelText('Default tafsir')).toHaveValue('169')
+  expect(screen.getByLabelText('Translation')).toHaveValue('')
+  expect(screen.getByLabelText('Tafsir')).toHaveValue('169')
 })
 
-it('shows the saved edition, layout and shared translation and tafsir defaults after reopening Profile', async () => {
+it('shows both sets of defaults after saving them separately and reopening Profile', async () => {
   const user = userEvent.setup()
   const profile = `${import.meta.env.BASE_URL}profile/`
   const account = {
     id: accountId,
-    user_metadata: { reading_edition: 'qul-1421h' },
+    user_metadata: {
+      reading_edition: 'qul-1421h',
+      reading_word_sources: { translation: '20', tafsir: '169' },
+    },
   }
+
   const endpoint = `${config.supabaseUrl}/auth/v1/user`
+  const preferences = {
+    reading_edition: 'foundation-1441h',
+    reading_layout: 'adaptive',
+  }
+
   server.use(
     http.post(`${config.supabaseUrl}/auth/v1/token`, tokenResponse),
     http.get(endpoint, () => HttpResponse.json(account)),
+    http.put(
+      endpoint,
+      async ({ request }) => {
+        const data = {
+          ...preferences,
+          reading_word_sources: account.user_metadata.reading_word_sources,
+        }
+
+        if (JSON.stringify(await request.json()) !== JSON.stringify({ data }))
+          return new HttpResponse(null, { status: 400 })
+
+        return HttpResponse.json({ ...account, user_metadata: data })
+      },
+      { once: true },
+    ),
     http.put(endpoint, async ({ request }) => {
       const data = {
-        reading_edition: 'foundation-1441h',
-        reading_layout: 'adaptive',
+        ...preferences,
         reading_word_sources: { translation: '20', tafsir: '15' },
       }
 
@@ -826,7 +859,15 @@ it('shows the saved edition, layout and shared translation and tafsir defaults a
   expect(await auth.callback).toBe('complete')
   const view = renderAtPath(profile, auth)
   const selector = { name: 'Mushaf edition' }
-  expect(await screen.findByRole('combobox', selector)).toHaveValue('qul-1421h')
+
+  expect(await screen.findByText('QUL 1421H')).toBeVisible()
+  expect(screen.getByText('Strict Mushaf')).toBeVisible()
+  expect(screen.getByText('Saheeh International')).toBeVisible()
+  expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
+
+  await user.click(screen.getByRole('button', { name: 'Edit reading' }))
+
+  expect(screen.getByRole('combobox', selector)).toHaveValue('qul-1421h')
   expect(screen.getByRole('radio', { name: 'Strict Mushaf' })).toBeChecked()
 
   await user.click(screen.getByRole('radio', { name: 'Adaptive' }))
@@ -834,25 +875,31 @@ it('shows the saved edition, layout and shared translation and tafsir defaults a
     screen.getByRole('combobox', selector),
     'foundation-1441h',
   )
-  await user.selectOptions(
-    screen.getByLabelText('Default translation'),
+  await user.click(screen.getByRole('button', { name: 'Save changes' }))
+
+  expect(await screen.findByText('Reading settings saved.')).toBeVisible()
+  expect(screen.getByText('Adaptive')).toBeVisible()
+  expect(screen.queryByRole('radio')).not.toBeInTheDocument()
+
+  await user.click(
+    screen.getByRole('button', { name: 'Edit translation and tafsir' }),
+  )
+
+  expect(
+    screen.getByText('For Mushaf Reader and Quran Word Sources.'),
+  ).toBeVisible()
+  expect(screen.getByLabelText('Translation')).toHaveDisplayValue(
     'Saheeh International',
   )
-  await user.selectOptions(screen.getByLabelText('Default tafsir'), 'الطبري')
-  await user.click(screen.getByRole('button', { name: 'Save' }))
-  expect(await screen.findByText('Reading settings saved.')).toBeVisible()
+
+  await user.selectOptions(screen.getByLabelText('Tafsir'), 'الطبري')
+  await user.click(screen.getByRole('button', { name: 'Save changes' }))
+  await screen.findByText('Translation and tafsir saved.')
   view.unmount()
   renderAtPath(profile, auth)
 
-  expect(await screen.findByRole('combobox', selector)).toHaveValue(
-    'foundation-1441h',
-  )
-  expect(screen.getByRole('radio', { name: 'Adaptive' })).toBeChecked()
-  expect(
-    screen.getByRole('group', { name: 'Translation and tafsir' }),
-  ).toHaveTextContent('Applies to Mushaf Reader and Quran Word Sources.')
-  expect(screen.getByLabelText('Default translation')).toHaveDisplayValue(
-    'Saheeh International',
-  )
-  expect(screen.getByLabelText('Default tafsir')).toHaveDisplayValue('الطبري')
+  expect(await screen.findByText('Quran Foundation 1441H')).toBeVisible()
+  expect(screen.getByText('Adaptive')).toBeVisible()
+  expect(screen.getByText('Saheeh International')).toBeVisible()
+  expect(screen.getByText('الطبري')).toBeVisible()
 })

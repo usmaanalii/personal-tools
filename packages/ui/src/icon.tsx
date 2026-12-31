@@ -28,6 +28,7 @@ import {
   SlidersHorizontal,
   Star,
   Sunrise,
+  Trash2,
   Undo2,
   X,
 } from 'lucide-react'
@@ -42,6 +43,7 @@ export const icons = {
   check: Check,
   close: X,
   controls: SlidersHorizontal,
+  delete: Trash2,
   copy: Copy,
   edit: Pencil,
   favourite: Star,

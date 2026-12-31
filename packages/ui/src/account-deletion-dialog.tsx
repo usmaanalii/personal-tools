@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { DialogContent, DialogRoot, DialogTitle, DialogTrigger } from './dialog'
 import { Button, IconButton } from './button'
+import type { IconName } from './icon'
 
 export type AccountDeletion = {
   readonly begin: () => Promise<
@@ -33,6 +34,7 @@ type Stage =
 const pendingMessage = 'Account deletion is still pending.'
 
 export function AccountDeletionDialog({
+  triggerIcon,
   identity,
   deletion,
   verifiedIntent,
@@ -40,6 +42,7 @@ export function AccountDeletionDialog({
   onDeleted,
   disabled,
 }: {
+  readonly triggerIcon?: IconName | undefined
   readonly identity: { readonly id: string; readonly label: string }
   readonly deletion: AccountDeletion
   readonly verifiedIntent: string | undefined
@@ -135,7 +138,11 @@ export function AccountDeletionDialog({
   return (
     <DialogRoot open={open} onOpenChange={changeOpen}>
       <DialogTrigger asChild>
-        <Button variant="ghost" disabled={disabled || stage === 'pending'}>
+        <Button
+          icon={triggerIcon}
+          variant="ghost"
+          disabled={disabled || stage === 'pending'}
+        >
           Delete account
         </Button>
       </DialogTrigger>

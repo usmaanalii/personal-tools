@@ -149,40 +149,42 @@ describe('Prototype navigation', () => {
     ).toHaveAttribute('href', import.meta.env.BASE_URL)
   })
 
-  it('shows Sign out and Delete account in Profile settings', () => {
+  it('places the return link before the Account actions in Profile’s tab order', async () => {
+    const user = userEvent.setup()
     const label = 'reader@example.test'
-    window.history.pushState({}, '', `${import.meta.env.BASE_URL}profile/`)
-    render(
-      <App
-        auth={{
-          observeSession(listener) {
-            listener({
-              status: 'authenticated',
-              identity: { id: 'reader', label },
-            })
-            return () => {}
-          },
-          signIn: async () => {},
-          signOut: async () => {},
-          deletion: {
-            begin: async () => ({ status: 'sent', intent: 'intent' }),
-            confirm: async () => 'deleted',
-            cancel: async () => 'cancelled',
-          },
-        }}
-      />,
-    )
+    const reader = `${import.meta.env.BASE_URL}mushaf-reader/?page=19`
+    const search = new URLSearchParams({ returnTo: reader })
 
-    const configuration = screen.getByRole('region', {
-      name: 'Account configuration',
+    renderAtPath(`${import.meta.env.BASE_URL}profile/?${search}`, {
+      observeSession(listener) {
+        listener({
+          status: 'authenticated',
+          identity: { id: 'reader', label },
+        })
+
+        return () => {}
+      },
+      signIn: async () => {},
+      signOut: async () => {},
+      deletion: {
+        begin: async () => ({ status: 'sent', intent: 'intent' }),
+        confirm: async () => 'deleted',
+        cancel: async () => 'cancelled',
+      },
     })
 
+    const back = screen.getByRole('link', { name: 'Return to reader' })
+    back.focus()
+
+    await user.tab()
+
+    const account = within(screen.getByRole('region', { name: 'Account' }))
+
+    expect(back).toHaveAttribute('href', reader)
     expect(screen.getByText(label)).toBeVisible()
+    expect(account.getByRole('button', { name: 'Sign out' })).toHaveFocus()
     expect(
-      within(configuration).getByRole('button', { name: 'Sign out' }),
-    ).toBeVisible()
-    expect(
-      within(configuration).getByRole('button', { name: 'Delete account' }),
+      account.getByRole('button', { name: 'Delete account' }),
     ).toBeVisible()
   })
 

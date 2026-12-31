@@ -3,6 +3,7 @@
 @import "../../quran-vocabulary-tracker/vocabulary-type.css";
 @import "../features/mushaf/surah-heading.css";
 @source "../";
+@source "../../profile";
 @source "../../privacy";
 @source "../../terms";
 @source "../../mushaf-reader";
