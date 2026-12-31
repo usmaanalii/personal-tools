@@ -31,6 +31,12 @@ GitHub's [public repository policy](https://docs.github.com/en/actions/reference
 
 For rotation, create a 90-day [scoped token](https://supabase.com/dashboard/account/tokens) for **Personal Tools QA → personal-tools-qa** only. Grant read and write for **Project settings**, **Auth config** and **Edge function secrets**. [Updating Auth](https://supabase.com/docs/reference/api/v1-update-auth-service-config) requires both `auth_config_write` and `project_admin_write`. The latter can also delete this project. Keep the token out of Vercel. Replace `SUPABASE_QA_ACCESS_TOKEN` in the `supabase-qa-previews` GitHub environment restricted to the `main` branch. Verify a manual run before revoking the old token.
 
+### Clean up Vocabulary previews
+
+The separate **Clean up Vocabulary previews** job in [Sync Supabase QA access](preview-access.yml) removes explicitly registered Vocabulary origins and branch flags on close, including merge. It also runs hourly and on manual dispatch once enabled. Its own concurrency group serialises Vocabulary writes. Reader access and readiness can still run if cleanup fails.
+
+Follow the [setup, verification and recovery guide](../../docs/operations/vocabulary-previews.md) before setting `QA_VOCABULARY_CLEANUP=true`. The Reader's empty comma list breaks the Vocabulary function, which requires at least one entry.
+
 ### Check a preview against shared QA
 
 After access sync, find the PR and commit in the **Shared QA** summary. A green job can include waiting or partial previews.
@@ -72,7 +78,7 @@ node scripts/preview-access/vercel.mjs
 3. Obtain explicit approval for that migration in shared QA. Dispatch again with the same inputs and `-f apply=true`. The job repeats the plan and checks the PR head again before writing. Dispatch one change at a time. A newer pending request can replace an older pending request.
 4. Confirm the migration appears in QA history, review every preview in the new summary and repeat affected journeys. If a run stops after it may have written, check history first. Use a separately reviewed forward migration for recovery. Closing the PR removes access but leaves the schema in place.
 
-The job never checks out a PR or deploys its Edge Function code. For function changes, review the targeted bundle, QA-only secrets, allowed origins, data rights and JWT settings separately. Require approval before deploying and verify the active revision and affected endpoints. Keep vocabulary learning disabled until the private catalogue, function and origin checks are ready. Enable the Preview flag only then and rebuild.
+The job never checks out a PR or deploys its Edge Function code. For function changes, review the targeted bundle, QA-only secrets, allowed origins, data rights and JWT settings separately. Require approval before deploying and verify the active revision and affected endpoints. Keep vocabulary learning disabled until the private catalogue, function and origin checks are ready. Then [enable just that branch](../../docs/operations/vocabulary-previews.md#enable-one-preview) and rebuild.
 
 ## Keep required checks visible on every PR
 

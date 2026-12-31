@@ -1,11 +1,12 @@
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 
-const team = 'team_MZ10t1hz7YShThLCkaopqpe6'
+export const team = 'team_MZ10t1hz7YShThLCkaopqpe6'
+export const vocabularyFlag = 'VITE_QURAN_VOCABULARY_LEARNING'
 const settings = [
   'VITE_SUPABASE_URL',
   'VITE_SUPABASE_PUBLISHABLE_KEY',
-  'VITE_QURAN_VOCABULARY_LEARNING',
+  vocabularyFlag,
 ]
 
 async function vercel(args) {
