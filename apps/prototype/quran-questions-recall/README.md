@@ -228,11 +228,25 @@ To add missing screenshots, import the new file and select the same turns again.
 
 1. Open **Recall** → **Choose questions** and pick a group. Tap **Start recall** or **Start missing-word recall** for questions linked to a word.
    - If the browser can’t load **Difficult questions**, tap **Clear selection** to practise all answered questions. Select **Difficult questions** again to retry.
-2. Answer from memory, then tap **Reveal answer**. Choose **Recalled** or **Try again**.
+2. Answer from memory, then tap **Reveal answer**. **Cover again** hides the answer without a rating. Choose **Recalled** or **Try again** to rate it and move on.
 3. Check the next date in the session summary. **Review due questions** starts with the oldest due item.
    - If a refresh brings back a question you already rated in this session, the first saved rating still counts, even if the review dates can’t load.
 
-![The saved question with its revealed answer and the two rating buttons](screenshots/reveal.png)
+![The opening word revealed, with rating, cover, flag and pause controls](screenshots/reveal.png)
+
+## Practise only flagged questions
+
+1. In **Recall**, choose a group and start a session. Tap **Flag** before or after revealing an answer. Tap **Flagged** to undo. For a comparison, tap either aayah reference to see the covered passage. Both references share one flag.
+2. Tap **Pause** and then **Resume**. The answer starts covered and the flag stays in place. Refreshing the same tab also keeps your progress when browser storage is available.
+3. Finish the group. The summary counts practised and flagged questions separately. Tap **Practise flagged** to repeat just those questions in their original order.
+4. Reveal each answer and choose **Recalled** to clear its flag or **Keep flagged** to practise it again. These extra attempts leave the original review dates alone. When you clear the last flag, the retry button disappears.
+5. Tap **Finish and return to reading** at any point to end the session, discard remaining flags and return to your starting page.
+
+![Flagged beside Pause with the opening word of 2:58 still covered](screenshots/flagged-question.png)
+
+![Session summary showing three practised questions and two flagged for another pass](screenshots/flagged-summary.png)
+
+![A flagged retry on page 11 with Recalled and Keep flagged](screenshots/flagged-retry.png)
 
 ## Compare passages
 

@@ -3,7 +3,13 @@ import { z } from 'zod'
 export const sessionLimit = 5
 const ratingSchema = z.enum(['recalled', 'again', 'skipped'])
 const queueSchema = z
-  .array(z.object({ id: z.uuid(), rating: ratingSchema.optional() }))
+  .array(
+    z.object({
+      id: z.uuid(),
+      rating: ratingSchema.optional(),
+      flagged: z.boolean().optional(),
+    }),
+  )
   .max(sessionLimit)
   .refine(
     (entries) => new Set(entries.map(({ id }) => id)).size === entries.length,
@@ -13,6 +19,7 @@ const modeSchema = z.enum(['explanation', 'missing-word'])
 const sessionSchema = z.object({
   id: z.uuid().optional(),
   mode: modeSchema,
+  retryFlagged: z.boolean().optional(),
   queue: queueSchema,
 })
 

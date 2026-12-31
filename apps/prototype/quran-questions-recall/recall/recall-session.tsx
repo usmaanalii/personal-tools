@@ -71,6 +71,7 @@ function getRandomQuestions(
 
 export function StudyRecallSession({
   reading,
+  returnHref,
   accountId,
   questionId,
   questions,
@@ -78,10 +79,12 @@ export function StudyRecallSession({
   readonly accountId: string
   readonly questionId: string | undefined
   readonly reading: ReadingControls
+  readonly returnHref: string
   readonly questions: readonly StudyQuestion[]
 }) {
   const storageKey = `study-recall:${accountId}:${questionId ?? 'library'}`
   const [session, setSession] = useState(() => readSession(storageKey))
+  const [paused, setPaused] = useState(false)
   const [saveFailed, setSaveFailed] = useState(false)
   const [selection, setSelection] =
     useState<z.infer<typeof selectionSchema>>('all')
@@ -150,11 +153,22 @@ export function StudyRecallSession({
   const nextReview = scheduledQuestions[0]?.dueOn
   const missingWord = session?.mode === 'missing-word'
   const queue = session?.queue ?? []
+  const available = missingWord ? wordQuestions : answered
+  const flagged = queue.filter(
+    (item) =>
+      item.flagged &&
+      item.rating !== 'skipped' &&
+      available.some(({ id }) => id === item.id),
+  )
 
   const index = queue.findIndex(({ rating }) => !rating)
   const pending = queue[index]
-  const current = (missingWord ? wordQuestions : answered).find(
-    ({ id }) => id === pending?.id,
+  const current = available.find(({ id }) => id === pending?.id)
+  const protectedQuestions = available.filter(({ id }) =>
+    queue.some(
+      (item) =>
+        item.id === id && id !== pending?.id && (!item.rating || item.flagged),
+    ),
   )
 
   useEffect(() => {
@@ -245,16 +259,31 @@ export function StudyRecallSession({
     }
   }
 
+  function updateQuestion(next: RecallSession['queue'][number]) {
+    if (!session) return
+
+    saveSession({
+      ...session,
+      queue: queue.map((item) => (item.id === next.id ? next : item)),
+    })
+  }
+
   function finishQuestion(submitted: Rating) {
     if (!session || !pending) return
 
+    if (session.retryFlagged) {
+      updateQuestion({
+        ...pending,
+        rating: submitted,
+        flagged: submitted === 'again',
+      })
+
+      return
+    }
+
     const rating = recordRating(pending.id, session.id, submitted)
-    saveSession({
-      ...session,
-      queue: queue.map((item) =>
-        item.id === pending.id ? { ...item, rating } : item,
-      ),
-    })
+
+    updateQuestion({ ...pending, rating })
 
     if (rating === 'skipped') return
 
@@ -279,7 +308,7 @@ export function StudyRecallSession({
     <section className="grid gap-3" aria-labelledby="study-recall-title">
       <h2
         id="study-recall-title"
-        className="font-ui-heading text-xl font-bold"
+        className="mb-0 font-ui-heading text-xl font-bold"
         ref={session ? undefined : focusHeading}
         tabIndex={-1}
       >
@@ -303,19 +332,58 @@ export function StudyRecallSession({
         </p>
       )}
 
-      {current && session && (
-        <RecallCard
-          reading={reading}
-          key={current.id}
-          current={current}
-          mode={session.mode}
-          position={index + 1}
-          total={queue.length}
-          onRate={finishQuestion}
-        />
+      {paused && (
+        <Button
+          className="justify-self-start"
+          ref={(button) => button?.focus()}
+          onClick={() => setPaused(false)}
+        >
+          Resume
+        </Button>
       )}
 
-      {pending && !current && (
+      {!paused && current && session && pending && (
+        <>
+          <RecallCard
+            reading={reading}
+            key={current.id}
+            current={current}
+            protectedQuestions={protectedQuestions}
+            mode={session.mode}
+            position={index + 1}
+            total={queue.length}
+            retryFlagged={Boolean(session.retryFlagged)}
+            onRate={finishQuestion}
+          />
+
+          <div className="flex flex-wrap gap-2">
+            {!session.retryFlagged && (
+              <Button
+                size="compact"
+                variant="ghost"
+                icon="bookmark"
+                aria-label="Flag question"
+                aria-pressed={Boolean(pending.flagged)}
+                onClick={() =>
+                  updateQuestion({ ...pending, flagged: !pending.flagged })
+                }
+              >
+                {pending.flagged ? 'Flagged' : 'Flag'}
+              </Button>
+            )}
+
+            <Button
+              variant="ghost"
+              size="compact"
+              onClick={() => setPaused(true)}
+            >
+              Pause
+            </Button>
+          </div>
+        </>
+      )}
+
+      {!paused && pending && !current && (
         <>
           <h3 className="font-semibold" tabIndex={-1} ref={focusHeading}>
             Question {index + 1} of {queue.length}
@@ -335,39 +403,74 @@ export function StudyRecallSession({
         </>
       )}
 
-      {queue.length > 0 && !pending && (
+      {session && queue.length > 0 && !pending && (
         <>
-          <h3 className="font-semibold" tabIndex={-1} ref={focusHeading}>
+          <h3 className="m-0 font-semibold" tabIndex={-1} ref={focusHeading}>
             Session summary
           </h3>
 
-          <p>
-            Recalled:{' '}
-            {queue.filter(({ rating }) => rating === 'recalled').length}
-          </p>
+          <div className="flex flex-wrap gap-x-4 font-semibold">
+            <span>
+              Practised:{' '}
+              {queue.filter(({ rating }) => rating !== 'skipped').length}
+            </span>
 
-          <p>
-            Try again: {queue.filter(({ rating }) => rating === 'again').length}
-          </p>
+            <span>Flagged: {flagged.length}</span>
+          </div>
 
-          <p>
-            Skipped: {queue.filter(({ rating }) => rating === 'skipped').length}
-          </p>
+          {flagged.length > 0 && (
+            <Button
+              icon="bookmark"
+              className="justify-self-start"
+              onClick={() =>
+                saveSession({
+                  ...session,
+                  retryFlagged: true,
+                  queue: flagged.map(({ id }) => ({ id, flagged: true })),
+                })
+              }
+            >
+              Practise flagged
+            </Button>
+          )}
 
-          {queue.map(({ id, rating }, index) => {
-            const schedule = schedules.get(id)
-            if (!schedule || rating === 'skipped') return null
+          {!session.retryFlagged && (
+            <div className="grid gap-2 text-sm text-ui-muted">
+              <div className="flex flex-wrap gap-x-4">
+                <span>
+                  Recalled:{' '}
+                  {queue.filter(({ rating }) => rating === 'recalled').length}
+                </span>
 
-            const reason =
-              schedule.rating === 'recalled' ? 'Recalled' : 'Try again'
-            const date = reviewDateFormatter.format(new Date(schedule.dueOn))
+                <span>
+                  Try again:{' '}
+                  {queue.filter(({ rating }) => rating === 'again').length}
+                </span>
 
-            return (
-              <p key={id}>
-                Question {index + 1} is due {date} after {reason}.
-              </p>
-            )
-          })}
+                <span>
+                  Skipped:{' '}
+                  {queue.filter(({ rating }) => rating === 'skipped').length}
+                </span>
+              </div>
+
+              {queue.map(({ id, rating }, index) => {
+                const schedule = schedules.get(id)
+                if (!schedule || rating === 'skipped') return null
+
+                const reason =
+                  schedule.rating === 'recalled' ? 'Recalled' : 'Try again'
+                const date = reviewDateFormatter.format(
+                  new Date(schedule.dueOn),
+                )
+
+                return (
+                  <p key={id} className="m-0">
+                    Question {index + 1} is due {date} after {reason}.
+                  </p>
+                )
+              })}
+            </div>
+          )}
 
           <Button
             icon="reset"
@@ -379,6 +482,16 @@ export function StudyRecallSession({
             Practise again
           </Button>
         </>
+      )}
+
+      {queue.length > 0 && (
+        <a
+          href={returnHref}
+          className="inline-flex min-h-11 items-center justify-self-start text-ui-primary underline"
+          onClick={() => saveSession(undefined)}
+        >
+          Finish and return to reading
+        </a>
       )}
 
       {queue.length === 0 && answered.length > 0 && (

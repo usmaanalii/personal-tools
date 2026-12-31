@@ -109,6 +109,15 @@ export function exposesOccurrence(saved: SavedOccurrences) {
   )
 }
 
+export function getComparisonMatch(
+  comparison: SavedComparison,
+  reference: string,
+) {
+  const side = reference === comparison.entry.data.left ? 'left' : 'right'
+
+  return comparison.matches.find((pair) => pair[side])?.[side]
+}
+
 export async function getRecallTargets(
   { entry, matches }: SavedComparison,
   passages: StudyQuestion['passages'],
@@ -196,14 +205,24 @@ export async function getRecallTargets(
         ),
         ...openings.map(({ ref }) => ref),
       ]
+      const answers = explanations.map((saved) => saved.entry.recall.reveal)
       const blocked = exposesAnswer(
         entry.recall.reveal,
         printed.filter((word) => pending.includes(word.ref)),
-        explanations.map((saved) => saved.entry.recall.reveal),
+        answers,
+      )
+      const refs = [...matched, ...answer.map(({ ref }) => ref)]
+      const promptBlocked = exposesAnswer(
+        entry.recall.prompt,
+        printed.filter(
+          (word) => refs.includes(word.ref) || pending.includes(word.ref),
+        ),
+        [entry.recall.reveal, ...answers],
       )
 
       return {
-        refs: [...matched, ...answer.map(({ ref }) => ref)],
+        refs,
+        promptBlocked,
         pending,
         blocked,
       }
@@ -218,5 +237,6 @@ export async function getRecallTargets(
     refs: targets.flatMap((side) => side.refs),
     pending: targets.flatMap((side) => side.pending),
     blocked: targets.some((side) => side.blocked),
+    promptBlocked: targets.some((side) => side.promptBlocked),
   }
 }
