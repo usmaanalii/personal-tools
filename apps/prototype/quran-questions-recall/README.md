@@ -29,7 +29,12 @@ For the approved redesign, see [Hybrid study and recall](design-history/hybrid-s
 
 ## Browse matches and compare two passages
 
-1. On [QUL 1405H page 9](https://usmaanalii.github.io/personal-tools/quran-questions-recall/?page=9), tap **ٱلۡبَابَ** in 2:58, then **Find similar → All matches**. The last two excerpts point to different words in 12:25. The underline shows which one you’ll open.
+1. On [QUL 1405H page 9](https://usmaanalii.github.io/personal-tools/quran-questions-recall/?page=9), tap **ٱلۡبَابَ** in 2:58, then **Find similar → All matches**.
+
+   If a saved recall question covers **ٱلۡبَابَ**, select an uncovered word in the same aayah, open **Find similar → All matches** and search for **الباب**. Leave your saved question in place.
+
+   The last two excerpts point to different words in 12:25. The underline shows which one you’ll open.
+
 2. Replace the search text with **قال** and tap the magnifying glass. Open **Filters** and choose **Limit search to Al-Isrāʾ through An-Nās**. The first three results are 17:61, 17:62 and 17:63.
 3. Tap **Show more passages**. Choose **Search the whole Qur’an**, then limit the search again. The phrase and the longer list return. Tap **Filters** to close the controls.
 4. Tap **17:62**. If the reader can’t verify the passage, tap **Retry**. Choose **Compare** to read 2:58 and 17:62 together. Try **Show differences**, **Hide differences** and **Reveal differences**. Both references stay visible.
