@@ -11,6 +11,7 @@ import '@digitalkhatt/text-component'
 import { flushSync } from 'react-dom'
 import type { useWordDescriptions } from './use-word-descriptions'
 import type { MushafPageProps } from './mushaf-page'
+import { pageTimeoutMs } from './mushaf-resources'
 import type { getReadingBlocks } from './reading-blocks'
 import type { MushafToken, WordReference } from './mushaf-source'
 import { getTouchedWord, getWordTargets } from './word-targets'
@@ -53,6 +54,8 @@ export default function AdaptiveText({
   readonly blocks: ReturnType<typeof getReadingBlocks>
   readonly zoom: number
 }) {
+  const firstPassage = blocks.findIndex(({ type }) => type === 'ayah')
+
   return (
     <div
       lang="ar"
@@ -65,6 +68,7 @@ export default function AdaptiveText({
           return (
             <AdaptivePassage
               key={tokens[0]?.ref ?? text}
+              showLoading={index === firstPassage}
               text={text}
               tokens={tokens}
               {...interaction}
@@ -131,6 +135,7 @@ function PassageHighlight({
 
 function AdaptivePassage({
   concealedWords,
+  showLoading,
   renderAdaptiveWord,
   text,
   tokens,
@@ -145,11 +150,13 @@ function AdaptivePassage({
   onWordActivate,
   onWordElement,
 }: Interaction & {
+  readonly showLoading: boolean
   readonly text: string
   readonly tokens: readonly MushafToken[]
 }) {
   const [targets, setTargets] = useState<ReturnType<typeof getWordTargets>>([])
   const [failed, setFailed] = useState(false)
+  const loading = !failed && targets.length === 0
   const firstHighlight = onWordActivate
     ? -1
     : targets.findIndex(({ ref }) => ref && highlightedWords?.includes(ref))
@@ -184,6 +191,14 @@ function AdaptivePassage({
     },
     [tokens],
   )
+
+  useEffect(() => {
+    if (!loading) return
+
+    const timer = window.setTimeout(() => setFailed(true), pageTimeoutMs)
+
+    return () => window.clearTimeout(timer)
+  }, [loading])
 
   useEffect(() => {
     if (failed) onUnavailable?.(true)
@@ -224,15 +239,26 @@ function AdaptivePassage({
         />
       )}
 
+      {showLoading && loading && (
+        <span
+          className="absolute inset-x-0 text-center text-base"
+          role="status"
+          lang="en"
+          dir="ltr"
+        >
+          Loading adaptive text…
+        </span>
+      )}
+
       {createElement(
         'dk-text',
         {
           block: '',
           ref: draw,
           'data-conceal': mask?.includes('1') ? mask : undefined,
-          'aria-hidden': targets.length || mask ? 'true' : undefined,
+          'aria-hidden': 'true',
         },
-        text,
+        <span className="invisible">{text}</span>,
       )}
 
       {targets.map(({ key, ref, text, style, tokenIndex }, index) => {

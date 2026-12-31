@@ -47,6 +47,40 @@ for (const route of ['qul-resource-browser', 'quran-com-content-explorer']) {
   })
 }
 
+test('hides fallback lettering and shows one loading status until Adaptive draws the surahs', async ({
+  page,
+}) => {
+  const font = Promise.withResolvers<void>()
+  await page.route('**/*dkayahwasm*.data*', async (route) => {
+    await font.promise
+    await route.continue()
+  })
+
+  await page.goto('./quran-vocabulary-tracker/?page=604')
+  await page.getByRole('button', { name: 'Show controls' }).press('Enter')
+  await openReadingSettings(page)
+  const sheet = page.getByRole('region', { name: 'Page 604' })
+  const passage = sheet.getByText(/^قُلۡ هُوَ ٱللَّهُ/)
+  const loading = sheet.getByRole('status')
+
+  try {
+    await page.getByRole('button', { name: 'Adaptive', exact: true }).click()
+    await page.getByRole('button', { name: 'Back to reading' }).click()
+    await passage.waitFor({ state: 'attached' })
+
+    await expect(passage).toBeHidden()
+    await expect(loading).toBeVisible()
+  } finally {
+    font.resolve()
+  }
+
+  await expect(sheet.locator('canvas').first()).toBeVisible()
+  await expect(
+    sheet.getByRole('button', { name: 'هُوَ', exact: true }),
+  ).toBeVisible()
+  await expect(loading).toHaveCount(0)
+})
+
 test('keeps printed words usable when the adaptive font fails', async ({
   page,
 }) => {
