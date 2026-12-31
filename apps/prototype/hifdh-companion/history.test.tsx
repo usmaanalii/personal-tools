@@ -4,6 +4,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
@@ -189,4 +190,115 @@ it('persists the latest confirmation even when the initial session save is still
     { ...corrected, user_id: owner },
   ])
   expect(result.current.sessions).toEqual([corrected])
+})
+
+it('confirms a whole session, supports Undo, and restores comparisons and repeated flags after reopening', async () => {
+  const user = userEvent.setup()
+  const sessions = [3, 2, 1].map((day) => {
+    const session = read(day * 86400000)
+    session.active_ms = day * 10000
+    if (day > 1) session.mistakes = ['112:1:1']
+    return session
+  })
+  localStorage.setItem(
+    'hifdh-companion:history:guest',
+    JSON.stringify({ sessions, rules: [{ surah: 112, threshold: 0 }] }),
+  )
+  onTestFinished(() => localStorage.clear())
+  const page = render(<Companion />)
+  const tap = async (name: string | RegExp) =>
+    user.click(screen.getByRole('button', { name }))
+  async function confirmDelete() {
+    await tap('Delete recitation')
+    const dialog = screen.getByRole('dialog', {
+      name: 'Delete this recitation?',
+    })
+    expect(dialog).toHaveTextContent('all 3 surahs')
+    await user.click(within(dialog).getByRole('button', { name: 'Delete' }))
+  }
+
+  await tap('History & flags')
+  await tap(/20s Full surah/)
+  await tap('Delete recitation')
+  await tap('Cancel')
+  expect(screen.getByRole('heading', { name: 'Session review' })).toBeVisible()
+  await confirmDelete()
+  expect(screen.queryByRole('button', { name: /20s Full surah/ })).toBeNull()
+  await tap('Undo')
+  await tap(/20s Full surah/)
+  await confirmDelete()
+  await tap(/30s Full surah/)
+  expect(screen.getByRole('row', { name: 'Mistakes 1 0 1 more' })).toBeVisible()
+  await tap('Pages to practise')
+  expect(screen.getByText(/No pages have repeated flags/)).toBeVisible()
+  page.unmount()
+
+  render(<Companion />)
+  await tap('History & flags')
+  await tap('Deleted (1)')
+  expect(screen.getByText('Al-Ikhlas – An-Nas')).toBeVisible()
+  await tap('Restore')
+  expect(screen.getByText('Recitation restored.')).toBeVisible()
+  await tap(/30s Full surah/)
+  expect(screen.getByRole('row', { name: 'Mistakes 1 1 Same' })).toBeVisible()
+  await tap('Pages to practise')
+  expect(screen.getByText('Page 604 · 2 flags')).toBeVisible()
+})
+
+it('queues account-scoped status updates, preserves a quick Undo during sync and excludes previously deleted reads', async () => {
+  const backend = 'https://deletions.example.test'
+  vi.stubEnv('VITE_SUPABASE_URL', backend)
+  vi.stubEnv('VITE_SUPABASE_PUBLISHABLE_KEY', 'public-key')
+  const key = `hifdh-companion:history:${owner}`
+  const endpoint = `${backend}/rest/v1/prototype_hifdh_companion__`
+  const active = read(1000)
+  const deleted = { ...read(0), deleted_at: new Date().toISOString() }
+  const hold = Promise.withResolvers<void>()
+  const updates: unknown[] = []
+  onTestFinished(() => {
+    hold.resolve()
+    vi.unstubAllEnvs()
+    localStorage.removeItem(key)
+  })
+  server.use(
+    http.get(`${endpoint}sessions`, () => HttpResponse.json([active, deleted])),
+    http.get(`${endpoint}thresholds`, () => HttpResponse.json([])),
+    http.patch(`${endpoint}sessions`, async ({ request }) => {
+      const params = new URL(request.url).searchParams
+      expect(params.get('user_id')).toBe(`eq.${owner}`)
+      expect(params.get('id')).toBe(`eq.${active.id}`)
+      expect(request.headers.get('authorization')).toBe('Bearer learner-token')
+      updates.push(await request.json())
+      if (updates.length === 1) await hold.promise
+      return HttpResponse.json([{ id: active.id }])
+    }),
+  )
+  const token = async () => 'learner-token'
+  const { result } = renderHook(() => useHistory(owner), {
+    wrapper: ({ children }) => (
+      <PrototypeLayout
+        session={{
+          status: 'authenticated',
+          identity: { id: owner, label: 'Reader' },
+        }}
+        getAccessToken={token}
+      >
+        {children}
+      </PrototypeLayout>
+    ),
+  })
+  await waitFor(() => expect(result.current.sessions).toEqual([active]))
+  expect(result.current.deleted).toEqual([deleted])
+  act(() => result.current.setDeleted(active.id, true))
+  await waitFor(() => expect(updates).toHaveLength(1))
+  expect(result.current.sessions).toEqual([])
+  act(() => result.current.setDeleted(active.id, false))
+  expect(result.current.sessions).toEqual([{ ...active, deleted_at: null }])
+  expect(localStorage.getItem(key)).toContain('"deleted_at":null')
+  hold.resolve()
+  await waitFor(() => expect(localStorage.getItem(key)).toBeNull())
+  expect(updates).toEqual([
+    { deleted_at: expect.any(String) },
+    { deleted_at: null },
+  ])
 })

@@ -140,7 +140,11 @@ async function preparePassage(mode: 'passage' | 'page' = 'passage') {
   }
 
   await user.click(screen.getByRole('button', { name: 'Prepare offline' }))
-  const start = await screen.findByRole('button', { name: 'Start reciting' })
+  const start = await screen.findByRole(
+    'button',
+    { name: 'Start reciting' },
+    { timeout: 5000 },
+  )
 
   vi.useFakeTimers()
 

@@ -82,6 +82,17 @@ The review header shows the page number. On narrow screens with multiple marked 
 
 <img src="screenshots/comparison.png" width="250" alt="Full Al-Ikhlas comparison with the last read, active time, confirmed mistakes and the page flag">
 
+## Delete or restore a recitation
+
+1. In **History & flags**, open a recitation. You can also use **Summary** immediately after reciting.
+2. Tap **Delete** beside the surah name. Check the date, time, active duration and mistake count. If your session covered multiple surahs, deleting it affects the entire session. Choose **Cancel** to leave it unchanged.
+3. Confirm **Delete** to remove it from the record. Comparisons use the previous remaining full read. Repeated flags use the four most recent remaining full reads. Your flag settings stay the same.
+4. Tap **Undo** in history to put it back immediately. Later, open **History & flags → Deleted** in the same edition and tap **Restore**. Its original date, timing, hints and mistakes return with it.
+
+<img src="screenshots/delete-confirm.png" width="250" alt="Confirmation showing which recitation will leave the record">
+<img src="screenshots/delete-undo.png" width="250" alt="History with Undo beside a deleted session">
+<img src="screenshots/delete-restore.png" width="250" alt="Deleted recitations with a Restore action">
+
 ## Choose pages for repetition
 
 1. Open **History & flags → Flag settings**. Edit the default or tap **Add a surah**. Choose **Set a custom threshold**, enter a number and save. **Use default** removes an override.
@@ -95,9 +106,9 @@ The review header shows the page number. On narrow screens with multiple marked 
 
 ## Storage and release
 
-Apply the [recitation migration](../../../supabase/migrations/20261231125923_prototype_hifdh_companion_recitations.sql) before releasing the client. Signed-in readers use the Supabase Data API. Row-level security restricts sessions and rules to the account owner. Deleting the account removes both tables’ records for that user. See the [database checks](../../../supabase/tests/database/hifdh-companion/history.test.sql).
+Apply the [recitation migration](../../../supabase/migrations/20261231125923_prototype_hifdh_companion_recitations.sql) followed by the [reversible deletion migration](../../../supabase/migrations/20261231134502_prototype_hifdh_companion_soft_delete.sql) before releasing the client. Signed-in readers use the Supabase Data API. Row-level security restricts sessions and rules to the account owner. Deleting the account removes both tables’ records for that user. See the [database checks](../../../supabase/tests/database/hifdh-companion/history.test.sql).
 
-Finished sessions store timestamps, active time, edition, passage and page coverage, hint references and confirmed mistakes. Flags are calculated from those records so threshold changes take effect immediately. Unsynced changes stay in the browser for that account and retry on reconnection or via **Retry** in history. Guest history and rules stay on this device. Clearing site data removes local records and pending changes.
+Finished sessions store timestamps, active time, edition, passage and page coverage, hint references and confirmed mistakes. Deleting a session sets its deletion time. The record stays recoverable until the account or local guest data is removed. Restoration clears that timestamp. Flags are calculated from active records so threshold changes take effect immediately. Unsynced changes stay in the browser for that account and retry on reconnection or via **Retry** in history. Guest history and rules stay on this device. Clearing site data removes local records and pending changes.
 
 Companion processes audio on this device and keeps no recordings. [Tilawa Lab](../tilawa-lab/README.md) remains available under Technology investigations for recording, playback and experimental checks.
 

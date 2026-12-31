@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(14);
+select plan(19);
 
 insert into auth.users (id) values
   ('10000000-0000-4000-8000-000000000001'),
@@ -17,6 +17,17 @@ insert into public.prototype_hifdh_companion__thresholds values (auth.uid(),0,3)
 select results_eq(
   $$update public.prototype_hifdh_companion__sessions set mistakes = hints returning active_ms$$,
   'values (45000::bigint)', 'Review updates keep active time');
+select results_eq(
+  $$update public.prototype_hifdh_companion__sessions set deleted_at = now() where deleted_at is null returning active_ms$$,
+  'values (45000::bigint)', 'Owners can move an active session to Deleted');
+select is_empty('select * from public.prototype_hifdh_companion__sessions where deleted_at is null','Deleted sessions leave the active record');
+select throws_ok('delete from public.prototype_hifdh_companion__sessions','42501',null,'Clients cannot erase a session permanently');
+set local request.jwt.claim.sub = '10000000-0000-4000-8000-000000000002';
+select is_empty('update public.prototype_hifdh_companion__sessions set deleted_at=null returning id','Cannot restore another account session');
+set local request.jwt.claim.sub = '10000000-0000-4000-8000-000000000001';
+select results_eq(
+  $$update public.prototype_hifdh_companion__sessions set deleted_at = null where deleted_at is not null returning active_ms,hints,mistakes$$,
+  $$values (45000::bigint,array['112:1:1'],array['112:1:1'])$$,'Restore retains the timer, hints and confirmed mistakes');
 select throws_ok(
   $$update public.prototype_hifdh_companion__sessions set active_ms = 61000$$,
   '23514',null,'Active time cannot exceed elapsed time');

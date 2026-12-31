@@ -255,6 +255,7 @@ export default function Companion() {
 function Recorder({ owner }: { readonly owner: string | undefined }) {
   const history = useHistory(owner)
   const [savedId, setSavedId] = useState<string>()
+  const [lastDeletedId, setLastDeletedId] = useState<string>()
   const [selectedPage, setSelectedPage] = useState<number>()
   const [browsing, setBrowsing] = useState(false)
   const [exercise, setExercise] = useState<{
@@ -294,6 +295,16 @@ function Recorder({ owner }: { readonly owner: string | undefined }) {
         .filter((item) => item.edition === source.edition)
         .sort((a, b) => Date.parse(b.ended_at) - Date.parse(a.ended_at)),
     [history.sessions, source.edition],
+  )
+  const deleted = useMemo(
+    () =>
+      history.deleted
+        .filter((item) => item.edition === source.edition)
+        .sort(
+          (a, b) =>
+            Date.parse(b.deleted_at ?? '') - Date.parse(a.deleted_at ?? ''),
+        ),
+    [history.deleted, source.edition],
   )
   const saved = sessions.find((item) => item.id === savedId)
   const { autoPractice, enabled, seconds, changePreferences } =
@@ -352,6 +363,7 @@ function Recorder({ owner }: { readonly owner: string | undefined }) {
     setSession(initialSession(0))
     setPaused(false)
     setSavedId(undefined)
+    setLastDeletedId(undefined)
     setSelectedPage(undefined)
     setExercise(undefined)
     setBrowsing(false)
@@ -701,7 +713,7 @@ function Recorder({ owner }: { readonly owner: string | undefined }) {
               <button
                 type="button"
                 onClick={reset}
-                className="border-0 bg-transparent px-2 text-green-900"
+                className="shrink-0 whitespace-nowrap border-0 bg-transparent px-2 text-green-900"
               >
                 Done
               </button>
@@ -734,6 +746,14 @@ function Recorder({ owner }: { readonly owner: string | undefined }) {
               <Report
                 history={history}
                 session={saved}
+                onDelete={() => {
+                  history.setDeleted(saved.id, true)
+                  setLastDeletedId(saved.id)
+                  setSavedId(undefined)
+                  setSelectedPage(undefined)
+                  setBrowsing(true)
+                  setPhase('history')
+                }}
                 sessions={sessions}
                 pageOf={selection.pageOf}
                 prepared={!!engine}
@@ -769,7 +789,10 @@ function Recorder({ owner }: { readonly owner: string | undefined }) {
             <HistoryList
               history={history}
               sessions={sessions}
+              deleted={deleted}
+              lastDeletedId={lastDeletedId}
               open={(item) => {
+                setLastDeletedId(undefined)
                 setSavedId(item.id)
                 setPhase('summary')
               }}

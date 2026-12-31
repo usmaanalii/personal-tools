@@ -191,6 +191,7 @@ Table
 | <code>reads</code> | <code>jsonb</code> | — | No |
 | <code>hints</code> | <code>text[]</code> | <code>&#x27;{}&#x27;::text[]</code> | No |
 | <code>mistakes</code> | <code>text[]</code> | <code>&#x27;{}&#x27;::text[]</code> | No |
+| <code>deleted_at</code> | <code>timestamp with time zone</code> | — | Yes |
 
 ### Constraints
 

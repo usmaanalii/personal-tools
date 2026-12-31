@@ -23,6 +23,7 @@ export const recitation = z.object({
   edition: editionSchema,
   started_at: z.iso.datetime({ offset: true }),
   ended_at: z.iso.datetime({ offset: true }),
+  deleted_at: z.iso.datetime({ offset: true }).nullish(),
   active_ms: duration,
   reads: read.array(),
   hints: wordReferenceSchema.array(),
@@ -138,8 +139,10 @@ export function finishRead(
 }
 
 export function fullReads(history: Recitation[], surah: number) {
-  return history.filter((session) =>
-    session.reads.some((read) => read.surah === surah && read.complete),
+  return history.filter(
+    (session) =>
+      !session.deleted_at &&
+      session.reads.some((read) => read.surah === surah && read.complete),
   )
 }
 

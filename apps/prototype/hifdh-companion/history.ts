@@ -1,14 +1,34 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { z } from 'zod'
 import { useAccountToken } from '../src/app/prototype-layout'
 import { getSupabaseConfig } from '../src/app/supabase-config'
 import { recitation, rule, type Rule, type Recitation } from './recitations'
 
-const records = z.object({ sessions: recitation.array(), rules: rule.array() })
+// Queue deletion separately from the original save. A change of status must
+// never replace a newer review made on another device, or vice versa.
+const statusChange = z.object({
+  sessionId: z.uuid(),
+  deleted_at: z.iso.datetime({ offset: true }).nullable(),
+})
+const records = z.object({
+  sessions: recitation.array(),
+  rules: rule.array(),
+  changes: statusChange.array().default([]),
+})
 type Records = z.infer<typeof records>
-type Entry = Recitation | Rule
+type Entry = Recitation | Rule | z.infer<typeof statusChange>
 
 function merge(data: Records, entry: Entry): Records {
+  if ('sessionId' in entry)
+    return {
+      ...data,
+      changes: [
+        entry,
+        ...data.changes.filter(
+          (change) => change.sessionId !== entry.sessionId,
+        ),
+      ],
+    }
   if ('id' in entry)
     return {
       ...data,
@@ -20,7 +40,7 @@ function merge(data: Records, entry: Entry): Records {
   }
 }
 
-const empty: Records = { sessions: [], rules: [] }
+const empty: Records = { sessions: [], rules: [], changes: [] }
 
 function loadLocal(key: string) {
   try {
@@ -48,7 +68,12 @@ async function request(
     `/rest/v1/prototype_hifdh_companion__${table}`,
     config.supabaseUrl,
   )
-  if (!entry) {
+  const patch = entry && 'sessionId' in entry
+  if (patch) {
+    url.searchParams.set('user_id', `eq.${owner}`)
+    url.searchParams.set('id', `eq.${entry.sessionId}`)
+    url.searchParams.set('select', 'id')
+  } else if (!entry) {
     url.searchParams.set('user_id', `eq.${owner}`)
     url.searchParams.set(
       'order',
@@ -59,16 +84,29 @@ async function request(
   }
   const response = await fetch(url, {
     signal,
-    method: entry ? 'POST' : 'GET',
-    body: entry ? JSON.stringify({ ...entry, user_id: owner }) : null,
+    method: patch ? 'PATCH' : entry ? 'POST' : 'GET',
+    body: patch
+      ? JSON.stringify({ deleted_at: entry.deleted_at })
+      : entry
+        ? JSON.stringify({ ...entry, deleted_at: undefined, user_id: owner })
+        : null,
     headers: {
       authorization: `Bearer ${await token(owner)}`,
       apikey: config.supabasePublishableKey,
       'Content-Type': 'application/json',
-      Prefer: 'resolution=merge-duplicates,return=minimal',
+      Prefer: patch
+        ? 'return=representation'
+        : 'resolution=merge-duplicates,return=minimal',
     },
   })
   if (!response.ok) throw new Error('Could not sync recitations')
+  if (patch) {
+    const updated = z
+      .array(z.object({ id: z.uuid() }))
+      .parse(await response.json())
+    if (updated.length !== 1 || updated[0]?.id !== entry.sessionId)
+      throw new Error('Session was not updated')
+  }
   return response
 }
 
@@ -107,7 +145,7 @@ export function useHistory(owner: string | undefined) {
   const [writeFailed, setWriteFailed] = useState(false)
   const [localFailed, setLocalFailed] = useState(false)
   const [loading, setLoading] = useState(!!owner && !!token)
-  const entry = pending.sessions[0] ?? pending.rules[0]
+  const entry = pending.sessions[0] ?? pending.changes[0] ?? pending.rules[0]
 
   useEffect(() => {
     function online() {
@@ -134,6 +172,7 @@ export function useHistory(owner: string | undefined) {
           const ids = new Set(current.sessions.map((s) => s.id))
           const custom = new Set(current.rules.map((r) => r.surah))
           return {
+            changes: current.changes,
             sessions: [
               ...current.sessions,
               ...sessions.filter((s) => !ids.has(s.id)),
@@ -179,7 +218,7 @@ export function useHistory(owner: string | undefined) {
       owner,
       token,
       signal,
-      'id' in sending ? 'sessions' : 'thresholds',
+      'surah' in sending ? 'thresholds' : 'sessions',
       sending,
     )
       .then(() => {
@@ -187,6 +226,7 @@ export function useHistory(owner: string | undefined) {
         setSending(undefined)
         setPending((p) => ({
           sessions: p.sessions.filter((s) => s !== sending),
+          changes: p.changes.filter((c) => c !== sending),
           rules: p.rules.filter((r) => r !== sending),
         }))
       })
@@ -204,8 +244,31 @@ export function useHistory(owner: string | undefined) {
     setPending((current) => merge(current, entry))
   }
 
+  // Keep local changes authoritative while a load or an earlier save finishes.
+  const { sessions, deleted } = useMemo(() => {
+    const changes = new Map(
+      data.changes.map((change) => [change.sessionId, change]),
+    )
+    const sessions: Recitation[] = []
+    const deleted: Recitation[] = []
+    for (const item of data.sessions) {
+      const change = changes.get(item.id)
+      const session = change ? { ...item, deleted_at: change.deleted_at } : item
+      if (session.deleted_at) deleted.push(session)
+      else sessions.push(session)
+    }
+    return { sessions, deleted }
+  }, [data.sessions, data.changes])
+
+  function setDeleted(sessionId: string, deleted: boolean) {
+    save({ sessionId, deleted_at: deleted ? new Date().toISOString() : null })
+  }
+
   return {
-    ...data,
+    sessions,
+    deleted,
+    setDeleted,
+    rules: data.rules,
     save,
     loading,
     warning: localFailed

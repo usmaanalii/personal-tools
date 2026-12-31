@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { Plan } from '../src/features/recitation/recall'
 import { chapters } from '../src/features/recitation/reference'
+import { DeleteSession, DeletedSessions, sessionTitle } from './delete-session'
 import { Flags } from './flags'
 import type { useHistory } from './history'
 import {
@@ -26,56 +27,111 @@ type History = ReturnType<typeof useHistory>
 export function HistoryList({
   history,
   sessions,
+  deleted,
+  lastDeletedId,
   open,
 }: {
   readonly history: History
   readonly sessions: Recitation[]
+  readonly deleted: Recitation[]
+  readonly lastDeletedId: string | undefined
   readonly open: (s: Recitation) => void
 }) {
+  const [showDeleted, setShowDeleted] = useState(false)
+  const [restored, setRestored] = useState(false)
+  const removed = deleted.find((session) => session.id === lastDeletedId)
+  function restore(id: string) {
+    history.setDeleted(id, false)
+    setRestored(true)
+    setShowDeleted(false)
+  }
   return (
     <div className="grid gap-3">
       <div className="flex items-center justify-between">
-        <h2 className={section}>Recitation history</h2>
+        <h2 className={section}>
+          {showDeleted ? 'Deleted recitations' : 'Recitation history'}
+        </h2>
 
-        <Flags rules={history.rules} save={history.save} />
+        {!deleted.length && <Flags rules={history.rules} save={history.save} />}
+
+        {deleted.length > 0 && (
+          <button
+            type="button"
+            className="border-0 bg-transparent px-2 text-sm text-green-900 underline underline-offset-4"
+            onClick={() => setShowDeleted(!showDeleted)}
+          >
+            {showDeleted ? 'Back to history' : `Deleted (${deleted.length})`}
+          </button>
+        )}
       </div>
 
-      {!sessions.length && !history.loading && (
-        <p>Finish a recitation to see it here.</p>
+      {removed && !showDeleted && !restored && (
+        <div className="flex items-center justify-between gap-2 rounded-lg bg-green-50 px-3 py-1">
+          <span role="status" className="text-sm">
+            {sessionTitle(removed)} deleted.
+          </span>
+
+          <button
+            type="button"
+            className="border-0 bg-transparent px-3 text-green-900 underline underline-offset-4"
+            onClick={() => restore(removed.id)}
+          >
+            Undo
+          </button>
+        </div>
       )}
 
-      {sessions.map((session) => {
-        const first = session.reads[0]
-        const last = session.reads.at(-1)
-        return (
-          <button
-            key={session.id}
-            type="button"
-            className="flex items-center justify-between gap-2 border-0 border-b border-ui-border bg-transparent py-3 text-left text-green-950"
-            onClick={() => open(session)}
-          >
-            <span>
-              {first ? chapters[first.surah - 1] : 'Session'}
+      {restored && !showDeleted && (
+        <span role="status" className="text-sm font-semibold text-green-900">
+          Recitation restored.
+        </span>
+      )}
 
-              {last && first !== last && ` – ${chapters[last.surah - 1]}`}
+      {showDeleted ? (
+        <DeletedSessions sessions={deleted} restore={restore} />
+      ) : (
+        <>
+          {deleted.length > 0 && (
+            <div className="flex justify-end">
+              <Flags rules={history.rules} save={history.save} />
+            </div>
+          )}
 
-              <span className="block text-sm font-normal">
-                {shortDate(session.ended_at)} · {timeOfDay(session.started_at)}
+          {!sessions.length && !history.loading && (
+            <p>
+              {deleted.length
+                ? 'No active recitations. Restore one from Deleted or finish a new recitation.'
+                : 'Finish a recitation to see it here.'}
+            </p>
+          )}
+
+          {sessions.map((session) => (
+            <button
+              key={session.id}
+              type="button"
+              className="flex items-center justify-between gap-2 border-0 border-b border-ui-border bg-transparent py-3 text-left text-green-950"
+              onClick={() => open(session)}
+            >
+              <span>
+                {sessionTitle(session)}{' '}
+                <span className="block text-sm font-normal">
+                  {shortDate(session.ended_at)} ·{' '}
+                  {timeOfDay(session.started_at)}{' '}
+                </span>
               </span>
-            </span>
 
-            <span className="text-right text-sm">
-              {displayTime(session.active_ms)}
-
-              <span className="block font-normal">
-                {session.reads.some((r) => r.complete)
-                  ? 'Full surah'
-                  : 'Partial read'}
+              <span className="text-right text-sm">
+                {displayTime(session.active_ms)}{' '}
+                <span className="block font-normal">
+                  {session.reads.some((r) => r.complete)
+                    ? 'Full surah'
+                    : 'Partial read'}
+                </span>
               </span>
-            </span>
-          </button>
-        )
-      })}
+            </button>
+          ))}
+        </>
+      )}
     </div>
   )
 }
@@ -251,6 +307,7 @@ export function Report({
   pageOf,
   review,
   practise,
+  onDelete,
   prepared,
 }: {
   readonly session: Recitation
@@ -259,6 +316,7 @@ export function Report({
   readonly pageOf: Plan['pageOf']
   readonly review: (page: number) => void
   readonly practise: (surah: number, page: number, rounds: number) => void
+  readonly onDelete: () => void
   readonly prepared: boolean
 }) {
   const [index, setIndex] = useState(
@@ -387,17 +445,21 @@ export function Report({
         </>
       ) : (
         <>
-          <div>
-            <p className="m-0 text-sm font-semibold text-green-800">
-              {read?.complete ? 'Full surah completed' : 'Session summary'} ·{' '}
-              {shortDate(session.ended_at)}
-            </p>
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <p className="m-0 text-sm font-semibold text-green-800">
+                {read?.complete ? 'Full surah completed' : 'Session summary'} ·{' '}
+                {shortDate(session.ended_at)}
+              </p>
 
-            <h2 className="my-1 font-ui-heading text-2xl text-green-950">
-              {read
-                ? `${chapters[read.surah - 1]} · ${read.from}–${read.to}`
-                : 'No words tracked'}
-            </h2>
+              <h2 className="my-1 font-ui-heading text-2xl text-green-950">
+                {read
+                  ? `${chapters[read.surah - 1]} · ${read.from}–${read.to}`
+                  : 'No words tracked'}
+              </h2>
+            </div>
+
+            <DeleteSession session={session} onDelete={onDelete} />
           </div>
 
           <dl className="m-0 grid grid-cols-[1fr_1fr_auto] gap-1 rounded-xl bg-green-50 p-3 text-sm tabular-nums">
