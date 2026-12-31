@@ -8,6 +8,9 @@ patchedDependencies:
   '@digitalkhatt/text-component@0.1.0-beta.1':
     hash: zi4ns7sacoixonyczo7utkvlfu
     path: apps/prototype/digitalkhatt/word-measurements.patch
+  vitest@5.1.0:
+    hash: i2bcb3rq5gz7suvwui2slo7xcm
+    path: patches/vitest@5.1.0.patch
 
 importers:
 
@@ -24,7 +27,7 @@ importers:
         version: 5.5.1
       msw:
         specifier: 3.0.13
-        version: 3.0.13(@types/node@26.6.12)(graphql@16.15.0)(typescript@7.1.2)(vite@8.4.4(@types/node@26.6.12))
+        version: 3.0.13(@types/node@26.6.12)(graphql@16.15.0)(typescript@7.1.2)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0))
       zod:
         specifier: 4.6.7
         version: 4.6.7
@@ -103,7 +106,7 @@ importers:
         version: 31.3.0
       msw:
         specifier: 3.0.13
-        version: 3.0.13(@types/node@26.6.12)(graphql@16.15.0)(typescript@7.1.2)(vite@8.4.4(@types/node@26.6.12))
+        version: 3.0.13(@types/node@26.6.12)(graphql@16.15.0)(typescript@7.1.2)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0))
       tailwindcss:
         specifier: 4.3.5
         version: 4.3.5
@@ -188,7 +191,7 @@ importers:
         version: 10.4.2
       '@testing-library/jest-dom':
         specifier: ^7.0.1
-        version: 7.0.1(@testing-library/dom@10.4.2)(vitest@5.1.0(@types/node@26.6.12)(@vitest/coverage-v8@5.1.0)(jsdom@31.3.0)(msw@3.0.13(@types/node@26.6.12)(graphql@16.15.0)(typescript@7.0.2)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)))
+        version: 7.0.1(@testing-library/dom@10.4.2)(vitest@5.1.0(patch_hash=i2bcb3rq5gz7suvwui2slo7xcm)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.0)(jsdom@31.3.0)(msw@3.0.13(@types/node@26.6.12)(graphql@16.15.0)(typescript@7.0.2)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)))
       '@testing-library/react':
         specifier: ^16.3.3
         version: 16.3.3(@testing-library/dom@10.4.2)(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -227,7 +230,7 @@ importers:
         version: 8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)
       vitest:
         specifier: ^5.1.0
-        version: 5.1.0(@types/node@26.6.12)(@vitest/coverage-v8@5.1.0)(jsdom@31.3.0)(msw@3.0.13(@types/node@26.6.12)(graphql@16.15.0)(typescript@7.0.2)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0))
+        version: 5.1.0(patch_hash=i2bcb3rq5gz7suvwui2slo7xcm)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.0)(jsdom@31.3.0)(msw@3.0.13(@types/node@26.6.12)(graphql@16.15.0)(typescript@7.0.2)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0))
 
   packages/api-contracts:
     dependencies:
@@ -312,7 +315,7 @@ importers:
         version: 7.0.2
       vitest:
         specifier: 5.1.0
-        version: 5.1.0(@types/node@26.6.12)(@vitest/coverage-v8@5.1.0)(jsdom@31.3.0)(msw@3.0.13(@types/node@26.6.12)(graphql@16.15.0)(typescript@7.0.2)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0))
+        version: 5.1.0(patch_hash=i2bcb3rq5gz7suvwui2slo7xcm)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.0)(jsdom@31.3.0)(msw@3.0.13(@types/node@26.6.12)(graphql@16.15.0)(typescript@7.0.2)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0))
 
 packages:
 
@@ -5053,7 +5056,7 @@ snapshots:
       picocolors: 1.1.1
       pretty-format: 27.5.1
 
-  '@testing-library/jest-dom@7.0.1(@testing-library/dom@10.4.2)(vitest@5.1.0(@types/node@26.6.12)(@vitest/coverage-v8@5.1.0)(jsdom@31.3.0)(msw@3.0.13(@types/node@26.6.12)(graphql@16.15.0)(typescript@7.0.2)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)))':
+  '@testing-library/jest-dom@7.0.1(@testing-library/dom@10.4.2)(vitest@5.1.0(patch_hash=i2bcb3rq5gz7suvwui2slo7xcm)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.0)(jsdom@31.3.0)(msw@3.0.13(@types/node@26.6.12)(graphql@16.15.0)(typescript@7.0.2)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)))':
     dependencies:
       '@adobe/css-tools': 4.5.0
       '@testing-library/dom': 10.4.2
@@ -5063,7 +5066,7 @@ snapshots:
       picocolors: 1.1.1
       redent: 3.0.0
     optionalDependencies:
-      vitest: 5.1.0(@types/node@26.6.12)(@vitest/coverage-v8@5.1.0)(jsdom@31.3.0)(msw@3.0.13(@types/node@26.6.12)(graphql@16.15.0)(typescript@7.0.2)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0))
+      vitest: 5.1.0(patch_hash=i2bcb3rq5gz7suvwui2slo7xcm)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.0)(jsdom@31.3.0)(msw@3.0.13(@types/node@26.6.12)(graphql@16.15.0)(typescript@7.0.2)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0))
 
   '@testing-library/jest-dom@8.0.0(@testing-library/dom@10.4.2)(vitest@5.1.2(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(jsdom@31.3.0)(msw@3.0.13(@types/node@26.6.12)(graphql@16.15.0)(typescript@7.1.2)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)))':
     dependencies:
@@ -5322,7 +5325,7 @@ snapshots:
       obug: 3.0.0
       std-env: 4.3.0
       tinyrainbow: 3.2.0
-      vitest: 5.1.0(@types/node@26.6.12)(@vitest/coverage-v8@5.1.0)(jsdom@31.3.0)(msw@3.0.13(@types/node@26.6.12)(graphql@16.15.0)(typescript@7.0.2)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0))
+      vitest: 5.1.0(patch_hash=i2bcb3rq5gz7suvwui2slo7xcm)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.0)(jsdom@31.3.0)(msw@3.0.13(@types/node@26.6.12)(graphql@16.15.0)(typescript@7.0.2)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0))
 
   '@vitest/coverage-v8@5.1.2(vitest@5.1.2)':
     dependencies:
@@ -6257,29 +6260,6 @@ snapshots:
     transitivePeerDependencies:
       - '@types/node'
       - supports-color
-    optional: true
-
-  msw@3.0.13(@types/node@26.6.12)(graphql@16.15.0)(typescript@7.1.2)(vite@8.4.4(@types/node@26.6.12)):
-    dependencies:
-      '@inquirer/confirm': 6.4.2(@types/node@26.6.12)
-      '@msw/url': 0.1.3
-      '@mswjs/interceptors': 0.45.15
-      cookie: 2.0.2
-      headers-polyfill: 5.0.1
-      is-node-process: 1.2.0
-      outvariant: 1.4.3
-      rettime: 0.11.13
-      tough-cookie: 6.1.1
-      type-fest: 5.10.0
-      until-async: 3.0.3
-      yargs: 18.2.0
-    optionalDependencies:
-      graphql: 16.15.0
-      typescript: 7.1.2
-      vite: 8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)
-    transitivePeerDependencies:
-      - '@types/node'
-      - supports-color
 
   mute-stream@3.0.0: {}
 
@@ -6926,7 +6906,7 @@ snapshots:
       jiti: 2.7.0
       napi-windows-process-start-time: 0.1.0
 
-  vitest@5.1.0(@types/node@26.6.12)(@vitest/coverage-v8@5.1.0)(jsdom@31.3.0)(msw@3.0.13(@types/node@26.6.12)(graphql@16.15.0)(typescript@7.0.2)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)):
+  vitest@5.1.0(patch_hash=i2bcb3rq5gz7suvwui2slo7xcm)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.0)(jsdom@31.3.0)(msw@3.0.13(@types/node@26.6.12)(graphql@16.15.0)(typescript@7.0.2)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)):
     dependencies:
       '@types/chai': 5.2.3
       '@vitest/mocker': 5.1.0(msw@3.0.13(@types/node@26.6.12)(graphql@16.15.0)(typescript@7.0.2)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0))

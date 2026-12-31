@@ -18,13 +18,23 @@ const attempt = z
     return { ...answer, rating }
   })
 
-const round = z.object({
-  id: z.uuid(),
-  words: z.array(wordReferenceSchema).nonempty(),
-  mode: z.enum(['guided', 'mushaf']),
-  attempts: z.array(attempt),
-  first: z.array(attempt).nullable(),
-})
+const round = z
+  .object({
+    id: z.uuid(),
+    words: z.array(wordReferenceSchema).nonempty(),
+    mode: z.enum(['guided', 'mushaf']),
+    multipleChoice: z.boolean().optional(),
+    attempts: z.array(attempt),
+    first: z.array(attempt).nullable(),
+  })
+  .transform(({ multipleChoice, ...saved }) => {
+    const mode =
+      multipleChoice && saved.mode === 'guided'
+        ? ('choice' as const)
+        : saved.mode
+
+    return { ...saved, mode }
+  })
 
 const state = z.object({
   today: z.iso.date(),
@@ -40,6 +50,8 @@ const state = z.object({
 })
 
 export type ReviewClient = ReturnType<typeof createReviewClient>
+export type ReviewStateResponse = z.input<typeof state>
+export type RoundResponse = z.input<typeof round>
 export type Round = z.infer<typeof round> & { readonly existing?: boolean }
 
 export function createReviewClient(

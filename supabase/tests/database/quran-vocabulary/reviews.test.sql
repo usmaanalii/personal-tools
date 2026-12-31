@@ -280,6 +280,21 @@ select throws_ok(
   'Mushaf practice rejects a recognition rating'
 );
 
+select public.prototype_quran_vocabulary__end_review('30600000-0000-4000-8000-000000000005');
+select public.prototype_quran_vocabulary__start_review(
+  '30600000-0000-4000-8000-000000000006', array['1:1:4','1:1:5'], 'choice', 'UTC', null
+);
+select public.prototype_quran_vocabulary__rate_review(
+  '30600000-0000-4000-8000-000000000006', '1:1:4', 'recognised', false
+);
+
+select results_eq(
+  $$ select r->>'mode', r->'multipleChoice', r->'attempts'->0->'recognised', r->'words'->>1
+     from (select public.prototype_quran_vocabulary__review_state()->'active' as r) active $$,
+  $$ values ('guided'::text, 'true'::jsonb, 'true'::jsonb, '1:1:5'::text) $$,
+  'Resuming a choice round keeps the recognition and next word with guided mode for older readers'
+);
+
 set local role anon;
 select throws_ok(
   $$ select public.prototype_quran_vocabulary__rate_review(

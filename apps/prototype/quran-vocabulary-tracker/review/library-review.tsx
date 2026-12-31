@@ -1,6 +1,13 @@
-import { createContext, useContext, useState, type ReactNode } from 'react'
+import {
+  createContext,
+  useContext,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react'
 import { useQuery, useMutation } from '@tanstack/react-query'
-import { ReviewDialog, ReviewMode } from './page-practice'
+import { ReviewDialog } from './page-practice'
+import { getReviewSelection, ReviewMode } from './review-mode'
 import { AccountRound, ContinueReview } from './account-round'
 import { Button } from '@scratch-pages/ui'
 import { useAccountQueryClient } from '@prototype/src/app/use-account-query-client'
@@ -12,6 +19,7 @@ import {
 } from '@scratch-pages/api-contracts/quran-vocabulary'
 import type { ReviewClient } from './client'
 import { formatReviewDate } from './review-date'
+import { SaveButton } from '../save-button'
 
 const Selection = createContext<{
   readonly picked: readonly string[]
@@ -52,7 +60,8 @@ export function LibraryReview({
   const { loadMeanings } = useWordMeaning(null)
   const [showList, setShowList] = useState(false)
   const [open, setOpen] = useState(false)
-  const [inMushaf, setInMushaf] = useState(false)
+  const selection = useRef<HTMLElement>(null)
+  const [mode, setMode] = useState<ReviewMode>('guided')
   const [picked, setPicked] = useState<readonly string[]>([])
   const meanings = useQuery(
     {
@@ -72,11 +81,17 @@ export function LibraryReview({
     cache,
   )
   const data = query.isSuccess && !query.isFetching ? query.data : undefined
+  const round = getReviewSelection(
+    mode,
+    picked,
+    (word) => meanings.data?.[word],
+  )
+  const checkingChoices =
+    mode === 'choice' && picked.length > 0 && !meanings.data
   const start = useMutation(
     {
       mutationFn: async () => {
-        if (!data?.active)
-          return client.start(picked, inMushaf ? 'mushaf' : 'guided')
+        if (!data?.active) return client.start(round.words, mode)
 
         const latest = await query.refetch({ throwOnError: true })
 
@@ -154,6 +169,8 @@ export function LibraryReview({
       {open && data && !data.active && (
         <section
           aria-label="Review selection"
+          ref={selection}
+          tabIndex={-1}
           className="my-3 grid gap-3 rounded-ui-control border border-ui-border p-4"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -242,7 +259,27 @@ export function LibraryReview({
             </details>
           )}
 
-          <ReviewMode inMushaf={inMushaf} setInMushaf={setInMushaf} />
+          <ReviewMode
+            mode={mode}
+            setMode={setMode}
+            notice={checkingChoices ? undefined : round.notice}
+          />
+
+          {checkingChoices && meanings.isError && (
+            <>
+              <p role="alert">Could not check choices.</p>
+
+              <Button
+                icon="retry"
+                onClick={() => {
+                  selection.current?.focus()
+                  void meanings.refetch()
+                }}
+              >
+                Retry
+              </Button>
+            </>
+          )}
 
           {!picked.length && (
             <p className="m-0 text-sm text-ui-muted">
@@ -272,12 +309,13 @@ export function LibraryReview({
             ))}
           </div>
 
-          <Button
-            disabled={!picked.length || start.isPending}
+          <SaveButton
+            busy={checkingChoices && meanings.isFetching}
+            disabled={!round.words.length || start.isPending}
             onClick={() => start.mutate()}
           >
-            Start review
-          </Button>
+            {round.label}
+          </SaveButton>
 
           {start.isError && (
             <p role="alert">

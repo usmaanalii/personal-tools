@@ -203,7 +203,14 @@ test('resumes at the unanswered word, keeps a failed miss on screen and retries 
 
   expect(await screen.findByText('1 missed')).toBeVisible()
   expect(screen.getByText('1 skipped')).toBeVisible()
-  expect(screen.getByText('1:1:1 · Missed · Due 30 Dec 2026')).toBeVisible()
+  const result = within(
+    screen.getByRole('region', { name: 'Try this word again' }),
+  )
+
+  expect(await result.findByText('بِسۡمِ')).toBeVisible()
+  expect(result.getByText('In the name')).toBeVisible()
+  expect(result.getByText('Due 30 Dec 2026')).toBeVisible()
+  expect(screen.getByRole('dialog')).not.toHaveTextContent('1:1:1')
 
   const miss = { round_id: id, word: '1:1:1', rating: 'missed', hinted: true }
 
@@ -277,9 +284,7 @@ test('practises a difficult occurrence in its Mushaf and keeps the first miss al
 
   await user.click(screen.getByRole('button', { name: 'Reveal meaning' }))
   await user.click(screen.getByRole('button', { name: 'Review again' }))
-  await user.click(
-    await screen.findByRole('button', { name: 'Retry missed words' }),
-  )
+  await user.click(await screen.findByRole('button', { name: 'Retry 1 word' }))
   await user.click(
     await screen.findByRole('button', { name: 'Reveal meaning' }),
   )

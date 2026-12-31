@@ -181,13 +181,15 @@ Before reporting a release as live, confirm that both `deploy` and **Verify the 
 
 The [hosted workflow](pages-hosted.yml) receives the deployment result and URL with read-only access. **Verify the published Pages site** fails if a selected publication failed or was skipped. It checks out the test dependencies and loads public assets from the deployed site. To repeat the check locally, run `PLAYWRIGHT_BASE_URL=https://usmaanalii.github.io/personal-tools/ pnpm test:pages`. Hosted Quran requests use the live service. The coverage keyboard case still supplies data, the font failure case blocks Google Fonts and Foundation stories use fixtures.
 
+After a successful deployment, **Review live Impeccable findings** scans the published Prototype routes in parallel with verification. It uses the existing read-only checkout and Chromium setup. The job summary separates new findings from reviewed exceptions at phone and desktop widths. The [scan guide](../../apps/prototype/README.md#rendered-impeccable-scans) covers replay and the JSON artifact. A failed scan or upload warns that the report is incomplete. The job is advisory and leaves the required hosted checks intact.
+
 Pages uses three workers in CI and two locally. Pages and catalogue checks skip trace recording in CI. Run them locally with `CI` unset to retain traces on failure.
 
 For a smoke-only retry confirm the same revision is live, then rerun just **Verify the published Pages site**. For recovery, fix or revert through the approved workflow or dispatch a fresh run on `main`. Verify public routes afterwards. Keep Prototype, Storybook and the API reference together.
 
 ### Compare hosted checks
 
-On the first attempt after a successful publication, **Compare focused Pages checks** runs alongside the required hosted job. It runs [29 Pages cases](../../apps/prototype/tests/pages/hosted-comparison.txt) and then the [Reader smoke checks](../../apps/prototype/README.md#deployment-smoke) on desktop and emulated mobile. It has read-only access and a five-minute timeout. The production queue waits for both jobs to finish. Only the full hosted job determines whether live verification passed.
+On the first attempt after a successful publication, **Compare focused Pages checks** runs alongside the required hosted job. It runs [29 Pages cases](../../apps/prototype/tests/pages/hosted-comparison.txt) and then the [Reader smoke checks](../../apps/prototype/README.md#deployment-smoke) on desktop and emulated mobile. It has read-only access and a five-minute timeout. The production queue waits for all hosted jobs to finish. Only the full hosted job determines whether live verification passed.
 
 Compare the browser step times for the same revision. Record the Reader step separately and include it in the candidate total. Inspect failed steps even on a green release. Both reports must be complete with no skips, failures or flaky results. The Reader report must include the sign-in and content journeys on each device. If a smoke file or project moves, update the expected pairs in [the hosted workflow](pages-hosted.yml).
 
