@@ -2,6 +2,8 @@
 
 ## Quick access
 
+<img src="apps/prototype/src/app/logos/home.svg" width="22" height="22" alt="" align="absmiddle"> [Prototype home](https://usmaanalii.github.io/personal-tools/) — Browse all tools and developer resources.
+
 ### Quran tools
 
 - <img src="apps/prototype/src/app/logos/page.svg" width="22" height="22" alt="" align="absmiddle"> [Mushaf Reader](https://usmaanalii.github.io/personal-tools/mushaf-reader/) — Read a printed page and select a word to see its reference.
@@ -25,13 +27,12 @@ Choose your edition once in [Profile](https://usmaanalii.github.io/personal-tool
 
 ### Platform experiments
 
-- [Next.js connection lab](https://next-vercel-supabase-app.vercel.app/) — Check the connection from Next.js on Vercel to Supabase.
+- <img src="apps/prototype/src/app/logos/connection.svg" width="22" height="22" alt="" align="absmiddle"> [Next.js connection lab](https://next-vercel-supabase-app.vercel.app/) — Check the connection from Next.js on Vercel to Supabase.
 
-### Site links
+### Developer resources
 
-- <img src="apps/prototype/src/app/logos/home.svg" width="22" height="22" alt="" align="absmiddle"> [Prototype home](https://usmaanalii.github.io/personal-tools/) — Browse prototypes, technology investigations and platform experiments.
-- [Storybook](https://usmaanalii.github.io/personal-tools/storybook/) — Shared UI components, themes and Design History.
-- [API documentation](https://usmaanalii.github.io/personal-tools/api-docs/) — Edge Function API reference.
+- <img src="apps/prototype/src/app/logos/storybook.svg" width="22" height="22" alt="" align="absmiddle"> [Storybook](https://usmaanalii.github.io/personal-tools/storybook/) — Explore components, themes and design decisions.
+- <img src="apps/prototype/src/app/logos/api-docs.svg" width="22" height="22" alt="" align="absmiddle"> [API documentation](https://usmaanalii.github.io/personal-tools/api-docs/) — Browse API endpoints, requests and responses.
 
 ## Run locally
 

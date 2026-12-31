@@ -49,11 +49,16 @@ Platform experiments test how we build and host tools. You can try the [Next.js 
 1. On [Prototype home](https://usmaanalii.github.io/personal-tools/), scroll to **Platform experiments** and choose **Next.js connection lab**. The lab opens on Vercel.
 2. Select **Check connection**. The Next.js server requests chapters from Supabase. Look for **Al-Fatihah** with **7 verses** in the chapter list.
 
-![Next.js connection lab under Platform experiments, with Storybook and policy links below](screenshots/platform-experiments.png)
+## Developer resources
+
+On [Prototype home](https://usmaanalii.github.io/personal-tools/), scroll past **Platform experiments** to **Developer resources**.
+
+- In [Storybook](https://usmaanalii.github.io/personal-tools/storybook/), tap **Open navigation menu** to browse the **Stories** list for components, themes and design decisions.
+- In [API documentation](https://usmaanalii.github.io/personal-tools/api-docs/), tap **Open Menu** and then **Open Search**. Enter **Read a numbered Mushaf page** and select the result to see the request and response.
+
+![Next.js connection lab under Platform experiments, followed by Storybook and API documentation under Developer resources](screenshots/platform-experiments.png)
 
 ## Development
-
-Open [Storybook](https://usmaanalii.github.io/personal-tools/storybook/) from the bottom of the homepage to browse components and themes.
 
 Use Node 24, Python 3 and `unzip`. Follow the [workspace setup](../../README.md#run-locally) and run commands from the repository root.
 
@@ -150,7 +155,7 @@ Use Git for the first deployment. A [first CLI deployment](https://vercel.com/do
 
 Check a Prototype PR after a push. Confirm the deployment is a Preview for the expected commit, open Mushaf Reader on page 19 and refresh. The same page should reopen. After another push, check that the branch URL serves the new commit.
 
-The preview builds Prototype alone. Its Storybook link opens the [published catalogue](https://usmaanalii.github.io/personal-tools/storybook/) on Pages. Review component changes from the PR in local Storybook. The API reference also stays on Pages.
+The preview builds Prototype alone. Both **Developer resources** cards open the published versions on GitHub Pages. To review changes from the PR, use local Storybook or the [combined Pages build](../../.github/workflows/README.md#combined-pages-artifact-and-storybook).
 
 #### Shared Supabase QA project
 

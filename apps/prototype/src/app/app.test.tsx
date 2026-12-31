@@ -261,14 +261,23 @@ describe('Prototype navigation', () => {
     ).toHaveAttribute('href', 'https://next-vercel-supabase-app.vercel.app/')
   })
 
-  it('links to Storybook under Site links', () => {
+  it('links to Storybook and API documentation under Developer resources instead of Developer tools', () => {
     renderAtPath(import.meta.env.BASE_URL)
 
-    const links = screen.getByRole('navigation', { name: 'Site links' })
+    const resources = within(
+      screen.getByRole('navigation', { name: 'Developer resources' }),
+    )
 
     expect(
-      within(links).getByRole('link', { name: 'Storybook' }),
-    ).toHaveAttribute('href', `${import.meta.env.BASE_URL}storybook/`)
+      resources.getByRole('heading', { name: 'Developer resources' }),
+    ).toBeVisible()
+    expect(resources.getByRole('link', { name: /Storybook/ })).toHaveAttribute(
+      'href',
+      `${import.meta.env.BASE_URL}storybook/`,
+    )
+    expect(
+      resources.getByRole('link', { name: /API documentation/ }),
+    ).toHaveAttribute('href', `${import.meta.env.BASE_URL}api-docs/`)
     expect(
       screen.queryByRole('heading', { name: 'Developer tools' }),
     ).not.toBeInTheDocument()
