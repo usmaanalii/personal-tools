@@ -39,7 +39,7 @@ import {
 } from './recall-targets'
 
 type Questions = readonly StudyQuestion[] | undefined
-type Rate = (questionId: string, sessionId: string) => void
+export type Rate = (questionId: string, sessionId: string) => void
 
 export function getProtectedReferences(
   questions: Questions,

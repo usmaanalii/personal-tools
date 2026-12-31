@@ -356,6 +356,49 @@ test('guest actions share the reader colour and restore focus at the same Adapti
   expect(await word.boundingBox()).toEqual(position)
 })
 
+test('returns from the second match in 12:25 to the same result position and original line', async ({
+  page,
+}) => {
+  await page.setViewportSize({
+    height: 560,
+    width: page.viewportSize()?.width ?? 390,
+  })
+  await page.goto('./quran-questions-recall/?page=9')
+  const word = page.getByRole('button', { name: 'ٱلۡبَابَ', exact: true })
+  await expect(word).toBeVisible()
+  const line = await word.boundingBox()
+
+  await word.press('Enter')
+  await page.getByRole('button', { name: 'Find similar' }).press('Enter')
+  await page.getByRole('button', { name: 'All matches' }).press('Enter')
+  const result = page.getByRole('button', { name: '12:25 · Word 10' })
+  await result.click()
+  const compare = page.getByRole('button', { name: 'Compare', exact: true })
+
+  await expect(compare).toBeInViewport({ ratio: 1 })
+
+  await compare.focus()
+  const position = await result.boundingBox()
+
+  await compare.press('Enter')
+  await page.getByRole('button', { name: 'Open in Mushaf' }).press('Enter')
+
+  const passage = page.getByRole('region', { name: 'Page 238' })
+  await expect(
+    passage.getByRole('button', { name: 'ٱلۡبَابِۚ', pressed: true }),
+  ).toBeFocused()
+
+  await page.getByRole('button', { name: 'Back to results' }).press('Enter')
+
+  await expect(result).toBeFocused()
+  expect(await result.boundingBox()).toEqual(position)
+
+  await page.getByRole('button', { name: 'Close search' }).press('Enter')
+
+  await expect(word).toBeFocused()
+  expect(await word.boundingBox()).toEqual(line)
+})
+
 test('covers both forms on the first printed frame after opening an imported match', async ({
   page,
   baseURL,

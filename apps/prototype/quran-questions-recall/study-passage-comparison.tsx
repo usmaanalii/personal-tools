@@ -44,10 +44,12 @@ function PassageText({
   text,
   matches,
   concealed,
+  highlights,
 }: {
   readonly text: ComparisonText
-  readonly matches: ReadonlySet<WordReference>
+  readonly matches: ReadonlySet<WordReference> | undefined
   readonly concealed: boolean
+  readonly highlights: readonly WordReference[] | undefined
 }) {
   const headingId = useId()
 
@@ -56,7 +58,14 @@ function PassageText({
       aria-labelledby={headingId}
       className="grid min-w-0 content-start gap-2 border-t border-ui-border pt-2"
     >
-      <h4 id={headingId} className="m-0 font-semibold">
+      <h4
+        id={headingId}
+        className={
+          highlights
+            ? 'm-0 text-right font-serif text-base text-ui-primary'
+            : 'm-0 font-semibold'
+        }
+      >
         <bdi>{text.label}</bdi>
       </h4>
 
@@ -65,78 +74,111 @@ function PassageText({
           key={aayah.reference}
           lang="ar"
           dir="rtl"
-          className={`${arabicFontClassName} m-0 wrap-anywhere text-xl leading-relaxed`}
+          className={`${arabicFontClassName} m-0 wrap-anywhere ${highlights ? 'text-2xl leading-loose' : 'text-xl leading-relaxed'}`}
         >
-          {aayah.words.map(({ ref, text: word }, index) => (
-            <Fragment key={ref}>
-              {index > 0 && ' '}
+          {aayah.words.map(({ ref, text: word }, index) => {
+            const shared = matches?.has(ref) ?? true
+            const highlighted = highlights?.includes(ref)
 
-              {matches.has(ref) && word}
+            return (
+              <Fragment key={ref}>
+                {index > 0 && ' '}
 
-              {!matches.has(ref) && concealed && (
-                <span
-                  role="img"
-                  aria-label="Hidden word"
-                  lang="en"
-                  className="inline-block w-6 border-b-2 border-current"
-                />
-              )}
+                {shared && !highlighted && word}
 
-              {!matches.has(ref) && !concealed && (
-                // biome-ignore lint/a11y/useSemanticElements: A fieldset cannot label an inline run of Qur’anic text.
-                <span role="group" aria-label="Different wording" lang="en">
-                  <mark
-                    lang="ar"
-                    className="bg-transparent text-inherit underline decoration-2 underline-offset-4"
-                  >
+                {shared && highlighted && (
+                  <mark className="bg-orange-200/60 text-ui-foreground underline decoration-ui-primary underline-offset-8">
                     {word}
                   </mark>
-                </span>
-              )}
-            </Fragment>
-          ))}
+                )}
+
+                {!shared && concealed && (
+                  <span
+                    role="img"
+                    aria-label="Hidden word"
+                    lang="en"
+                    className="inline-block w-6 border-b-2 border-current"
+                  />
+                )}
+
+                {!shared && !concealed && (
+                  // biome-ignore lint/a11y/useSemanticElements: A fieldset cannot label an inline run of Qur’anic text.
+                  <span role="group" aria-label="Different wording" lang="en">
+                    <mark
+                      lang="ar"
+                      className={
+                        highlighted
+                          ? 'bg-orange-200/60 text-inherit underline decoration-2 underline-offset-4'
+                          : 'bg-transparent text-inherit underline decoration-2 underline-offset-4'
+                      }
+                    >
+                      {word}
+                    </mark>
+                  </span>
+                )}
+              </Fragment>
+            )
+          })}
         </p>
       ))}
     </section>
   )
 }
 
-export function ComparedPassages({ texts }: { readonly texts: ComparedTexts }) {
-  const [concealed, setConcealed] = useState(false)
+export function ComparedPassages({
+  texts,
+  highlights,
+}: {
+  readonly texts: ComparedTexts
+  readonly highlights?: readonly WordReference[]
+}) {
+  const [mode, setMode] = useState<'reading' | 'shown' | 'hidden'>(
+    highlights ? 'reading' : 'shown',
+  )
+  const concealed = mode === 'hidden'
   const textId = useId()
-  const [firstMatches, secondMatches] = getComparisonMatches(texts)
+  const matches = mode === 'reading' ? undefined : getComparisonMatches(texts)
+  const labels = {
+    reading: 'Show differences',
+    shown: 'Hide differences',
+    hidden: 'Reveal differences',
+  }
 
   return (
     <>
-      <p className="m-0 text-sm">Passage wording</p>
+      {!highlights && <p className="m-0 text-sm">Passage wording</p>}
 
-      <p className="m-0 text-sm">
-        {concealed
-          ? 'Different words are hidden.'
-          : 'Underlined words mark differences.'}
-      </p>
+      {mode !== 'reading' && (
+        <p role="status" className="m-0 text-sm">
+          {concealed
+            ? 'Different words are hidden.'
+            : 'Underlined words mark differences.'}
+        </p>
+      )}
 
       <Button
-        className="justify-self-start"
-        variant="outline"
+        className={
+          highlights
+            ? 'order-last self-center text-ui-primary!'
+            : 'justify-self-start'
+        }
+        variant={highlights ? 'ghost' : 'outline'}
         aria-controls={textId}
-        onClick={() => setConcealed(!concealed)}
+        onClick={() => setMode(mode === 'shown' ? 'hidden' : 'shown')}
       >
-        {concealed ? 'Reveal differences' : 'Hide differences'}
+        {labels[mode]}
       </Button>
 
       <div id={textId} className="grid gap-4 md:grid-cols-2">
-        <PassageText
-          text={texts[0]}
-          matches={firstMatches}
-          concealed={concealed}
-        />
-
-        <PassageText
-          text={texts[1]}
-          matches={secondMatches}
-          concealed={concealed}
-        />
+        {texts.map((text, index) => (
+          <PassageText
+            key={text.label}
+            text={text}
+            matches={matches?.[index]}
+            highlights={highlights}
+            concealed={concealed}
+          />
+        ))}
       </div>
     </>
   )

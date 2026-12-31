@@ -27,6 +27,7 @@ import { getPassagePages } from '@prototype/src/features/study/study-mushaf-loca
 import type { StudyPassage } from '@prototype/src/features/study/study-passages'
 import { StudySimilarPassages } from '../study-similar-passages'
 import { WordActions } from './word-actions'
+import type { Rate } from './protected-page'
 import { PrototypePageMenu } from '@prototype/src/app/prototype-layout'
 import { PrototypeLogo } from '@prototype/src/app/prototype-logo'
 import { ReadingPage } from '@prototype/src/features/mushaf/reading-page'
@@ -51,6 +52,7 @@ export function StudyPage({
   readonly tools?: {
     readonly menu: RefObject<HTMLDivElement | null>
     readonly recordMistake: (word: MushafWordActivation) => void
+    readonly onRate: Rate
     readonly onToolChange: (tool: StudyTool | undefined) => void
   }
   readonly onPageChange: (number: number) => void
@@ -105,6 +107,8 @@ export function StudyPage({
           word={word}
           questions={questions}
           recordMistake={tools?.recordMistake}
+          reading={page.reading}
+          onRate={tools?.onRate}
           source={source}
           onAsk={page.onWordActivate}
           onClose={() => {

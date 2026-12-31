@@ -113,7 +113,37 @@ From one match, open All matches. Lead with the Arabic excerpt and make the refe
 
 Compare two labelled passages. Hide and reveal differences. Open the exact word in the Mushaf, then go back to the same result and scroll position. A partial list, no matches and a failed lookup need different messages. A retry keeps the phrase.
 
-{{evidence: search}}
+### From the preview to both occurrences
+
+In the [Word Study story](https://usmaanalii.github.io/personal-tools/storybook/iframe.html?id=quran-questions-recall--word-study&viewMode=story), select **ٱلۡبَابَ** in 2:58 on QUL 1405H page 9. Choose **Find similar → All matches**. The preview stays beside the original line. The list takes the full height so each result has room for Arabic and a smaller reference. The old row linked to 12:25 once. The new list separates words 2 and 10 and skips the original aayah.
+
+{{evidence: search, d4-results-390, d4-compare-390}}
+
+The left and middle panels guide the hierarchy. The results use excerpts from the verified passage index. Compare checks the words against the reader’s edition and shows both complete aayaat, stacked on phones and side by side on desktop. The reader’s near-black text on ivory and sienna references carry through. An underline marks the exact word even when the apricot tint is hard to see.
+
+{{evidence: d4-before-320, d4-preview-320, d4-all-320}}
+
+{{evidence: d4-before-390, d4-preview-390, d4-all-390}}
+
+{{evidence: d4-before-1440, d4-preview-1440, d4-all-1440}}
+
+### Search, retry and return
+
+Search for **قال**. **Filters** opens the range control. Limit the search to Al-Isrāʾ through An-Nās, load more, switch to the whole Qur’an and switch back. The count shows how much of each list is visible. **Reset** stays beside Filters so the reader can clear the phrase and range in one tap.
+
+Select **17:62**. These examples delay the page request and then interrupt it once. **Retry** checks the same words in place. The empty example uses **ٱلۡبَابَ** in the limited range after the full index has loaded.
+
+{{evidence: d4-empty-390, d4-loading-390, d4-recovery-390}}
+
+{{evidence: d4-results-320, d4-recovery-320, d4-compare-320}}
+
+{{evidence: d4-results-1440, d4-recovery-1440, d4-compare-1440}}
+
+Choose **Compare**, show the differences, hide them and reveal them again. **Open in Mushaf** selects **قَالَ** on page 288. Back restores the list and focuses 17:62. Close returns to 2:58.
+
+{{evidence: d4-hidden-390, d4-page-390}}
+
+Local Chromium checks covered both reading layouts at 320, 390 and 1440 px. Search and comparison controls measured at least 44 px in both dimensions. Keyboard focus had a visible outline. The accessibility tree kept both references and replaced concealed words with “Hidden word”. Spoken output still needs a screen reader check. A short viewport test also checked the exact result and original word positions after opening word 10 of 12:25.
 
 ## D5 Page notes and Library
 

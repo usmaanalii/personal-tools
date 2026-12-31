@@ -17,7 +17,7 @@ For the approved redesign, see [Hybrid study and recall](design-history/hybrid-s
 ## Find a match or read one answer
 
 1. Open QUL 1405H page 9. Tap **ٱلۡبَابَ** in 2:58. An underline marks the word and its actions replace the page arrows.
-2. Tap **Find similar**. Check the excerpt from 4:154. Use the right arrow for 5:23 and the left arrow to go back. **All matches** lets you pick a reference. **Compare** shows both passages.
+2. Tap **Find similar**. Check the excerpt from 4:154. Use the right arrow for 5:23 and the left arrow to go back. Choose **Compare** to read both passages or [browse all matches](#browse-matches-and-compare-two-passages).
 3. Close the preview to return to the same word. Try **وَفُومِهَا** for a word with no other matches. If a page fails to load, tap **Retry**.
 4. After saving the [sample comparison](#import-one-qaf-comparison), select **ٱلۡبَابَ** again. Choose **More actions → Study**. Read the question, short answer and paired excerpts. Open **Memory aid** or **Sources and works** separately. For longer answers, open **Full answer** to see the formatted text and tables.
 
@@ -33,6 +33,20 @@ For the approved redesign, see [Hybrid study and recall](design-history/hybrid-s
 2. Check the answer and personal note. Choose **Back to page 291 in Planner** for the example reading. The page number follows the original assignment. The saved word receives focus beside the remaining drafts.
 
 ![Question saved from page 291 with a link back to its reading](screenshots/planner-return.png)
+
+## Browse matches and compare two passages
+
+1. On [QUL 1405H page 9](https://usmaanalii.github.io/personal-tools/quran-questions-recall/?page=9), tap **ٱلۡبَابَ** in 2:58, then **Find similar → All matches**. The last two excerpts point to different words in 12:25. The underline shows which one you’ll open.
+2. Replace the search text with **قال** and tap the magnifying glass. Open **Filters** and choose **Limit search to Al-Isrāʾ through An-Nās**. The first three results are 17:61, 17:62 and 17:63.
+3. Tap **Show more passages**. Choose **Search the whole Qur’an**, then limit the search again. The phrase and the longer list return. Tap **Filters** to close the controls.
+4. Tap **17:62**. If the reader can’t verify the passage, tap **Retry**. Choose **Compare** to read 2:58 and 17:62 together. Try **Show differences**, **Hide differences** and **Reveal differences**. Both references stay visible.
+5. Tap **Open in Mushaf**. The first word of 17:62 is selected on page 288. The back arrow returns to 17:62 in the list. **Reset** clears the search and puts the cursor in the field. The **×** returns to your word on page 9.
+
+![The first five results for قال in the selected range](screenshots/matching-aayaat.png)
+
+![Retry beside 17:62 with the phrase and results still in place](screenshots/match-retry.png)
+
+![The selected words in 2:58 and 17:62 with Show differences below](screenshots/compare-matches.png)
 
 ## Save a question beside a word
 
