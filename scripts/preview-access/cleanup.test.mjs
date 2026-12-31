@@ -1,155 +1,18 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { hash } from 'node:crypto'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
+import {
+  approved,
+  deletion,
+  inventory,
+  name,
+  openRegistration,
+  providers,
+  registration,
+  secrets,
+} from './test-utils/cleanup.mjs'
 import { preview, pull } from './test-utils/fixtures.mjs'
-import { cleanVocabulary } from './vocabulary.mjs'
-
-const project = 'prj_aCJvnluktZnEVpvyR2g4BF7IpeqQ'
-const team = 'teamId=team_MZ10t1hz7YShThLCkaopqpe6'
-const inventory = `https://api.vercel.com/v10/projects/${project}/env?${team}`
-const secrets =
-  'https://api.supabase.com/v1/projects/bponobzvbmaxxawybiac/secrets'
-const name = 'QURAN_VOCABULARY_ORIGINS'
-const approved = 'https://qa.example.org'
-
-function deletion(id) {
-  return `https://api.vercel.com/v9/projects/${project}/env/${id}?${team}`
-}
-
-function registration(number, overrides = {}) {
-  const pr = pull(number)
-  const origin = `https://personal-tools-preview-git-test-${number}-usyyys-projects.vercel.app`
-  const gitBranch = `feat/test-${number}`
-
-  return {
-    origin,
-    pr: {
-      ...pr,
-      base: { ref: 'main' },
-      head: { ...pr.head, ref: gitBranch },
-      state: 'closed',
-      merged: true,
-      created_at: '2026-01-01T00:00:00Z',
-      closed_at: '2026-01-03T00:00:00Z',
-      ...overrides,
-    },
-    flag: {
-      key: 'VITE_QURAN_VOCABULARY_LEARNING',
-      id: `env_${number}`,
-      gitBranch,
-      target: ['preview'],
-      customEnvironmentIds: [],
-      comment: `qa-vocabulary #${number} ${origin}`,
-      createdAt: Date.parse('2026-01-02T00:00:00Z'),
-      updatedAt: Date.parse('2026-01-02T00:00:00Z'),
-    },
-  }
-}
-
-function openRegistration(number) {
-  return registration(number, { state: 'open', merged: false, closed_at: null })
-}
-
-function providers(t, entries, options = {}) {
-  const { baseline = approved, failOnce, reviseFlags } = options
-  const pages = new Map(
-    entries.flatMap(({ pr, origin }) => [
-      [`pulls/${pr.number}`, pr],
-      [`git/matching-refs/heads/${pr.head.ref}`, []],
-      [`issues/${pr.number}/comments?per_page=100&page=1`, [preview(origin)]],
-    ]),
-  )
-
-  const flags = entries.map(({ flag }) => flag).concat(options.extra ?? [])
-  const initial =
-    options.value ??
-    [baseline, ...entries.map((entry) => entry.origin)].join(',')
-
-  pages.set(
-    'pulls?state=open&per_page=100&page=1',
-    entries.map(({ pr }) => pr).filter((pr) => pr.state === 'open'),
-  )
-
-  const github = async (path) => {
-    assert.ok(pages.has(path), path)
-
-    return pages.get(path)
-  }
-
-  const request = t.mock.fn(async (url, { method, headers, redirect }) => {
-    assert.equal(redirect, 'error')
-    assert.equal(
-      headers.Authorization,
-      url === secrets ? 'Bearer qa' : 'Bearer vercel',
-    )
-
-    if (method === failOnce && !writes().some(([verb]) => verb === method))
-      return new Response('private', { status: 403 })
-
-    if (url === options.malformed) return new Response('private')
-
-    const previousRead = request.mock.calls.some(
-      ({ arguments: [path] }) => path === url,
-    )
-
-    if (method === 'GET' && url === inventory) {
-      const deleted = successfulWrites('DELETE')
-      const envs = flags.filter(
-        (flag) => !deleted.some(([, path]) => path === deletion(flag.id)),
-      )
-
-      const posted = successfulWrites('POST').length > 0
-
-      return Response.json({
-        pagination: options.pagination,
-        envs: previousRead && reviseFlags ? reviseFlags(envs, posted) : envs,
-      })
-    }
-
-    if (method === 'GET' && url === secrets) {
-      const saved = successfulWrites('POST').at(-1)?.[2][0].value
-      const latest = previousRead ? (options.revisedValue ?? initial) : initial
-      const current = options.stale ? initial : (saved ?? latest)
-
-      return Response.json(
-        Array.from({ length: options.count ?? 1 }, () => ({
-          name,
-          value: hash('sha256', current),
-        })),
-      )
-    }
-
-    if (method === 'POST' && url === secrets) return Response.json({})
-    if (method === 'DELETE' && flags.some(({ id }) => url === deletion(id)))
-      return Response.json([])
-
-    assert.fail(`${method} ${url}`)
-  })
-
-  const run = () =>
-    cleanVocabulary(
-      github,
-      { qa: 'qa', vercel: 'vercel', approved: baseline },
-      request,
-    )
-  const writes = () =>
-    request.mock.calls
-      .map(({ arguments: [url, { method, body }] }) => [
-        method,
-        url,
-        body && JSON.parse(body),
-      ])
-      .filter(([method]) => method !== 'GET')
-
-  const successfulWrites = (method) =>
-    writes()
-      .filter(([verb]) => verb === method)
-      .slice(failOnce === method ? 1 : 0)
-
-  return { run, writes, pages }
-}
 
 test('removes only the merged preview from QA and Vercel alongside an open preview', async (t) => {
   const merged = registration(1)
@@ -193,7 +56,7 @@ test('leaves both providers untouched when the QA allowlist includes an unknown 
     value: `${approved},${closed.origin},https://unknown.example.org`,
   })
 
-  await assert.rejects(run, /QA vocabulary digest/)
+  await assert.rejects(run, /vocabulary: Unknown QA digest/)
 
   assert.deepEqual(writes(), [])
 })
@@ -205,7 +68,7 @@ test('reports unreadable provider metadata without disclosing response text or w
   ]) {
     const { run, writes } = providers(t, [registration(1)], { malformed })
 
-    await assert.rejects(run, { message })
+    await assert.rejects(run, { message: `vocabulary: ${message}` })
 
     assert.deepEqual(writes(), [])
   }
@@ -215,7 +78,7 @@ test('makes no changes when QA returns duplicate or missing Vocabulary secrets',
   for (const count of [2, 0]) {
     const { run, writes } = providers(t, [registration(1)], { count })
 
-    await assert.rejects(run, /QA vocabulary digest/)
+    await assert.rejects(run, /vocabulary: Expected one QA digest/)
 
     assert.deepEqual(writes(), [])
   }
@@ -232,7 +95,7 @@ test('rejects an incomplete Vercel inventory before either write', async (t) => 
 })
 
 test('exits with a configuration error when credentials or the permanent list are missing', () => {
-  const script = fileURLToPath(new URL('./vocabulary.mjs', import.meta.url))
+  const script = fileURLToPath(new URL('./cleanup.mjs', import.meta.url))
 
   const settings = {
     GITHUB_TOKEN: 'github',
@@ -243,12 +106,17 @@ test('exits with a configuration error when credentials or the permanent list ar
 
   for (const key of Object.keys(settings)) {
     const result = spawnSync(process.execPath, [script], {
-      env: { ...settings, [key]: '' },
+      env: { ...settings, QA_VOCABULARY_CLEANUP: 'true', [key]: '' },
       encoding: 'utf8',
     })
 
     assert.equal(result.status, 1)
-    assert.match(result.stderr, /Missing vocabulary cleanup configuration/)
+    assert.match(
+      result.stderr,
+      key === 'GITHUB_TOKEN'
+        ? /Missing GitHub token/
+        : /vocabulary: Missing cleanup configuration/,
+    )
   }
 })
 
@@ -271,7 +139,9 @@ test('preserves the flag after a refused Supabase write and completes cleanup on
   const { run, writes } = providers(t, [entry], { failOnce: 'POST' })
   const update = ['POST', secrets, [{ name, value: approved }]]
 
-  await assert.rejects(run, { message: 'QA POST secrets failed (HTTP 403)' })
+  await assert.rejects(run, {
+    message: 'vocabulary: QA POST secrets failed (HTTP 403)',
+  })
 
   assert.deepEqual(writes(), [update])
 
@@ -310,7 +180,7 @@ test('refuses duplicate registrations or an origin also listed as permanent befo
   ]) {
     const { run, writes } = providers(t, [entry], options)
 
-    await assert.rejects(run, /Ambiguous vocabulary/)
+    await assert.rejects(run, /vocabulary: Ambiguous preview/)
 
     assert.deepEqual(writes(), [])
   }
@@ -327,7 +197,7 @@ test('stops at either write if someone edits the marked flag', async (t) => {
           : flags,
     })
 
-    await assert.rejects(run, /Vocabulary registrations changed/)
+    await assert.rejects(run, /vocabulary: Preview registrations changed/)
 
     assert.deepEqual(
       writes(),
@@ -367,7 +237,7 @@ test('refuses unsafe scope or ambiguous ownership of a marked Vercel flag before
     const flag = { ...entry.flag, ...change }
     const { run, writes } = providers(t, [{ ...entry, flag }])
 
-    await assert.rejects(run, /Unsafe vocabulary flag/)
+    await assert.rejects(run, /vocabulary: Unsafe preview flag/)
 
     assert.deepEqual(writes(), [])
   }
@@ -389,7 +259,7 @@ test('refuses cleanup without a trusted main PR for the exact branch and flag li
   ]) {
     const { run, writes } = providers(t, [registration(1, change)])
 
-    await assert.rejects(run, /Unverified vocabulary PR/)
+    await assert.rejects(run, /vocabulary: Unverified PR/)
 
     assert.deepEqual(writes(), [])
   }
@@ -406,7 +276,7 @@ test('leaves both settings intact when the Vercel bot cannot confirm the marked 
     const { run, writes, pages } = providers(t, [entry])
     pages.set('issues/1/comments?per_page=100&page=1', comments)
 
-    await assert.rejects(run, /Unverified vocabulary origin/)
+    await assert.rejects(run, /vocabulary: Unverified origin/)
 
     assert.deepEqual(writes(), [])
   }
@@ -442,7 +312,7 @@ test('keeps the branch flag until QA confirms the new digest', async (t) => {
   const closed = registration(1)
   const { run, writes } = providers(t, [closed], { stale: true })
 
-  await assert.rejects(run, /QA vocabulary digest/)
+  await assert.rejects(run, /vocabulary: Unexpected QA digest/)
 
   assert.deepEqual(writes(), [['POST', secrets, [{ name, value: approved }]]])
 })
@@ -451,7 +321,9 @@ test('reports a refused Vercel deletion and retries just that flag on the next r
   const entry = registration(1)
   const { run, writes } = providers(t, [entry], { failOnce: 'DELETE' })
 
-  await assert.rejects(run, { message: 'Vercel DELETE failed (HTTP 403)' })
+  await assert.rejects(run, {
+    message: 'vocabulary: Vercel DELETE failed (HTTP 403)',
+  })
   await run()
 
   const remove = ['DELETE', deletion(entry.flag.id), undefined]
@@ -487,7 +359,7 @@ test('stops before overwriting an allowlist changed during ownership checks', as
     revisedValue: 'https://another-approved.example.org',
   })
 
-  await assert.rejects(run, /QA vocabulary digest/)
+  await assert.rejects(run, /vocabulary: Unexpected QA digest/)
 
   assert.deepEqual(writes(), [])
 })

@@ -1,6 +1,7 @@
 import { hash } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
 import { githubRepository } from '../release-shared/github.mjs'
+import { cleanupFeatures } from './cleanup-features.mjs'
 import {
   allPages,
   branchOrigin,
@@ -10,10 +11,9 @@ import {
   repository,
   trustedPull,
 } from './sync.mjs'
-import { team, vocabularyFlag } from './vercel.mjs'
+import { team } from './vercel.mjs'
 
 const project = 'prj_aCJvnluktZnEVpvyR2g4BF7IpeqQ'
-const name = 'QURAN_VOCABULARY_ORIGINS'
 
 function vercelApi(token, request) {
   return async (id) => {
@@ -41,10 +41,10 @@ function vercelApi(token, request) {
   }
 }
 
-function parseFlag(flag) {
+function parseFlag(flag, marker) {
   const { id, gitBranch, comment, target, customEnvironmentIds = [] } = flag
   const [, pr, origin] =
-    comment.match(/^qa-vocabulary #([1-9]\d*) (\S+)$/) ?? []
+    comment.slice(marker.length).match(/^ #([1-9]\d*) (\S+)$/) ?? []
   const number = Number(pr)
 
   if (
@@ -63,7 +63,7 @@ function parseFlag(flag) {
     flag.system ||
     flag.configurationId
   )
-    throw new Error('Unsafe vocabulary flag')
+    throw new Error('Unsafe preview flag')
 
   return {
     id,
@@ -94,12 +94,12 @@ async function getRegistration(github, flag) {
     pull.head.ref !== gitBranch ||
     pull.base.ref !== 'main'
   )
-    throw new Error(`Unverified vocabulary PR #${number}`)
+    throw new Error(`Unverified PR #${number}`)
 
   return { ...flag, state: pull.state, sha: pull.head.sha }
 }
 
-async function getRegistrations(github, vercel) {
+async function getRegistrations(github, vercel, feature) {
   const { envs, pagination } = await vercel()
 
   if (
@@ -108,23 +108,23 @@ async function getRegistrations(github, vercel) {
   )
     throw new Error('Incomplete Vercel inventory')
 
+  const marker = `qa-${feature.id}`
   const flags = envs
     .filter(
-      ({ key, comment }) =>
-        key === vocabularyFlag && comment?.startsWith('qa-vocabulary'),
+      ({ key, comment }) => key === feature.flag && comment?.startsWith(marker),
     )
-    .map(parseFlag)
+    .map((flag) => parseFlag(flag, marker))
 
   if (
     flags.some(
       ({ id, gitBranch }) =>
         envs.filter((env) => env.id === id).length !== 1 ||
         envs.filter(
-          (env) => env.key === vocabularyFlag && env.gitBranch === gitBranch,
+          (env) => env.key === feature.flag && env.gitBranch === gitBranch,
         ).length !== 1,
     )
   )
-    throw new Error('Ambiguous vocabulary flag')
+    throw new Error('Ambiguous preview flag')
 
   return Promise.all(flags.map((flag) => getRegistration(github, flag)))
 }
@@ -141,7 +141,7 @@ async function verifyOwnership(github, { number, origin, gitBranch, sha }) {
   )
 
   if (rows.length !== 1 || rows[0].url !== origin)
-    throw new Error(`Unverified vocabulary origin for #${number}`)
+    throw new Error(`Unverified origin for #${number}`)
 
   if (
     open.some(
@@ -152,7 +152,7 @@ async function verifyOwnership(github, { number, origin, gitBranch, sha }) {
       (ref) => ref.ref === `refs/heads/${gitBranch}` && ref.object.sha !== sha,
     )
   )
-    throw new Error(`Vocabulary branch in use after #${number}`)
+    throw new Error(`Preview branch in use after #${number}`)
 
   const active = await Promise.all(
     open.map((pr) => allPages(github, `issues/${pr.number}/comments?`)),
@@ -165,23 +165,23 @@ async function verifyOwnership(github, { number, origin, gitBranch, sha }) {
         getAllowedOrigins(comment, [origin]).some((row) => row.url === origin),
       )
   )
-    throw new Error(`Vocabulary origin in use after #${number}`)
+    throw new Error(`Preview origin in use after #${number}`)
 }
 
-function getOrigins(permanent, entries, removed) {
+function getOrigins({ permanent, emptyValue }, entries, removed) {
   const origins = entries
     .filter((entry) => entry !== removed)
     .map((entry) => entry.origin)
     .toSorted()
 
-  return [...permanent, ...origins].join(',') || 'https://disabled.invalid'
+  return [...permanent, ...origins].join(',') || emptyValue
 }
 
-async function getDigest(qa) {
+async function getDigest(qa, name) {
   const secrets = await qa('secrets')
   const matches = secrets.filter((secret) => secret.name === name)
 
-  if (matches.length !== 1) throw new Error('Expected one QA vocabulary digest')
+  if (matches.length !== 1) throw new Error('Expected one QA digest')
 
   return matches[0].value
 }
@@ -197,29 +197,29 @@ function parsePermanentOrigins(approved) {
       !['https:', 'http:'].includes(url.protocol) ||
       url.origin !== origin
     )
-      throw new Error('Invalid permanent vocabulary origin')
+      throw new Error('Invalid permanent origin')
   }
 
   return permanent
 }
 
-function getCleanupOrder(permanent, entries, digest) {
-  const origins = [...permanent, ...entries.map((entry) => entry.origin)]
+function getCleanupOrder(policy, entries, digest) {
+  const origins = [...policy.permanent, ...entries.map((entry) => entry.origin)]
 
   if (new Set(origins).size !== origins.length)
-    throw new Error('Ambiguous vocabulary origins')
+    throw new Error('Ambiguous preview origins')
 
   const closed = entries.filter(({ state }) => state === 'closed')
 
-  if (digest === hash('sha256', getOrigins(permanent, entries)))
+  if (digest === hash('sha256', getOrigins(policy, entries)))
     return { order: closed }
 
   // A failed DELETE leaves exactly one flag whose origin is already absent.
   const pending = closed.find(
-    (entry) => digest === hash('sha256', getOrigins(permanent, entries, entry)),
+    (entry) => digest === hash('sha256', getOrigins(policy, entries, entry)),
   )
 
-  if (!pending) throw new Error('Unknown QA vocabulary digest')
+  if (!pending) throw new Error('Unknown QA digest')
 
   return {
     pending,
@@ -227,14 +227,32 @@ function getCleanupOrder(permanent, entries, digest) {
   }
 }
 
-export async function cleanVocabulary(github, credentials, request = fetch) {
-  const permanent = parsePermanentOrigins(credentials.approved)
-  const qa = qaApi(credentials.qa, request)
-  const vercel = vercelApi(credentials.vercel, request)
+async function cleanFeature(github, env, request, feature) {
+  const prefix = `QA_${feature.id.toUpperCase()}`
+
+  if (env[`${prefix}_CLEANUP`] !== 'true') return
+
+  const approved = env[`${prefix}_PERMANENT_ORIGINS`]
+
+  if (!approved || !env.SUPABASE_QA_ACCESS_TOKEN || !env.VERCEL_PREVIEW_TOKEN)
+    throw new Error('Missing cleanup configuration')
+
+  const { secret: name, emptyValue } = feature
+
+  if (typeof emptyValue !== 'string' || !emptyValue.trim())
+    throw new Error('Missing empty-list value')
+
+  const permanent = parsePermanentOrigins(approved === 'none' ? '' : approved)
+  const policy = { permanent, emptyValue }
+  const qa = qaApi(env.SUPABASE_QA_ACCESS_TOKEN, request)
+  const vercel = vercelApi(env.VERCEL_PREVIEW_TOKEN, request)
   const read = () =>
-    Promise.all([getRegistrations(github, vercel), getDigest(qa)])
+    Promise.all([
+      getRegistrations(github, vercel, feature),
+      getDigest(qa, name),
+    ])
   const [entries, digest] = await read()
-  const { order, pending } = getCleanupOrder(permanent, entries, digest)
+  const { order, pending } = getCleanupOrder(policy, entries, digest)
 
   async function verifyCurrent(entry, remaining, value) {
     await verifyOwnership(github, entry)
@@ -242,19 +260,19 @@ export async function cleanVocabulary(github, credentials, request = fetch) {
     const [current, digest] = await read()
 
     if (!isDeepStrictEqual(current, remaining))
-      throw new Error('Vocabulary registrations changed')
+      throw new Error('Preview registrations changed')
 
     if (digest !== hash('sha256', value))
-      throw new Error('Unexpected QA vocabulary digest')
+      throw new Error('Unexpected QA digest')
   }
 
   for (const [index, entry] of order.entries()) {
     const removed = order.slice(0, index)
     const remaining = entries.filter((other) => !removed.includes(other))
-    const value = getOrigins(permanent, remaining, entry)
+    const value = getOrigins(policy, remaining, entry)
 
     if (entry !== pending) {
-      await verifyCurrent(entry, remaining, getOrigins(permanent, remaining))
+      await verifyCurrent(entry, remaining, getOrigins(policy, remaining))
       await qa('secrets', 'POST', [{ name, value }])
     }
 
@@ -263,20 +281,34 @@ export async function cleanVocabulary(github, credentials, request = fetch) {
   }
 }
 
+export async function cleanPreviews(
+  github,
+  env,
+  request = fetch,
+  features = cleanupFeatures,
+) {
+  for (const key of ['id', 'flag', 'secret']) {
+    const names = features.map((feature) => feature[key].toUpperCase())
+
+    if (new Set(names).size !== features.length)
+      throw new Error(`Conflicting preview features share the same ${key}`)
+  }
+
+  // Finish one feature's provider writes before reading the next inventory.
+  const results = await Array.fromAsync(features, (feature) =>
+    cleanFeature(github, env, request, feature).catch(
+      (error) => `${feature.id}: ${error.message}`,
+    ),
+  )
+  const failures = results.filter(Boolean)
+
+  if (failures.length) throw new Error(failures.join('\n'))
+}
+
 if (import.meta.main) {
-  const {
-    GITHUB_TOKEN: token,
-    SUPABASE_QA_ACCESS_TOKEN: qa,
-    VERCEL_PREVIEW_TOKEN: vercel,
-    QA_VOCABULARY_PERMANENT_ORIGINS: permanent,
-  } = process.env
+  const { GITHUB_TOKEN } = process.env
 
-  if (!token || !qa || !vercel || !permanent)
-    throw new Error('Missing vocabulary cleanup configuration')
+  if (!GITHUB_TOKEN) throw new Error('Missing GitHub token')
 
-  await cleanVocabulary(githubRepository(repository, token), {
-    qa,
-    vercel,
-    approved: permanent === 'none' ? '' : permanent,
-  })
+  await cleanPreviews(githubRepository(repository, GITHUB_TOKEN), process.env)
 }

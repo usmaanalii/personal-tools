@@ -31,11 +31,22 @@ GitHub's [public repository policy](https://docs.github.com/en/actions/reference
 
 For rotation, create a 90-day [scoped token](https://supabase.com/dashboard/account/tokens) for **Personal Tools QA → personal-tools-qa** only. Grant read and write for **Project settings**, **Auth config** and **Edge function secrets**. [Updating Auth](https://supabase.com/docs/reference/api/v1-update-auth-service-config) requires both `auth_config_write` and `project_admin_write`. The latter can also delete this project. Keep the token out of Vercel. Replace `SUPABASE_QA_ACCESS_TOKEN` in the `supabase-qa-previews` GitHub environment restricted to the `main` branch. Verify a manual run before revoking the old token.
 
-### Clean up Vocabulary previews
+### Clean up opted-in previews
 
-The separate **Clean up Vocabulary previews** job in [Sync Supabase QA access](preview-access.yml) removes explicitly registered Vocabulary origins and branch flags on close, including merge. It also runs hourly and on manual dispatch once enabled. Its own concurrency group serialises Vocabulary writes. Reader access and readiness can still run if cleanup fails.
+The **Clean up opted-in previews** job in [Sync Supabase QA access](preview-access.yml) removes registered QA origins and Vercel branch flags after a same-repository PR closes or merges. Hourly and manual runs on `main` recover missed events. The job never enables a feature. Reader access and readiness run independently.
 
-Follow the [setup, verification and recovery guide](../../docs/operations/vocabulary-previews.md) before setting `QA_VOCABULARY_CLEANUP=true`. The Reader's empty comma list breaks the Vocabulary function, which requires at least one entry.
+Vocabulary is the first consumer. Follow its [setup, verification and recovery guide](../../docs/operations/vocabulary-previews.md) before setting `QA_VOCABULARY_CLEANUP=true`. The Reader's empty comma list breaks the Vocabulary function, which requires at least one entry.
+
+The job serialises runs and processes enabled features one at a time. A conflict between feature definitions stops the whole job before any write. If one feature fails its ownership checks or a provider request, the job attempts the remaining features and reports failures by feature ID. Check both providers for each affected feature before retrying.
+
+#### Register another feature
+
+Use this path for a feature with its own comma-separated QA origin secret and a dedicated branch flag in `personal-tools-preview`. Keep the Reader's automatic registration and Auth redirects in the existing sync job.
+
+1. Add a reviewed definition to [cleanupFeatures](../../scripts/preview-access/cleanup-features.mjs). Give it a unique lowercase `id`, Vercel `flag` and Supabase `secret`. Verify that no other job owns either setting. Set `emptyValue` to the exact non-empty string the Edge Function accepts with no real preview enabled. Keep provider targets and setting names in trusted code on `main`.
+2. In [preview-access.yml](preview-access.yml), group the repository switches with `||` inside parentheses in the cleanup job's existing condition. Pass the new `QA_<ID>_CLEANUP` and `QA_<ID>_PERMANENT_ORIGINS` variables explicitly to the cleanup step, using the uppercase ID. Reuse the protected environment, credentials and concurrency group.
+3. Add a test alongside the [isolation cases](../../scripts/preview-access/cleanup-isolation.test.mjs). Check the actual consumer's last-origin behaviour, two features on one PR, a disabled switch and recovery after a refused deletion. Run `node --test scripts/preview-access/*.test.mjs` and [lint the workflow](#repository-lint).
+4. Document the feature's opt-in and permanent origins. Use `qa-<id> #<PR number> <branch origin>` as the exact note on the Preview-only branch flag. Keep the repository switch unset until the inventory, credentials and activation are approved. An environment setting or PR comment alone cannot register a new feature.
 
 ### Check a preview against shared QA
 
