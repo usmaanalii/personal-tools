@@ -131,7 +131,9 @@ export default function RecitationLibrary() {
             <PrototypePageMenu />
           </div>
 
-          <p role="alert">{state.message}</p>
+          <p className="text-balance" role="alert">
+            {state.message}
+          </p>
 
           <button
             type="button"
