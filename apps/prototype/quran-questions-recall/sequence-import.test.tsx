@@ -388,7 +388,7 @@ it('shows a verification error for a truncated destination', async () => {
   await previewSequence(steps, incomplete)
 
   expect(await screen.findByRole('alert')).toHaveTextContent(
-    'Could not check the sequence.',
+    'Couldn’t check the passage. Select Preview answer to retry.',
   )
 })
 

@@ -76,6 +76,16 @@ For the approved redesign, see [Hybrid study and recall](design-history/hybrid-s
 
 To delete an entry, open it and tap **Remove question**. Tap **Undo removal** before leaving the view to restore it.
 
+### Retry a passage check or save
+
+1. If a passage check fails, keep the pasted text in place. Focus moves to **Preview answer** unless you moved elsewhere.
+2. To report the failure, tap **Copy diagnostics**. The report includes the full reference, build and failed step. It excludes your answer and passage references. Nothing is uploaded. If the browser blocks copying, select the report and copy it manually.
+3. Tap **Preview answer** to check the passage again. Preview never saves the answer. If saving later fails, use the new reference and retry **Save imported answer**.
+
+Preview and save each have a 30-second deadline. Occurrence searches use bundled chapter counts and the selected edition’s word data. Comparisons and explanations also check the Reader chapter catalogue.
+
+![Preview answer has focus after a passage check fails. The local reference and Copy diagnostics appear below it.](screenshots/import-recovery.png)
+
 ## Import one Qaf comparison
 
 1. In **Library**, tap **Paste a ChatGPT answer**. Paste the [sample comparison](test-utils/comparison.json) into **Capture JSON** and tap **Preview answer**.
