@@ -47,7 +47,7 @@ for (const route of ['qul-resource-browser', 'quran-com-content-explorer']) {
   })
 }
 
-test('hides fallback lettering and shows one status until a slow Adaptive render finishes', async ({
+test('keeps the page skeleton in place and hides fallback lettering while Adaptive loads', async ({
   page,
 }) => {
   await page.clock.install()
@@ -62,15 +62,42 @@ test('hides fallback lettering and shows one status until a slow Adaptive render
   await openReadingSettings(page)
   const sheet = page.getByRole('region', { name: 'Page 604' })
   const passage = sheet.getByText(/^قُلۡ هُوَ ٱللَّهُ/)
-  const loading = sheet.getByRole('status')
+  const loading = page.getByRole('status')
+  const skeleton = loading.locator('[data-slot="skeleton"]').first()
+  const data = Promise.withResolvers<void>()
+  const script = Promise.withResolvers<void>()
+  await page.route('**/*.js', async (route) => {
+    await script.promise
+    await route.continue()
+  })
 
   try {
     await page.getByRole('button', { name: 'Adaptive', exact: true }).click()
     await page.getByRole('button', { name: 'Back to reading' }).click()
+
+    await expect(skeleton).toBeInViewport()
+
+    const firstLine = await skeleton.boundingBox()
+    script.resolve()
     await passage.waitFor({ state: 'attached' })
 
     await expect(passage).toBeHidden()
-    await expect(loading).toBeVisible()
+    expect(await skeleton.boundingBox()).toEqual(firstLine)
+
+    await page.route('**/qul-1405h/p604.json', async (route) => {
+      await data.promise
+      await route.continue()
+    })
+
+    await page.reload({ waitUntil: 'domcontentloaded' })
+
+    await expect(skeleton).toBeInViewport()
+    expect(await skeleton.boundingBox()).toEqual(firstLine)
+
+    data.resolve()
+    await passage.waitFor({ state: 'attached' })
+
+    expect(await skeleton.boundingBox()).toEqual(firstLine)
 
     await page.clock.fastForward(10_000)
 
@@ -78,6 +105,8 @@ test('hides fallback lettering and shows one status until a slow Adaptive render
     await expect(passage).toBeHidden()
     await expect(page.getByRole('alert')).toHaveCount(0)
   } finally {
+    data.resolve()
+    script.resolve()
     font.resolve()
   }
 

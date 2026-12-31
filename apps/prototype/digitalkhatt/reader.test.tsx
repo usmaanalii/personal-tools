@@ -208,14 +208,16 @@ it('loads the same passage in Adaptive and Compare and shows the printed page on
 
   await user.click(screen.getByRole('button', { name: 'Adaptive' }))
 
-  expect(await screen.findByText('بِسۡمِ ۝١')).toBeInTheDocument()
-  expect(screen.getByText('Loading adaptive text…')).toBeVisible()
+  const pane = within(screen.getByRole('region', { name: 'Adaptive' }))
+
+  expect(await pane.findByText('بِسۡمِ ۝١')).toBeInTheDocument()
+  expect(pane.getByRole('status')).toHaveTextContent('Loading adaptive text…')
   expect(screen.queryByRole('region', { name: 'Strict Mushaf' })).toBeNull()
 
   await user.click(screen.getByRole('button', { name: 'Compare' }))
 
   expect(screen.getByText('بِسۡمِ ۝١')).toBeInTheDocument()
-  expect(screen.getByText('Loading adaptive text…')).toBeVisible()
+  expect(pane.getByRole('status')).toHaveTextContent('Loading adaptive text…')
   expect(screen.getByRole('region', { name: 'Strict Mushaf' })).toBeVisible()
   expect(screen.getByText('Strict Mushaf 100%')).toBeVisible()
 })

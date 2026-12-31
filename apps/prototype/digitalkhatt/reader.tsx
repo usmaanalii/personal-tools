@@ -321,7 +321,7 @@ const ReadingPage = memo(function ReadingPage({
           // biome-ignore lint/a11y/noNoninteractiveTabindex: Keyboard users scroll the reflowed text independently.
           tabIndex={0}
           {...pinch}
-          className={`-mr-2 min-h-0 flex-1 touch-pan-y overflow-y-auto overflow-x-hidden pr-2 focus-visible:outline-ui-focus ${compare ? 'border-0 border-t border-solid border-ui-border pt-1 sm:[@media(max-height:32rem)]:border-t-0' : ''}`}
+          className={`@container -mr-2 min-h-0 flex-1 touch-pan-y overflow-y-auto overflow-x-hidden pr-2 focus-visible:outline-ui-focus ${compare ? 'border-0 border-t border-solid border-ui-border pt-1 sm:[@media(max-height:32rem)]:border-t-0' : ''}`}
         >
           {compare && (
             <h2 className="m-0 text-base font-bold text-ui-primary">
@@ -330,6 +330,7 @@ const ReadingPage = memo(function ReadingPage({
           )}
 
           <AdaptiveText
+            number={page}
             concealedWords={concealed}
             blocks={blocks}
             zoom={zoom}
