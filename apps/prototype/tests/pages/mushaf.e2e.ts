@@ -47,9 +47,10 @@ for (const route of ['qul-resource-browser', 'quran-com-content-explorer']) {
   })
 }
 
-test('hides fallback lettering and shows one loading status until Adaptive draws the surahs', async ({
+test('hides fallback lettering and shows one status until a slow Adaptive render finishes', async ({
   page,
 }) => {
+  await page.clock.install()
   const font = Promise.withResolvers<void>()
   await page.route('**/*dkayahwasm*.data*', async (route) => {
     await font.promise
@@ -70,6 +71,12 @@ test('hides fallback lettering and shows one loading status until Adaptive draws
 
     await expect(passage).toBeHidden()
     await expect(loading).toBeVisible()
+
+    await page.clock.fastForward(10_000)
+
+    await expect(loading).toContainText('Still loading adaptive text')
+    await expect(passage).toBeHidden()
+    await expect(page.getByRole('alert')).toHaveCount(0)
   } finally {
     font.resolve()
   }

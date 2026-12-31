@@ -179,7 +179,7 @@ it('carries adaptive sizing into Compare and resets it independently of the prin
   expect(screen.getByText('100%')).toBeVisible()
 })
 
-it('offers Strict Mushaf after 10 seconds without a rendered Adaptive passage', async () => {
+it('keeps loading Adaptive and suggests Strict Mushaf after 10 seconds', async () => {
   openReader()
   await screen.findByText('بِسۡمِ')
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
@@ -195,8 +195,10 @@ it('offers Strict Mushaf after 10 seconds without a rendered Adaptive passage', 
 
   await act(() => vi.advanceTimersByTimeAsync(1))
 
-  expect(pane.getByRole('alert')).toHaveTextContent('Choose Strict Mushaf')
-  expect(pane.queryByRole('status')).toBeNull()
+  expect(pane.getByRole('status')).toHaveTextContent(
+    'Still loading adaptive text. You can switch to Strict Mushaf.',
+  )
+  expect(pane.queryByRole('alert')).toBeNull()
 })
 
 it('loads the same passage in Adaptive and Compare and shows the printed page only in Compare', async () => {

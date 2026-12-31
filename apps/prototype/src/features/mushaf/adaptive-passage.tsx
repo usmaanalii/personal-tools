@@ -133,6 +133,29 @@ function PassageHighlight({
   })
 }
 
+function AdaptiveLoading() {
+  const [slow, setSlow] = useState(false)
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setSlow(true), pageTimeoutMs)
+
+    return () => window.clearTimeout(timer)
+  }, [])
+
+  return (
+    <span
+      className="absolute inset-x-0 text-center text-base"
+      role="status"
+      lang="en"
+      dir="ltr"
+    >
+      {slow
+        ? 'Still loading adaptive text. You can switch to Strict Mushaf.'
+        : 'Loading adaptive text…'}
+    </span>
+  )
+}
+
 function AdaptivePassage({
   concealedWords,
   showLoading,
@@ -156,7 +179,6 @@ function AdaptivePassage({
 }) {
   const [targets, setTargets] = useState<ReturnType<typeof getWordTargets>>([])
   const [failed, setFailed] = useState(false)
-  const loading = !failed && targets.length === 0
   const firstHighlight = onWordActivate
     ? -1
     : targets.findIndex(({ ref }) => ref && highlightedWords?.includes(ref))
@@ -191,14 +213,6 @@ function AdaptivePassage({
     },
     [tokens],
   )
-
-  useEffect(() => {
-    if (!loading) return
-
-    const timer = window.setTimeout(() => setFailed(true), pageTimeoutMs)
-
-    return () => window.clearTimeout(timer)
-  }, [loading])
 
   useEffect(() => {
     if (failed) onUnavailable?.(true)
@@ -239,16 +253,7 @@ function AdaptivePassage({
         />
       )}
 
-      {showLoading && loading && (
-        <span
-          className="absolute inset-x-0 text-center text-base"
-          role="status"
-          lang="en"
-          dir="ltr"
-        >
-          Loading adaptive text…
-        </span>
-      )}
+      {showLoading && targets.length === 0 && <AdaptiveLoading />}
 
       {createElement(
         'dk-text',

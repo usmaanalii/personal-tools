@@ -58,7 +58,9 @@ Captures use Chromium touch emulation at 390 × 844 and 844 × 390. Physical dev
 
 ## Rendering limits
 
-Adaptive shows **Loading adaptive text…** while DigitalKhatt prepares the first passage. Each passage appears in Madina lettering as soon as it is ready. If a passage fails to render or takes 10 seconds, the shared reader shows Strict Mushaf and explains why. In the DigitalKhatt experiment, choose **Strict Mushaf** to continue.
+Adaptive shows **Loading adaptive text…** while DigitalKhatt prepares the first passage. After 10 seconds, you can keep waiting or choose **Strict Mushaf**. Each passage appears in Madina lettering as soon as it is ready.
+
+If DigitalKhatt reports an error or the reader cannot match the words to the rendered lines, the shared reader switches to Strict Mushaf and explains why. In the DigitalKhatt experiment, choose **Strict Mushaf** to continue.
 
 Strict Mushaf uses the shared word buttons. Adaptive places buttons over the rendered Arabic. The [package patch](word-measurements.patch) measures the glyph outlines after DigitalKhatt has stretched and spaced each line. It groups outlines by word and checks the glyph count against the line. If the counts disagree, use Strict Mushaf.
 
