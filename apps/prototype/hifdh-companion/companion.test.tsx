@@ -846,7 +846,7 @@ it('counts the same hinted word once in review when it is requested again after 
   click('Hint')
   await act(async () => click('Finish'))
 
-  expect(screen.getByText('1 word revealed across 1 aayah')).toBeVisible()
+  expect(screen.getByText('1 word marked across 1 aayah')).toBeVisible()
   expect(screen.getByRole('mark')).toHaveTextContent('هُوَ')
 })
 
@@ -864,7 +864,7 @@ it('marks timed and manual hints on the printed review page and opens practice f
   advance(10000)
 
   expect(screen.getByRole('heading', { name: 'Session review' })).toBeVisible()
-  expect(screen.getByText('3 words revealed across 2 aayaat')).toBeVisible()
+  expect(screen.getByText('3 words marked across 2 aayaat')).toBeVisible()
   const page = within(screen.getByRole('region', { name: 'Page 604' }))
   expect(page.getByText('هُوَ')).toBeInTheDocument()
   expect(page.getAllByRole('mark').map((item) => item.textContent)).toEqual([
@@ -1008,7 +1008,7 @@ it('follows all three repetitions by voice and returns to the same review with t
   advance(1500)
 
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-  expect(screen.getByText('1 word revealed across 1 aayah')).toBeVisible()
+  expect(screen.getByText('1 word marked across 1 aayah')).toBeVisible()
   expect(sdk.release).toHaveBeenCalledOnce()
 })
 
@@ -1077,7 +1077,7 @@ it('practises the selected review aayah with gaps then from memory and returns t
   click('Back to review')
 
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-  expect(screen.getByText('2 words revealed across 2 aayaat')).toBeVisible()
+  expect(screen.getByText('2 words marked across 2 aayaat')).toBeVisible()
 })
 
 it('clears hints on Recite again and returns to setup after a session with no hints', async () => {
@@ -1113,7 +1113,7 @@ it('stops revealing words and keeps the review available if tracking fails', asy
   expect(screen.getByRole('alert')).toHaveTextContent('Tracking stopped')
   expect(screen.queryByText('هُوَ')).not.toBeInTheDocument()
   click('Finish')
-  expect(screen.getByText('1 word revealed across 1 aayah')).toBeVisible()
+  expect(screen.getByText('1 word marked across 1 aayah')).toBeVisible()
 })
 
 it('waits a fresh interval after returning from a hidden tab', async () => {
@@ -1214,7 +1214,7 @@ it('undoes the latest mark with bars hidden, keeps the word revealed and cancels
   expect(screen.getByText('No hints used this session.')).toBeVisible()
 })
 
-it('compares only tracked full reads and updates the page count when a hint is confirmed', async () => {
+it('counts retained hints by default, allows exclusions and compares only tracked full reads', async () => {
   await startReciting()
   function recite() {
     for (const [index, count] of [4, 2, 4, 5].entries()) {
@@ -1232,7 +1232,13 @@ it('compares only tracked full reads and updates the page count when a hint is c
       screen.getByRole('button', { name: /Practise aayah 1, word 1/ }),
     ),
   )
-  click('Count as mistake · Word 1')
+  click('Exclude mistake · Word 1')
+  click('Back to review')
+  click('Summary')
+  expect(screen.getByRole('row', { name: 'Mistakes 0' })).toBeVisible()
+  await act(async () => click('Review marked words (1) · 1 excluded'))
+  await act(async () => click('Practise aayah 1, word 1 · قُلۡ'))
+  click('Restore mistake · Word 1')
   click('Back to review')
   click('Summary')
   expect(screen.getByRole('row', { name: 'Mistakes 1' })).toBeVisible()
@@ -1309,7 +1315,7 @@ it('browses only recited pages while paused, clears a past mark and resumes at t
   expect(
     screen.getByRole('button', { name: 'Previous recited page' }),
   ).toBeDisabled()
-  expect(screen.getByText('Tap a mark to remove it')).toBeVisible()
+  expect(screen.getByText('Tap a word to edit marks')).toBeVisible()
   fireEvent.click(await screen.findByRole('button', { name: /Remove mark/i }))
   expect(sdk.getAudioTracks()[0]?.enabled).toBe(false)
   await swipe(602, 100)
@@ -1323,4 +1329,76 @@ it('browses only recited pages while paused, clears a past mark and resumes at t
   expect(within(current).getByText('يَٰٓأَيُّهَا')).toBeInTheDocument()
   click('Finish')
   expect(screen.getByText('No hints used this session.')).toBeVisible()
+})
+
+it('counts a manual mistake and a retained hint once each without scrolling', async () => {
+  await startReciting()
+  const scroll = vi.spyOn(Element.prototype, 'scrollIntoView')
+  onTestFinished(() => scroll.mockRestore())
+  hear(1)
+  expect(screen.getAllByRole('button', { name: /Mark mistake/ })).toHaveLength(
+    1,
+  )
+  click('Hint')
+  hear(3)
+  click('Hide page controls')
+  const first = /Mark mistake.*aayah 1, word 1/i
+  fireEvent.click(screen.getByRole('button', { name: first }))
+  expect(screen.getByText('Mistake counted')).toBeVisible()
+  click('Undo mark')
+  expect(screen.getByRole('button', { name: first })).toBeVisible()
+  click('Restore')
+  hear(4)
+  expect(screen.queryByText('Mistake counted')).not.toBeInTheDocument()
+  click('Show page controls')
+  click('Pause')
+  fireEvent.click(screen.getByRole('button', { name: /Mark mistake.*word 3/ }))
+  fireEvent.click(screen.getByRole('button', { name: /Remove mark.*word 3/ }))
+  click('Resume')
+  expect(scroll).not.toHaveBeenCalled()
+  await act(async () => click('Finish'))
+  const marks = screen.getAllByRole('mark')
+  expect(marks).toHaveLength(2)
+  expect(marks[0]).toHaveAttribute('data-confirmed', 'true')
+  expect(marks[1]).toHaveAttribute('data-confirmed', 'true')
+  click('Summary')
+  expect(screen.getByRole('row', { name: 'Mistakes 2' })).toBeVisible()
+})
+
+it('preserves a single confirmed mistake when a repeated phrase needs a hint on the same word', async () => {
+  await startReciting()
+  hear(1)
+  hear(2)
+  fireEvent.click(screen.getByRole('button', { name: /Mark mistake.*word 2/ }))
+  hear(1)
+  click('Hint')
+  click('Undo mark')
+  expect(
+    screen.getByRole('button', { name: /Mark mistake.*word 2/ }),
+  ).toBeVisible()
+  click('Restore')
+  await act(async () => click('Finish'))
+  expect(screen.getByText('1 word marked across 1 aayah')).toBeVisible()
+  expect(screen.getByRole('mark')).toHaveAttribute('data-confirmed', 'true')
+})
+
+it('hides both overlays while paused and in review without losing the selected page or a mark', async () => {
+  await startReciting()
+  hear(1)
+  click('Pause')
+  click('Close page controls')
+  expect(
+    screen.queryByRole('button', { name: 'Resume' }),
+  ).not.toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: /Mark mistake.*word 1/ }))
+  expect(sdk.getAudioTracks()[0]?.enabled).toBe(false)
+  click('Show page controls')
+  await act(async () => click('Finish'))
+  click('Hide page controls')
+  expect(
+    screen.queryByRole('button', { name: 'Recite again' }),
+  ).not.toBeInTheDocument()
+  expect(screen.getByRole('mark')).toHaveAttribute('data-confirmed', 'true')
+  click('Show page controls')
+  expect(screen.getByRole('button', { name: 'Done' })).toBeVisible()
 })

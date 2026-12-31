@@ -294,7 +294,8 @@ function Metrics({
       </table>
 
       <p className="m-0 text-sm text-stone-600">
-        Tap a page, then a highlighted word to confirm a mistake.
+        Each retained mark counts once. Tap a page, then a highlighted word to
+        exclude or restore it.
       </p>
     </>
   )
@@ -329,6 +330,7 @@ export function Report({
   const [rounds, setRounds] = useState(3)
   const read = session.reads[index]
   const firstHint = session.hints[0]
+  const excluded = session.hints.length - session.mistakes.length
   const paused =
     Date.parse(session.ended_at) -
     Date.parse(session.started_at) -
@@ -485,6 +487,8 @@ export function Report({
               onClick={() => review(pageOf(firstHint))}
             >
               Review marked words ({session.hints.length})
+              {session.reads.length > 1 && ' · All surahs'}
+              {excluded > 0 && ` · ${excluded} excluded`}
             </button>
           )}
 

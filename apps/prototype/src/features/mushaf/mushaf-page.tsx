@@ -77,6 +77,12 @@ export type MushafPageProps = {
   readonly recall?:
     | {
         readonly visible: ReadonlySet<WordReference>
+        readonly renderWord?: (
+          ref: WordReference,
+          text: string,
+          content: ReactNode,
+          tabIndex: number | undefined,
+        ) => ReactNode
         readonly showSurahOpenings?: boolean
         readonly current?: WordReference | undefined
         readonly hint?: WordReference | undefined
@@ -318,7 +324,11 @@ function PageContent({
         highlightedWords?.includes(ref) &&
         !concealedWords?.includes(ref),
     )?.ref ??
-    words.find(({ ref }) => ref && !concealedWords?.includes(ref))?.ref ??
+    words.find(
+      ({ ref }) =>
+        ref &&
+        (recall ? recall.visible.has(ref) : !concealedWords?.includes(ref)),
+    )?.ref ??
     undefined
 
   return (
@@ -771,9 +781,16 @@ function MushafLineContent({
           aria-current={recall.current === ref || undefined}
           data-hint={recall.hint === ref || undefined}
         >
-          {highlighted && !concealed && renderHighlightedWord
-            ? renderHighlightedWord(ref, text, content)
-            : content}
+          {!concealed && recall.renderWord
+            ? recall.renderWord(
+                ref,
+                text,
+                content,
+                tabStop ? (ref === tabStop ? 0 : -1) : undefined,
+              )
+            : highlighted && !concealed && renderHighlightedWord
+              ? renderHighlightedWord(ref, text, content)
+              : content}
         </span>
       )
     }

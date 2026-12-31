@@ -19,7 +19,6 @@ import {
   type ReactNode,
   useCallback,
   useEffect,
-  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -195,11 +194,13 @@ type Session = {
   readonly pending?: 'waiting' | 'ready' | undefined
   readonly progress: ReadingPosition
   readonly hints: readonly WordReference[]
+  readonly mistakes: readonly WordReference[]
   readonly notice?:
     | {
         readonly word: WordReference
         readonly removedAt?: number
         readonly restorePractice?: boolean
+        readonly restoreMistake?: boolean
       }
     | undefined
   readonly boundaries: Boundaries
@@ -210,6 +211,7 @@ function initialSession(now: number): Session {
   return {
     progress: initialProgress,
     hints: [],
+    mistakes: [],
     clock: startClock(now),
     boundaries: {},
     heard: new Set(),
@@ -284,9 +286,9 @@ function Recorder({ owner }: { readonly owner: string | undefined }) {
   const active = phase !== 'ready'
   const [controlsOpen, setControlsOpen] = useState(false)
   const reading = phase === 'listening' && !error
-  const hideBars = reading && !controlsOpen && !paused
   const reviewing = phase === 'review'
-  const readingArea = useRef<HTMLDivElement>(null)
+  const fullPage = reading || reviewing
+  const hideBars = fullPage && !controlsOpen
   const {
     choosing,
     setChoosing,
@@ -322,16 +324,16 @@ function Recorder({ owner }: { readonly owner: string | undefined }) {
   const saved = sessions.find((item) => item.id === savedId)
   const { autoPractice, enabled, seconds, changePreferences } =
     useHintPreferences()
-  const [{ progress, hints, pending, clock, notice, boundaries }, setSession] =
-    useState(() => initialSession(0))
+  const [
+    { progress, hints, mistakes, pending, clock, notice, boundaries },
+    setSession,
+  ] = useState(() => initialSession(0))
   const [loaded, setLoaded] = useState<number>()
   const position = plan.words[Math.max(0, progress.through)]
   const livePage = position ? plan.pageOf(position) : 1
   const number = pausedPage ?? livePage
   const firstPage = plan.words[0] ? plan.pageOf(plan.words[0]) : livePage
   const canBrowse = paused && livePage > firstPage
-  const hasPageMarks =
-    paused && hints.some((ref) => plan.pageOf(ref) === number)
 
   function browsePage(destination: number | undefined) {
     if (
@@ -422,24 +424,39 @@ function Recorder({ owner }: { readonly owner: string | undefined }) {
       boundaries,
       clock,
       Date.now(),
+      mistakes,
     )
     history.save(saved)
     setSavedId(saved.id)
     setPhase(saved.reads.some((r) => r.complete) ? 'summary' : 'review')
   }
 
-  function toggleMark(word: WordReference) {
+  function toggleMark(word: WordReference, restore = false) {
     setSession((prev) => {
       const index = prev.hints.indexOf(word)
       if (index < 0) {
         const prior = prev.notice
-        if (prior?.word !== word || prior.removedAt === undefined) return prev
+        // Only Restore requeues a dismissed hint. A tap on a plain word
+        // counts a mistake without scheduling or retargeting practice.
+        if (!restore || prior?.word !== word || prior.removedAt === undefined) {
+          const marked = prev.mistakes.includes(word)
+          return {
+            ...prev,
+            mistakes: marked
+              ? prev.mistakes.filter((ref) => ref !== word)
+              : [...prev.mistakes, word],
+            notice: { word },
+          }
+        }
         const hints = [...prev.hints]
         hints.splice(prior.removedAt, 0, word)
         return {
           ...prev,
           notice: { word },
           hints,
+          mistakes: prior.restoreMistake
+            ? [...prev.mistakes, word]
+            : prev.mistakes,
           pending:
             autoPractice && prior.restorePractice ? 'waiting' : prev.pending,
         }
@@ -455,8 +472,10 @@ function Recorder({ owner }: { readonly owner: string | undefined }) {
           word,
           removedAt: index,
           restorePractice: cancelPractice && !!prev.pending,
+          restoreMistake: prev.mistakes.includes(word),
         },
         hints: remaining,
+        mistakes: prev.mistakes.filter((ref) => ref !== word),
         pending: cancelPractice ? undefined : prev.pending,
       }
     })
@@ -634,23 +653,6 @@ function Recorder({ owner }: { readonly owner: string | undefined }) {
     return () => window.clearTimeout(timer)
   }, [hidden, enabled, editing, seconds, canHint, reveal])
 
-  // Follow the current line when the full-size print needs to scroll.
-  useLayoutEffect(() => {
-    const area = readingArea.current
-    if (!reading || paused || !area || loaded !== number) return
-    if (!progress.current && !progress.hint) return
-
-    const selector = progress.hint ? '[data-hint=true]' : '[aria-current=true]'
-    const line = area.querySelector(selector)?.parentElement
-    if (!line) return
-
-    const followLine = () => line.scrollIntoView({ block: 'nearest' })
-
-    followLine()
-    window.addEventListener('resize', followLine)
-    return () => window.removeEventListener('resize', followLine)
-  }, [number, loaded, progress.current, progress.hint, reading, paused])
-
   const pageProps: MushafPageProps = {
     number,
     source,
@@ -662,18 +664,53 @@ function Recorder({ owner }: { readonly owner: string | undefined }) {
           ? progress.hint
           : undefined,
       showSurahOpenings: reading,
+      renderWord: (ref, text, content, tabIndex) => {
+        const confirmed = mistakes.includes(ref)
+        const marked = confirmed || hints.includes(ref)
+        const [surah, aayah, word] = ref.split(':')
+        return (
+          <span
+            data-marked={marked}
+            data-confirmed={confirmed}
+            className="relative rounded-sm data-[marked=true]:bg-amber-200 data-[marked=true]:text-stone-950 data-[marked=true]:underline decoration-amber-800 underline-offset-4 data-[confirmed=true]:bg-orange-300! data-[confirmed=true]:decoration-double"
+          >
+            {content}
+
+            {/* Put extra touch area behind neighbouring words so the printed
+                glyph always wins when two 44px targets overlap. */}
+            <button
+              type="button"
+              aria-label={`${marked ? 'Remove mark' : 'Mark mistake'} · ${chapters[Number(surah) - 1]} · aayah ${aayah}, word ${word} · ${text}`}
+              lang="en"
+              tabIndex={tabIndex}
+              className="pointer-events-auto absolute inset-0 m-auto h-[min(10cqi,100cqh/15)] min-h-0! w-full border-0 bg-transparent p-0 before:absolute before:top-1/2 before:left-1/2 before:-z-1 before:size-11 before:-translate-1/2"
+              onClick={() => toggleMark(ref)}
+            />
+          </span>
+        )
+      },
       visible: new Set(plan.words.slice(0, progress.through + 1)),
     },
   }
 
-  function renderHeader(summary?: ReactNode) {
+  // Both live recitation and review use the whole viewport. Controls
+  // overlay the paper and never take part in its size calculation.
+  function renderPage(props: MushafPageProps) {
     return (
-      <header
-        aria-hidden={hideBars}
-        data-active={active}
-        className={`border-b border-ui-border data-[active=false]:py-2 aria-[hidden=true]:invisible ${reading ? 'mx-auto w-full max-w-2xl px-3 pt-[max(4px,env(safe-area-inset-top))] pb-1' : ''}`}
-      >
-        <PrototypeTitleRow links={<PrototypeToolbarSlot />}>
+      <div className="flex min-h-0 flex-1 flex-col [&>div]:[container-type:size] [&_.mushaf-sheet]:max-w-(--mushaf-width-limit) [&_section]:isolate">
+        <ReadingPage
+          {...props}
+          controlsOpen={controlsOpen}
+          setControlsOpen={setControlsOpen}
+        />
+      </div>
+    )
+  }
+
+  function renderTitle(summary?: ReactNode) {
+    return (
+      <>
+        {!fullPage && (
           <h1 className="m-0 flex items-center gap-2 font-ui-heading text-base leading-tight text-green-900">
             <PrototypeLogo
               name="companion"
@@ -686,57 +723,90 @@ function Recorder({ owner }: { readonly owner: string | undefined }) {
               Companion
             </span>
           </h1>
+        )}
 
-          {reviewing ? (
-            <>
-              <h2 className="sr-only" ref={focusReview} tabIndex={-1}>
-                Session review
-              </h2>
+        {reviewing ? (
+          <>
+            <h2 className="sr-only" ref={focusReview} tabIndex={-1}>
+              Session review
+            </h2>
 
-              {summary}
-            </>
-          ) : active ? (
-            <div className="min-w-0 text-center text-green-950">
-              <h2
-                aria-label={`${title} ${label}`}
-                className="m-0 font-serif text-base leading-tight"
-              >
-                {title} · {label}
-                {exercise && ` · ${exercise.round}/${exercise.total}`}
-              </h2>
-
-              {reading && (
-                <Timer
-                  clock={clock}
-                  paused={paused}
-                  hasPageMarks={hasPageMarks}
-                />
-              )}
-            </div>
-          ) : (
-            <button
-              type="button"
-              disabled={!!busy || !valid}
-              aria-expanded={choosing}
-              onClick={() => {
-                setLoaded(undefined)
-                setChoosing(!choosing)
-              }}
-              className="grid min-w-0 justify-items-center border-0 bg-transparent text-inherit"
+            {summary}
+          </>
+        ) : active ? (
+          <div className="@container min-w-0 flex-1 text-center text-green-950">
+            <h2
+              aria-label={`${title} ${label}`}
+              className="m-0 truncate font-serif text-base leading-tight"
             >
-              <span className="flex items-center gap-1 font-serif text-lg">
-                {title}
+              {title} · {label}
+              {exercise && ` · ${exercise.round}/${exercise.total}`}
+            </h2>
 
-                <span className="rotate-90">
-                  <Icon name="next" />
-                </span>
+            {reading && <Timer clock={clock} paused={paused} />}
+          </div>
+        ) : (
+          <button
+            type="button"
+            disabled={!!busy || !valid}
+            aria-expanded={choosing}
+            onClick={() => {
+              setLoaded(undefined)
+              setChoosing(!choosing)
+            }}
+            className="grid min-w-0 justify-items-center border-0 bg-transparent text-inherit"
+          >
+            <span className="flex items-center gap-1 font-serif text-lg">
+              {title}
+
+              <span className="rotate-90">
+                <Icon name="next" />
               </span>
+            </span>
 
-              <span className="text-sm font-normal">{label}</span>
-            </button>
-          )}
-        </PrototypeTitleRow>
-      </header>
+            <span className="text-sm font-normal">{label}</span>
+          </button>
+        )}
+      </>
+    )
+  }
+
+  function renderHeader(summary?: ReactNode) {
+    const action =
+      reading && notice ? (
+        <QuickUndo
+          compact={hideBars}
+          word={notice.word}
+          confirmed={mistakes.includes(notice.word)}
+          removed={
+            !hints.includes(notice.word) && !mistakes.includes(notice.word)
+          }
+          toggle={() => toggleMark(notice.word, true)}
+        />
+      ) : null
+    return (
+      <>
+        <header
+          aria-hidden={hideBars}
+          data-active={active}
+          data-reading={reading}
+          className={`border-b border-ui-border data-[active=false]:py-2 data-[reading=true]:[&>div]:min-h-12 aria-[hidden=true]:invisible ${fullPage ? 'absolute inset-x-0 top-0 z-10 mx-auto max-w-2xl bg-ui-surface px-3 pt-[max(4px,env(safe-area-inset-top))] pb-1' : ''}`}
+        >
+          <PrototypeTitleRow links={<PrototypeToolbarSlot />}>
+            {fullPage && (
+              <IconButton
+                icon="close"
+                label="Close page controls"
+                onClick={() => setControlsOpen(false)}
+              />
+            )}
+
+            {(!hideBars && action) || renderTitle(summary)}
+          </PrototypeTitleRow>
+        </header>
+
+        {hideBars && action}
+      </>
     )
   }
 
@@ -810,6 +880,7 @@ function Recorder({ owner }: { readonly owner: string | undefined }) {
                 prepared={!!engine}
                 review={(page) => {
                   setSelectedPage(page)
+                  setControlsOpen(true)
                   setPhase('review')
                 }}
                 practise={(surah, page, total) => {
@@ -859,11 +930,10 @@ function Recorder({ owner }: { readonly owner: string | undefined }) {
       className={`${prototypeShellClassName} min-h-dvh bg-ui-surface font-ui-body text-ui-foreground **:focus-visible:outline-3 **:focus-visible:outline-offset-2 **:focus-visible:outline-ui-focus [&_button]:min-h-11 [&_button]:cursor-pointer [&_button]:rounded-lg [&_button]:font-semibold [&_button]:disabled:opacity-60`}
     >
       <div
-        data-review={reviewing}
         className={
-          reading
-            ? 'flex h-dvh flex-col'
-            : 'mx-auto flex h-dvh max-w-xl flex-col px-3 data-[review=false]:pb-[max(12px,env(safe-area-inset-bottom))] [@media(height<43rem)]:data-[review=true]:h-auto'
+          fullPage
+            ? 'relative flex h-dvh flex-col overflow-clip pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]'
+            : 'mx-auto flex h-dvh max-w-xl flex-col px-3 pb-[max(12px,env(safe-area-inset-bottom))]'
         }
       >
         {!reviewing && renderHeader()}
@@ -877,6 +947,7 @@ function Recorder({ owner }: { readonly owner: string | undefined }) {
         {reviewing && saved && (
           <SessionReview
             renderHeader={renderHeader}
+            renderPage={renderPage}
             hints={saved.hints}
             selectedPage={selectedPage}
             mistakes={saved.mistakes}
@@ -895,37 +966,12 @@ function Recorder({ owner }: { readonly owner: string | undefined }) {
           />
         )}
 
-        {reading && (
-          <div
-            key={number}
-            ref={readingArea}
-            className="flex flex-1 flex-col overflow-y-auto scroll-py-2 [&>div]:items-start [&>div]:[container-type:normal] [&>div]:[--mushaf-available-height:100dvh]"
-          >
-            <ReadingPage
-              {...pageProps}
-              onPageSwipe={canBrowse ? browsePage : undefined}
-              highlightedWords={hints}
-              renderHighlightedWord={(ref, text, content) => {
-                const [surah, aayah, word] = ref.split(':')
-                return (
-                  <span className="relative rounded-sm bg-amber-200 text-stone-950 underline decoration-amber-800 underline-offset-4">
-                    {content}
-
-                    <button
-                      type="button"
-                      aria-label={`Remove mark · ${chapters[Number(surah) - 1]} · aayah ${aayah}, word ${word} · ${text}`}
-                      lang="en"
-                      className="pointer-events-auto absolute top-1/2 left-1/2 h-11 w-full min-w-11 -translate-x-1/2 -translate-y-1/2 border-0 bg-transparent p-0"
-                      onClick={() => toggleMark(ref)}
-                    />
-                  </span>
-                )
-              }}
-              controlsOpen={controlsOpen}
-              setControlsOpen={setControlsOpen}
-            />
-          </div>
-        )}
+        {reading &&
+          renderPage({
+            ...pageProps,
+            arrowKeyNavigation: true,
+            onPageSwipe: canBrowse ? browsePage : undefined,
+          })}
 
         {engine && !choosing && !reading && !reviewing && (
           <div className="flex flex-1 items-center justify-center [container-type:size] [--mushaf-available-height:100cqh] [&>.mushaf-sheet]:max-w-(--mushaf-width-limit)">
@@ -933,19 +979,11 @@ function Recorder({ owner }: { readonly owner: string | undefined }) {
           </div>
         )}
 
-        {reading && notice && (
-          <QuickUndo
-            word={notice.word}
-            removed={notice.removedAt !== undefined}
-            toggle={() => toggleMark(notice.word)}
-          />
-        )}
-
         {!choosing && (
           <div
             aria-hidden={hideBars}
             data-review={reviewing}
-            className={`mt-auto grid gap-2 border-t border-ui-border aria-[hidden=true]:invisible data-[review=true]:grid-flow-col data-[review=true]:auto-cols-auto ${reading ? 'mx-auto w-full max-w-2xl px-3' : ''} ${active ? 'pt-1 pb-[max(4px,env(safe-area-inset-bottom))]' : 'py-3'}`}
+            className={`mt-auto grid gap-2 border-t border-ui-border aria-[hidden=true]:invisible data-[review=true]:grid-flow-col data-[review=true]:auto-cols-auto ${fullPage ? '@container absolute inset-x-0 bottom-0 z-10 mx-auto max-w-2xl bg-ui-surface px-3' : ''} ${active ? 'pt-1 pb-[max(4px,env(safe-area-inset-bottom))]' : 'py-3'}`}
           >
             {reviewing && (
               <>
@@ -1023,7 +1061,13 @@ function Recorder({ owner }: { readonly owner: string | undefined }) {
             )}
 
             {engine && !reviewing && (
-              <div className="flex flex-wrap items-center gap-1 max-[26rem]:[&_button]:px-2 max-[26rem]:[&_button]:text-sm max-[26rem]:[&_button_span]:hidden">
+              <div
+                className={
+                  reading
+                    ? 'flex h-11 items-center gap-1 [&_button]:h-11 [&_button]:min-w-[44px] [&_button]:py-0 [&_button]:leading-tight @max-[31rem]:[&_button]:px-1 @max-[31rem]:[&_button]:text-[min(0.875rem,4cqi)] @max-[31rem]:[&_button_span]:hidden @max-[20rem]:[&_button]:px-0.5'
+                    : 'flex flex-wrap items-center gap-1 max-[26rem]:[&_button]:px-2 max-[26rem]:[&_button]:text-sm max-[26rem]:[&_button_span]:hidden'
+                }
+              >
                 {phase === 'starting' && !error && (
                   <span
                     role="status"
@@ -1045,7 +1089,7 @@ function Recorder({ owner }: { readonly owner: string | undefined }) {
                       setPausedPage(paused ? undefined : livePage)
                       setControlsOpen(true)
                     }}
-                    className="flex grow items-center justify-center gap-1 border-0 bg-green-900 px-2 text-base text-white"
+                    className="mr-auto flex flex-none basis-[22%] items-center justify-center gap-1 border-0 bg-green-900 px-2 text-base text-white"
                   >
                     <span>
                       <Icon name={paused ? 'play' : 'pause'} />
@@ -1122,7 +1166,7 @@ function Recorder({ owner }: { readonly owner: string | undefined }) {
                   <button
                     type="button"
                     onClick={finish}
-                    className="grow border border-green-900 bg-transparent px-3 py-2 text-base text-green-950"
+                    className={`border border-green-900 bg-transparent px-3 py-2 text-base text-green-950 ${reading ? 'ml-auto flex-none basis-[22%]' : 'grow'}`}
                   >
                     {exercise &&
                     exercise.round < exercise.total &&

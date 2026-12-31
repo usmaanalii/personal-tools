@@ -17,11 +17,17 @@ export function SessionReview({
   mistakes,
   confirm,
   renderHeader,
+  renderPage = (props) => (
+    <div className="flex min-h-0 flex-1 items-center justify-center [container-type:size] [--mushaf-available-height:100cqh] [&>.mushaf-sheet]:max-w-(--mushaf-width-limit)">
+      <MushafPage {...props} />
+    </div>
+  ),
   engine,
   number,
   source,
   pageOf = getQulPassagePage,
 }: Pick<MushafPageProps, 'number' | 'source'> & {
+  readonly renderPage?: (props: MushafPageProps) => ReactNode
   readonly renderHeader?: (summary: ReactNode) => ReactNode
   readonly pageOf?: Plan['pageOf']
   readonly engine?: Tilawa | undefined
@@ -75,8 +81,8 @@ export function SessionReview({
                 : 'm-0 font-semibold'
             }
           >
-            {hints.length} {hints.length === 1 ? 'word' : 'words'} revealed
-            across {verses.size} {verses.size === 1 ? 'aayah' : 'aayaat'}
+            {hints.length} {hints.length === 1 ? 'word' : 'words'} marked across{' '}
+            {verses.size} {verses.size === 1 ? 'aayah' : 'aayaat'}
           </p>
 
           <p className="m-0" aria-live="polite">
@@ -100,57 +106,51 @@ export function SessionReview({
     )
 
   return (
-    <section className="min-h-0 flex-col [@media(min-height:43rem)]:flex [@media(min-height:43rem)]:flex-1">
+    <section className="flex min-h-0 flex-1 flex-col">
       {renderHeader ? renderHeader(summary) : summary}
 
-      {/* Below 43rem the controls follow the print in the document scroll.
-          At phone heights reuse the blank top margin on ordinary pages. */}
-      <div className="flex flex-1 items-center-safe justify-center [--mushaf-available-height:100cqh] [@media(min-height:43rem)]:[container-type:size] [@media(min-height:43rem)]:[&>.mushaf-sheet]:max-w-(--mushaf-width-limit) [@media(36rem<=height<43rem)]:overflow-clip [@media(36rem<=height<43rem)]:[&>[data-layout=ordinary]]:-mt-4 [@media(36rem<=height<43rem)]:[&>[data-layout=ordinary]]:max-w-80">
-        <MushafPage
-          number={page}
-          onPageSwipe={multiple ? swipe : undefined}
-          source={source}
-          highlightedWords={hints}
-          renderHighlightedWord={(ref, text, content) => {
-            const [chapter, aayah, word] = ref.split(':')
-            const prefix =
-              chaptersShown.size > 1
-                ? `${chapters[Number(chapter) - 1]} · `
-                : ''
+      {renderPage({
+        number: page,
+        onPageSwipe: multiple ? swipe : undefined,
+        source,
+        highlightedWords: hints,
+        renderHighlightedWord: (ref, text, content) => {
+          const [chapter, aayah, word] = ref.split(':')
+          const prefix =
+            chaptersShown.size > 1 ? `${chapters[Number(chapter) - 1]} · ` : ''
 
-            return (
-              <Practice
-                engine={engine}
-                confirmation={
-                  confirm && (
-                    <button
-                      type="button"
-                      aria-pressed={mistakes?.includes(ref)}
-                      className="border border-green-900 bg-transparent text-green-950 aria-pressed:bg-green-900 aria-pressed:text-white"
-                      onClick={() => confirm(ref)}
-                    >
-                      {mistakes?.includes(ref)
-                        ? 'Mistake confirmed · Remove'
-                        : 'Count as mistake'}{' '}
-                      · Word {word}
-                    </button>
-                  )
-                }
-                verse={`${chapter}:${aayah}`}
-                assisted={assisted}
-                label={`${prefix}aayah ${aayah}, word ${word} · ${text}`}
+          return (
+            <Practice
+              engine={engine}
+              confirmation={
+                confirm && (
+                  <button
+                    type="button"
+                    data-counted={mistakes?.includes(ref)}
+                    className="border border-green-900 bg-transparent text-green-950 data-[counted=true]:bg-green-900 data-[counted=true]:text-white"
+                    onClick={() => confirm(ref)}
+                  >
+                    {mistakes?.includes(ref)
+                      ? 'Exclude mistake'
+                      : 'Restore mistake'}{' '}
+                    · Word {word}
+                  </button>
+                )
+              }
+              verse={`${chapter}:${aayah}`}
+              assisted={assisted}
+              label={`${prefix}aayah ${aayah}, word ${word} · ${text}`}
+            >
+              <mark
+                data-confirmed={mistakes?.includes(ref)}
+                className="rounded-sm bg-amber-200 text-stone-950 underline decoration-amber-800 underline-offset-4 data-[confirmed=true]:bg-orange-300 data-[confirmed=true]:decoration-double"
               >
-                <mark
-                  data-confirmed={mistakes?.includes(ref)}
-                  className="rounded-sm bg-amber-200 text-stone-950 underline decoration-amber-800 underline-offset-4 data-[confirmed=true]:bg-orange-300 data-[confirmed=true]:decoration-double"
-                >
-                  {content}
-                </mark>
-              </Practice>
-            )
-          }}
-        />
-      </div>
+                {content}
+              </mark>
+            </Practice>
+          )
+        },
+      })}
     </section>
   )
 }

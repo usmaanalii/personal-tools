@@ -20,6 +20,7 @@ import {
   threshold,
   practicePages,
   pagePlan,
+  recitation,
 } from './recitations'
 
 const owner = '26000000-0000-4000-8000-000000000002'
@@ -136,13 +137,13 @@ it('loads private history, resyncs a failed per-surah rule and applies it to exi
   ).toBeVisible()
 })
 
-it('persists the latest confirmation even when the initial session save is still in flight', async () => {
+it('persists the latest exclusion even when the initial session save is still in flight', async () => {
   const backend = 'https://history.example.test'
   vi.stubEnv('VITE_SUPABASE_URL', backend)
   vi.stubEnv('VITE_SUPABASE_PUBLISHABLE_KEY', 'public-key')
   const key = `hifdh-companion:history:${owner}`
   const session = read(1)
-  const corrected = { ...session, mistakes: session.hints }
+  const corrected = { ...session, mistakes: [] }
   const writes: unknown[] = []
   const hold = Promise.withResolvers<void>()
   onTestFinished(() => {
@@ -180,9 +181,7 @@ it('persists the latest confirmation even when the initial session save is still
   act(() => result.current.save(session))
   await waitFor(() => expect(writes).toHaveLength(1))
   act(() => result.current.save(corrected))
-  expect(localStorage.getItem(key)).toContain(
-    '"mistakes":["112:1:1","113:1:1"]',
-  )
+  expect(localStorage.getItem(key)).toContain('"mistakes":[]')
   hold.resolve()
   await waitFor(() => expect(localStorage.getItem(key)).toBeNull())
   expect(writes).toEqual([
@@ -197,7 +196,7 @@ it('confirms a whole session, supports Undo, and restores comparisons and repeat
   const sessions = [3, 2, 1].map((day) => {
     const session = read(day * 86400000)
     session.active_ms = day * 10000
-    if (day > 1) session.mistakes = ['112:1:1']
+    session.mistakes = day > 1 ? ['112:1:1'] : []
     return session
   })
   localStorage.setItem(
@@ -301,4 +300,74 @@ it('queues account-scoped status updates, preserves a quick Undo during sync and
     { deleted_at: expect.any(String) },
     { deleted_at: null },
   ])
+})
+
+it('breaks down all 14 saved Al-Ahzab marks on the five pages of a partial read', async () => {
+  const passage = buildPlan(
+    { surah: 33, fromAyah: 36, toAyah: 73 },
+    'qul-1405h',
+  )
+  // Synthetic distribution for a saved read from before hints counted by default.
+  const hints = [4, 3, 2, 0, 5].flatMap((count, index) =>
+    passage.words
+      .filter((word) => passage.pageOf(word) === 423 + index)
+      .slice(0, count),
+  )
+  const session = finishRead(
+    passage,
+    'qul-1405h',
+    passage.words.length - 1,
+    hints,
+    {},
+    startClock(0),
+    796000,
+  )
+  const key = 'hifdh-companion:history:guest'
+  localStorage.setItem(
+    key,
+    JSON.stringify({
+      sessions: [
+        {
+          ...session,
+          reads: session.reads.map((r) => ({ ...r, scoring: undefined })),
+          mistakes: [],
+        },
+      ],
+      rules: [],
+    }),
+  )
+  onTestFinished(() => localStorage.removeItem(key))
+  const user = userEvent.setup()
+  render(<Companion />)
+  await user.click(screen.getByRole('button', { name: 'History & flags' }))
+  await user.click(screen.getByRole('button', { name: /Al-Ahzab/ }))
+  expect(
+    screen.getByRole('button', { name: 'Review marked words (14)' }),
+  ).toBeVisible()
+  expect(screen.getByRole('row', { name: 'Mistakes 14' })).toBeVisible()
+  for (const name of [
+    '423 4 Flagged',
+    '424 3 —',
+    '425 2 —',
+    '426 0 —',
+    '427 5 Flagged',
+  ]) {
+    expect(screen.getByRole('row', { name })).toBeVisible()
+  }
+})
+
+it('preserves explicit exclusions after reopening even when no mistakes remain', () => {
+  const session = read(1)
+  expect(session.mistakes).toEqual(['112:1:1', '113:1:1'])
+  const legacy = recitation.parse({
+    ...session,
+    reads: session.reads.map((r) => ({ ...r, scoring: undefined })),
+    hints: [...session.hints, '112:1:1'],
+    mistakes: ['113:1:1'],
+  })
+  expect(legacy.hints).toEqual(session.hints)
+  expect(legacy.mistakes).toEqual(session.hints)
+  const reopened = recitation.parse({ ...legacy, mistakes: [] })
+  expect(reopened.mistakes).toEqual([])
+  expect(reopened.hints).toEqual(session.hints)
 })

@@ -171,7 +171,7 @@ export function Flags({
             )}
 
             <p className="m-0 text-sm">
-              Only confirmed mistakes count. On a shared page, each surah is
+              Each retained mark counts once. On a shared page, each surah is
               counted separately.
             </p>
 

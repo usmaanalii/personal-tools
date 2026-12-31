@@ -15,26 +15,49 @@ const read = z.object({
   from: z.int().positive(),
   to: z.int().positive(),
   complete: z.boolean(),
+  scoring: z.literal('retained-marks').optional(),
   active_ms: duration,
   pages: z.array(z.int().min(1).max(604)).nonempty(),
 })
-export const recitation = z.object({
-  id: z.uuid(),
-  edition: editionSchema,
-  started_at: z.iso.datetime({ offset: true }),
-  ended_at: z.iso.datetime({ offset: true }),
-  deleted_at: z.iso.datetime({ offset: true }).nullish(),
-  active_ms: duration,
-  reads: read.array(),
-  hints: wordReferenceSchema.array(),
-  mistakes: wordReferenceSchema.array(),
-})
+export const recitation = z
+  .object({
+    id: z.uuid(),
+    edition: editionSchema,
+    started_at: z.iso.datetime({ offset: true }),
+    ended_at: z.iso.datetime({ offset: true }),
+    deleted_at: z.iso.datetime({ offset: true }).nullish(),
+    active_ms: duration,
+    reads: read.array(),
+    hints: wordReferenceSchema.array(),
+    mistakes: wordReferenceSchema.array(),
+  })
+  .transform((session) => {
+    // Older reads required a second confirmation for every retained hint.
+    // Record the scoring rule in the existing reads JSON so that exclusions
+    // (including removing the last mistake) survive reopening the session.
+    const legacy = new Set(
+      session.reads.filter((r) => !r.scoring).map((r) => r.surah),
+    )
+    const hints = [...new Set(session.hints)]
+    const counted = new Set(session.mistakes)
+    return {
+      ...session,
+      reads: session.reads.map((r) => ({
+        ...r,
+        scoring: 'retained-marks' as const,
+      })),
+      hints,
+      mistakes: hints.filter(
+        (ref) => counted.has(ref) || legacy.has(Number(ref.split(':')[0])),
+      ),
+    }
+  })
 export const rule = z.object({
   surah: z.int().min(0).max(114),
   threshold: z.int().min(0).max(999).nullable(),
 })
 export type Recitation = z.infer<typeof recitation>
-export type Read = z.infer<typeof read>
+export type Read = Recitation['reads'][number]
 export type Rule = z.infer<typeof rule>
 
 export function threshold(rules: Rule[], surah: number) {
@@ -97,6 +120,7 @@ export function finishRead(
   boundaries: Boundaries,
   clock: Clock,
   now: number,
+  mistakes: readonly WordReference[] = [],
 ): Recitation {
   const active = elapsed(clock, now)
   const reads: Read[] = []
@@ -117,6 +141,7 @@ export function finishRead(
         from: Number(a),
         to: Number(a),
         complete: false,
+        scoring: 'retained-marks',
         active_ms: active - previousEnd,
         pages: [],
       }
@@ -126,6 +151,8 @@ export function finishRead(
     if (current.pages.at(-1) !== page) current.pages.push(page)
     current.complete = current.from === 1 && !!boundaries[surah]?.complete
   }
+  // Hints and manual marks can overlap when a phrase is repeated.
+  const marks = [...new Set([...hints, ...mistakes])]
   return {
     id: crypto.randomUUID(),
     edition,
@@ -133,8 +160,8 @@ export function finishRead(
     ended_at: new Date(now).toISOString(),
     active_ms: active,
     reads,
-    hints: [...hints],
-    mistakes: [],
+    hints: marks,
+    mistakes: [...marks],
   }
 }
 
