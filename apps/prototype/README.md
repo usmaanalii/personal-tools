@@ -148,7 +148,7 @@ The [source exceptions](.impeccable/config.json) cover [Vocabulary’s approved 
 
 #### Linux scan before push
 
-Start a local Docker engine and run `pnpm hooks:install` once from the repository root. The [pre-push hook](../../.githooks/pre-push) checks the commit going to `main` when the [verification rules](../../scripts/release-shared/verification-inputs.mjs) select Prototype. It skips other branches and recognised documentation-only changes. Git waits for the report. New findings and incomplete scans both allow the push.
+Default pushes skip the Linux scan. Use `pnpm scan:design` for native checks. With hooks installed and a local Docker engine already running, opt in for one push with `IMPECCABLE_LINUX_SCAN=1 git push`. The [pre-push hook](../../.githooks/pre-push) checks the commit going to `main` when the [verification rules](../../scripts/release-shared/verification-inputs.mjs) select Prototype. It skips other branches and recognised documentation-only changes. Git waits for the report. New findings and incomplete scans both allow the push.
 
 Run `pnpm scan:design:linux` to scan `HEAD` or pass a trusted commit, for example `pnpm scan:design:linux 77dd3a56`. Staged and unstaged edits stay out of the preview. The command prints **New** and **Known** findings at both sizes and exits non-zero if the scan cannot finish.
 

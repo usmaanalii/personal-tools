@@ -1,4 +1,6 @@
 #!/bin/sh
+[ "${IMPECCABLE_LINUX_SCAN:-}" = 1 ] || exit 0
+
 while read -r source revision target base; do
   [ "$target" = refs/heads/main ] || continue
   [ "$source" != '(delete)' ] || continue

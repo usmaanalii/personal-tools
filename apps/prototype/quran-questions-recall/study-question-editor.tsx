@@ -62,15 +62,18 @@ export function StudyQuestionEditor({
     )
 
   return (
-    <IconButton
+    <Button
       icon="edit"
-      label="Edit question"
+      variant="ghost"
+      size="compact"
       ref={editButton}
       onClick={() => {
         onStartEdit()
         setEditing(question)
       }}
-    />
+    >
+      Edit question
+    </Button>
   )
 }
 

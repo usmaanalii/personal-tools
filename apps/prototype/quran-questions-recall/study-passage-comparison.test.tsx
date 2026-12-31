@@ -15,6 +15,7 @@ import { server } from '../src/test-server'
 import type { StudyQuestion } from '@prototype/src/features/study/study-question-client'
 import {
   questions,
+  openQuestionTools,
   renderQuranQuestionsRecallPage,
 } from './test-utils/quran-questions-recall-testing'
 
@@ -89,6 +90,7 @@ it('opens two labelled passages with their original Arabic wording', async () =>
     'qul-1421h',
   )
 
+  await openQuestionTools(user)
   await user.click(
     await screen.findByRole('button', { name: 'Compare passages' }),
   )
@@ -112,6 +114,7 @@ it('labels the different words and leaves a shared phrase unmarked after an inse
     { surah: 20, start: 119, end: 119 },
   ])
 
+  await openQuestionTools(user)
   await user.click(
     await screen.findByRole('button', { name: 'Compare passages' }),
   )
@@ -136,6 +139,7 @@ it('conceals differing words for keyboard recall until they are revealed again',
     { surah: 20, start: 119, end: 119 },
   ])
 
+  await openQuestionTools(user)
   await user.click(
     await screen.findByRole('button', { name: 'Compare passages' }),
   )
@@ -205,6 +209,7 @@ async function searchFromComparison(phrase: string) {
     { surah: 20, start: 119, end: 119 },
   ])
 
+  await openQuestionTools(user)
   await user.click(
     await screen.findByRole('button', { name: 'Compare passages' }),
   )
@@ -330,6 +335,7 @@ it('compares a directly entered earlier reference without widening suggestions',
     { surah: 20, start: 119, end: 119 },
   ])
 
+  await openQuestionTools(user)
   await user.click(
     await screen.findByRole('button', { name: 'Compare passages' }),
   )
@@ -354,6 +360,7 @@ it('compares two other saved passages when a question has three links', async ()
     { surah: 1, start: 1, end: 1 },
   ])
 
+  await openQuestionTools(user)
   await user.click(
     await screen.findByRole('button', { name: 'Compare passages' }),
   )
@@ -385,6 +392,7 @@ it('keeps the existing comparison visible when a requested passage fails and ret
     { surah: 20, start: 119, end: 119 },
   ])
 
+  await openQuestionTools(user)
   await user.click(
     await screen.findByRole('button', { name: 'Compare passages' }),
   )
@@ -422,6 +430,7 @@ it('returns keyboard focus to the question’s comparison button when the compar
     { surah: 20, start: 118, end: 118 },
     { surah: 20, start: 119, end: 119 },
   ])
+  await openQuestionTools(user)
   const open = await screen.findByRole('button', { name: 'Compare passages' })
 
   await user.click(open)
@@ -439,6 +448,7 @@ it('keeps the comparison visible and explains the invalid reference', async () =
     { surah: 20, start: 119, end: 119 },
   ])
 
+  await openQuestionTools(user)
   await user.click(
     await screen.findByRole('button', { name: 'Compare passages' }),
   )
@@ -474,6 +484,7 @@ it('keeps aayahs in source order when a passage crosses a page boundary', async 
       .join(' '),
   )
 
+  await openQuestionTools(user)
   await user.click(
     await screen.findByRole('button', { name: 'Compare passages' }),
   )
@@ -508,6 +519,7 @@ it('shows a passage error when a word is missing from the middle of an aayah', a
     { surah: 20, start: 119, end: 119 },
   ])
 
+  await openQuestionTools(user)
   await user.click(
     await screen.findByRole('button', { name: 'Compare passages' }),
   )

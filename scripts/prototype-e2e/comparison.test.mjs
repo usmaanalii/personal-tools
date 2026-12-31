@@ -60,7 +60,7 @@ exit 1
   assert.doesNotMatch(result.stderr, /unexpected remote operation/)
 })
 
-function runPrePush(cwd, input, scanExit = 1) {
+function runPrePush(cwd, input, scanExit = 1, optIn = true) {
   const scripts = join(cwd, 'scripts/prototype-e2e')
   mkdirSync(scripts, { recursive: true })
   writeFileSync(
@@ -70,10 +70,26 @@ function runPrePush(cwd, input, scanExit = 1) {
 
   return spawnSync(join(import.meta.dirname, '../../.githooks/pre-push'), {
     cwd,
+    env: { ...process.env, IMPECCABLE_LINUX_SCAN: optIn ? '1' : undefined },
     input,
     encoding: 'utf8',
   })
 }
+
+test('a default push to main skips the Linux scan even for a new branch', (t) => {
+  const { cwd, write, commit } = buildTestRepository(t)
+  write('README.md')
+  const revision = commit()
+  const result = runPrePush(
+    cwd,
+    `HEAD ${revision} refs/heads/main ${'0'.repeat(40)}\n`,
+    1,
+    false,
+  )
+
+  assert.equal(result.status, 0)
+  assert.equal(result.stderr, '')
+})
 
 test('warns about an incomplete scan of the outgoing main commit and allows the push', (t) => {
   const { cwd, write, commit } = buildTestRepository(t)

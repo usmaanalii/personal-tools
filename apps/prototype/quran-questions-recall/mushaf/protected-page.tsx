@@ -227,10 +227,12 @@ async function verifyPage(
 }
 
 type Groups = Awaited<ReturnType<typeof verifyPage>>
+type CoveredWords = NonNullable<MushafPageProps['concealedWords']>
 
 export function ProtectedPage({
   questions,
   onRate,
+  renderNotes,
   renderPage = (props, cues) => (
     <>
       <MushafPage {...props} />
@@ -241,6 +243,7 @@ export function ProtectedPage({
   ...page
 }: MushafPageProps & {
   readonly renderPage?: (page: MushafPageProps, cues?: ReactNode) => ReactNode
+  readonly renderNotes?: (covered: CoveredWords | null) => ReactNode
   readonly questions: Questions
   readonly onRate: Rate
 }) {
@@ -279,12 +282,23 @@ export function ProtectedPage({
     return () => controller.abort()
   }, [questions, source, number, needed, attempt])
 
-  if (!needed) return renderPage(page)
+  function renderWithNotes(content: ReactNode, covered: CoveredWords | null) {
+    return (
+      <>
+        {content}
+
+        {renderNotes?.(covered)}
+      </>
+    )
+  }
+
+  if (!needed)
+    return renderWithNotes(renderPage(page), page.concealedWords ?? [])
 
   const groups = result?.questions === questions ? result?.groups : undefined
 
   if (groups === null)
-    return (
+    return renderWithNotes(
       <div role="alert">
         Could not verify the protected words.{' '}
         <Button
@@ -295,16 +309,21 @@ export function ProtectedPage({
         >
           Retry verification
         </Button>
-      </div>
+      </div>,
+      null,
     )
 
-  if (!groups) return <p role="status">Checking the protected words…</p>
+  if (!groups)
+    return renderWithNotes(
+      <p role="status">Checking the protected words…</p>,
+      null,
+    )
 
   const covered = groups.flatMap((group) =>
     group.prompts.flatMap((prompt) => prompt.refs),
   )
 
-  return renderPage(
+  const content = renderPage(
     { ...page, concealedWords: covered },
     groups.length > 0 && (
       <div className="flex flex-wrap items-center gap-x-2 text-sm">
@@ -345,6 +364,8 @@ export function ProtectedPage({
       </div>
     ),
   )
+
+  return renderWithNotes(content, covered)
 }
 
 function Practice({
