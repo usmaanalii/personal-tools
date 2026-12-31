@@ -4,7 +4,7 @@
 
 ## Resume on the PR branch
 
-Read the [Workset data guide](DATA.md) alongside the [mobile design handoff](https://github.com/usmaanalii/personal-tools/pull/274#issuecomment-8235837338). The guide separates the current archive from the agreed redesign and lists the decisions still open.
+Use the [mobile v2 handoff](https://github.com/usmaanalii/personal-tools/pull/274#issuecomment-8249601911) for navigation and the [Workset data guide](DATA.md) for the agreed redesign. Start with [how rep scheme changes affect starting loads](DATA.md#starting-loads-and-rep-scheme-changes) and the [integration checks](DATA.md#mobile-v2-integration-checks). The hosting and verification notes below describe the existing app.
 
 Use `/workspace/personal-tools` in Cloud or clone `usmaanalii/personal-tools`. Fetch origin and check out `codex/workset-workout-log`. Check the latest PR checks, branch head and Vercel deployment before working. Push completed checkpoints to that branch. Leave main unchanged.
 

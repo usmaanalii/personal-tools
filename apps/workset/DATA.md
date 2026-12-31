@@ -1,8 +1,8 @@
 # Workset data guide
 
-Before changing how Workset saves history, check the [current save contract](#current-save-contract). Before building the new logger, use the [agreed training behaviour](#agreed-training-behaviour) with the [mobile design and prototype](https://github.com/usmaanalii/personal-tools/pull/274#issuecomment-8235837338).
+Before changing how Workset saves history, check the [current save contract](#current-save-contract). Use the [mobile v2 prototype](https://github.com/usmaanalii/personal-tools/pull/274#issuecomment-8249601911) for navigation and the [agreed training behaviour](#agreed-training-behaviour) for data decisions.
 
-The first two sections describe the existing database. The redesign, proposed records and migration below still need implementation. The [schema handoff](https://github.com/usmaanalii/personal-tools/pull/274#issuecomment-8235945929) includes a relationship diagram, example JSON and acceptance cases. All examples here are fictional.
+The first two sections describe the existing database. The redesign, proposed records and migration still need implementation. The [earlier schema handoff](https://github.com/usmaanalii/personal-tools/pull/274#issuecomment-8235945929) includes a relationship diagram, example JSON and acceptance cases. Where its proposals differ, follow this guide. All examples here are fictional.
 
 ## Archive ownership and access
 
@@ -42,6 +42,29 @@ Keep target rounds, completed rounds and block status separate. Base stays activ
 
 A **slot** identifies a recurring exercise within a workout. Upper A Bench and Upper B Bench can have different targets and rules. A **cycle role** links slots that intentionally continue the same exercise across blocks. In Plan, choose a cycle default or a block override and preview the effect before saving. A block override takes priority. Apply version changes from their effective round and freeze the rule used at Start.
 
+| Action        | Effect on the split                                                      | Effect on progression                                                                                  |
+| ------------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------ |
+| Resume later  | Keep the draft and current occurrence open.                              | None until finish.                                                                                     |
+| Save & finish | Advance once, including after a partial workout.                         | Evaluate each completed exercise independently. Incomplete and unstarted exercises keep their targets. |
+| Skip workout  | Record an explicit skip. Advance once and count the workout as resolved. | Keep every target. A skip contributes no training volume or performance evidence.                      |
+
+A round ends when every planned workout has been finished or skipped. Show finished, partially finished and skipped workouts separately. A missed exercise provides no evidence of a failed attempt. Save and advance together even if the app closes before the lifter taps Continue.
+
+### Starting loads and rep scheme changes
+
+Copy planned settings into an editable draft. A copy starts a separate role unless the lifter explicitly continues the previous one. Use the following rules before starting the block.
+
+| Situation                                                   | What to show and confirm                                                                                                                                                                              |
+| ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Same role, variation, compatible setup and unchanged scheme | Prefill the latest earned target. Exclude temporary overrides. Allow a percentage reduction across the block, then individual edits. Show the previous finish and confirm the starting loads.         |
+| New rep scheme on the same variation                        | Keep exercise and variation history. Show previous performance in the selected rep range with its setup and role. Require confirmation of the new starting weight, even if no matching results exist. |
+| New variation or incompatible equipment                     | Require a starting load. Returning to a known combination restores its own eligible history.                                                                                                          |
+| Freestyle trial adopted into Plan                           | Show trial results and prior history for that variation. Confirm the starting load and progression rule. Keep the trial intact.                                                                       |
+
+For example, Base ends with 85 kg for 8/8/8 on Bench Press and earns 87.5 kg for 3 × 6–8. With the same scheme, a 10% reduction gives 78.75 kg. If that weight is unavailable, offer supported choices and record the lifter's selection, such as 77.5 kg. Keep the earned value, reduction, calculated load and confirmed start separately.
+
+If Build changes to 3 × 10–12, show previous 10–12 performance for that variation, such as 72.5 kg for 12/11/10. Keep the 6–8 results and the 87.5 kg suggestion attached to the old prescription. Save the confirmed starting weight on a new prescription version. Apply the same rule to scheme changes within a block.
+
 ### Exercise identity and progression
 
 | Concept           | What belongs here                                                                                                                                                                                                                                               |
@@ -57,21 +80,84 @@ A **slot** identifies a recurring exercise within a workout. Upper A Bench and U
 
 For example, with three sets of 6–8 and a 2.5 kg step, wide neutral pulldowns at 50 kg for 8/8/8 earn 52.5 kg. Close neutral at 55 kg for 8/8/7 holds 55 kg. Returning to wide neutral on the same tower and bar resumes 52.5 kg.
 
-Use structured selectors for exercise, grip, attachment and physical equipment in Plan and Freestyle. Display the active variation and machine in Progress. The prototype can create a fresh history key when someone edits text. A rename, reorder or note edit must preserve identity. Require a starting load for a new combination. Keep unknown grip, machine or load basis unresolved until confirmed.
+Use structured selectors in Plan and Freestyle. Display the active variation and machine in Progress. A rename, reorder or note edit must preserve identity. Keep unknown grip, machine or load basis unresolved until confirmed. Review ambiguous import labels such as “single” before assigning a variation.
+
+### Which changes separate histories
+
+Keep independent loads and progression for each deliberately configured combination. Match the intended role, exercise, variation and compatible equipment. Reuse the same variation across rep schemes.
+
+| Dimension            | Distinctions to preserve                                                                                                                                                                                                                                   |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Angle                | Each incline or decline angle. When degrees are unknown, identify the bench and position. Adding the measured angle later preserves the history.                                                                                                           |
+| Execution            | Single limb, both simultaneously or alternating. Record left and right results within the exercise.                                                                                                                                                        |
+| Position and support | Body position, orientation and support, including chest or back support.                                                                                                                                                                                   |
+| Stance               | Width, foot placement, rotation, alignment and heel elevation.                                                                                                                                                                                             |
+| Tempo and pauses     | Default to unrestricted tempo. Preserve prescribed phase timings, explosive intent and each pause's position, phase, duration and frequency. Represent equivalent pauses entered through either editor once. Incidental slowing has no effect on identity. |
+| Range of motion      | Full range and each prescribed partial range have their own histories. Additional partials belong to a logged set.                                                                                                                                         |
+| Resistance           | Bodyweight, weighted, machine-assisted and band-assisted exercises have separate histories. Changing the amount of assistance continues that history.                                                                                                      |
+| Leverage             | Deliberate cable angles, resistance settings and loading positions. Record the weight on each loading horn when using several.                                                                                                                             |
+| Muscle emphasis      | A classification unless the lifter explicitly designates a separate variation. Technique notes and minor fit adjustments such as seat height preserve history.                                                                                             |
+
+### Equipment and available loads
+
+Register the actual ordered stack positions, labels and units on each machine. A numbered position can stand on its own when the load is unknown. A proposed photo import would extract editable labels for review. Require confirmation before using them. A photo alone cannot establish effective resistance.
+
+Register supplementary weights and quantities once per gym. Link compatible machines and record availability per machine. Always available weights can contribute to suggested combinations. Ask before relying on occasional weights and exclude unavailable ones. Store the actual stack selection and additions separately, for example 50 kg plus 2.5 kg.
+
+Choose a fixed increment or a step through the equipment's available positions. A machine may step from 30 to 37.5 kg. Whenever a calculated weight is unavailable, show feasible alternatives and require confirmation, including after a block reduction. Preserve the calculation and the confirmed configuration.
+
+For assisted exercises, progression reduces assistance. A qualifying 40 kg assisted pull-up with a 5 kg step earns 35 kg assistance. Order bands by assistance when exact loads are unknown. Keep bodyweight, added load and assistance separate.
 
 ### Today, History and Progress
 
-- **Start or resume.** Open the active draft first. Starting a planned workout freezes its targets and creates zero results. Show all sets for the current exercise. Only logging confirms a set. Support undo, correction, per-set changes and drops linked to their parent. A machine change affects subsequent sets only.
+- **Start or resume.** Open the active draft first. Starting a planned workout freezes its targets and creates zero results. Show all sets for the current exercise. Only logging confirms a set. Support undo, correction, per-set changes and drops linked to their parent.
+- **Switch setup.** Ask every time. Apply the change to this set only, all remaining sets or a separate exercise with its own targets. Preserve logged sets. Record the affected target IDs and restore the previous setup after a single-set switch. Cancel leaves the plan intact. Keep performance evidence separate across setups.
+- **Warm-ups.** Offer Use plan, Ask each time and Off. Save the resolved choice at Start. Changing the preference preserves the plan, active workout and history. Skipping warm-ups never blocks completion.
 - **Rest.** Offer planned rest, a custom timer or Off before and during training. Save a session choice separately from the default. Preserve the timer deadline across navigation. Associate measured rest with the following set. Leave unmeasured time blank, including when using an independent watch.
 - **Finish.** Keep the next workout distinct from the next appearance of the lift. After Upper A, Lower A is next while Upper A Bench returns next round. Changing the upcoming Squat target leaves Bench unchanged.
 - **History.** Group planned workouts by block and round with actual dates. Show recorded sets, unit, equipment, drops, rest and notes. Preserve the rule, target and explanation that applied when training began.
 - **Progress.** Browse by exercise. Compare the selected role, variation and compatible setup across rounds or explicitly linked blocks. Keep Upper and Push separate. Show rep changes at equal loads and rep context when weights differ. For mixed loads or unequal set counts, show individual sets without claiming a gain. Link heaviest-set and total-rep trends to the underlying sessions.
 
+### Results and statistics
+
+Keep every logged result visible in the session. Apply these rules to finished training. Freestyle trials remain separate.
+
+| Result                               | Standard volume and reps | Working set count | Personal records | Automatic progression |
+| ------------------------------------ | ------------------------ | ----------------- | ---------------- | --------------------- |
+| Prescribed working set               | Yes                      | Yes               | Yes              | If eligible           |
+| Additional working set               | Yes                      | Yes               | Yes              | Never                 |
+| Drop attached to a parent set        | Yes                      | No                | No               | Never                 |
+| Warm-up                              | No                       | No                | No               | Never                 |
+| Additional partial reps within a set | No                       | No                | No               | Never                 |
+
+Exclude warm-ups from **all** statistics. Preserve each drop's sequence, weight and reps. Track additional partials separately by range and count. Nine full reps plus three lengthened partials count as nine towards a ten-rep target. When the prescription itself specifies lengthened partials, ten matching reps count as ten for that variation.
+
+### Progression by set group
+
+First check that the exercise is complete. A missing required working set holds all its targets, including independently progressing sets. Additional sets cannot fill a missing set, rescue a missed target or block an earned increase.
+
+Each prescribed group has its own rule. A top set can progress on its own while the back-off sets progress together.
+
+- **Method.** Fixed holds the target. Linear increases require the prescribed minimum reps by default. The lifter can disable that requirement per group. Double progression requires the upper rep target.
+- **Set scope.** Together requires every prescribed set in the group to qualify. Independent evaluates each prescribed set against its own target. Keep a stable identity for each set across appearances.
+- **Side scope.** Default to one weight and separate left and right reps. Both sides must qualify to increase together. Independent sides can earn different loads. Combine either side policy with either set scope.
+
+For example, a lifter starts at 80 kg for three sets of 6–8. Double progression uses a 2.5 kg step. The next targets depend on the set scope.
+
+| Logged working sets                                       | Together (kg)      | Independent (kg)   |
+| --------------------------------------------------------- | ------------------ | ------------------ |
+| 8/8/8                                                     | 82.5 / 82.5 / 82.5 | 82.5 / 82.5 / 82.5 |
+| 8/6/6                                                     | 80 / 80 / 80       | 82.5 / 80 / 80     |
+| 8/8 with the third set unstarted                          | 80 / 80 / 80       | 80 / 80 / 80       |
+| 8/8/8 with the last load reduced to 75 kg during training | 80 / 80 / 80       | 82.5 / 82.5 / 80   |
+
+Compare each set to its own prescription even when planned loads differ. A mid-workout reduction cannot earn an increase for that set. When the lifter exceeds the prescribed weight, ask how to proceed. Offer planned progression, adopt the performed weight, progress from the performed weight or enter a custom target. Apply the choice across the affected sets or individually. Preserve each actual load and decision.
+
 ### Suggestions and one-off adjustments
 
-Support fixed loads, increases after each eligible session and double progression. Cable Row can stay fixed at 45 kg. With three working sets of 6–8 at 85 kg and a 2.5 kg step, Bench Press holds at 85 after 8/8/7. Correcting the last set to 8 earns 87.5 kg. Show the qualifying sets and rule version under **Why this load?**
+For Bench Press with three working sets progressing together at 6–8 reps and a 2.5 kg step, double progression holds at 85 kg after 8/8/7. Correcting the last set to 8 earns 87.5 kg. Show the qualifying sets and rule version under **Why this load?**
 
-**Ask at every adjustment how the following appearance should progress.** If the lifter changes 87.5 kg to 85 kg once, show the prior value and require a choice before saving. The prototype's automatic return to the usual load is superseded.
+**Ask at every one-off target adjustment how the following appearance should progress.** If the lifter changes 87.5 kg to 85 kg once before training, show the prior value and require a choice before saving.
 
 | Answer recorded on this adjustment                                | After 85 kg × 8/8/7 | After 85 kg × 8/8/8 |
 | ----------------------------------------------------------------- | ------------------- | ------------------- |
@@ -84,33 +170,56 @@ Keep the original suggestion, selected target, following policy and actual resul
 
 Every freestyle session opens empty. Enter each exercise, variation, machine and result manually. Never suggest trials, prefill alternatives or swap exercises automatically. Keep any number of trials in History, outside planned rounds, progression and trends. Let the lifter keep, tweak, replace, add or defer a choice for the next draft. Only an explicit action starts the next block.
 
+Freestyle covers breaks between blocks. Dedicated deload rounds within a block are deferred.
+
+### Training preferences across devices
+
+Sync all training preferences with the account, including warm-ups, default rest timers, weight units and progression defaults. Make the same gyms, equipment and exercise configurations available on every signed-in device. Keep notification permissions, offline caches and other device-specific settings local.
+
+Changing a default affects future workouts. When resuming a draft on another device, restore the workout's chosen warm-ups, timer deadline and targets even if the account defaults have since changed. The receiving device uses its own permissions for alerts.
+
+### Draft recovery
+
+Support one active workout per account. Save each change locally first, allow full offline logging and sync revisions to the cloud in the background. A second device can resume from the latest synced revision. Keep unsynced edits on the originating device. If two offline copies diverge, retain both for reconciliation and prevent a second active workout from replacing the first silently.
+
+Restore the workout position, frozen targets, pending sets, results by side, warm-up choice, switches, adjustments, drops, extra sets, partial reps, notes, start time and rest deadline. Keep drafts out of completed statistics and progression. A failed local finish must leave the draft recoverable. A successful offline finish queues the save and advances locally once. Retrying or receiving a delayed acknowledgement must never advance it again.
+
 ## Proposed records for implementation
 
 Use stable IDs scoped to the authorised archive. Keep independently referenced records relational. Ordered groups, frozen targets and set results can use validated, versioned JSONB. Validate nested IDs against the exact revision when writing.
 
-| Record                                           | Relationships and constraints                                                                                                                                                                                                                                                |
-| ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Macrocycle, block, split workout                 | Parent IDs, order, status, target rounds, dates and revision. Retain earlier split order for recorded rounds.                                                                                                                                                                |
-| Cycle role, slot, rule version                   | Link each slot to a workout and role. Store method, optional block scope, effective round, increment, unit and eligibility policy. Resolve the latest applicable version within scope. Never infer continuity from display text or position.                                 |
-| Exercise, variation, station, setup version      | Link a variation to its exercise and a setup to an allowed exercise/station pair. Keep archived hardware identifiable. Match comparable load conventions, equipment, execution and units within the intended role.                                                           |
-| Rep target, scheme version, prescription version | Each group references a target and specifies count, role and rest. A slot's active prescription selects variation, setup, execution, scheme and starting loads. Make a new version for a private edit.                                                                       |
-| Occurrence, item                                 | One planned occurrence per block, round and split workout. One item per occurrence and slot. Keep stable target IDs, resolved prescription and rule. Retain identity when postponing or skipping.                                                                            |
-| Workout, workout revision                        | Bind a planned occurrence at most once. Allow imports and freestyle without that link. Store timestamps, local date, zone, purpose, start snapshot and ordered confirmed results. Append corrections or explicit deletion markers.                                           |
-| Result                                           | Stable ID, optional target, set kind, actual setup, decimal load, unit and basis, full and partial reps by side, measured rest, notes and nested drops. Preserve kg and lb, total, per-hand, per-side, assistance and stack readings. Distinguish zero, missing and skipped. |
-| Suggestion                                       | Target item and revision, source workout revision and qualifying set IDs, rule version, raw and rounded loads, reason and algorithm version. Deduplicate by item and input key. Preserve superseded explanations.                                                            |
-| Adjustment                                       | Item and choice revision, optional suggestion for that item, prior and selected values, unit, scope, following policy and cancellation state. Reject stale edits.                                                                                                            |
+| Record                                      | Relationships and constraints                                                                                                                                                                                                                           |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Macrocycle, block, split workout            | Parent IDs, order, status, target rounds, dates and revision. Retain earlier split order for recorded rounds.                                                                                                                                           |
+| Cycle role, slot                            | Link each slot to a workout and role. Keep an optional source slot for copies. Never infer continuity from names or positions.                                                                                                                          |
+| Rule version                                | Scope to role and group, with optional block override. Record effective round, method, minimum requirement, set and side scopes, direction, increment type, amount and unit. Resolve the latest applicable version within scope.                        |
+| Exercise, variation, station, setup version | Link a variation to its exercise and a setup to an allowed exercise/station pair. Keep archived hardware identifiable. Match comparable load conventions, equipment, execution and units within the intended role.                                      |
+| Gym, equipment and supplementary weights    | Each station belongs to a gym. Version its load options and the compatible inventory links with availability. Preserve the configuration used to calculate a load.                                                                                      |
+| Rep target, scheme version                  | Store exact targets as equal minimum and maximum reps. Each ordered group has a stable ID, role, set IDs, rep target and planned rest. A private edit creates a new version.                                                                            |
+| Prescription version                        | Bind slot, variation, execution, setup and scheme from an effective block and round. Reference the resolved group rules and starting loads by set and side. Keep prior versions for history.                                                            |
+| Starting load                               | Record source prescription or trial, optional earned load, percentage change, calculated value, equipment choice and confirmed start per target. Evidence from a different rep range is reference only.                                                 |
+| Occurrence, item, target                    | One occurrence per block, round and split workout. Record its outcome, including skips. Bind each planned item to its slot once. Each frozen target references the item, prescription version, group, prescribed set, applicable side and rule version. |
+| Training preferences                        | One versioned record per account for training defaults. Reference configured equipment and exercises by ID. Keep device permissions and technical settings out of the sync payload.                                                                     |
+| Draft, draft revision                       | One active draft per account, with local revision, last synced revision and recoverable conflicts. Freeze start choices and targets. Link changes to affected target IDs, including switch scope and timer state.                                       |
+| Workout, workout revision                   | Bind a planned occurrence at most once. Allow imports and freestyle without that link. Store timestamps, local date, zone, purpose, start snapshot and ordered confirmed results. Append corrections or explicit deletion markers.                      |
+| Freestyle interval and trial                | Link sessions to the interval between blocks. Record any explicit adoption and destination slot separately from the original trial.                                                                                                                     |
+| Result                                      | Stable ID, kind, actual variation and setup, measured rest, notes and ordered child drops. Link each prescribed result to the relevant frozen targets. Keep additional sets distinct.                                                                   |
+| Load and reps                               | Preserve decimal load, kg or lb, total, per-hand or per-side basis, stack readings and load components. Store reps in the prescribed range of motion and additional partials by type and side. Distinguish zero, missing and skipped.                   |
+| Suggestion                                  | Reference the target and revision, source workout revision, qualifying results, rule version, raw and available loads, reason and algorithm version. Deduplicate by target and input key. Preserve superseded explanations.                             |
+| Adjustment                                  | Store affected target IDs, choice revision, optional matching suggestion, prior and selected loads, units, scope, reason, following policy and cancellation state. Reject stale edits.                                                                  |
+| Sync operation and receipt                  | Scope operation IDs to the authorised archive. Keep the request identity, expected revisions and accepted result so identical retries return the same receipt.                                                                                          |
+
+For the selected rep range, look up the variation's results through the prescription version in force when each set was logged. This keeps a set of ten against a 6–8 target in its original context. Keep the complete variation history accessible, including imports with an unknown prescription.
 
 Derive round progress, next workouts, exercise comparisons and trends from accepted records. Retain suggestions shown or used. A correction invalidates affected open suggestions and flags stale adjustments for review. Keep past starts intact.
 
-## Decisions still open
+## Mobile v2 integration checks
 
-Confirm these policies before implementing the affected behaviour.
-
-- **Carry-over and trial adoption.** Start with editable planned settings. Offer earned loads only for explicitly continued, compatible roles. After **Use in plan**, show trial results for reference and ask for the starting load and rule. The prototype copies the last trial weight and can inherit the replaced rule.
-- **Partial saves and skips.** The prototype advances once on explicit Save & finish and evaluates each completed exercise independently. Confirm whether to keep this, how to count skipped workouts and when an incomplete session holds every lift.
-- **Eligibility.** Confirm minimum reps for linear increases, mixed loads, extra sets, warm-ups, drops, deloads, unequal sides and unavailable weight increments. The proposed double-progression rule counts required working sets only.
-- **Other variation changes.** Decide when support, stance, angle, side, assistance, leverage, range, focus, pause or tempo warrants a separate progression. Confirm starting loads after scheme changes. Do not infer the meaning of ambiguous labels such as “single”.
-- **Draft recovery.** Decide whether unfinished drafts remain device-local or can resume across devices. Preserve the draft when a save fails.
+- In Plan, change Bench Press from 6–8 to 10–12. Show matching history and confirm the new start. In History, verify the old target, actual sets and earned suggestion still agree with the old scheme.
+- In Today, log 50 kg for 8/8/7 on Tower 2 with a wide neutral grip and add a drop. With grouped double progression at 6–8, hold 50 kg. Correct the last working set to 8. Expect 52.5 kg for the next Upper A. Lower A stays next. Verify the same evidence in Progress.
+- Switch grip after set one. Check each switch scope and cancellation. Returning to the original setup restores its own eligible load. A warm-up, a drop or a different setup cannot supply a missing qualifying set.
+- Finish a partial workout offline. Close before Continue, reopen and reconnect. Verify one finish, one advance, preserved targets for unfinished exercises and recovery on a second device after sync.
+- Start a workout with warm-ups and a two-minute rest timer on one device. After sync, set warm-ups to Off and default rest to 90 seconds on a second device with notifications disabled. Resume there. Check that the original warm-up choice and timer deadline survive and notifications stay disabled. After finishing and syncing, start a new workout on the first device and verify the new defaults.
 
 ## Migration and recovery safeguards
 
@@ -121,4 +230,4 @@ Confirm these policies before implementing the affected behaviour.
 5. **Rehearse the switch.** Repeat the backfill with zero duplicates. Compare IDs, order, dates, units, sets, links and corrections. Test two devices, lost acknowledgements, stale adjustments, explicit deletion and a partial history read. Check both access paths and denial for unrelated accounts.
 6. **Switch both clients safely.** Block legacy saves and direct mutations before enabling partial reads. Reconcile the final changes and keep outdated clients read-only. A branch push updates the preview alone. After new writes, preserve and replay the journal during recovery so rollback retains acknowledged changes.
 
-Use synthetic fixtures for the [design checks](https://github.com/usmaanalii/personal-tools/pull/274#issuecomment-8235837338). Follow the [shared database guide](../../docs/database/README.md#regenerate-the-reference) when changing schema objects or access rules.
+Use synthetic fixtures for the [design checks](#mobile-v2-integration-checks). Follow the [shared database guide](../../docs/database/README.md#regenerate-the-reference) when changing schema objects or access rules.
