@@ -33,7 +33,13 @@ For rotation, create a 90-day [scoped token](https://supabase.com/dashboard/acco
 
 ### Check a preview against shared QA
 
-After access sync, read the **Shared QA** summary. Each row links to the branch and identifies the commit. **Waiting** means the current commit has no matching Ready deployment yet. **Checks passed** covers the deployment, browser origin, all 114 chapter IDs, Google authorisation redirect and PR migration versions. **Partial** lists dependencies that still need attention. A failed check fails the job and leaves the other rows visible. A successful job can include partial previews. Keep required CI, signed-in QA and review separate.
+After access sync, find the PR and commit in the **Shared QA** summary. A green job can include waiting or partial previews.
+
+- **Waiting for Vercel** means the current commit has no matching Ready deployment yet.
+- **Waiting for QA registration** means the deployment is Ready, but the sync did not register that PR, full commit and branch origin together. This can happen when Vercel finishes between jobs. Wait for the next Vercel comment update or hourly sync. Neither waiting state confirms QA access.
+- **Checks passed** covers the deployment, browser origin, all 114 chapter IDs, Google authorisation redirect and PR migration versions. **Partial** lists dependencies that still need attention. Keep required CI, signed-in QA and review separate.
+
+Missing or malformed sync output fails readiness. A failed check leaves other rows visible and fails the job. For a Reader 403 after registration, check the exact branch origin and QA Reader configuration before retrying.
 
 Use three [GitHub environments](https://github.com/usmaanalii/personal-tools/settings/environments). Restrict each to the `main` branch before adding any secret. Use separate 90-day tokens for **Personal Tools QA → personal-tools-qa** only. Keep the access token above unchanged.
 
@@ -45,7 +51,7 @@ Use three [GitHub environments](https://github.com/usmaanalii/personal-tools/set
 
 Set each date to the dashboard expiry in `YYYY-MM-DD` format and update it on rotation. The readiness step warns if a date is missing, expired or within 14 days. Test the new credential before revoking the old one. If sync fails, check the access token first. Readiness depends on a successful sync.
 
-From a trusted checkout with Node 24, authenticated GitHub and Supabase CLI 3.0.0, run the same read-only checks locally. The second command uses the signed-in Vercel CLI. It checks the preview setting names and lists up to 100 team deployments from the last 24 hours, including cancellations. The warning at 80 is an early reminder to check Vercel Usage. The count does not measure billed usage or remaining quota.
+From a trusted checkout with Node 24, authenticated GitHub and Supabase CLI 3.0.0, run the read-only checks locally. The first command checks Ready deployments directly because local runs have no sync output. The second command uses the signed-in Vercel CLI. It checks the preview setting names and lists up to 100 team deployments from the last 24 hours, including cancellations. The warning at 80 is an early reminder to check Vercel Usage. The count does not measure billed usage or remaining quota.
 
 ```sh
 GITHUB_TOKEN="$(gh auth token)" node scripts/preview-access/readiness.mjs

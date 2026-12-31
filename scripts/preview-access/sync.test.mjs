@@ -3,7 +3,8 @@ import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import test from 'node:test'
 import {
-  getPreviewOrigins,
+  getPreviewAccess,
+  parseRegistrations,
   getPreviews,
   syncAccess,
   getChanges,
@@ -146,7 +147,7 @@ test('returns each ready Vercel branch once across open PRs targeting main', asy
     ],
   ])
 
-  const origins = await getPreviewOrigins(async (path) => pages.get(path))
+  const { origins } = await getPreviewAccess(async (path) => pages.get(path))
 
   assert.deepEqual(origins, [origin, second])
 })
@@ -167,7 +168,7 @@ test('rejects copied comments, other projects, ignored deployments and lookalike
   const github = async (path) =>
     path.startsWith('pulls?') ? [pull(1)] : comments
 
-  const origins = await getPreviewOrigins(github)
+  const { origins } = await getPreviewAccess(github)
 
   assert.deepEqual(origins, [])
 })
@@ -182,7 +183,7 @@ test('finds a ready preview beyond the first page of comments', async () => {
     ['issues/1/comments?per_page=100&page=2', [preview(origin)]],
   ])
 
-  const origins = await getPreviewOrigins(async (path) => pages.get(path))
+  const { origins } = await getPreviewAccess(async (path) => pages.get(path))
 
   assert.deepEqual(origins, [origin])
 })
@@ -250,14 +251,38 @@ function qaWithReaderOrigin(t, { redirects = origin + callback, fail } = {}) {
   })
 }
 
-test('leaves both settings unchanged on a repeat run', async (t) => {
+test('returns only the synced PR number, full head and origin when settings are unchanged', async (t) => {
   const request = qaWithReaderOrigin(t)
   const github = async (path) =>
     path.startsWith('pulls?') ? [pull(1)] : [preview(origin)]
 
-  await syncAccess(github, 'qa-test', request)
+  const registrations = await syncAccess(github, 'qa-test', request)
 
+  assert.deepEqual(registrations, [
+    { number: 1, sha: pull(1).head.sha, origin },
+  ])
   assert.deepEqual(writes(request), [])
+})
+
+test('accepts a synced registration or an empty list but rejects missing or malformed sync output', () => {
+  const entry = { number: 1, sha: pull(1).head.sha, origin }
+  const invalid = [
+    undefined,
+    '',
+    'invalid',
+    'null',
+    '{}',
+    '[null]',
+    JSON.stringify([{ ...entry, number: 0 }]),
+    JSON.stringify([{ ...entry, sha: entry.sha.slice(0, 8) }]),
+    JSON.stringify([{ ...entry, origin: `${origin}.example.com` }]),
+  ]
+
+  assert.deepEqual(parseRegistrations(JSON.stringify([entry])), [entry])
+  assert.deepEqual(parseRegistrations('[]'), [])
+
+  for (const value of invalid)
+    assert.throws(() => parseRegistrations(value), /Invalid QA registrations/)
 })
 
 test('keeps existing access during a rebuild without admitting a first build', async (t) => {
@@ -273,8 +298,15 @@ test('keeps existing access during a rebuild without admitting a first build', a
     ],
   ])
 
-  await syncAccess(async (path) => pages.get(path), 'qa-test', request)
+  const registrations = await syncAccess(
+    async (path) => pages.get(path),
+    'qa-test',
+    request,
+  )
 
+  assert.deepEqual(registrations, [
+    { number: 1, sha: pull(1).head.sha, origin },
+  ])
   assert.deepEqual(writes(request), [])
 })
 
@@ -344,8 +376,11 @@ test('registers the first callback without a blank redirect when Auth starts emp
   const github = async (path) =>
     path.startsWith('pulls?') ? [pull(1)] : [preview(origin)]
 
-  await syncAccess(github, 'qa-test', request)
+  const registrations = await syncAccess(github, 'qa-test', request)
 
+  assert.deepEqual(registrations, [
+    { number: 1, sha: pull(1).head.sha, origin },
+  ])
   assert.deepEqual(writes(request)[0], [
     'PATCH',
     `${qa}/config/auth`,
@@ -356,8 +391,9 @@ test('registers the first callback without a blank redirect when Auth starts emp
 test('clears the last callback and explicitly denies browser access when no PR is open', async (t) => {
   const request = qaApi(t, origin + callback)
 
-  await syncAccess(async () => [], 'qa-test', request)
+  const registrations = await syncAccess(async () => [], 'qa-test', request)
 
+  assert.deepEqual(registrations, [])
   assert.deepEqual(writes(request), [
     ['PATCH', `${qa}/config/auth`, { uri_allow_list: '' }],
     ['POST', `${qa}/secrets`, [{ name: 'QF_ALLOWED_ORIGINS', value: ',' }]],
@@ -373,7 +409,7 @@ test('excludes forks, automation accounts and untrusted authors even with a read
   const github = async (path) =>
     path.startsWith('pulls?') ? pulls : [preview(origin)]
 
-  const origins = await getPreviewOrigins(github)
+  const { origins } = await getPreviewAccess(github)
 
   assert.deepEqual(origins, [])
 })
