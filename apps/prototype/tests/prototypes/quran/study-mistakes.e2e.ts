@@ -5,6 +5,7 @@ test('shows the original page and highlighted word, then restores the dated entr
   page,
   baseURL,
 }) => {
+  await page.clock.setFixedTime(new Date('2026-12-15T12:00:00Z'))
   await mockGoogleSignIn(
     page,
     new URL('quran-translation-grammar/', baseURL).href,
@@ -35,12 +36,18 @@ test('shows the original page and highlighted word, then restores the dated entr
     .getByRole('region', { name: 'Page 1' })
     .getByRole('button', { name: 'ٱلرَّحِيمِ', exact: true })
     .last()
-  const earlier = '2026-12-20'
 
-  for (const date of [earlier, '2026-12-21']) {
+  for (const date of [/20 December 2026/, /21 December 2026/]) {
     await word.click()
+    await expect(page.getByRole('button', { name: 'Cancel' })).toBeInViewport({
+      ratio: 1,
+    })
     await page.getByRole('radio', { name: 'Forgotten word' }).check()
-    await page.getByLabel('Date', { exact: true }).fill(date)
+    await page.getByRole('button', { name: /^Date / }).click()
+    const day = page.getByRole('button', { name: date })
+
+    await expect(day).toBeInViewport({ ratio: 1 })
+    await day.click()
     const save = page.getByRole('button', { name: 'Save mistake' })
 
     await expect(save).toBeInViewport({ ratio: 1 })

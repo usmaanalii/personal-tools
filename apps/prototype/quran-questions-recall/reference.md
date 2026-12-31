@@ -190,9 +190,9 @@ The list shows up to five matches at a time and skips the passages you’re comp
 
 ## Recitation mistakes
 
-Sign in and choose **Page menu → Mistake history → Log mistakes**. Select the word, check the reference, then choose red × **Wrong wording**, brown □ **Forgotten word** or orange △ **Vowel error**. Check the local date, add an optional explanation and choose **Save mistake**. Select the word again for a new occurrence, even on the same day. Retrying a failed save keeps the same observation. Turn off **Log mistakes** to resume question capture.
+Sign in and choose **Page menu → Mistake history**. Tap **Log mistakes** or **+ Log**. Select a word, check its page and reference, then choose **Wrong wording**, **Forgotten word** or **Vowel error**. The reader saves the edition and shows its name only for a non-default edition. Tap **Date** to change the day, add an optional note and tap **Save**. Select the word again for a new occurrence, even on the same day. Retrying a failed save keeps the same observation. Tap **Done logging** to review your entries.
 
-In **Mistake history**, the bars and table show total observations per day. History groups each mistake type by Surah, aayah and word position. **Resolve** and **Reopen** keep all dates and counts. Recording another occurrence reopens a resolved difficulty. Choose **Open word** beside a date to scroll to the highlighted word in the recorded edition. **Return to mistake history** restores focus and the original scroll position of that entry.
+In **Mistake history**, expand **Daily counts** to see totals by date. History groups each mistake type by Surah, aayah and word position. **Mark resolved** and **Reopen** keep all dates and counts. Recording another occurrence reopens a resolved difficulty. Tap a date to open the highlighted word in the recorded edition. Tap **Mistake history** below the passage to return to the same entry and scroll position.
 
 The browser keeps observations and explanations in local storage under the signed-in account. They do not sync. Signing out leaves them on the device. Anyone with access to browser storage can read them. Clearing site data removes them.
 

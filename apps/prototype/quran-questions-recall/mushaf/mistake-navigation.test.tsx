@@ -14,6 +14,11 @@ async function openHistoryAfterEditionChange(
   savedEdition: Observation['edition'] = 'foundation-1441h',
 ) {
   serveStudyEditions()
+  vi.setSystemTime(new Date(2026, 11, 21, 12))
+  onTestFinished(() => {
+    vi.useRealTimers()
+  })
+
   onTestFinished(() => localStorage.clear())
   const path = `${import.meta.env.BASE_URL}quran-questions-recall/`
   const fromQul = savedEdition === 'qul-1405h'
@@ -27,8 +32,6 @@ async function openHistoryAfterEditionChange(
   await user.click(await screen.findByRole('button', { name: 'Log mistakes' }))
   await user.click(word)
   await user.click(screen.getByRole('radio', { name: 'Forgotten word' }))
-  await user.clear(screen.getByLabelText('Date'))
-  await user.type(screen.getByLabelText('Date'), '2026-12-21')
   await user.click(screen.getByRole('button', { name: 'Save mistake' }))
   unmount()
 

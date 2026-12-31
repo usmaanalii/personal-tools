@@ -14,9 +14,9 @@ Open the [Mistake History story](?path=/story/quran-questions-recall--mistake-hi
 
 {{evidence: refined-story-log, refined-story-history, refined-story-word}}
 
-The printed QUL 1405H lines replace the board’s placeholders. The native date field follows browser preferences. The shared focus colour marks the returned row. The reader keeps its original navigation and the smaller sheet scrolls on short screens.
+The 30 December captures show the first version of the approved flow. After QA, the logging sheet gained a single row of mistake types and a calendar in the reader’s colours. The sheet and return view now show the edition name only when it differs from the default. The saved edition still determines which page opens.
 
-1. **Log a mistake.** Keep the word highlighted. Check the edition, page and reference, choose a type and date, then tap **Save**. Keep Save visible while the sheet scrolls. **Add a note** reveals the optional field. **Cancel** discards the draft without changing the counts.
+1. **Log a mistake.** Keep the word highlighted. Check the page and reference, choose a type and date, then tap **Save**. Keep Save visible while the sheet scrolls. **Add a note** reveals the optional field. **Cancel** on the sheet discards the draft without changing the counts.
 2. **Find the word.** Choose **Done logging**. Expand **Forgotten word** at 1:3:2. The word and reference sit together, opposite the count and status. Tap anywhere on **20 Dec 2026** to open the recorded occurrence. **Mark resolved** applies to the whole group and keeps its history. **Reopen** or another slip restores the open status.
 3. **Return to the passage.** Focus the second ٱلرَّحِيمِ on the recorded page in its original edition. Keep the date and mistake type below the reader controls. **Mistake history** restores the expanded group, scroll position and focus on 20 December. The outline in the middle panel shows where focus lands.
 

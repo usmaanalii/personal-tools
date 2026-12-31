@@ -42,7 +42,7 @@ async function startLogging() {
   return { ...reader, word }
 }
 
-it('shows the selected word and its saved edition in the mistake sheet', async () => {
+it('shows the selected word and page without the default edition in the mistake sheet', async () => {
   const { user, word } = await startLogging()
 
   await user.click(word)
@@ -50,7 +50,8 @@ it('shows the selected word and its saved edition in the mistake sheet', async (
   const sheet = screen.getByRole('dialog', { name: 'Log mistake' })
 
   expect(within(sheet).getByText('1:1:1')).toBeVisible()
-  expect(within(sheet).getByText('QUL 1405H · Page 1')).toBeVisible()
+  expect(within(sheet).getByText('Page 1')).toBeVisible()
+  expect(sheet).not.toHaveTextContent('QUL 1405H')
   expect(within(sheet).getByText('بِسۡمِ')).toBeVisible()
   expect(within(sheet).getByRole('heading')).toHaveFocus()
   expect(
@@ -58,16 +59,49 @@ it('shows the selected word and its saved edition in the mistake sheet', async (
   ).toBeVisible()
 })
 
+it('returns focus to the new date after choosing a day across a month boundary', async () => {
+  vi.setSystemTime(new Date(2027, 0, 1, 0, 15))
+  onTestFinished(() => {
+    vi.useRealTimers()
+  })
+
+  const { user, word } = await startLogging()
+  await user.click(word)
+
+  await user.click(button('Date 1 Jan 2027'))
+
+  const calendar = within(screen.getByRole('dialog', { name: 'Choose date' }))
+  expect(
+    calendar.getByRole('button', {
+      name: /Today, Friday, 1 January 2027, selected/,
+    }),
+  ).toHaveFocus()
+
+  await user.keyboard('{ArrowLeft}')
+
+  expect(
+    calendar.getByRole('button', { name: /31 December 2026/ }),
+  ).toHaveFocus()
+
+  await user.keyboard('{Enter}')
+
+  expect(button('Date 31 Dec 2026')).toHaveFocus()
+  expect(screen.queryByRole('dialog', { name: 'Choose date' })).toBeNull()
+})
+
 it('shows the dated entries and optional note when the reader expands a forgotten word after reload', async () => {
+  vi.setSystemTime(new Date(2026, 11, 31, 12))
+  onTestFinished(() => {
+    vi.useRealTimers()
+  })
+
   const { user, unmount, word } = await startLogging()
   const explanation = 'Skipped the opening'
-  const earlier = '2026-12-20'
-  const later = '2026-12-21'
 
   await user.click(word)
   await user.click(screen.getByRole('radio', { name: 'Forgotten word' }))
-  await user.clear(screen.getByLabelText('Date'))
-  await user.type(screen.getByLabelText('Date'), earlier)
+  await user.click(button('Date 31 Dec 2026'))
+  await user.click(screen.getByRole('button', { name: /20 December 2026/ }))
 
   expect(screen.queryByRole('textbox', { name: /Explanation/ })).toBeNull()
 
@@ -79,8 +113,8 @@ it('shows the dated entries and optional note when the reader expands a forgotte
 
   await user.click(word)
   await user.click(screen.getByRole('radio', { name: 'Forgotten word' }))
-  await user.clear(screen.getByLabelText('Date'))
-  await user.type(screen.getByLabelText('Date'), later)
+  await user.click(button('Date 31 Dec 2026'))
+  await user.click(screen.getByRole('button', { name: /21 December 2026/ }))
   await user.click(button('Save mistake'))
   unmount()
 
@@ -137,13 +171,16 @@ it('shows the dated entries and optional note when the reader expands a forgotte
 })
 
 it('lists same-day entries newest first and returns focus to the first saved entry', async () => {
+  vi.setSystemTime(new Date(2026, 11, 21, 12))
+  onTestFinished(() => {
+    vi.useRealTimers()
+  })
+
   const { user, word } = await startLogging()
 
   for (const note of ['Opening', 'Repeat']) {
     await user.click(word)
     await user.click(screen.getByRole('radio', { name: 'Vowel error' }))
-    await user.clear(screen.getByLabelText('Date'))
-    await user.type(screen.getByLabelText('Date'), '2026-12-21')
     await user.click(button('Add a note'))
     await user.type(screen.getByLabelText(/Explanation/), note)
     await user.click(button('Save mistake'))
@@ -306,7 +343,7 @@ it('focuses the recorded occurrence of a repeated word and returns to its histor
   await user.click(within(history).getByRole('button', { expanded: false }))
 
   const entry = within(history).getByRole('button', {
-    name: /^Open word · Page 1.*1:3:2/,
+    name: /^Open word · Page 1 · 1:3:2/,
   })
 
   expect(within(history).getByText('1 occurrence')).toBeVisible()
@@ -319,6 +356,8 @@ it('focuses the recorded occurrence of a repeated word and returns to its histor
   await user.click(entry)
 
   expect(second).toHaveFocus()
+  const record = screen.getByRole('group', { name: 'Recorded mistake' })
+  expect(within(record).getByText('Page 1 · 1:3:2')).toBeVisible()
   expect(second).toHaveAttribute('aria-pressed', 'true')
   expect(first).toHaveAttribute('aria-pressed', 'false')
 

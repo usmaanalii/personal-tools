@@ -1,8 +1,19 @@
-import { Button, Icon, Input } from '@scratch-pages/ui'
+import {
+  Button,
+  DialogClose,
+  DialogContent,
+  DialogRoot,
+  DialogTitle,
+  DialogTrigger,
+  Icon,
+  Input,
+} from '@scratch-pages/ui'
+import { DayPicker, type ChevronProps } from 'react-day-picker'
 import { useState, type FormEvent } from 'react'
 import { z } from 'zod'
 import type { MushafWordActivation } from '../src/features/mushaf/mushaf-page'
 import {
+  defaultQulEdition,
   editionLabels,
   wordReferenceSchema,
 } from '../src/features/mushaf/mushaf-source'
@@ -134,6 +145,14 @@ function DailyCounts({ items }: { readonly items: readonly Observation[] }) {
   )
 }
 
+function describeMistakePage(item: Pick<Observation, 'edition' | 'page'>) {
+  const page = describeStudyLocation(item)
+
+  if (item.edition === defaultQulEdition) return page
+
+  return `${editionLabels[item.edition]} · ${page}`
+}
+
 export function RecordedMistake({
   item,
   onReturn,
@@ -170,8 +189,7 @@ export function RecordedMistake({
         <strong className="block font-serif text-base">{item.kind}</strong>
 
         <span className="block text-ui-muted">
-          {editionLabels[item.edition]} · {describeStudyLocation(item)} ·{' '}
-          {item.word}
+          {describeMistakePage(item)} · {item.word}
         </span>
       </div>
     </fieldset>
@@ -180,6 +198,113 @@ export function RecordedMistake({
 
 function focusNote(input: HTMLInputElement | null) {
   input?.focus()
+}
+
+const calendarDay = new Intl.DateTimeFormat('en-GB', { dateStyle: 'full' })
+const monthButton =
+  'grid size-11 cursor-pointer place-items-center rounded-full border-0 bg-transparent text-ui-primary hover:bg-ui-primary/10'
+
+function MonthChevron({ orientation }: ChevronProps) {
+  return <Icon name={orientation === 'left' ? 'previous' : 'next'} />
+}
+
+function MistakeDate() {
+  const [open, setOpen] = useState(false)
+  const [date, setDate] = useState(() => new Date())
+  const value = getLocalReviewDate(date)
+
+  function choose(day: Date) {
+    setDate(day)
+    setOpen(false)
+  }
+
+  return (
+    <DialogRoot open={open} onOpenChange={setOpen}>
+      <input type="hidden" name="date" value={value} />
+
+      <DialogTrigger asChild>
+        <Button
+          variant="ghost"
+          className="justify-between! px-0! py-2! text-ui-foreground!"
+        >
+          Date{' '}
+          <span className="flex items-center gap-2 font-medium text-ui-primary tabular-nums">
+            <Icon name="calendar" />
+
+            {mistakeDate.format(new Date(value))}
+          </span>
+        </Button>
+      </DialogTrigger>
+
+      <DialogContent
+        overlayClassName="z-52! bg-ui-foreground/35!"
+        className="z-53! w-[min(100%,22rem)]! p-1 min-[340px]:p-3"
+        onOpenAutoFocus={(event) => {
+          if (!(event.currentTarget instanceof HTMLElement)) return
+
+          const selected = event.currentTarget.querySelector<HTMLButtonElement>(
+            '[aria-selected="true"] button',
+          )
+
+          if (!selected) return
+
+          event.preventDefault()
+          selected.focus()
+        }}
+      >
+        <DialogTitle className="sr-only">Choose date</DialogTitle>
+
+        <DayPicker
+          mode="single"
+          required
+          selected={date}
+          defaultMonth={date}
+          onSelect={choose}
+          weekStartsOn={1}
+          navLayout="around"
+          labels={{
+            labelDayButton: (day, { today, selected }) =>
+              [
+                today && 'Today',
+                calendarDay.format(day),
+                selected && 'selected',
+              ]
+                .filter(Boolean)
+                .join(', '),
+          }}
+          components={{ Chevron: MonthChevron }}
+          classNames={{
+            month: 'grid grid-cols-[auto_1fr_auto] items-center text-center',
+            month_caption: 'font-serif text-xl font-bold',
+            button_previous: monthButton,
+            button_next: monthButton,
+            month_grid: 'col-span-full w-full table-fixed border-collapse',
+            weekday: 'h-9 text-sm font-medium text-ui-muted',
+            day: 'p-0',
+            day_button:
+              'h-11 w-full cursor-pointer rounded-full border-0 bg-transparent font-ui-body text-base text-ui-foreground tabular-nums hover:bg-ui-primary/10 focus-visible:-outline-offset-2!',
+            selected:
+              '*:bg-ui-primary! *:font-bold *:text-ui-on-primary! *:focus-visible:outline-ui-on-primary!',
+            today: '*:underline *:underline-offset-4',
+          }}
+        />
+
+        <div className="mt-2 flex justify-between border-t border-ui-border pt-1">
+          <Button
+            variant="ghost"
+            className="text-ui-primary!"
+            onClick={() => choose(new Date())}
+          >
+            Today
+          </Button>
+
+          <DialogClose asChild>
+            <Button variant="ghost">Cancel</Button>
+          </DialogClose>
+        </div>
+      </DialogContent>
+    </DialogRoot>
+  )
 }
 
 function MistakeNote() {
@@ -307,8 +432,7 @@ export function StudyMistakes({
           onClick={(event) => !unavailable && onOpen(row, event.currentTarget)}
         >
           <span className="sr-only">
-            {action} · {describeStudyLocation(row)} ·{' '}
-            {editionLabels[row.edition]} · {row.word} on
+            {action} · {describeMistakePage(row)} · {row.word} on
           </span>{' '}
           <span className="grid min-w-0 gap-1 text-left">
             <time dateTime={row.date}>{date}</time>{' '}
@@ -371,7 +495,8 @@ export function StudyMistakes({
         >
           <div className="flex flex-wrap items-center justify-between gap-x-2 border-b border-ui-border py-1">
             <span className="text-sm">
-              {editionLabels[draft.edition]} · {describeStudyLocation(draft)}
+              {describeMistakePage(draft)}
+
               <span className="block text-ui-muted">{draft.word.ref}</span>
             </span>
 
@@ -380,13 +505,16 @@ export function StudyMistakes({
             </bdi>
           </div>
 
-          <fieldset className="m-0 min-w-0 border-0 p-0">
+          <fieldset className="m-0 grid min-w-0 grid-cols-3 gap-1.5 border-0 px-0 py-2">
             <legend className="sr-only">Mistake type</legend>
 
             {kinds.options.map((kind) => (
-              <label key={kind} className="flex min-h-11 items-center gap-2">
+              <label
+                key={kind}
+                className="relative flex min-h-11.5 cursor-pointer items-center justify-center rounded-ui-control border border-solid border-ui-border px-1 py-2 text-center text-sm leading-snug text-balance hover:bg-ui-primary/5 has-checked:border-ui-primary has-checked:bg-ui-primary/10 has-checked:font-bold has-checked:text-ui-primary has-focus-visible:outline-2 has-focus-visible:outline-offset-1 has-focus-visible:outline-ui-focus forced-colors:has-checked:underline"
+              >
                 <input
-                  className="size-4 accent-ui-primary"
+                  className="absolute inset-0 m-0 size-full cursor-pointer opacity-0"
                   type="radio"
                   name="kind"
                   value={kind}
@@ -398,21 +526,7 @@ export function StudyMistakes({
             ))}
           </fieldset>
 
-          <label
-            htmlFor="mistake-date"
-            className="flex min-w-0 items-center justify-between gap-2 border-t border-ui-border pt-1"
-          >
-            <span className="font-semibold">Date</span>
-
-            <Input
-              id="mistake-date"
-              className="w-auto! min-w-0 border-transparent! bg-transparent! px-1!"
-              type="date"
-              name="date"
-              required
-              defaultValue={getLocalReviewDate(new Date())}
-            />
-          </label>
+          <MistakeDate />
 
           {failedSave === draft.id && (
             <p
