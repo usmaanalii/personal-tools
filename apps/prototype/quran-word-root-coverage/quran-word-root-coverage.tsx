@@ -174,7 +174,7 @@ export default function QuranWordRootCoverage() {
         match through a lemma or root. Distinct roots use direct root indexes.
       </p>
 
-      <ul className="space-y-2 pl-5 text-sm">
+      <ul className="space-y-2 pl-5 text-sm text-balance">
         <li>
           <a href={`${import.meta.env.BASE_URL}quran-data/NOTICE.txt`}>
             Quranic Arabic Corpus 0.4 and Tanzil 1.0.2 notices

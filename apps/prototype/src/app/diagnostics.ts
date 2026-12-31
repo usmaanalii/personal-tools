@@ -18,23 +18,45 @@ function getTool() {
   return tool?.replaceAll('/', '-') || 'prototype'
 }
 
-function buildFailure(reason: Reason) {
-  const reference = crypto.randomUUID()
-  const summary = [
-    'Local only',
-    `Reference ${reference}`,
-    `UTC ${new Date().toISOString()}`,
-    `Tool ${getTool()}`,
-    `Operation ${operations[reason]}`,
-    `Reason ${reason}`,
-    `Environment ${__PROTOTYPE_ENVIRONMENT__}`,
-    `Build ${__PROTOTYPE_BUILD__}`,
-  ].join('\n')
+export function startDiagnostic() {
+  try {
+    const reference = crypto.randomUUID()
+    const tool = getTool()
 
-  return { reason, reference: reference.slice(0, 8), summary }
+    return {
+      reference: reference.slice(0, 8),
+      header: [
+        'Local only',
+        `Reference ${reference}`,
+        `UTC ${new Date().toISOString()}`,
+        `Tool ${tool}`,
+      ],
+      footer: [
+        `Environment ${__PROTOTYPE_ENVIRONMENT__}`,
+        `Build ${__PROTOTYPE_BUILD__}`,
+      ],
+    }
+  } catch {
+    return undefined
+  }
 }
 
-export type ToolFailure = ReturnType<typeof buildFailure>
+function buildFailure(reason: Reason) {
+  const context = startDiagnostic()
+
+  if (!context) return null
+
+  const summary = [
+    ...context.header,
+    `Operation ${operations[reason]}`,
+    `Reason ${reason}`,
+    ...context.footer,
+  ].join('\n')
+
+  return { reason, reference: context.reference, summary }
+}
+
+export type ToolFailure = NonNullable<ReturnType<typeof buildFailure>>
 
 function isExpected(error: object) {
   if (

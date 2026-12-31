@@ -45,6 +45,21 @@ test('records the Quran reader version as verified after hosted smoke', async ()
   ])
 })
 
+test('retains the original deployment for an unchanged verified Reader version', async () => {
+  const { calls, io } = buildReleaseIo({
+    version: async () => 7,
+    deploy: async () => true,
+  })
+
+  await releaseBackend(config, io)
+
+  assert.deepEqual(calls, [
+    'current',
+    'smoke',
+    'quran-reader@7: verified unchanged bundle, retain earlier deployment',
+  ])
+})
+
 test('rejects an unavailable function version after deployment', async () => {
   const { calls, io } = buildReleaseIo({ version: async () => undefined })
   await assert.rejects(

@@ -30,6 +30,20 @@
         "files": ["tests/catalogue/recognition.e2e.ts"],
         "createdAt": "2026-12-31T09:01:01.796Z",
         "reason": "Synthetic orange on the top 35% of a glyph tests Tashkeel recognition on a reduced page."
+      },
+      {
+        "rule": "overused-font",
+        "value": "geist",
+        "files": ["quran-vocabulary-tracker/vocabulary-type.css"],
+        "createdAt": "2026-12-31T09:25:52.854Z",
+        "reason": "Vocabulary v2 uses Geist for interface text by design. Printed Quran pages keep their own fonts."
+      },
+      {
+        "rule": "design-system-color",
+        "value": "rgb(0, 0, 0)",
+        "files": ["privacy/index.html", "terms/index.html"],
+        "createdAt": "2026-12-31T09:25:52.889Z",
+        "reason": "The source scan sees browser default black before Tailwind loads. The built policy headings inherit the approved ink colour."
       }
     ]
   }

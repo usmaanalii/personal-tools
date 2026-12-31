@@ -6,7 +6,7 @@
 
 | Scope         | Commands from the root                                                                                                             |
 | ------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| Prototype     | `pnpm test`, `pnpm typecheck`, `pnpm build`, `pnpm test:e2e`                                                                       |
+| Prototype     | `pnpm test`, `pnpm typecheck`, `pnpm build`, `pnpm test:e2e`, `pnpm scan:design`                                                   |
 | Next.js       | `pnpm check:next`, `pnpm --filter next-vercel-supabase-app test:e2e`                                                               |
 | Workspace     | `pnpm test:all`, `pnpm typecheck:all`, `pnpm build:all`, `pnpm test:e2e:all`                                                       |
 | Backend       | `pnpm test:functions`, `pnpm test:functions:api`, [Deno and database checks](../supabase/functions/README.md#tests)                |

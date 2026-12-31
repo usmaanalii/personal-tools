@@ -36,10 +36,7 @@ export default function QuranReader({
   if (state.status === 'loading') return <ReaderLoading toolbar={toolbar} />
   if (state.status === 'error')
     return (
-      <ReaderLoading
-        failure={{ message: state.message, onRetry: retry }}
-        toolbar={toolbar}
-      />
+      <ReaderLoading failure={{ ...state, onRetry: retry }} toolbar={toolbar} />
     )
   return <Reader chapters={state.chapters} toolbar={toolbar} />
 }

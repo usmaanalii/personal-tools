@@ -98,6 +98,7 @@ export default function VocabularySearch() {
       {state.status === 'error' && (
         <ChapterRequestStatus
           message={state.message}
+          diagnostic={state.diagnostic}
           failed
           onRetry={() => {
             heading.current?.focus()

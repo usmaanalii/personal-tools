@@ -38,7 +38,7 @@ it.each([
   ['quran-vocabulary-tracker', 'Couldn’t load the tracker'],
   ['hifdh-companion', 'Couldn’t load practice'],
   ['quran-translation-grammar', 'Couldn’t load Quran Word Sources'],
-  ['qul-resource-browser', 'Couldn’t load the resource browser'],
+  ['qul-resource-browser', 'Couldn’t load QUL Explorer'],
   ['quran-com-content-explorer', 'Couldn’t load the explorer'],
   ['digitalkhatt', 'Couldn’t load DigitalKhatt'],
   ['tilawa-lab', 'Couldn’t load practice'],

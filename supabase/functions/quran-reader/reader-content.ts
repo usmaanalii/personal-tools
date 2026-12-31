@@ -12,6 +12,15 @@ import type {
 import type { WordReference } from '../../../packages/api-contracts/src/quran-word-details.ts'
 
 export class ReaderContentNotFound extends Error {}
+export class ReaderHttpError extends Error {
+  readonly status: number
+
+  constructor(status: number) {
+    super()
+    this.status = status
+  }
+}
+
 export class ReaderRateLimited extends Error {
   readonly seconds: number
 

@@ -10,7 +10,7 @@ To save the whole collection on iPhone, open [Prototype home](https://usmaanalii
 | ------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- | ----------------------------------------------------------------------- |
 | <img src="src/app/logos/page.svg" width="22" height="22" alt="" align="absmiddle"> [Mushaf Reader](mushaf-reader/README.md)                             | Read a printed page and identify a word.            | [Page assets](../../docs/prototype/mushaf.md)                           |
 | <img src="src/app/logos/vocabulary.svg" width="22" height="22" alt="" align="absmiddle"> [Quran Vocabulary Tracker](quran-vocabulary-tracker/README.md) | Look up a word and review saved vocabulary.         | [Learning](../../docs/prototype/vocabulary.md)                          |
-| <img src="src/app/logos/companion.svg" width="22" height="22" alt="" align="absmiddle"> [Hifdh Companion](hifdh-companion/README.md)                    | Recite with timed hints and review assisted words.  | [Offline setup](hifdh-companion/README.md#prepare-a-passage)            |
+| <img src="src/app/logos/companion.svg" width="22" height="22" alt="" align="absmiddle"> [Hifdh Companion](hifdh-companion/README.md)                    | Compare full reads and practise flagged pages.      | [Offline setup](hifdh-companion/README.md#prepare-a-passage)            |
 | <img src="src/app/logos/recitation.svg" width="22" height="22" alt="" align="absmiddle"> [Hifz Revision Planner](hifz-revision-planner/README.md)       | Schedule a passage and record a reading.            | [Scheduling](../../docs/prototype/recitation.md)                        |
 | <img src="src/app/logos/listening.svg" width="22" height="22" alt="" align="absmiddle"> [Recitation Library](recitation-library/README.md)              | Find recordings by aayah, words or reciter.         | [Import a Voice Memo](recitation-library/README.md#import-a-voice-memo) |
 | <img src="src/app/logos/library.svg" width="22" height="22" alt="" align="absmiddle"> [Quran Questions & Recall](quran-questions-recall/README.md)      | Save questions, practise recall and track mistakes. | [Storage and behaviour](quran-questions-recall/reference.md)            |
@@ -117,10 +117,44 @@ Use the [route structure guide](../../docs/application-architecture.md#prototype
 | `pnpm typecheck`                        | Browser code, scripts and Playwright. Use `pnpm typecheck:all` for shared stories and Next.js too.                                                                                                                                                 |
 | `pnpm --filter prototype build:preview` | Local assets and notices. Use `pnpm build` for the standalone build with [publication checks](../../supabase/functions/quran-reader/assets/data/quran/README.md#publication-status).                                                               |
 | `pnpm test:e2e`                         | [Desktop and mobile journeys](tests/prototypes/quran/) through a preview build on port 5173. Deno 2.9.6 runs the [local dictionary service](tests/infrastructure/serve-reader.mjs) on port 8000 with pinned data. Provider responses are fixtures. |
+| `pnpm scan:design`                      | Run just the [rendered Impeccable scans](#rendered-impeccable-scans) against the same local preview.                                                                                                                                               |
+| `pnpm scan:design:linux`                | [Scan a committed preview in Linux Chromium](#linux-scan-before-push) with Docker.                                                                                                                                                                 |
 
 To inspect an existing build, run `pnpm --filter prototype serve:dist` on port 5173 or `pnpm --filter prototype serve:catalogue` on port 5174. Both use the [shared Pages preview server](../../docs/scripts.md#local-builds-and-checks) under `/personal-tools/`.
 
 Install Chromium with `pnpm --filter prototype exec playwright install --with-deps chromium`. Stop any server on the test ports. Run the [combined Pages checks](../../.github/workflows/README.md#combined-pages-artifact-and-storybook) separately because they share port 5173 and the app build directory. For fixture checks, build with `VITE_SUPABASE_URL=https://prototype.example` and `VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_fixture`. Never publish a fixture build.
+
+### Rendered Impeccable scans
+
+Each Prototype browser project runs its scan before the journeys. Desktop uses 1440 × 900 and mobile uses 390 × 844. Run `pnpm scan:design` from the repository root for both sizes without the journeys. It uses the same Chromium, Deno and free ports as `pnpm test:e2e`.
+
+Impeccable opens each built page as a guest, including nested routes and both policies with sample contact details. It sees the initial view. Open menus, signed-in states and later steps still need journey checks.
+
+After a successful Pages deployment, [Review live Impeccable findings](../../.github/workflows/pages-hosted.yml) runs alongside the required browser checks. It reads the same [page entries](page-entries.ts) as Vite and uses the published URL. To repeat the live scan from the repository root with Chromium installed, run
+
+```sh
+PLAYWRIGHT_BASE_URL=https://usmaanalii.github.io/personal-tools/ pnpm scan:design --config playwright.hosted-design.config.ts
+```
+
+Include the trailing slash. The command includes both policies by default. For a deployment without them, set `VITE_PROTOTYPE_POLICY_EFFECTIVE_DATE` to an empty string. CI supplies the release setting.
+
+The console and hosted job summary list **New** findings first. Review these on the rendered page. **Known** findings include the reason for keeping the design. The [reviewed exceptions](tests/infrastructure/design-scan.ts) match the route, viewport, rule, severity, selector and exact detector evidence. A changed measurement goes back to review. A warning can appear at one size or both, so compare the evidence as well as the count.
+
+If a hosted typography warning doesn't reproduce locally, check the same route and viewport in Linux Chromium before dismissing it. System fonts can produce different line breaks at the same width.
+
+Open the local Playwright report or look under `apps/prototype/test-results/` for `impeccable-<width>x<height>.json`. The hosted workflow saves both reports in the `impeccable-pages-<attempt>` artifact for seven days. Findings are advisory. A scanner failure skips the local journey scan with a warning, fails the standalone command and marks the hosted report incomplete.
+
+The [source exceptions](.impeccable/config.json) cover [Vocabulary’s approved Geist interface](quran-vocabulary-tracker/design-history/quran-vocabulary-v2/decision.md) and the default black reported before Tailwind styles the Privacy and Terms headings. The rendered URLs still receive the full check.
+
+#### Linux scan before push
+
+Start a local Docker engine and run `pnpm hooks:install` once from the repository root. The [pre-push hook](../../.githooks/pre-push) checks the commit going to `main` when the [verification rules](../../scripts/release-shared/verification-inputs.mjs) select Prototype. It skips other branches and recognised documentation-only changes. Git waits for the report. New findings and incomplete scans both allow the push.
+
+Run `pnpm scan:design:linux` to scan `HEAD` or pass a trusted commit, for example `pnpm scan:design:linux 77dd3a56`. Staged and unstaged edits stay out of the preview. The command prints **New** and **Known** findings at both sizes and exits non-zero if the scan cannot finish.
+
+Docker downloads the browser image and locked dependencies on the first run. The preview builds and runs offline with sample settings and no host ports or checkout mounts. The scan uses the local Docker socket. If the default socket is missing on macOS, it can use a running Colima instance. Set `DOCKER_CONTEXT` to select a local engine explicitly.
+
+Keep the hosted check for the published build. Fonts and available data can differ from the local preview.
 
 ## Deployment
 
@@ -164,6 +198,8 @@ Set the [browser URL and publishable key](#development) for `personal-tools-qa` 
 Use the stable branch link in the Vercel bot's **Ready** row. On the first build, wait for [Sync Supabase QA access](../../.github/workflows/README.md#supabase-qa-preview-access) to register that exact origin for the QA Reader and its [sign-in callback](../../docs/prototype/accounts.md#sign-in-and-callbacks). Vercel can report Ready before this finishes. A deployment-specific URL can load the UI without having backend access.
 
 During a rebuild, the previous deployment can keep QA access at the same branch URL. Check the deployed commit before reviewing new changes. Closing or merging the PR removes the origin and callback.
+
+Quran Vocabulary Tracker learning needs a separate [branch opt-in](../../docs/operations/vocabulary-previews.md#enable-one-preview). Keep it off unless the review needs account learning. Check the origin and the branch flag after closing the PR. Older flags without an ownership note need manual review.
 
 Before reporting backend readiness, open `/quran-word-root-coverage/` on the branch URL. Under **Lookup**, choose **Word form**, search for `أظلم` and check for 17 Corpus occurrences starting at 2:20, word 11. Confirm the request goes to `bponobzvbmaxxawybiac.supabase.co`. Check sign-in separately when needed. A registered callback alone cannot enable an OAuth provider or mail delivery.
 

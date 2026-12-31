@@ -114,6 +114,7 @@ function mockHostedResponsesAndGetRoutes(t, overrides = {}) {
       { error: 'Invalid content request.' },
     ],
     '/quran-reader/v3/chapters/115/verses': [400, { code: 'INVALID_QUERY' }],
+    '/quran-reader/v3/chapters?invalid=1': [400, { code: 'INVALID_QUERY' }],
     ...overrides,
   }
   const v3 = {
@@ -187,9 +188,18 @@ function mockHostedResponsesAndGetRoutes(t, overrides = {}) {
         request.headers.get('origin') === null
       if (!serverCaller) assert.equal(request.headers.get('origin'), origin)
       const [status, body] = routes[route]
+      const chapter = url.pathname.endsWith('/quran-reader/v3/chapters')
+
       return HttpResponse.json(body, {
         status,
-        headers: serverCaller ? {} : cors,
+        headers: {
+          ...(!serverCaller && cors),
+          ...(chapter && { 'X-Request-Id': crypto.randomUUID() }),
+          ...(chapter &&
+            !serverCaller && {
+              'Access-Control-Expose-Headers': 'X-Request-Id',
+            }),
+        },
       })
     }),
   )
@@ -197,6 +207,38 @@ function mockHostedResponsesAndGetRoutes(t, overrides = {}) {
   t.after(() => server.close())
 
   return Object.keys(routes)
+}
+
+for (const [status, label, header] of [
+  [200, 'Quran v3 chapters', 'X-Request-Id'],
+  [400, 'Quran chapter query rejection', 'Access-Control-Expose-Headers'],
+]) {
+  test(`fails Reader smoke when the ${status} chapter response lacks ${header}`, async (t) => {
+    mockHostedResponsesAndGetRoutes(t)
+
+    const probe = async (url, options) => {
+      const response = await fetch(url, options)
+
+      if (
+        !url.pathname.endsWith('/v3/chapters') ||
+        options.headers.Origin !== origin ||
+        response.status !== status
+      )
+        return response
+
+      const headers = new Headers(response.headers)
+      headers.delete(header)
+
+      return new Response(response.body, { headers, status })
+    }
+
+    await assert.rejects(
+      verifyHostedFunction('quran-reader', publicUrl, probe),
+      {
+        message: `Hosted smoke failed: ${label}`,
+      },
+    )
+  })
 }
 
 test('fails Reader smoke when a retired chapter route still serves its old response', async (t) => {
@@ -260,6 +302,7 @@ test('records and requests only the Quran reader checks against the configured S
     'Quran invalid chapter',
     'Quran disallowed origin',
     'Quran v3 chapters',
+    'Quran chapter query rejection',
     'Quran v3 verses and morphology',
     'Quran v3 search',
     'Quran v3 word and root coverage',

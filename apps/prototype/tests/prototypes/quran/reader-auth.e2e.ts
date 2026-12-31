@@ -194,6 +194,18 @@ test('fits a long account name on a narrow screen and restores the guest menu on
   await expect(page.getByRole('link', { name: 'Profile' })).toHaveCount(0)
 })
 
+for (const route of ['sign-in', 'profile']) {
+  test(`uses pretty wrapping for the email guidance on ${route}`, async ({
+    page,
+  }) => {
+    await page.goto(`${route}/`)
+
+    await expect(
+      page.getByText(/If you use the same verified address/),
+    ).toHaveCSS('text-wrap-style', 'pretty')
+  })
+}
+
 test('returns to the reader from an email link opened in the same browser', async ({
   page,
   baseURL,

@@ -40,6 +40,10 @@ Keep handled failures beside the feature that understands them. A feature such a
 
 The owner approved local processing only for [#316](https://github.com/usmaanalii/personal-tools/issues/316). All environments keep the report in page memory with no telemetry, queue or persistent identifier. **Copy diagnostics** writes plain text to the system clipboard only on request. If that fails, the same text is selectable. A clipboard copy can outlive the page. There is no server lookup by reference.
 
+[Chapter loading](../apps/prototype/src/features/quran/chapter-failure.ts) has one local reference per attempt. A failed attempt keeps the reason, status (or `unknown`) and the milestones reached in order (`started`, `requested`, `responded`, `decoded`). The only response values it can add are a UUID v4 from `X-Request-Id` and a recognised problem code matching the HTTP status. The server generates that separate [request ID](architecture/edge-function-contracts.md#chapters-and-verses). The client never sends the local reference. Retry clears the previous report. Caller cancellation leaves no incident.
+
+When chapter loading fails in Vocabulary’s Surahs, Search or Find views, the Reader panel or Recitation Library, choose **Copy diagnostics** before retrying. If clipboard access fails, select the text below the button. The short reference identifies the local report. Only the full `Request` field can [match a Reader failure](../supabase/functions/quran-reader/README.md#trace-a-chapter-failure). A 503 alone cannot tell you whether Reader is misconfigured. Optional background lookups stay silent.
+
 The [privacy policy](../apps/prototype/privacy/index.html) describes hosting and operational logs separately. No change to that notice or to consent is proposed for local copy. Before introducing any external reporting, obtain separate owner approval and review the provider, fields, retention, notice and consent, including the existing commitment on sensitive information.
 
 ### Prototype route structure
