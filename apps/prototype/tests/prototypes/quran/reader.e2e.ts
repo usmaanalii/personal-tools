@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 import { mockQuranContent } from './content-fixture'
 
-test('opens Quran Translation & Grammar from the homepage by keyboard', async ({
+test('opens Quran Word Sources by keyboard and keeps search accessible after reload', async ({
   page,
 }) => {
   await mockQuranContent(page)
@@ -39,46 +39,87 @@ test('opens Quran Translation & Grammar from the homepage by keyboard', async ({
   await page.keyboard.press('Escape')
   await expect(pageMenu).toBeFocused()
 
-  const prototypes = page.getByRole('navigation', { name: 'Prototypes' })
-  const reader = prototypes.getByRole('link', {
-    name: /^Quran Translation & Grammar /,
+  const investigations = page.getByRole('navigation', {
+    name: 'Technology investigations',
+  })
+  const sources = investigations.getByRole('link', {
+    name: /Quran Word Sources/,
   })
 
-  for (const link of await prototypes.getByRole('link').all()) {
+  for (const link of await page
+    .getByRole('navigation')
+    .getByRole('link')
+    .all()) {
     await page.keyboard.press('Tab')
     await expect(link).toBeFocused()
 
-    if (await link.and(reader).count()) break
+    if (await link.and(sources).count()) break
   }
 
-  await expect(reader).toBeFocused()
+  await expect(sources).toBeFocused()
   await page.keyboard.press('Enter')
-  await expect(page.getByRole('heading', { name: 'Al-Fātiḥah' })).toBeVisible()
   await expect(page).toHaveURL(/\/quran-translation-grammar\/$/)
-  await expect(page).toHaveTitle('Quran Translation & Grammar')
-  await expect(page.getByRole('article').first()).toBeVisible()
+  await expect(page).toHaveTitle('Quran Word Sources')
+  const field = page.getByRole('textbox', { name: 'Arabic word' })
+  await expect(field).toBeVisible()
   await page.reload()
-  await expect(page.getByRole('article').first()).toBeVisible()
-  await page.getByRole('button', { name: 'Chapters' }).click()
-  await page.goBack()
-  await expect(page.getByRole('heading', { name: 'Prototypes' })).toBeVisible()
-  await page.goForward()
+  await expect(field).toBeVisible()
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+
+  await field.fill('بِسْمِ')
+  await field.press('Enter')
+
+  await expect(page.getByText('Stem · Noun')).toBeVisible()
   await expect(
-    page.getByRole('button', { name: 'Read', pressed: true }),
-  ).toBeVisible()
+    page.getByRole('combobox', { name: 'Occurrences of بِسْمِ' }),
+  ).toHaveValue('1:1:1')
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+})
 
-  const dimensions = await page.evaluate(() => ({
-    viewport: document.documentElement.clientWidth,
-    content: document.documentElement.scrollWidth,
-  }))
-  expect(dimensions.content).toBeLessThanOrEqual(dimensions.viewport)
+test('keeps an English translation and Arabic tafsir readable with enlarged text on a narrow screen', async ({
+  page,
+}) => {
+  await mockQuranContent(page)
+  await page.route('**/quran-com-content-explorer/study?*', (route) => {
+    const params = new URL(route.request().url()).searchParams
+    const view = params.get('view')
 
-  // Browser risk: generated styles must keep the whole reader, including verse content, accessible.
-  // Open word details retain their separate modal lifecycle and accessibility check.
-  const accessibility = await new AxeBuilder({ page }).analyze()
-  expect(accessibility.violations).toEqual([])
+    return route.fulfill({
+      json: {
+        view,
+        ayah: params.get('ayah'),
+        path: 'study',
+        environment: 'prelive',
+        items: [
+          view === '20'
+            ? {
+                id: view,
+                title: 'Saheeh International',
+                lang: 'en',
+                text: 'Sample translation',
+              }
+            : { id: view, title: 'ابن كثير', lang: 'ar', text: 'نص تجريبي' },
+        ],
+      },
+    })
+  })
 
-  await page.getByRole('button', { name: 'Chapters' }).click()
-  await expect(page.getByRole('heading', { name: /^Chapters/ })).toBeFocused()
+  await page.setViewportSize({ width: 320, height: 720 })
+  await page.goto('./quran-translation-grammar/')
+  await page.addStyleTag({ content: 'html { font-size: 200% }' })
+  await page.getByRole('button', { name: 'Try بسم' }).click()
+  await page.getByText('Translations and tafsir').click()
+  await page.getByRole('combobox', { name: 'Translation' }).selectOption('20')
+  await page.getByRole('combobox', { name: 'Tafsir' }).selectOption('14')
+
+  await expect(page.getByText('Sample translation')).toBeVisible()
+  await expect(page.getByText('نص تجريبي')).toBeVisible()
+  expect(
+    await page.evaluate(
+      () =>
+        document.documentElement.scrollWidth <=
+        document.documentElement.clientWidth,
+    ),
+  ).toBe(true)
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
 })

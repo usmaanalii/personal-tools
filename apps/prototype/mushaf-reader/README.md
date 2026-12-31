@@ -7,6 +7,7 @@
 1. Sign in. Tap the margin, open **Profile** and find **Reading**.
 2. Choose **QUL 1405H**, **QUL 1421H** or **Quran Foundation 1441H**. This edition also applies to Vocabulary, Quran Questions & Recall and new Hifz Revision Planner entries. Guests and accounts without a saved edition use QUL 1405H.
 3. Under **Default reading layout**, choose **Strict Mushaf** or **Adaptive**. Tap **Save** and wait for **Reading settings saved.** Mushaf Reader and Vocabulary Tracker follow this layout unless you choose a different one in that reader.
+4. Under **Translation and tafsir**, choose a translation, a tafsir or both. Tap **Save**. Mushaf Reader and Quran Word Sources share these defaults. Choose **None** to clear either one.
 
 ![Profile after saving a reading preference on a sample account](screenshots/profile.png)
 
@@ -43,6 +44,14 @@ Use **Back** or **Forward** to revisit a page. If the focused control disappears
 2. Read the strip at the bottom. `2:120:1` means Surah 2, aayah 120, word 1. Tap the word again to clear the selection.
 
 ![The highlighted first word and its reference 2:120:1](screenshots/selected.png)
+
+## Read a translation or tafsir
+
+1. On page 1, tap **بِسْمِ**. Tap **Translation and tafsir** beside the word reference to open the sources for aayah 1:1. Your saved works appear here. Guests and readers without defaults can choose a work in the panel.
+2. Choose a different work to replace one, or tap **Add translation** or **Add tafsir** to compare works. Choose **None** to remove a work. These changes apply only while the panel is open.
+3. Tap **×** or press **Escape** to return to the highlighted word. Close the word strip to resume reading.
+
+![Saheeh International and المیسر open together for Al-Fātiḥah 1:1](screenshots/aayah-sources.png)
 
 ## Share a page or save a question
 

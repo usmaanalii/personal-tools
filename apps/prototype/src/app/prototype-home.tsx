@@ -14,13 +14,6 @@ const destinations = [
       'Read the Quran page by page and select a word to see its reference.',
   },
   {
-    path: 'quran-translation-grammar/',
-    logo: 'translation',
-    title: 'Quran Translation & Grammar',
-    description:
-      'Read English translations and explore the grammar of individual Arabic words.',
-  },
-  {
     path: 'quran-vocabulary-tracker/',
     logo: 'vocabulary',
     title: 'Quran Vocabulary Tracker',
@@ -57,6 +50,13 @@ const destinations = [
 
 const investigations = [
   {
+    path: 'quran-translation-grammar/',
+    logo: 'translation',
+    title: 'Quran Word Sources',
+    description:
+      'Look up an Arabic word and compare grammar, dictionaries, translations and tafsir.',
+  },
+  {
     path: 'tilawa-lab/',
     logo: 'tilawa',
     title: 'Tilawa Lab',
@@ -83,9 +83,6 @@ const investigations = [
     title: 'QUL Explorer',
     description: 'Explore Arabic and English QUL resources from a Mushaf page.',
   },
-] as const
-
-const tools = [
   {
     path: 'quran-word-root-coverage/',
     logo: 'coverage',
@@ -93,20 +90,38 @@ const tools = [
     description:
       'Look up Arabic words and roots and compare dictionary matches.',
   },
+] as const
+
+const platformExperiments = [
+  {
+    href: 'https://next-vercel-supabase-app.vercel.app/',
+    logo: 'connection',
+    title: 'Next.js connection lab',
+    description: 'Check the connection from Next.js on Vercel to Supabase.',
+  },
+] as const
+
+const developerResources = [
   {
     path: 'storybook/',
+    logo: 'storybook',
     title: 'Storybook',
     description: 'Explore components, themes and design decisions.',
+  },
+  {
+    path: 'api-docs/',
+    logo: 'apiDocs',
+    title: 'API documentation',
+    description: 'Browse API endpoints, requests and responses.',
   },
 ] as const
 
 export function getPrototypeTool(pathname: string) {
   const path = getPrototypePathname(pathname)
-  const tool = [...destinations, ...investigations, ...tools].find((entry) =>
+
+  return [...destinations, ...investigations].find((entry) =>
     path.startsWith(basePath + entry.path),
   )
-
-  return tool && 'logo' in tool ? tool : undefined
 }
 
 export function PrototypeHome() {
@@ -133,7 +148,8 @@ export function PrototypeHome() {
         {[
           { name: 'Prototypes', links: destinations },
           { name: 'Technology investigations', links: investigations },
-          { name: 'Developer tools', links: tools },
+          { name: 'Platform experiments', links: platformExperiments },
+          { name: 'Developer resources', links: developerResources },
         ].map(({ name, links }) => (
           <nav className="grid gap-4" key={name} aria-label={name}>
             {name !== 'Prototypes' && (
@@ -144,17 +160,19 @@ export function PrototypeHome() {
 
             {links.map((destination) => (
               <a
-                key={destination.path}
-                className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 rounded-ui-card border border-solid border-ui-border bg-ui-surface p-6 text-ui-foreground no-underline shadow-ui-card transition-colors hover:border-ui-primary hover:bg-ui-background focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-ui-focus max-sm:has-[img]:gap-2 max-sm:has-[img]:p-4.5"
-                href={`${basePath}${destination.path}`}
+                key={destination.title}
+                className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 rounded-ui-card border border-solid border-ui-border bg-ui-surface p-6 text-ui-foreground no-underline shadow-ui-card transition-colors hover:border-ui-primary hover:bg-ui-background focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-ui-focus max-sm:gap-2 max-sm:p-4.5"
+                href={
+                  'path' in destination
+                    ? `${basePath}${destination.path}`
+                    : destination.href
+                }
               >
                 <span className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-y-2">
-                  {'logo' in destination && (
-                    <PrototypeLogo
-                      name={destination.logo}
-                      className="me-2.5 size-9 sm:row-span-2 sm:me-4 sm:size-13"
-                    />
-                  )}
+                  <PrototypeLogo
+                    name={destination.logo}
+                    className="me-2.5 size-9 sm:row-span-2 sm:me-4 sm:size-13"
+                  />
 
                   <strong className="col-start-2 text-sm font-semibold sm:text-base">
                     {destination.title}
@@ -175,22 +193,12 @@ export function PrototypeHome() {
 
         {import.meta.env.VITE_PROTOTYPE_POLICY_EFFECTIVE_DATE && (
           <nav
-            className="mt-8 flex flex-wrap gap-x-6 gap-y-2"
+            className="mt-8 flex flex-wrap gap-x-6 gap-y-2 *:inline-flex *:min-h-11 *:items-center *:text-ui-foreground *:underline *:focus-visible:outline-3 *:focus-visible:outline-offset-3 *:focus-visible:outline-ui-focus"
             aria-label="Policies"
           >
-            <a
-              href={`${basePath}privacy/`}
-              className="text-ui-foreground underline"
-            >
-              Privacy Policy
-            </a>
+            <a href={`${basePath}privacy/`}>Privacy Policy</a>
 
-            <a
-              href={`${basePath}terms/`}
-              className="text-ui-foreground underline"
-            >
-              Terms of Use
-            </a>
+            <a href={`${basePath}terms/`}>Terms of Use</a>
           </nav>
         )}
       </div>

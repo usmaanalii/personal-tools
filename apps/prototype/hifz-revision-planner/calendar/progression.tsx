@@ -1,3 +1,4 @@
+import { BookDetails } from '../book-details'
 import { useRevisionDay } from '../revision-deadline'
 import { formatBookDate } from '../book-date'
 import {
@@ -293,7 +294,7 @@ function Progression({
         </SurahRows>
       </table>
 
-      <details className={bookSection}>
+      <BookDetails section="compare" className={bookSection}>
         <summary className={sectionSummary}>Compare stages</summary>
 
         <section
@@ -388,7 +389,7 @@ function Progression({
             </SurahRows>
           </table>
         </section>
-      </details>
+      </BookDetails>
 
       <DialogRoot open={open} onOpenChange={setOpen}>
         <DialogContent

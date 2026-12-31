@@ -15,12 +15,14 @@ function focusHeading(heading: HTMLHeadingElement | null) {
 export function WordSheet({
   word,
   title,
+  action,
   preview,
   onClose,
   children,
 }: {
   readonly word: MushafWordActivation
   readonly title: string
+  readonly action?: ReactNode
   readonly preview?: string
   readonly onClose: () => void
   readonly children: ReactNode
@@ -40,7 +42,9 @@ export function WordSheet({
         }}
         className={`m-0! max-h-[46dvh]! w-full! rounded-none! px-3 pb-3 shadow-none! **:box-border lg:inset-y-0! lg:right-0! lg:left-auto! lg:my-auto! lg:max-h-[90dvh]! lg:w-[min(26rem,calc(50vw-18rem))]! ${above ? 'bottom-auto!' : 'top-auto!'}`}
       >
-        <div className="sticky top-0 z-10 flex items-center justify-between bg-ui-surface text-ui-primary">
+        <div
+          className={`sticky top-0 z-10 flex items-center justify-between bg-ui-surface ${action ? 'pt-2 pb-1 text-ui-foreground [&>h2]:text-2xl' : 'text-ui-primary'}`}
+        >
           <DialogTitle
             key={`title-${title}`}
             tabIndex={-1}
@@ -61,12 +65,14 @@ export function WordSheet({
             </h3>
           )}
 
-          <DialogClose asChild>
-            <IconButton
-              icon="close"
-              label={preview === undefined ? 'Close study' : 'Close preview'}
-            />
-          </DialogClose>
+          {action ?? (
+            <DialogClose asChild>
+              <IconButton
+                icon="close"
+                label={preview === undefined ? 'Close study' : 'Close preview'}
+              />
+            </DialogClose>
+          )}
         </div>
 
         {children}

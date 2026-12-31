@@ -1,4 +1,4 @@
-import { act, renderHook, screen } from '@testing-library/react'
+import { act, renderHook, screen, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { expect, it, vi } from 'vitest'
 import { server } from '../src/test-server'
@@ -39,18 +39,36 @@ it('keeps Monday open past midnight and saves the actual Tuesday time against Mo
   expect(screen.getByText('Mon 21 Dec 2026')).toBeVisible()
   await user.click(screen.getByRole('button', { name: 'Just now' }))
   await user.click(screen.getByRole('button', { name: /Complete Page 2/ }))
-  expect(await screen.findByText('Scheduled · 1 of 1')).toBeVisible()
-  expect(screen.getByText('Completed today')).toBeVisible()
+  const yesterday = await screen.findByText('Completed yesterday')
+  expect(screen.getByText('Scheduled · 0 of 1')).toBeVisible()
+  expect(screen.getByText('Tue 22 Dec 2026')).toBeVisible()
+  expect(
+    screen.getByRole('button', {
+      name: 'Sunrise settings, due by Wed 6:00 am',
+    }),
+  ).toBeVisible()
+  expect(
+    screen.getByRole('form', { name: /scheduled 2026-12-22/ }),
+  ).toBeVisible()
+  expect(screen.queryByText('Completed today')).toBeNull()
+  await user.click(yesterday)
+  expect(await screen.findByText('01:00 · Due 21 Dec')).toBeVisible()
   expect(completions[0]).toMatchObject({
     scheduled_date: '2026-12-21',
     completed_date: '2026-12-22',
     recited_at: new Date('2026-12-22T01:00:00').toISOString(),
   })
+  resume('2026-12-22T01:15:00')
+  await user.click(screen.getByRole('button', { name: 'Just now' }))
+  await user.click(screen.getByRole('button', { name: /Complete Page 2/ }))
+  const today = (await screen.findByText('Completed today')).closest('details')
+  if (!today) throw new Error('Missing completed readings')
+  expect(within(today).getByText('01:15')).toBeVisible()
+  expect(within(today).queryByText(/01:00/)).toBeNull()
   resume('2026-12-22T06:00:00')
-  expect(
-    screen.getByRole('form', { name: /scheduled 2026-12-22/ }),
-  ).toBeVisible()
-  expect(screen.queryByText('Completed today')).toBeNull()
+  expect(screen.getByText('Scheduled · 1 of 1')).toBeVisible()
+  expect(yesterday).toBeVisible()
+  expect(within(today).getByText('01:15')).toBeVisible()
 })
 
 it('moves an unfinished reading to overdue at the cutoff and keeps its draft', async () => {
@@ -111,4 +129,40 @@ it('updates an open book at the cutoff without a focus event', () => {
   } finally {
     vi.useRealTimers()
   }
+})
+
+it('keeps partial work due, then advances on the last untimed reading despite an older backlog', async () => {
+  setToday('2026-12-22')
+  vi.setSystemTime(new Date('2026-12-22T01:00:00'))
+  const completions: Reading[] = []
+  const first = buildBookPage({
+    start_date: '2026-12-19',
+    completions: [
+      {
+        scheduled_date: '2026-12-21',
+        completed_date: '2026-12-21',
+        mistakes: 0,
+      },
+    ],
+  })
+  server.use(
+    http.get(endpoint, () =>
+      bookResponse([first, buildBookPage({ completions })]),
+    ),
+    http.post(
+      `${backend}/rest/v1/prototype_hifz_completions`,
+      async ({ request }) => {
+        completions.push(completion.parse(await request.json()))
+        return new HttpResponse(null, { status: 201 })
+      },
+    ),
+  )
+  const { user } = openBook()
+  expect(await screen.findByText('Scheduled · 1 of 2')).toBeVisible()
+  await user.click(screen.getByRole('button', { name: /Complete Page 2/ }))
+  expect(await screen.findByText('Scheduled · 0 of 2')).toBeVisible()
+  const yesterday = screen.getByText('Completed yesterday').closest('summary')
+  expect(yesterday).toHaveTextContent('2 readings')
+  expect(screen.queryByText('Completed today')).toBeNull()
+  expect(screen.getByText('Overdue', { selector: 'summary' })).toBeVisible()
 })

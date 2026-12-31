@@ -22,6 +22,6 @@ An explicit request let us inspect the chapter list and connection status. The Q
 
 ## Finding a tool
 
-The original directory gave every experiment a separate card. The current directory groups the five reading and study tools together. Data coverage and Storybook sit under Developer tools.
+The original directory gave every experiment a separate card. The next version grouped the five reading and study tools together and put data coverage and Storybook under Developer tools.
 
 {{evidence: directory}}

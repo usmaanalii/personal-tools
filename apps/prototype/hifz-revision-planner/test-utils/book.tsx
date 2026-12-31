@@ -75,6 +75,9 @@ export function openBook(
     `${import.meta.env.BASE_URL}hifz-revision-planner/`,
   )
   onTestFinished(() => {
+    for (const key of Object.keys(sessionStorage)) {
+      if (key.startsWith('hifz:')) sessionStorage.removeItem(key)
+    }
     vi.unstubAllEnvs()
     window.history.replaceState({}, '', '/')
   })

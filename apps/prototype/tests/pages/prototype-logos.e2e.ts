@@ -5,7 +5,7 @@ const tools = [
   'Mushaf Reader',
   'Quran.com Explorer',
   'QUL Explorer',
-  'Quran Translation & Grammar',
+  'Quran Word Sources',
   'Quran Vocabulary Tracker',
   'Hifz Revision Planner',
   'Hifdh Companion',
@@ -86,15 +86,22 @@ test('Prototype home and the Quran tools use their homepage logos as favicons an
   expect(icons.size).toBe(destinations.length)
 })
 
-test('shows distinct Quran logos with single-line titles at 390px and leaves Storybook unbranded', async ({
+test('shows distinct logos and single-line titles for Quran tools, the connection lab and developer resources at 390px', async ({
   page,
 }) => {
+  const cards = [
+    ...tools,
+    'Next.js connection lab',
+    'Storybook',
+    'API documentation',
+  ]
+
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('./')
   await page.evaluate(() => document.fonts.ready)
 
   const sources = await Promise.all(
-    tools.map(async (name) => {
+    cards.map(async (name) => {
       const link = page.getByRole('link', { name })
       const lines = await link
         .getByText(name, { exact: true })
@@ -111,26 +118,23 @@ test('shows distinct Quran logos with single-line titles at 390px and leaves Sto
     }),
   )
 
-  expect(new Set(sources).size).toBe(tools.length)
-  await expect(
-    page.getByRole('link', { name: 'Storybook' }).getByRole('presentation'),
-  ).toHaveCount(0)
+  expect(new Set(sources).size).toBe(cards.length)
 })
 
-test('keeps the Quran Translation & Grammar logo and Chapters on one row at 320px', async ({
+test('keeps the Quran Word Sources logo and Page menu on one row at 320px', async ({
   page,
 }) => {
   await mockQuranContent(page)
   await page.setViewportSize({ width: 320, height: 720 })
   await page.goto('./')
-  const link = page.getByRole('link', { name: 'Quran Translation & Grammar' })
+  const link = page.getByRole('link', { name: 'Quran Word Sources' })
   const source = await getLogoSource(link)
 
   await link.click()
 
-  const controls = page.getByRole('navigation', { name: 'Reader controls' })
+  const controls = page.getByRole('main')
   expect(await getLogoSource(controls)).toBe(source)
-  await expectOnLogoRow(controls, 'Chapters')
+  await expectOnLogoRow(controls, 'Page menu')
 })
 
 async function expectOnLogoRow(container: Locator | Page, button: string) {

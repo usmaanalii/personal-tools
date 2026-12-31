@@ -1,7 +1,7 @@
+import { BookSession } from './book-details'
 import {
   RevisionClock,
   useRevisionClock,
-  useRevisionDay,
   RevisionDeadline,
 } from './revision-deadline'
 import { FutureReadings } from './calendar/future'
@@ -33,17 +33,7 @@ import { ReadingResults } from './reading-results'
 import { getGraduation, getNextCycle } from './schedule'
 import { primaryButton, tabButton, viewHeading } from './recitation-styles'
 
-export function AccountBook(props: BookAccount) {
-  const clock = useRevisionClock()
-  return (
-    <RevisionClock value={clock}>
-      <SignedInBook {...props} />
-    </RevisionClock>
-  )
-}
-
-function SignedInBook({ accountId, getToken }: BookAccount) {
-  const { today } = useRevisionDay()
+export function AccountBook({ accountId, getToken }: BookAccount) {
   const queryClient = useAccountQueryClient()
   const book = queryOptions({
     queryKey: ['hifz-pages', accountId],
@@ -62,6 +52,8 @@ function SignedInBook({ accountId, getToken }: BookAccount) {
     ...record,
     cycleStart: data.cycleStart,
   }))
+  const clock = useRevisionClock(pages)
+  const { today } = clock
   const [adding, setAdding] = useState(false)
   const [view, setView] = useState('Today')
   const [picked, setPicked] = useState('')
@@ -243,7 +235,7 @@ function SignedInBook({ accountId, getToken }: BookAccount) {
     />
   )
 
-  return (
+  const content = (
     <ReadingActions
       value={{
         edit,
@@ -374,5 +366,11 @@ function SignedInBook({ accountId, getToken }: BookAccount) {
         </div>
       </Activity>
     </ReadingActions>
+  )
+
+  return (
+    <BookSession value={accountId}>
+      <RevisionClock value={clock}>{content}</RevisionClock>
+    </BookSession>
   )
 }

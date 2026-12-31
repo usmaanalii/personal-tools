@@ -1,69 +1,16 @@
 import { Button, IconButton } from '@scratch-pages/ui'
 import { occurrenceKey } from '@scratch-pages/api-contracts/quran-reading'
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useRef, type FormEvent } from 'react'
 import {
   CoverageLookupRequestSchema,
   type CoverageDictionaryStatus,
-  type CoverageLookupRequest,
   type CoveragePageResponse,
 } from '@scratch-pages/api-contracts/quran-coverage'
 import {
-  InvalidQuranCursor,
-  lookupCoverage,
-} from '../src/features/quran/quran-api'
-
-type LookupQuery = Pick<CoverageLookupRequest, 'mode' | 'query'>
-type WordResult = Extract<CoveragePageResponse, { mode: 'word' }> & {
-  readonly cursors: readonly string[]
-}
-type LookupResult = WordResult | Extract<CoveragePageResponse, { mode: 'root' }>
-type Continuation = {
-  request: { mode: 'word'; query: string; cursor: string }
-  previous: WordResult
-}
-type LookupAttempt = { request: LookupQuery; previous?: never } | Continuation
-
-type LookupState =
-  | { status: 'idle' | 'invalid' }
-  | { status: 'pending'; attempt: LookupAttempt }
-  | { status: 'ready'; result: LookupResult; submitted: LookupQuery }
-  | { status: 'page_failed'; attempt: Continuation; expired: boolean }
-  | { status: 'failed'; submitted: LookupQuery }
-
-function parseLookupPage(
-  { request, previous }: LookupAttempt,
-  next: CoveragePageResponse,
-): LookupResult {
-  if (next.mode === 'root') return next
-
-  if (next.nextCursor !== null)
-    CoverageLookupRequestSchema.shape.cursor.parse(next.nextCursor)
-
-  const items = [...(previous?.items ?? []), ...next.items]
-  const positions = new Set(items.map(occurrenceKey))
-  const cursors = previous ? [...previous.cursors, request.cursor] : []
-
-  if (
-    (previous && next.total !== previous.total) ||
-    (next.nextCursor && cursors.includes(next.nextCursor)) ||
-    positions.size !== items.length ||
-    (next.total > 0 && next.items.length === 0) ||
-    items.length > next.total ||
-    Boolean(next.nextCursor) !== items.length < next.total
-  ) {
-    throw new Error('The lookup page is invalid.')
-  }
-
-  return { ...next, items, cursors }
-}
-
-function getLookupResult(state: LookupState) {
-  if (state.status === 'ready') return state.result
-  if (state.status === 'pending' || state.status === 'page_failed')
-    return state.attempt.previous
-
-  return undefined
-}
+  useCoverageLookup,
+  type LookupAttempt,
+  type LookupState,
+} from '../src/features/quran/use-coverage-lookup'
 
 function lookupStatus(state: LookupState) {
   switch (state.status) {
@@ -109,42 +56,8 @@ function dictionaryStatus(match: CoverageDictionaryStatus) {
 }
 
 export function QuranCoverageLookup() {
-  const [state, setState] = useState<LookupState>({ status: 'idle' })
-  const pending = useRef<AbortController | null>(null)
+  const { state, result, continuation, search, reset } = useCoverageLookup()
   const status = useRef<HTMLParagraphElement>(null)
-  useEffect(() => () => pending.current?.abort(), [])
-
-  async function search(attempt: LookupAttempt) {
-    pending.current?.abort()
-    const controller = new AbortController()
-    pending.current = controller
-    setState({ status: 'pending', attempt })
-
-    const { mode, query } = attempt.request
-    const submitted = { mode, query }
-    try {
-      const page = await lookupCoverage(attempt.request, controller.signal)
-      if (controller.signal.aborted) return
-
-      setState({
-        status: 'ready',
-        submitted,
-        result: parseLookupPage(attempt, page),
-      })
-    } catch (error) {
-      if (controller.signal.aborted) return
-
-      const expired = error instanceof InvalidQuranCursor
-
-      setState(
-        attempt.previous
-          ? { status: 'page_failed', attempt, expired }
-          : { status: 'failed', submitted },
-      )
-    } finally {
-      if (pending.current === controller) pending.current = null
-    }
-  }
 
   function resumeLookup(attempt: LookupAttempt) {
     status.current?.focus()
@@ -155,7 +68,7 @@ export function QuranCoverageLookup() {
     if (state.status !== 'invalid') return
 
     if (CoverageLookupRequestSchema.shape.query.safeParse(query).success)
-      setState({ status: 'idle' })
+      reset('idle')
   }
 
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -165,15 +78,12 @@ export function QuranCoverageLookup() {
     const mode = fields.get('mode') === 'root' ? 'root' : 'word'
     const input = CoverageLookupRequestSchema.safeParse({ mode, query })
     if (!input.success) {
-      pending.current?.abort()
-      setState({ status: 'invalid' })
+      reset('invalid')
       event.currentTarget.querySelector('input')?.focus()
       return
     }
     void search({ request: input.data })
   }
-
-  const result = getLookupResult(state)
 
   const retryPage = state.status === 'page_failed' && !state.expired && (
     <Button
@@ -185,18 +95,6 @@ export function QuranCoverageLookup() {
       Retry loading more
     </Button>
   )
-
-  const continuation: Continuation | undefined =
-    state.status === 'ready' && result?.mode === 'word' && result.nextCursor
-      ? {
-          request: {
-            mode: 'word',
-            query: state.submitted.query,
-            cursor: result.nextCursor,
-          },
-          previous: result,
-        }
-      : undefined
 
   return (
     <section className="my-8" aria-labelledby="coverage-lookup">

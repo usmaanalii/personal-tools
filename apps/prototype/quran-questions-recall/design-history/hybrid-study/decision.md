@@ -133,7 +133,41 @@ Ask starts with the Arabic context, question, optional answer and Save. Leave so
 
 Open a section with an invalid field and focus the error. Retry a failed save without losing the draft or creating a duplicate. Reopen the saved question and check both locations, private image descriptions and earlier answers.
 
-{{evidence: editor}}
+### Editing two passages
+
+Open **Prototypes → Quran Questions & Recall → Question Editor** in [Storybook](./iframe.html?id=quran-questions-recall--question-editor&viewMode=story). The example starts on the first word of 20:118 in QUL 1405H. Add 20:119, link the aayah and save. The first save fails deliberately. Choose **Retry** and reopen **Edit question** to see both excerpts. Reloading the story resets the example.
+
+{{evidence: editor, d6-story-edit-390, d6-story-picker-390, d6-story-retry-390}}
+
+The editor uses the reader’s ivory background (#fdf7eb), burnt sienna actions (#893615) and Arabic typeface. Apricot underlining follows the verified selection. Long passages show up to nine words around the selection. The single column stays narrow on desktop. Save sits beside the heading, and secondary fields open below the answer. The display title lets the learner reword a saved question while keeping the original text.
+
+The picker adds reference and phrase search to the board’s Word and Aayah choices. Numbered positions distinguish repeated words. **Choose on page** preserves direct selection for a draft started in Reader. **Add image** and **Add source** share a leading plus. The filename and limits stay visible when the image section is open.
+
+{{evidence: d6-image-390, d6-edit-390}}
+
+### From Ask to Retry
+
+Compare the right panel in **Hybrid · New question** with the reader captures. Each row pairs the starting view at `f0a614ef` with local #281 changes on that base. The starting view uses the page picker. The new flow adds a synthetic source and described PNG before the simulated save failure.
+
+{{evidence: search, d6-before-390, d6-after-390}}
+
+{{evidence: d6-before-picker-390, d6-picker-390}}
+
+{{evidence: d6-before-retry-390, d6-retry-390}}
+
+{{evidence: d6-before-320, d6-after-320}}
+
+{{evidence: d6-before-picker-320, d6-picker-320}}
+
+{{evidence: d6-before-retry-320, d6-retry-320}}
+
+{{evidence: d6-before-1440, d6-after-1440}}
+
+{{evidence: d6-before-picker-1440, d6-picker-1440}}
+
+{{evidence: d6-before-retry-1440, d6-retry-1440}}
+
+Chromium checks covered both page directions, the 44 px targets, keyboard focus, picker cancellation, invalid URL recovery and a retry after a simulated lost response. The test account retained one question after retry. Reopening it showed both words, the link and the described image. The accessibility tree and automated checks covered labels and errors. Spoken screen reader output and live account sync still need a device check.
 
 ## D7 Qaf import
 
@@ -196,6 +230,20 @@ The example uses QUL 1405H page 310. Practice takes up to four words from the en
 Log the second occurrence of the same word on page 1 on two dates. Expand the word in history and open each date. Show the original edition and exact occurrence after a profile change. Return to the same group, date and focus. Resolve preserves history. Logging the mistake again reopens it. Leaving logging mode restores normal selection.
 
 {{evidence: mistakes}}
+
+### D9 in the Mistake History story
+
+Open [Mistake History](?path=/story/quran-questions-recall--mistake-history). The story starts with two synthetic dates for ٱلرَّحِيمِ at 1:3:2. Choose **20 Dec 2026**, then **Mistake history** below the page. Focus returns to that date. Choose **+ Log** and select the same word to try the form.
+
+The owner chose **By word** after reviewing this first implementation. The updated story puts totals behind **Daily counts**, uses the whole date row to open a word and keeps the mistake type in the return footer. The local **Mistake history options** record compares the approved boards with the updated reader.
+
+### First implementation
+
+{{evidence: d9-log, d9-history, d9-word}}
+
+The sheet opens above or below the word on phones and to the right on desktop. **Save** stays in the header so it remains visible on short screens. The reader keeps its printed lines and marks the word in apricot with a sienna underline. These captures use the verified QUL 1405H page and full word reference in place of the board’s illustrative text.
+
+The daily bars use the reader’s sienna alongside numeric counts. Each group names the mistake type, word, count and status. The date rows use the browser’s saved calendar dates. The return control sits below the reader navigation with the edition, page, reference and selected date.
 
 ## Page and range practice
 

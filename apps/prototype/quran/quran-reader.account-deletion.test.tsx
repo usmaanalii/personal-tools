@@ -165,7 +165,7 @@ it('returns as a guest after confirming deletion from a verified link', async ()
     screen.getByRole('button', { name: 'Sign in with Google' }),
   ).toBeEnabled()
   expect(screen.queryByText('reader@example.test')).not.toBeInTheDocument()
-  expect(screen.getByRole('region', { name: 'Verses' })).toBeVisible()
+  expect(screen.getByRole('textbox', { name: 'Arabic word' })).toBeVisible()
   expect(commands).toHaveBeenLastCalledWith('')
   expect(commands).toHaveBeenCalledTimes(2)
 })
@@ -408,7 +408,7 @@ it.each([200, 503])(
     await user.click(within(dialog).getByRole('button', { name: 'Close' }))
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-    expect(screen.getByRole('region', { name: 'Verses' })).toBeVisible()
+    expect(screen.getByRole('textbox', { name: 'Arabic word' })).toBeVisible()
 
     await user.click(screen.getByRole('button', { name: 'Delete account' }))
 

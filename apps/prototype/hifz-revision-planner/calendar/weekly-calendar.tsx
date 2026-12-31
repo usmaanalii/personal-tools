@@ -1,3 +1,4 @@
+import { BookDetails } from '../book-details'
 import { useRevisionDay } from '../revision-deadline'
 import { ReadingLink } from '../reading-link'
 import { BookSelect } from '../book-select'
@@ -132,7 +133,7 @@ export function WeeklyCalendar({
   }, [save.isSuccess, grid])
 
   return (
-    <details open={focusRow} className={bookSection}>
+    <BookDetails section="week" open={focusRow} className={bookSection}>
       <summary className={sectionSummary}>
         <span>This week</span>
 
@@ -165,7 +166,12 @@ export function WeeklyCalendar({
                   ? `${done.length} of ${total} read`
                   : total + (total === 1 ? ' page' : ' pages')
           return (
-            <details key={date} open={date === today} className={bookRow}>
+            <BookDetails
+              section={`week-${date}`}
+              key={date}
+              open={date === today}
+              className={bookRow}
+            >
               <summary
                 className={rowSummary}
                 aria-current={date === today ? 'date' : undefined}
@@ -196,7 +202,7 @@ export function WeeklyCalendar({
               ))}
 
               {!total && <small>No recitations scheduled.</small>}
-            </details>
+            </BookDetails>
           )
         })}
       </div>
@@ -244,7 +250,7 @@ export function WeeklyCalendar({
         </button>
       </div>
 
-      <details ref={grid} className={bookRow}>
+      <BookDetails section="grid" ref={grid} className={bookRow}>
         <summary className={rowSummary}>Grid view</summary>
 
         <section
@@ -315,7 +321,7 @@ export function WeeklyCalendar({
             </SurahRows>
           </table>
         </section>
-      </details>
+      </BookDetails>
 
       <section className={detail}>
         <h3 className={subheading}>{describePage(selected)}</h3>
@@ -328,6 +334,6 @@ export function WeeklyCalendar({
 
         <PassageHistory page={selected} />
       </section>
-    </details>
+    </BookDetails>
   )
 }

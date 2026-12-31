@@ -738,7 +738,57 @@ it('keeps the draft and reports an error when the account response does not conf
   expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled()
 })
 
-it('shows the saved edition and adaptive layout after reopening Profile', async () => {
+it('clears the translation without clearing the saved tafsir', async () => {
+  const user = userEvent.setup()
+  const endpoint = `${config.supabaseUrl}/auth/v1/user`
+  const profile = `${import.meta.env.BASE_URL}profile/`
+  server.use(
+    http.post(`${config.supabaseUrl}/auth/v1/token`, tokenResponse),
+    http.get(endpoint, () =>
+      HttpResponse.json({
+        id: accountId,
+        user_metadata: {
+          reading_word_sources: { translation: '20', tafsir: '169' },
+        },
+      }),
+    ),
+    http.put(endpoint, async ({ request }) => {
+      const data = {
+        reading_edition: 'qul-1405h',
+        reading_layout: 'strict',
+        reading_word_sources: { tafsir: '169' },
+      }
+
+      if (JSON.stringify(await request.json()) !== JSON.stringify({ data }))
+        return new HttpResponse(null, { status: 400 })
+
+      const saved = { id: accountId, user_metadata: data }
+      server.use(http.get(endpoint, () => HttpResponse.json(saved)))
+
+      return HttpResponse.json(saved)
+    }),
+  )
+
+  const outbound = createSupabaseAuth({ ...config, navigate: () => {} })
+  await outbound.signIn()
+  window.history.replaceState({}, '', profile + '?code=fixture')
+  const auth = createSupabaseAuth(config)
+  await auth.callback
+  const view = renderAtPath(profile, auth)
+  const translation = await screen.findByLabelText('Default translation')
+  expect(translation).toHaveValue('20')
+
+  await user.selectOptions(translation, 'None')
+  await user.click(screen.getByRole('button', { name: 'Save' }))
+  await screen.findByText('Reading settings saved.')
+  view.unmount()
+  renderAtPath(profile, auth)
+
+  expect(await screen.findByLabelText('Default translation')).toHaveValue('')
+  expect(screen.getByLabelText('Default tafsir')).toHaveValue('169')
+})
+
+it('shows the saved edition, layout and shared translation and tafsir defaults after reopening Profile', async () => {
   const user = userEvent.setup()
   const profile = `${import.meta.env.BASE_URL}profile/`
   const account = {
@@ -753,6 +803,7 @@ it('shows the saved edition and adaptive layout after reopening Profile', async 
       const data = {
         reading_edition: 'foundation-1441h',
         reading_layout: 'adaptive',
+        reading_word_sources: { translation: '20', tafsir: '15' },
       }
 
       if (
@@ -783,6 +834,11 @@ it('shows the saved edition and adaptive layout after reopening Profile', async 
     screen.getByRole('combobox', selector),
     'foundation-1441h',
   )
+  await user.selectOptions(
+    screen.getByLabelText('Default translation'),
+    'Saheeh International',
+  )
+  await user.selectOptions(screen.getByLabelText('Default tafsir'), 'الطبري')
   await user.click(screen.getByRole('button', { name: 'Save' }))
   expect(await screen.findByText('Reading settings saved.')).toBeVisible()
   view.unmount()
@@ -792,4 +848,11 @@ it('shows the saved edition and adaptive layout after reopening Profile', async 
     'foundation-1441h',
   )
   expect(screen.getByRole('radio', { name: 'Adaptive' })).toBeChecked()
+  expect(
+    screen.getByRole('group', { name: 'Translation and tafsir' }),
+  ).toHaveTextContent('Applies to Mushaf Reader and Quran Word Sources.')
+  expect(screen.getByLabelText('Default translation')).toHaveDisplayValue(
+    'Saheeh International',
+  )
+  expect(screen.getByLabelText('Default tafsir')).toHaveDisplayValue('الطبري')
 })

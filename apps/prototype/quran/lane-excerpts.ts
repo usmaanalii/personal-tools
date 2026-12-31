@@ -1,6 +1,6 @@
 import type { LaneEntry } from '@scratch-pages/api-contracts/quran-lane'
 import { getOpening } from './entry-choice'
-import { getDictionaryPreview } from './use-dictionary-lookup'
+import { getEntryPreview } from '../src/features/quran/entry-expansion'
 
 export function getReadingText(text: string) {
   return text
@@ -51,8 +51,7 @@ export function getLaneExcerpt(entry: LaneEntry, relatedForm: boolean) {
       '',
     )
 
-  if (body === opening && getDictionaryPreview(opening) === opening)
-    return undefined
+  if (body === opening && getEntryPreview(opening) === opening) return undefined
 
   const passage = getReadingText(body).replace(
     /\((?:S|K|TA|Msb|Mughnee)[,;:.]?\) /gu,
@@ -62,7 +61,7 @@ export function getLaneExcerpt(entry: LaneEntry, relatedForm: boolean) {
     .exec(passage)?.[0]
     .trim()
 
-  if (!clause || getDictionaryPreview(clause) !== clause) return undefined
+  if (!clause || getEntryPreview(clause) !== clause) return undefined
 
   return clause + ' …'
 }

@@ -320,8 +320,11 @@ it('keeps a draft in the queue and finds a surah by English name', async () => {
   server.use(http.get(endpoint, () => bookResponse(pages)))
   const { user } = openBook()
   await user.type(await screen.findByRole('spinbutton'), '3')
+  await user.click(screen.getByText('Up next'))
   for (const number of [3, 2]) {
-    await user.click(screen.getByText('Up next'))
+    expect(screen.getByText('Up next').closest('details')).toHaveAttribute(
+      'open',
+    )
     await user.click(
       screen.getByRole('button', {
         name: new RegExp(`Page ${number}.*21 Dec$`),
@@ -397,6 +400,8 @@ it('separates catch-up readings from scheduled work and opens the completed read
   const row = within(section).getByRole('button', {
     name: /Page 2.*Due 21 Dec/i,
   })
+  expect(await within(row).findByText('الٓمٓ')).toBeVisible()
+  expect(row).toHaveTextContent('الٓمٓ …')
   await user.click(row)
   expect(
     within(await screen.findByRole('dialog')).getByText(/Due 21 Dec/),

@@ -21,7 +21,7 @@ import {
   formatPassage,
   studyPassageKey,
 } from '@prototype/src/features/study/study-passages'
-import { readStudyImage } from './study-question-form'
+import { readStudyImage } from './questions/private-image'
 import { StudyVisualAnswer } from '@prototype/src/features/study/study-visual-answer'
 import {
   prepareVisualBlocks,
