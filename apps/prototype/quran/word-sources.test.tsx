@@ -1,13 +1,15 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
-import { expect, it } from 'vitest'
+import { expect, it, onTestFinished } from 'vitest'
 import { CoveragePageResponseSchema } from '@scratch-pages/api-contracts/quran-coverage'
 import {
   StudySchema,
   type StudyQuery,
 } from '@scratch-pages/api-contracts/quran-explorer'
 import { server } from '../src/test-server'
+import { buildSwitchableReaderAuth } from '../quran-vocabulary-tracker/test-utils/vocabulary-learning'
+import { renderAtPath } from '../src/app/test-utils/render-at-path'
 import {
   buildDictionaries,
   occurrence,
@@ -200,7 +202,7 @@ it('keeps Lane’s selected when switching to an occurrence on the next page', a
   expect(await screen.findByText('Entry n20831')).toBeVisible()
 })
 
-it('shows the selected aayah translation, footnote and Arabic tafsir range alongside the word', async () => {
+function serveOpeningStudy() {
   serveBism()
   server.use(
     http.get(study, ({ request }) => {
@@ -213,7 +215,57 @@ it('shows the selected aayah translation, footnote and Arabic tafsir range along
       return HttpResponse.json(buildStudy({ ayah: '1:1', view }))
     }),
   )
+}
 
+it('shows a word and reports unavailable defaults when reading settings fail', async () => {
+  const user = userEvent.setup()
+  const { auth } = buildSwitchableReaderAuth()
+  serveBism()
+  onTestFinished(() => window.history.pushState({}, '', '/'))
+  renderAtPath('/personal-tools/quran-translation-grammar/', {
+    ...auth,
+    reading: {
+      load: async () => {
+        throw new Error('Settings unavailable')
+      },
+      save: async () => {},
+    },
+  })
+
+  await user.click(await screen.findByRole('button', { name: 'Try بسم' }))
+
+  expect(await screen.findByText('Genitive')).toBeVisible()
+  expect(screen.getByRole('alert')).toHaveTextContent(
+    'Could not load your default translation and tafsir.',
+  )
+})
+
+it('shows both profile defaults with the first word without opening the source picker', async () => {
+  const user = userEvent.setup()
+  const { auth } = buildSwitchableReaderAuth()
+  serveOpeningStudy()
+  onTestFinished(() => window.history.pushState({}, '', '/'))
+  renderAtPath('/personal-tools/quran-translation-grammar/', {
+    ...auth,
+    reading: {
+      load: async () => ({
+        edition: 'qul-1405h',
+        layout: 'strict',
+        sources: { translation: '20', tafsir: '14' },
+      }),
+      save: async () => {},
+    },
+  })
+
+  await user.click(await screen.findByRole('button', { name: 'Try بسم' }))
+
+  expect(await screen.findByText('Translation for 1:1')).toBeVisible()
+  expect(await screen.findByText('تفسير 1:1')).toBeVisible()
+  expect(screen.getByText('Genitive')).toBeVisible()
+})
+
+it('shows the selected aayah translation, footnote and Arabic tafsir range alongside the word', async () => {
+  serveOpeningStudy()
   const user = openSearch()
   await user.type(screen.getByLabelText('Arabic word'), 'بسم{Enter}')
 
@@ -232,6 +284,112 @@ it('shows the selected aayah translation, footnote and Arabic tafsir range along
   expect(screen.getByText('Translation for 1:1')).toBeVisible()
   expect(screen.getByText('Translator note')).toBeVisible()
   expect(screen.getByText('In (the) name')).toBeVisible()
+})
+
+it('hides long footnotes until the reader opens the notes', async () => {
+  const translation = buildStudy({ ayah: '1:1', view: '20' })
+  const notes = [
+    { id: 1, text: 'An extended explanation. '.repeat(20) },
+    { id: 2, text: 'Second note' },
+  ]
+
+  serveBism()
+  server.use(
+    http.get(study, () =>
+      HttpResponse.json({
+        ...translation,
+        items: translation.items.map((item) => ({ ...item, notes })),
+      }),
+    ),
+  )
+
+  const user = openSearch()
+  await user.click(screen.getByRole('button', { name: 'Try بسم' }))
+  await user.click(await screen.findByText('Translations and tafsir'))
+  await user.selectOptions(
+    screen.getByLabelText('Translation', { selector: 'select' }),
+    '20',
+  )
+
+  expect(await screen.findByText('Second note')).not.toBeVisible()
+
+  await user.click(screen.getByText('Footnotes (2)'))
+
+  expect(screen.getByText('Second note')).toBeVisible()
+})
+
+it('shows an excerpt of a long tafsir and expands the complete text on request', async () => {
+  const commentary = 'نص تجريبي '.repeat(50) + 'النهاية'
+  serveBism()
+  server.use(
+    http.get(study, () =>
+      HttpResponse.json({
+        ...buildStudy({ ayah: '1:1', view: '14' }),
+        items: [{ id: '14', title: 'ابن كثير', lang: 'ar', text: commentary }],
+      }),
+    ),
+  )
+
+  const user = openSearch()
+  await user.click(screen.getByRole('button', { name: 'Try بسم' }))
+  await user.click(await screen.findByText('Translations and tafsir'))
+  await user.selectOptions(
+    screen.getByRole('combobox', { name: 'Tafsir' }),
+    '14',
+  )
+
+  expect(await screen.findByText(/^نص تجريبي/)).toBeVisible()
+  expect(screen.queryByText(/النهاية/)).toBeNull()
+
+  await user.click(screen.getByRole('button', { name: 'Read more · ابن كثير' }))
+
+  expect(screen.getByText(commentary)).toBeVisible()
+})
+
+it('adds, replaces and removes a comparison while keeping the first translation and tafsir', async () => {
+  serveBism()
+  server.use(
+    http.get(study, ({ request }) => {
+      const params = new URL(request.url).searchParams
+      const view = params.get('view')
+
+      if (!view || params.get('ayah') !== '1:1') return HttpResponse.error()
+
+      return HttpResponse.json({
+        ...buildStudy({ ayah: '1:1', view }),
+        items: [
+          { id: view, title: 'Sample', lang: 'en', text: `Work ${view}` },
+        ],
+      })
+    }),
+  )
+
+  const user = openSearch()
+  await user.click(screen.getByRole('button', { name: 'Try بسم' }))
+  await user.click(await screen.findByText('Translations and tafsir'))
+  await user.selectOptions(
+    screen.getByRole('combobox', { name: 'Translation' }),
+    '20',
+  )
+  await user.selectOptions(
+    screen.getByRole('combobox', { name: 'Tafsir' }),
+    '169',
+  )
+
+  await user.selectOptions(screen.getByLabelText('Add translation'), '85')
+  await user.selectOptions(screen.getByLabelText('Add tafsir'), '168')
+
+  expect(await screen.findByText('Work 85')).toBeVisible()
+  expect(await screen.findByText('Work 168')).toBeVisible()
+
+  await user.selectOptions(screen.getByLabelText('Translation 2'), '22')
+  await user.selectOptions(screen.getByLabelText('Tafsir 2'), 'None')
+
+  expect(await screen.findByText('Work 22')).toBeVisible()
+  expect(screen.queryByText('Work 85')).toBeNull()
+  expect(screen.queryByText('Work 168')).toBeNull()
+  expect(screen.getByText('Work 20')).toBeVisible()
+  expect(screen.getByText('Work 169')).toBeVisible()
 })
 
 it('keeps the translation visible when retrying tafsir that returned the wrong aayah', async () => {
@@ -474,19 +632,32 @@ it('labels the occurrence list with the submitted spelling and announces the cho
   )
 })
 
-it('offers English translations separately from transliteration and Arabic commentary', async () => {
+it('lists English translations without transliteration and groups English and Arabic tafsirs separately', async () => {
   serveBism()
   const user = openSearch()
   await user.click(screen.getByRole('button', { name: 'Try بسم' }))
 
   await user.click(await screen.findByText('Translations and tafsir'))
 
+  const translations = within(
+    screen.getByRole('combobox', { name: 'Translation' }),
+  )
+  const tafsir = within(screen.getByRole('combobox', { name: 'Tafsir' }))
+  const english = within(tafsir.getByRole('group', { name: 'English' }))
+  const arabic = within(tafsir.getByRole('group', { name: 'Arabic' }))
+
   expect(
-    screen.getByRole('option', { name: 'Saheeh International' }),
-  ).toBeInTheDocument()
-  expect(screen.getByRole('option', { name: 'الطبري' })).toHaveAttribute(
+    translations.getByRole('option', { name: 'Saheeh International' }),
+  ).toHaveValue('20')
+  expect(
+    english.getByRole('option', { name: 'Ibn Kathir (Abridged)' }),
+  ).toHaveValue('169')
+  expect(arabic.getByRole('option', { name: 'الطبري' })).toHaveAttribute(
     'lang',
     'ar',
+  )
+  expect(arabic.getByRole('option', { name: 'تفسير الجلالين' })).toHaveValue(
+    '926',
   )
   expect(screen.queryByRole('option', { name: 'Transliteration' })).toBeNull()
 })

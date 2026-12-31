@@ -6,7 +6,9 @@
 
 Search for one Arabic word, or choose **Try بسم**. The [lookup](../../apps/prototype/src/features/quran/use-coverage-lookup.ts) uses the same index as [Quran Word & Root Coverage](#quran-word--root-coverage). Word search ignores ordinary vowel marks and preserves spelling distinctions such as كتاب and كتٰب. It opens the first occurrence and loads additional positions on request. Switching positions keeps the current source selected.
 
-**Translations and tafsir** supplements the English word gloss with a separate Quran Foundation translation and commentary for the selected aayah. The [source selectors](../../apps/prototype/quran/aayah-sources.tsx) share the Content Explorer study endpoint. Each request includes the aayah and work ID. A failure in one source leaves the other available. A commentary can cover a range of aayaat.
+**Translations and tafsir** supplements the word gloss with English translations and English or Arabic commentary from Quran Foundation. The [source selectors](../../apps/prototype/quran/aayah-sources.tsx) use the [supported works](../../packages/api-contracts/src/quran-explorer.ts) from the Quran.com Explorer study endpoint. Each request includes the aayah and work ID. A failure in one source leaves the others available. A commentary can cover a range of aayaat.
+
+[Profile defaults](accounts.md#reading-preference) open automatically. Readers can replace a work or compare several for the same aayah. Long commentaries start with an excerpt. Word lookup still works if account preferences fail to load.
 
 ### Shared chapters and search
 

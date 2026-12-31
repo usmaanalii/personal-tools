@@ -22,11 +22,12 @@ Use this tool to compare data sources and try out formatting for other Quran pro
 
 ## Read a translation and tafsir
 
-1. With a word selected, expand **Translations and tafsir**. Check the aayah reference.
-2. Choose a translation, such as **Saheeh International**, and a tafsir, such as **Ibn Kathir (Abridged)** or **الطبري**. You can read either one or both. Commentary may cover several aayaat.
-3. Change the occurrence to see the same works for its aayah. If one fails, retry that source. Collapse the section to return to the word entry.
+1. To choose defaults, sign in and open **Menu → Profile → Reading → Quran Word Sources**. Choose a translation, a tafsir or both. Choose **None** to clear either default. Tap **Save** and wait for **Reading settings saved.**
+2. Return to Quran Word Sources and tap **Try بسم**. Saved works open under **Translations and tafsir**. Without defaults, expand that section and choose a work. Guests can use the same selectors.
+3. Choose another work in a selector to replace it. To keep the first work visible, choose **Add translation** or **Add tafsir**. Choose **None** to remove a work. These changes leave your Profile defaults intact.
+4. Change the occurrence to see the same works for its aayah. Commentary can cover several aayaat. Tap **Footnotes** for longer notes or **Read more** for the complete commentary. You can retry an unavailable work on its own.
 
-<img src="screenshots/study.png" alt="Separate translation and tafsir selectors for aayah 1:1" width="280">
+<img src="screenshots/profile.png" alt="Translation and tafsir defaults in Profile" width="280"> <img src="screenshots/study.png" alt="Saved works open for aayah 1:1" width="280"> <img src="screenshots/compare.png" alt="Two English translations for the same aayah" width="280">
 
 ## Look up a root in Hans Wehr
 

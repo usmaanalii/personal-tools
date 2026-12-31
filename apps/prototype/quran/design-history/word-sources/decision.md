@@ -10,7 +10,7 @@ The original reader required opening a passage and selecting a word. We compared
 
 The approved mobile and desktop designs put the search field above the tabs. The first matching occurrence opens immediately. The context strip keeps the Arabic word, its English meaning and the selected position together. The occurrence list names the submitted spelling. Source notes and long entries expand on demand.
 
-The owner also requested translations and tafsir. The disclosure below the word lets readers choose both works independently. It stays closed on first use to keep the selected word entry in view. Changing the occurrence updates the aayah for both works.
+Readers can save a translation, a tafsir or both in Profile. The section below the word opens automatically for saved works and stays closed on first use without defaults. Readers can replace a work or add others for comparison without changing their defaults. Changing the occurrence updates the aayah for every open work.
 
 ## Local implementation
 

@@ -21,7 +21,11 @@ import {
   PrototypeTitleRow,
 } from './prototype-layout'
 import { PrototypeHome } from './prototype-home'
-import { AccountReading, ReadingSettings } from './reading-settings'
+import {
+  AccountReading,
+  ReadingAccountContext,
+  ReadingSettings,
+} from './reading-settings'
 import { RouteLoading } from './route-loading'
 import { ReaderLayout } from '../../quran/reader-layout'
 import { WordSourcesHeader } from '../../quran/word-sources-header'
@@ -479,7 +483,15 @@ function PrototypeRoute({
           </ReaderLayout>
         }
       >
-        <WordSources />
+        <ReadingAccountContext
+          value={
+            accountId && auth?.reading
+              ? { accountId, reading: auth.reading }
+              : undefined
+          }
+        >
+          <WordSources />
+        </ReadingAccountContext>
 
         {(auth?.callback || auth?.deletionCallback) && (
           <ReaderAccount auth={auth} session={session} />
