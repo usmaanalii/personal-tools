@@ -30,8 +30,9 @@ For the approved redesign, see [Hybrid study and recall](design-history/hybrid-s
 ## Save a question beside a word
 
 1. Sign in and open page 1 in **Reader**. Tap the first word of `1:1`, then **Ask**. Choose **Word** or **Aayah** to set the link.
-2. Enter “Which word opens Al-Fātiḥah?” and add the answer **بِسْمِ**. You can attach a private image with a description.
-3. Tap **Save question**. Open **Page menu → Page notes** to find the question. For a question without a passage, use **Library** → **New unlinked question**.
+2. Check the underlined word. Enter “Which word opens Al-Fātiḥah?” and add the optional answer **بِسْمِ**.
+3. Open **Add source**, **Topics** or **Note** if you need them. For an attachment, open **Private image → Add image**. Choose a PNG, JPEG or WebP up to 256 KiB. Check the filename and describe the image. Cancelling the file picker keeps your draft and any existing image.
+4. Tap **Save** at the top. If a field needs correcting, its section opens. If saving fails, stay on the page and tap **Retry**. Open **Page menu → Page notes** to find the question. For a question without a passage, use **Library → New unlinked question**.
 
 ![Question and answer attached to the first word of 1:1](screenshots/draft.png)
 
@@ -51,7 +52,7 @@ For the approved redesign, see [Hybrid study and recall](design-history/hybrid-s
 ## Find, edit or import a question
 
 1. In **Library**, search for part of the question or a reference such as `1:1`. Tap the result.
-2. Tap **Edit question** to correct the answer or add a source. Save, then open **Superseded answers** to see an earlier answer. Use **Add follow-up** for a separate linked question.
+2. Tap **Edit question** to change the display title, correct the answer or add a passage. **Sources** and **Private image** show counts when they contain something. Tap **Save**, then open **Superseded answers** to see the earlier answer. Use **Add follow-up** for a separate linked question.
    - If a citation, source URL or topic needs correcting, focus moves to the field. Correct it to clear the error.
    - If saving fails, your edits stay in the form. Focus moves to **Retry changes** unless you moved elsewhere.
 3. To import instead, tap **Paste a ChatGPT answer** in **Library**. Follow the capture instructions, paste the JSON and tap **Preview answer**.
@@ -186,7 +187,9 @@ To add missing screenshots, import the new file and select the same turns again.
 
 ## Compare passages
 
-1. While writing a question, tap **Add location** and select a second passage. Save and reopen the question.
+1. In QUL 1405H, open page 320 and tap **إِنَّ** at the start of `20:118`. Tap **Ask**, enter a question and choose **Add location**.
+   - Search for `20:119` or type an Arabic phrase such as `فيها ولا`. Choose a match, then **Link this aayah**. For a single word, choose **Word**, pick its numbered position and tap **Link this word**.
+   - The back arrow cancels the selection and keeps your draft. **Choose on page** lets you pick directly from the Mushaf. Check both excerpts, tap **Save** and reopen the question.
 2. Tap **Compare passages**. Differences are underlined. Use **Hide differences** to test yourself and **Reveal differences** to check.
 3. Under **Similar passages**, enter `قال` and tap the magnifying glass beside the field. With `20:118` and `20:119` open, the first five matches include `17:61`, `17:62` and `17:63`.
 4. Tap **Show more passages** for the next five. Tap **Search the whole Qur’an** to include earlier Surahs. The first match is now `2:11`.

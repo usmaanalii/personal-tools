@@ -20,11 +20,11 @@ If another device changes the answer, copy your draft, choose **Cancel edit** an
 
 Page notes use the references on the visible Mushaf page. The same saved question can appear on any page covered by its confirmed passages. Word notes include the occurrence number. Use the library's Surah filter or search by a reference or a fragment of the title, original question, answer, personal note or image description.
 
-Enter confirmed references such as `20:112, 20:118–119` when saving a question. Quran Questions & Recall checks range endpoints against the Quran chapter catalogue. Search accepts Arabic and Western digits and preserves the stored spelling in the results. Passages without a saved location open in the account edition. The library keeps the current search and restores focus to the result on return.
+Open **Enter references or ranges** to type confirmed passages such as `20:112, 20:118–119` in a new question. Quran Questions & Recall checks range endpoints against the Quran chapter catalogue. Search accepts Arabic and Western digits and preserves the stored spelling in the results. Passages without a saved location open in the account edition. The library keeps the current search and restores focus to the result on return.
 
 Search also matches imported table titles, headings and cells, and imported image captions and descriptions.
 
-When writing a question in **Reader**, choose **Add location** to link another word or its whole aayah to the same draft. Navigate to the relevant page and select the word. Each captured location remembers its own edition and page, including the occurrence for word links. Open it from the question's **Confirmed passages**. Typed references keep their aayah or range without recording an edition or page.
+Choose **Add location** in a draft or saved question. Search by aayah or Arabic phrase. Choose a match to check its wording in the edition. **Word** requires a numbered position. **Aayah** links the whole aayah, even when the excerpt is shortened. For a new question beside a word, **Choose on page** also lets you navigate to the passage and tap it. Saving or cancelling returns you to the original passage. Each captured location remembers its edition, page and word position when applicable. Open it from **Confirmed passages**. Typed ranges keep their references without recording an edition or page.
 
 Change your [reading preference](../../../docs/prototype/accounts.md#reading-preference) in Profile. **Open original page** uses the saved page and font. The configured Foundation preview determines which pages are available.
 
@@ -32,7 +32,7 @@ Change your [reading preference](../../../docs/prototype/accounts.md#reading-pre
 
 Open a saved question to add a follow-up with its own title and link. The parent lists its follow-ups, and the follow-up links back to the parent. Removing the parent leaves the follow-up readable. **Edit question** can correct the current answer. Expand **Superseded answers** to see previous wording and the dates it was replaced.
 
-Use **Edit question** to add a quotation, memory cue, book citation or source URL. Choose **I checked this source** after checking a citation yourself. Editing the supported answer or quotation clears the check and leaves the citation attached.
+Open **Add source** or **Sources** to add a quotation, memory cue, book citation or source URL. Choose **I checked this source** after checking a citation yourself. Editing the supported answer or quotation clears the check and leaves the citation attached. **Private image → Add image** opens the file picker. Check the filename and description before replacing an attachment. Saving other fields keeps the existing image and description.
 
 In Library, choose **Paste a ChatGPT answer** for capture instructions and samples. Preview the JSON, check the matched QUL positions and edit the question or summary. For a missing or ambiguous word, correct the JSON or choose **Keep unverified references unlinked**. Open **Answer, sources and visuals** to edit the explanation and check the order of tables, diagrams, shapes, charts and image references. Attach images privately or keep their descriptions. Use a text fallback for unsupported blocks. Pasting the same submission again keeps its existing saved entry.
 
@@ -215,6 +215,8 @@ Run `pnpm --filter prototype test linked-questions` to check both entry points. 
 
 ## Data API
 
+Apply the [question editor migration](../../../supabase/migrations/20261230170603_question_editor_attachments.sql) before deploying the editor. It lets authenticated learners update additional passages and the described image on their own questions under the existing row policies. The original question and its primary location stay fixed.
+
 Apply the [endpoint rename](../../../supabase/migrations/20261228001331_prototype_quran_questions_recall_rename_endpoints.sql) when publishing the new client. It renames both tables and the image RPC in place, preserving the existing rows, grants and access policies. Reload open tabs after publication. The previous URLs have no redirects.
 
 Apply the [Qaf image migration](../../../supabase/migrations/20261227003737_append_qaf_images.sql) before publishing the importer. When an insert skips an existing turn with incoming screenshots, the client calls `rpc/prototype_quran_questions_recall__append_qaf_images` with `turn_id` and `images`. The database locks the signed-in learner’s Qaf turn and appends each new attachment data URL once, in file order. The result is true when the turn gained images and false when all were present. A failed call leaves the turn available for retry.
@@ -246,7 +248,7 @@ The Prototype calls `/rest/v1/prototype_quran_questions_recall__questions` on it
 
 `question` holds the original cue of up to 280 characters. Store the original `page`, `surah`, `aayah` and `edition` for a Mushaf capture. The editions are `qul-1421h`, `qul-1405h` and `foundation-1441h`. `word` holds the optional canonical word reference in `surah:aayah:word` form. Additional confirmed references use the `passages` array with `surah`, `start` and `end` for each aayah or inclusive range. A captured passage includes a `location` with `edition`, `page` and an optional one-based `occurrence`. A word occurrence requires a single aayah. Typed references omit `location`. An unlinked draft has null location fields and an empty `passages` array. Displaying a different edition leaves the saved locations intact.
 
-Editable fields are `display_title`, `answer`, `answer_support`, `favourite`, `topics` and `personal_note`. Topics preserve their display spelling. An answer update archives the previous text. Answer and citation edits filter on the opaque `answer_revision` so a check submitted from an older copy cannot mark a newer answer as checked. If the revision is missing, the client sends no edit, refreshes the question and keeps the draft for retry. Edits to the title, favourite, topics or note alone need no revision.
+Editable fields are `display_title`, `answer`, `answer_support`, `favourite`, `topics`, `personal_note`, `passages`, `image_data` and `image_description`. Topics preserve their display spelling. An answer update archives the previous text. Answer and citation edits filter on the opaque `answer_revision` so a check submitted from an older copy cannot mark a newer answer as checked. If the revision is missing, the client sends no edit, refreshes the question and keeps the draft for retry. Other edits alone need no revision.
 
 On capture, `parent_id` can point to an existing question in the same account. The parent must exist before the follow-up insert, including in a bulk request. The database clears the parent reference when that question is removed. `answer_support` separates quotation, memory cue and sources from the analysis in `answer`. `capture_details` stores the pasted summary, ordered visual blocks, reported Qaf works and unresolved references. The capture preview checks a supplied word against the QUL data before adding a confirmed location.
 

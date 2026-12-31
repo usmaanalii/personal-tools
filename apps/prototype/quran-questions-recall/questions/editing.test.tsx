@@ -2,6 +2,7 @@ import { screen, within } from '@testing-library/react'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { http, HttpResponse } from 'msw'
 import { server } from '@prototype/src/test-server'
+import { questionSchema } from '@prototype/src/features/study/study-question-client'
 import {
   accountId,
   questions,
@@ -13,6 +14,91 @@ import {
 } from '../test-utils/saved-questions'
 
 beforeEach(mockUnavailableStudyPage)
+
+it('sends only the new title when the answer and collapsed supporting fields are unchanged', async () => {
+  const original = questionSchema.parse({
+    ...buildSavedQuestion({ answer: ' Two openings ' }),
+    image_data: 'data:image/png;base64,AAAA',
+    image_description: ' First opening ',
+    topics: ['Pauses, pair one'],
+    personal_note: ' Preserve the spacing. ',
+    answer_support: {
+      quotation: ' Extract ',
+      memory_cue: ' First line ',
+      sources: [],
+    },
+  })
+
+  const patches: unknown[] = []
+  server.use(
+    http.get(questions, () => HttpResponse.json([original])),
+    http.patch(questions, async ({ request }) => {
+      const changes = await request.json()
+      patches.push(changes)
+
+      return HttpResponse.json([
+        { ...original, ...questionSchema.partial().parse(changes) },
+      ])
+    }),
+  )
+
+  const { user } = renderQuranQuestionsRecallPage(
+    `/quran-questions-recall/?question=${original.id}`,
+  )
+  const title = 'Two openings'
+
+  await user.click(await screen.findByRole('button', { name: 'Edit question' }))
+  await user.type(screen.getByRole('textbox', { name: 'Display title' }), title)
+  await user.click(screen.getByRole('button', { name: 'Save changes' }))
+  await screen.findByRole('heading', { name: title })
+
+  expect(patches).toEqual([{ display_title: title }])
+})
+
+it('reopens a replacement private image with its edited description', async () => {
+  const original = questionSchema.parse({
+    ...buildSavedQuestion(),
+    image_data: 'data:image/png;base64,AAAA',
+    image_description: 'First opening',
+  })
+
+  const description = 'Both openings'
+  const state = { row: original }
+  server.use(
+    http.get(questions, () => HttpResponse.json([state.row])),
+    http.patch(questions, async ({ request }) => {
+      const changes = questionSchema.partial().parse(await request.json())
+      state.row = questionSchema.parse({ ...state.row, ...changes })
+
+      return HttpResponse.json([state.row])
+    }),
+  )
+
+  const path = `/quran-questions-recall/?question=${original.id}`
+  const { user, unmount } = renderQuranQuestionsRecallPage(path)
+
+  await user.click(await screen.findByRole('button', { name: 'Edit question' }))
+  await user.click(screen.getByText('Private image · 1'))
+  const caption = screen.getByRole('textbox', { name: 'Image description' })
+
+  expect(caption).toHaveValue(original.image_description)
+
+  await user.upload(
+    screen.getByLabelText('Private image (optional)'),
+    new File(['abc'], 'pair.png', { type: 'image/png' }),
+  )
+  await user.clear(caption)
+  await user.type(caption, description)
+  await user.click(screen.getByRole('button', { name: 'Save changes' }))
+  await screen.findByRole('button', { name: 'Edit question' })
+  unmount()
+  renderQuranQuestionsRecallPage(path)
+
+  expect(await screen.findByRole('img', { name: description })).toHaveAttribute(
+    'src',
+    'data:image/png;base64,YWJj',
+  )
+})
 
 it('shows text for Add follow-up and Remove question but none for Favourite or Edit question', async () => {
   const question = buildSavedQuestion()
