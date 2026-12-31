@@ -1,6 +1,6 @@
 # Hifdh Companion
 
-Recite from memory with the aayaat hidden. When you pause, the next word appears in amber after your chosen delay. A hint can also mean you paused for breath or the tracker lost your place. It does not establish that you made a mistake.
+Recite from memory with the aayaat hidden. When you fall silent, the next word appears in amber after your chosen delay. A hint can also mean you paused for breath or the tracker lost your place. It does not establish that you made a mistake.
 
 The default Mushaf is QUL 1405H. If you have a saved edition, Companion uses your choice under **Profile → Reading**.
 
@@ -17,10 +17,15 @@ The default Mushaf is QUL 1405H. If you have a saved edition, Companion uses you
 ## Recite hands-free
 
 1. Tap the delay (initially **5s**) or **Off** to set a delay of 1 to 60 seconds. This browser remembers the delay and both **Automatic hints** and **Practise after hints** switches across sessions, including offline. If storage is unavailable, changes last for the current session. Tap **Done**.
-2. Tap **Start reciting** and allow microphone access. Both bars disappear. Tap anywhere on the page to show them and tap again to hide them. The printed words stay in place.
+2. Tap **Start reciting** and allow microphone access. Both bars disappear. Tap anywhere on the page to show them and tap again to hide them. The printed words stay in place when the controls appear. If the page is taller than the space between the bars, it scrolls to follow the current line.
 3. Repeat a phrase within the current aayah. When Tilawa recognises it, the underline moves back and later words in that aayah disappear. Once you reach the next aayah, repeating an earlier one leaves completed aayaat visible.
 4. Skip from the first aayah to the third. The page should hold at the gap. Return to the missing words, or pause for the configured delay to see one word. Each further pause of that length reveals one more word.
 5. Tap the page and choose **Hint** for immediate help, even with automatic hints off. Opening the delay settings pauses the timer. Returning from a hidden tab starts a fresh interval.
+6. Tap **Pause** to mute the microphone and freeze the timer, hints and tracking. **Resume** continues from the same place with a fresh hint interval. The start time is when listening began.
+7. Tap **Undo mark** under the page, even with the controls hidden. The word stays visible, the amber clears and the mark drops out of review. **Restore** brings it back until another hint appears.
+
+<img src="screenshots/paused.png" width="250" alt="Paused recitation with the microphone off, the active timer and Resume">
+<img src="screenshots/undo.png" width="250" alt="One-tap Undo mark below the Mushaf while the controls are hidden">
 
 Companion tells Tilawa the first and last aayaat of your selection, even when a page spans several surahs. To try it, choose **Page** and enter **604**. When you start, the decorated surah names and unnumbered basmalahs appear in their printed positions. Recite Al-Ikhlas, then the basmalah and Al-Falaq. The tracker waits at the end of Al-Ikhlas until it recognises the opening of Al-Falaq. If you need a hint here, it reveals the first word of Al-Falaq. In Al-Fatihah, the basmalah is aayah 1 and appears word by word.
 
@@ -58,17 +63,43 @@ If tracking loses your place, use **Show aayah** to check the text or **Next rep
 
 ## Review assisted words
 
-1. Tap the page to show the controls, then **Finish** to stop the microphone. The Mushaf opens at the first page where you used a hint. Amber underlines and shading mark the words you revealed automatically or manually. Each word counts once.
+1. Tap the page to show the controls, then **Finish** to stop the microphone. After a full surah, tap **Review marked words** on the summary. A partial read opens the Mushaf directly. Amber underlines and shading mark the words you revealed automatically or manually. Each word counts once.
 2. If several pages have marks, swipe right for the next marked page or left for the previous one. You can also use the arrows. Pages without hints are skipped.
-3. Tap a highlighted word to practise the whole aayah. Allow microphone access if prompted. Complete all three repetitions or tap **Back to review** to leave early. The microphone stops and you return to the same page with the marks intact.
-4. Tap **Recite again** to start the same passage with the aayaat hidden, or **Done** to choose another passage. Both clear the review and keep your settings.
+3. Tap a highlighted word to practise the whole aayah. Choose **Count as mistake** if you want it included in the totals. Tap the same control again to remove the confirmation. Allow microphone access if prompted. Complete all three repetitions or tap **Back to review** to leave early. The microphone stops and you return to the same page with the marks intact.
+4. Tap **Recite again** to start the same passage with the aayaat hidden, or **Done** to choose another passage. Both leave your saved history intact.
 
-On a phone in landscape, swipe up or down on the Mushaf or in either margin to scroll through the review. **Recite again** and **Done** are below the page.
+The review header shows the page number. On narrow screens with multiple marked pages, the arrows take the place of the hint summary. **Recite again** and **Done** sit below the last aayah. On short screens, swipe up or down on the Mushaf or in either margin to reach them.
 
 <img src="screenshots/review.png" width="250" alt="Page 604 with the first words of Al-Ikhlas 1 and 2 highlighted for practice">
 <img src="screenshots/review-practice.png" width="250" alt="Voice tracking while practising an aayah from review">
 
-The Companion processes audio on this device and keeps no recordings or review history. [Tilawa Lab](../tilawa-lab/README.md) remains available under Technology investigations for recording, playback and experimental checks.
+## Compare full reads
+
+1. Recite from aayah 1 through the final word and tap **Finish**. Companion must track speech in every aayah and reach the spoken final word. Revealing a whole passage with hints cannot complete a surah. Page 604 can produce three separate full reads.
+2. Open **Summary** from the Mushaf. Check the session’s start, end and paused time. Select a surah when the session covers several. Its active time excludes pauses and aayah practice. On a multi-surah page the timer splits at the end of each surah.
+3. Compare mistakes and active time with your previous full read in the same edition. Partial reads stay in history without changing the comparison. Tap a page number to review that page. Only confirmed words count, once each.
+4. From setup, tap **History & flags** to revisit a session in the current edition or correct a mark.
+
+<img src="screenshots/comparison.png" width="250" alt="Full Al-Ikhlas comparison with the last read, active time, confirmed mistakes and the page flag">
+
+## Choose pages for repetition
+
+1. Open **History & flags → Flag settings**. Edit the default or tap **Add a surah**. Choose **Set a custom threshold**, enter a number and save. **Use default** removes an override.
+2. The initial rule flags a page above three confirmed mistakes. Three is clear and four is flagged. Choose zero to flag any confirmed mistake. On shared pages each surah has its own count.
+3. In a session summary, tap **Flag above** to change the rule for that surah. **Pages to practise** lists pages over the current threshold in at least two of the latest four full reads, most flags first.
+4. Select two to five repetitions and tap **Practise page**. Recite that surah’s portion of the page, tap **Next repetition**, then **Finish** on the last round. To leave early, tap **Pause**, then **Finish**. These rounds do not enter your history.
+
+<img src="screenshots/flags.png" width="250" alt="Account default and custom threshold for Al-Ikhlas">
+<img src="screenshots/threshold.png" width="250" alt="Use the default or choose a custom threshold for a surah">
+<img src="screenshots/repeat.png" width="250" alt="Repeated page flags with a choice of repetitions">
+
+## Storage and release
+
+Apply the [recitation migration](../../../supabase/migrations/20261231125923_prototype_hifdh_companion_recitations.sql) before releasing the client. Signed-in readers use the Supabase Data API. Row-level security restricts sessions and rules to the account owner. Deleting the account removes both tables’ records for that user. See the [database checks](../../../supabase/tests/database/hifdh-companion/history.test.sql).
+
+Finished sessions store timestamps, active time, edition, passage and page coverage, hint references and confirmed mistakes. Flags are calculated from those records so threshold changes take effect immediately. Unsynced changes stay in the browser for that account and retry on reconnection or via **Retry** in history. Guest history and rules stay on this device. Clearing site data removes local records and pending changes.
+
+Companion processes audio on this device and keeps no recordings. [Tilawa Lab](../tilawa-lab/README.md) remains available under Technology investigations for recording, playback and experimental checks.
 
 ## Local preview
 

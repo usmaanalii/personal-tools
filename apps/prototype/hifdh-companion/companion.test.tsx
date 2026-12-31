@@ -811,7 +811,11 @@ it('lets the reader turn off timed hints and reveal one word manually', async ()
   await act(async () => {
     fireEvent.click(start)
   })
-  advance(15000)
+  const options: MicrophoneOptions = sdk.listen.mock.calls.at(-1)?.[1]
+  for (let i = 0; i < 15; i++) {
+    options.onLevel?.(-35)
+    advance(1000)
+  }
   expect(screen.queryByText('قُلۡ')).not.toBeInTheDocument()
 
   click('Show page controls')
@@ -1151,4 +1155,85 @@ it('identifies the current passage as a heading during recitation', async () => 
   expect(
     screen.getByRole('heading', { name: 'Al-Ikhlas Page 604' }),
   ).toBeVisible()
+})
+
+it('mutes the mic, holds the page and restarts a full hint delay after resuming', async () => {
+  await startReciting()
+  advance(2000)
+  click('Pause')
+  expect(sdk.getAudioTracks()[0]?.enabled).toBe(false)
+  expect(screen.getByRole('button', { name: 'Hint' })).toBeDisabled()
+  hear(1)
+  advance(12000)
+  expect(screen.getByText('00:02')).toBeVisible()
+  expect(screen.queryByText('قُلۡ')).not.toBeInTheDocument()
+  click('Resume')
+  expect(sdk.getAudioTracks()[0]?.enabled).toBe(true)
+  advance(4999)
+  expect(screen.queryByText('قُلۡ')).not.toBeInTheDocument()
+  advance(1)
+  expect(screen.getByText('قُلۡ')).toBeInTheDocument()
+  click('Finish')
+  click('Summary')
+  expect(screen.getByText('12s')).toBeVisible()
+  expect(screen.getByText('7s')).toBeVisible()
+  expect(screen.getByText('Partial read')).toBeVisible()
+})
+
+it('undoes the latest mark with bars hidden, keeps the word revealed and cancels automatic practice', async () => {
+  const start = await preparePassage()
+  click('Automatic hints, 5s')
+  fireEvent.click(screen.getByRole('switch', { name: 'Practise after hints' }))
+  click('Done')
+  await act(async () => fireEvent.click(start))
+  advance(5000)
+  click('Undo mark')
+  expect(screen.getByText('قُلۡ')).toBeInTheDocument()
+  expect(screen.getByText('Removed from review')).toBeVisible()
+  click('Restore')
+  click('Undo mark')
+  hear(2)
+  hear(3)
+  hear(4)
+  advance(1200)
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  click('Show page controls')
+  click('Finish')
+  expect(screen.getByText('No hints used this session.')).toBeVisible()
+})
+
+it('compares only tracked full reads and updates the page count when a hint is confirmed', async () => {
+  await startReciting()
+  function recite() {
+    for (const [index, count] of [4, 2, 4, 5].entries()) {
+      for (let word = 1; word <= count; word++) hear(word, index + 1)
+    }
+  }
+  click('Hint')
+  advance(3400)
+  recite()
+  click('Finish')
+  expect(screen.getByText('First full read')).toBeVisible()
+  await act(async () => click('Review marked words (1)'))
+  await act(async () =>
+    fireEvent.click(
+      screen.getByRole('button', { name: /Practise aayah 1, word 1/ }),
+    ),
+  )
+  click('Count as mistake · Word 1')
+  click('Back to review')
+  click('Summary')
+  expect(screen.getByRole('row', { name: 'Mistakes 1' })).toBeVisible()
+  await act(async () => click('Recite again'))
+  click('Show page controls')
+  hear(1)
+  click('Finish')
+  await act(async () => click('Recite again'))
+  click('Show page controls')
+  advance(1400)
+  recite()
+  click('Finish')
+  expect(screen.getByText('Compared with your last full read')).toBeVisible()
+  expect(screen.getByText('1 fewer')).toBeVisible()
+  expect(screen.getByText('2s less')).toBeVisible()
 })

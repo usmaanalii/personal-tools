@@ -1,0 +1,456 @@
+import { useState } from 'react'
+import type { Plan } from '../src/features/recitation/recall'
+import { chapters } from '../src/features/recitation/reference'
+import { Flags } from './flags'
+import type { useHistory } from './history'
+import {
+  displayTime,
+  fullReads,
+  pageCounts,
+  practicePages,
+  shortDate,
+  threshold,
+  timeOfDay,
+  type Recitation,
+  type Read,
+} from './recitations'
+
+const primary = 'border-0 bg-green-900 px-3 py-2 text-white'
+const secondary =
+  'border border-green-900 bg-transparent px-3 py-2 text-green-950'
+const section = 'm-0 font-ui-heading text-lg leading-tight text-green-950'
+const table =
+  'w-full border-collapse text-center text-sm tabular-nums [&_tr]:border-b [&_tr]:border-ui-border [&_th]:py-2 [&_td]:py-3 [&_th:first-child]:text-left [&_td:first-child]:text-left'
+type History = ReturnType<typeof useHistory>
+
+export function HistoryList({
+  history,
+  sessions,
+  open,
+}: {
+  readonly history: History
+  readonly sessions: Recitation[]
+  readonly open: (s: Recitation) => void
+}) {
+  return (
+    <div className="grid gap-3">
+      <div className="flex items-center justify-between">
+        <h2 className={section}>Recitation history</h2>
+
+        <Flags rules={history.rules} save={history.save} />
+      </div>
+
+      {!sessions.length && !history.loading && (
+        <p>Finish a recitation to see it here.</p>
+      )}
+
+      {sessions.map((session) => {
+        const first = session.reads[0]
+        const last = session.reads.at(-1)
+        return (
+          <button
+            key={session.id}
+            type="button"
+            className="flex items-center justify-between gap-2 border-0 border-b border-ui-border bg-transparent py-3 text-left text-green-950"
+            onClick={() => open(session)}
+          >
+            <span>
+              {first ? chapters[first.surah - 1] : 'Session'}
+
+              {last && first !== last && ` – ${chapters[last.surah - 1]}`}
+
+              <span className="block text-sm font-normal">
+                {shortDate(session.ended_at)} · {timeOfDay(session.started_at)}
+              </span>
+            </span>
+
+            <span className="text-right text-sm">
+              {displayTime(session.active_ms)}
+
+              <span className="block font-normal">
+                {session.reads.some((r) => r.complete)
+                  ? 'Full surah'
+                  : 'Partial read'}
+              </span>
+            </span>
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
+function change(now: number, last: number, time = false) {
+  const diff = now - last
+  if (!diff) return 'Same'
+  if (time)
+    return `${displayTime(Math.abs(diff) * 1000)} ${diff < 0 ? 'less' : 'more'}`
+  return `${Math.abs(diff)} ${diff < 0 ? 'fewer' : 'more'}`
+}
+
+function Metrics({
+  session,
+  read,
+  previous,
+  pageOf,
+  limit,
+  review,
+  settings,
+}: {
+  readonly session: Recitation
+  readonly read: Read
+  readonly previous: Recitation | undefined
+  readonly pageOf: Plan['pageOf']
+  readonly limit: number
+  readonly review: (page: number) => void
+  readonly settings: React.ReactNode
+}) {
+  const last = previous?.reads.find((r) => r.surah === read.surah)
+  const current = pageCounts(session, read, pageOf)
+  const prior = previous && last ? pageCounts(previous, last, pageOf) : []
+  const count = current.reduce((sum, row) => sum + row.count, 0)
+  const before = prior.reduce((sum, row) => sum + row.count, 0)
+  return (
+    <>
+      <h3 className={section}>
+        {previous
+          ? 'Compared with your last full read'
+          : read.complete
+            ? 'First full read'
+            : 'Partial read'}
+      </h3>
+
+      <table className={table}>
+        <thead>
+          <tr>
+            <th>Metric</th>
+
+            <th>
+              This read
+              <br />
+              {shortDate(session.ended_at)}
+            </th>
+
+            {previous && (
+              <>
+                <th>
+                  Last read
+                  <br />
+                  {shortDate(previous.ended_at)}
+                </th>
+
+                <th>Change</th>
+              </>
+            )}
+          </tr>
+        </thead>
+
+        <tbody>
+          <tr>
+            <th>Mistakes</th>
+
+            <td className="font-bold">{count}</td>
+
+            {last && (
+              <>
+                <td>{before}</td>
+
+                <td>{change(count, before)}</td>
+              </>
+            )}
+          </tr>
+
+          <tr>
+            <th>Active time</th>
+
+            <td className="font-bold">{displayTime(read.active_ms)}</td>
+
+            {last && (
+              <>
+                <td>{displayTime(last.active_ms)}</td>
+
+                <td>
+                  {change(
+                    Math.floor(read.active_ms / 1000),
+                    Math.floor(last.active_ms / 1000),
+                    true,
+                  )}
+                </td>
+              </>
+            )}
+          </tr>
+        </tbody>
+      </table>
+
+      <p className="m-0 text-sm text-stone-600">
+        Active time excludes pauses and aayah practice.
+        {!previous &&
+          (read.complete
+            ? ' Your next full read will be compared with this one.'
+            : ' Partial reads stay out of comparisons.')}
+      </p>
+
+      <div className="flex items-center justify-between gap-2">
+        <h3 className={section}>Mistakes per page</h3>
+
+        {settings}
+      </div>
+
+      <table className={table}>
+        <thead>
+          <tr>
+            <th>Page</th>
+
+            <th>This read</th>
+
+            {last && <th>Last read</th>}
+
+            <th>Flag</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          {current.map(({ page, count }) => (
+            <tr key={page} className={count > limit ? 'bg-amber-50' : ''}>
+              <td className="py-0!">
+                <button
+                  type="button"
+                  className="min-w-11 border-0 bg-transparent text-green-900 underline underline-offset-4"
+                  aria-label={`Review page ${page}`}
+                  onClick={() => review(page)}
+                >
+                  {page}
+                </button>
+              </td>
+
+              <td>{count}</td>
+
+              {last && (
+                <td>{prior.find((p) => p.page === page)?.count ?? '—'}</td>
+              )}
+
+              <td className="font-semibold text-amber-900">
+                {count > limit ? 'Flagged' : '—'}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+
+      <p className="m-0 text-sm text-stone-600">
+        Tap a page, then a highlighted word to confirm a mistake.
+      </p>
+    </>
+  )
+}
+
+export function Report({
+  session,
+  history,
+  sessions,
+  pageOf,
+  review,
+  practise,
+  prepared,
+}: {
+  readonly session: Recitation
+  readonly history: History
+  readonly sessions: Recitation[]
+  readonly pageOf: Plan['pageOf']
+  readonly review: (page: number) => void
+  readonly practise: (surah: number, page: number, rounds: number) => void
+  readonly prepared: boolean
+}) {
+  const [index, setIndex] = useState(
+    Math.max(
+      0,
+      session.reads.findIndex((r) => r.complete),
+    ),
+  )
+  const [practice, setPractice] = useState(false)
+  const [rounds, setRounds] = useState(3)
+  const read = session.reads[index]
+  const firstHint = session.hints[0]
+  const paused =
+    Date.parse(session.ended_at) -
+    Date.parse(session.started_at) -
+    session.active_ms
+  const limit = threshold(history.rules, read?.surah ?? 0)
+  const previous = read?.complete
+    ? fullReads(sessions.slice(sessions.indexOf(session) + 1), read.surah)[0]
+    : undefined
+  const settings = read && (
+    <Flags surah={read.surah} rules={history.rules} save={history.save} />
+  )
+  const pages =
+    read && practice ? practicePages(sessions, read.surah, limit, pageOf) : []
+
+  return (
+    <div className="grid gap-3 py-3">
+      {session.reads.length > 1 && (
+        <select
+          aria-label="Surah in this session"
+          className="min-h-11 rounded-lg border border-ui-border bg-transparent px-2 text-base"
+          value={index}
+          onChange={(e) => setIndex(Number(e.target.value))}
+        >
+          {session.reads.map((r, i) => (
+            <option key={r.surah} value={i}>
+              {chapters[r.surah - 1]} ·{' '}
+              {r.complete ? 'Full surah' : 'Partial read'}
+            </option>
+          ))}
+        </select>
+      )}
+
+      {practice && read ? (
+        <>
+          <div className="flex items-center justify-between gap-2">
+            <h2 className={section}>Pages to practise</h2>
+
+            {settings}
+          </div>
+
+          <p className="m-0 text-sm">
+            {chapters[read.surah - 1]} · Flagged in at least two of your last
+            four full reads, latest first.
+          </p>
+
+          {!pages.length ? (
+            <p>No pages have repeated flags at this threshold.</p>
+          ) : (
+            <>
+              <label className="flex items-center justify-between">
+                Repetitions
+                <select
+                  className="min-h-11 rounded-lg border border-ui-border bg-transparent px-5 text-base"
+                  value={rounds}
+                  onChange={(e) => setRounds(Number(e.target.value))}
+                >
+                  {[2, 3, 4, 5].map((n) => (
+                    <option key={n}>{n}</option>
+                  ))}
+                </select>
+              </label>
+
+              {!prepared && (
+                <p>Prepare offline before starting page practice.</p>
+              )}
+
+              {pages.map(({ page, counts, flags }) => (
+                <section
+                  key={page}
+                  className="grid gap-3 rounded-xl border border-ui-border p-3"
+                >
+                  <h3 className={section}>
+                    Page {page} · {flags} flags
+                  </h3>
+
+                  <div className="flex justify-around text-center text-sm">
+                    {counts.map(({ date, count }) => (
+                      <div key={date}>
+                        {shortDate(date)}
+
+                        <strong
+                          className={
+                            count > limit
+                              ? 'block rounded bg-amber-100 p-2 text-amber-950'
+                              : 'block p-2'
+                          }
+                        >
+                          {count}
+                        </strong>
+                      </div>
+                    ))}
+                  </div>
+
+                  <button
+                    type="button"
+                    disabled={!prepared}
+                    className={primary}
+                    onClick={() => practise(read.surah, page, rounds)}
+                  >
+                    Practise page {page}
+                  </button>
+                </section>
+              ))}
+            </>
+          )}
+
+          <button
+            type="button"
+            className={secondary}
+            onClick={() => setPractice(false)}
+          >
+            Back to summary
+          </button>
+        </>
+      ) : (
+        <>
+          <div>
+            <p className="m-0 text-sm font-semibold text-green-800">
+              {read?.complete ? 'Full surah completed' : 'Session summary'} ·{' '}
+              {shortDate(session.ended_at)}
+            </p>
+
+            <h2 className="my-1 font-ui-heading text-2xl text-green-950">
+              {read
+                ? `${chapters[read.surah - 1]} · ${read.from}–${read.to}`
+                : 'No words tracked'}
+            </h2>
+          </div>
+
+          <dl className="m-0 grid grid-cols-[1fr_1fr_auto] gap-1 rounded-xl bg-green-50 p-3 text-sm tabular-nums">
+            {Object.entries({
+              Started: timeOfDay(session.started_at),
+              Ended: timeOfDay(session.ended_at),
+              Paused: displayTime(paused),
+            }).map(([name, value]) => (
+              <div key={name}>
+                <dt>{name}</dt>
+
+                <dd className="m-0 font-semibold">{value}</dd>
+              </div>
+            ))}
+          </dl>
+
+          {!firstHint ? (
+            <p className="m-0 text-sm">No hints used this session.</p>
+          ) : (
+            <button
+              type="button"
+              className={secondary}
+              onClick={() => review(pageOf(firstHint))}
+            >
+              Review marked words ({session.hints.length})
+            </button>
+          )}
+
+          {read ? (
+            <>
+              <Metrics
+                session={session}
+                read={read}
+                previous={previous}
+                pageOf={pageOf}
+                limit={limit}
+                review={review}
+                settings={settings}
+              />
+
+              <button
+                type="button"
+                className={primary}
+                onClick={() => setPractice(true)}
+              >
+                Pages to practise
+              </button>
+            </>
+          ) : (
+            <p>Active time · {displayTime(session.active_ms)}</p>
+          )}
+        </>
+      )}
+    </div>
+  )
+}
