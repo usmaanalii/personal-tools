@@ -1,6 +1,6 @@
 # Workset
 
-[Design archive](design-history/mobile-logging/README.md) · [Handoff](HANDOFF.md)
+[Data guide](DATA.md) · [Design archive](design-history/mobile-logging/README.md) · [Handoff](HANDOFF.md)
 
 Workset is the mobile-first training log in Personal Tools. [Open the owner-only Site](https://workset-training-log.steelyhoneysuckle.chatgpt.site). See [the handoff](HANDOFF.md) for deployment status and [design decisions](DESIGN.md) for the original Gym Hero reference.
 
@@ -45,7 +45,7 @@ Omit the CSV option for a blank standalone file. Keep personal builds outside th
 
 **Redirect setup.** In the workout project's Supabase Auth redirect list, include the exact branch address `https://personal-tools-preview-git-codex-workset-e84ac6-usyyys-projects.vercel.app/workset/` with the trailing slash. Keep the Site URL unchanged. Other prototypes use a different QA project, so their registration workflow does not manage this entry. Use the stable URL for login. Remove its entry when retiring the branch.
 
-Both apps use the shared Google button, email form and PKCE callback parser. Workset requests a link only for an existing account, removes sign-in parameters before exchanging the code, and checks the [archive owner](../../docs/database/README.md#workset) on the server before opening local storage. A different signed-in user sees a switch-account prompt. Signing into the QA tools does not sign you into Workset.
+Both apps use the shared Google button, email form and PKCE callback parser. Workset requests a link only for an existing account, removes sign-in parameters before exchanging the code, and checks the [archive owner](DATA.md#archive-ownership-and-access) on the server before opening local storage. A different signed-in user sees a switch-account prompt. Signing into the QA tools does not sign you into Workset.
 
 Push to `codex/workset-workout-log` to update the branch preview. Open `/workset/` and sign in on each device. Use the same branch URL each time so the browser retains any unfinished draft. Check **Import & backup** for sync status and **Sign out on this device**. Signing out ends the session. Local records and the unfinished draft remain on the device, so use a trusted browser.
 
@@ -53,7 +53,7 @@ To test the build with an isolated database, set the two variables in the shell 
 
 ## Hosted storage
 
-The [database guide](../../docs/database/README.md#workset) describes the migration and pgTAP suite. The owner-only Site serves the bundled page and a same-origin GET/PUT endpoint at `/api/workset`. The Worker requires the platform identity header, checks write origins and uses server-only bindings `WORKSET_SUPABASE_URL`, `WORKSET_SUPABASE_KEY` (publishable) and `WORKSET_SYNC_SECRET`. Only the SHA-256 digest of the random deployment secret belongs in the singleton settings row. Never put a service-role key or sync secret in client code.
+Read the [current save contract](DATA.md#current-save-contract) before changing the archive. The owner-only Site serves the bundled page and a same-origin GET/PUT endpoint at `/api/workset`. The Worker requires the platform identity header, checks write origins and uses server-only bindings `WORKSET_SUPABASE_URL`, `WORKSET_SUPABASE_KEY` (publishable) and `WORKSET_SYNC_SECRET`. Only the SHA-256 digest of the random deployment secret belongs in the singleton settings row. Never put a service-role key or sync secret in client code.
 
 Use the existing Site checkout with its own project ID in `.openai/hosting.json`, omit static hosting and publish the built Worker through Sites private deployment. A Personal Tools Git push does not deploy that Site. The Site embeds the original archive for fast startup. Supabase holds the historical rows separately. The read RPC returns new workouts and settings including imported setup corrections, profile edits and plans. Replacing the CSV changes the archive used by the app and leaves the original historical rows intact.
 
