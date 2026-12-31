@@ -118,6 +118,7 @@ Use the [route structure guide](../../docs/application-architecture.md#prototype
 | `pnpm --filter prototype build:preview` | Local assets and notices. Use `pnpm build` for the standalone build with [publication checks](../../supabase/functions/quran-reader/assets/data/quran/README.md#publication-status).                                                               |
 | `pnpm test:e2e`                         | [Desktop and mobile journeys](tests/prototypes/quran/) through a preview build on port 5173. Deno 2.9.6 runs the [local dictionary service](tests/infrastructure/serve-reader.mjs) on port 8000 with pinned data. Provider responses are fixtures. |
 | `pnpm scan:design`                      | Run just the [rendered Impeccable scans](#rendered-impeccable-scans) against the same local preview.                                                                                                                                               |
+| `pnpm scan:design:linux`                | [Scan a committed preview in Linux Chromium](#linux-scan-before-push) with Docker.                                                                                                                                                                 |
 
 To inspect an existing build, run `pnpm --filter prototype serve:dist` on port 5173 or `pnpm --filter prototype serve:catalogue` on port 5174. Both use the [shared Pages preview server](../../docs/scripts.md#local-builds-and-checks) under `/personal-tools/`.
 
@@ -144,6 +145,16 @@ If a hosted typography warning doesn't reproduce locally, check the same route a
 Open the local Playwright report or look under `apps/prototype/test-results/` for `impeccable-<width>x<height>.json`. The hosted workflow saves both reports in the `impeccable-pages-<attempt>` artifact for seven days. Findings are advisory. A scanner failure skips the local journey scan with a warning, fails the standalone command and marks the hosted report incomplete.
 
 The [source exceptions](.impeccable/config.json) cover [Vocabulary’s approved Geist interface](quran-vocabulary-tracker/design-history/quran-vocabulary-v2/decision.md) and the default black reported before Tailwind styles the Privacy and Terms headings. The rendered URLs still receive the full check.
+
+#### Linux scan before push
+
+Start a local Docker engine and run `pnpm hooks:install` once from the repository root. The [pre-push hook](../../.githooks/pre-push) checks the commit going to `main` when the [verification rules](../../scripts/release-shared/verification-inputs.mjs) select Prototype. It skips other branches and recognised documentation-only changes. Git waits for the report. New findings and incomplete scans both allow the push.
+
+Run `pnpm scan:design:linux` to scan `HEAD` or pass a trusted commit, for example `pnpm scan:design:linux 77dd3a56`. Staged and unstaged edits stay out of the preview. The command prints **New** and **Known** findings at both sizes and exits non-zero if the scan cannot finish.
+
+Docker downloads the browser image and locked dependencies on the first run. The preview builds and runs offline with sample settings and no host ports or checkout mounts. The scan uses the local Docker socket. If the default socket is missing on macOS, it can use a running Colima instance. Set `DOCKER_CONTEXT` to select a local engine explicitly.
+
+Keep the hosted check for the published build. Fonts and available data can differ from the local preview.
 
 ## Deployment
 

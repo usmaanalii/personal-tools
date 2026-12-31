@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict'
-import { execFileSync } from 'node:child_process'
-import { mkdtempSync, rmSync, unlinkSync, writeFileSync } from 'node:fs'
+import { execFileSync, spawnSync } from 'node:child_process'
+import {
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  unlinkSync,
+  writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
@@ -28,6 +34,116 @@ function buildTestRepository(t) {
   }
   return { cwd, git, write, commit }
 }
+
+test('the on-demand scan refuses a remote Docker engine before sending build inputs', (t) => {
+  const { cwd } = buildTestRepository(t)
+  writeFileSync(
+    join(cwd, 'docker'),
+    `#!/bin/sh
+if [ "$1 $2" = 'context inspect' ]; then
+  echo ssh://builder.invalid
+  exit 0
+fi
+echo 'unexpected remote operation' >&2
+exit 1
+`,
+    { mode: 0o755 },
+  )
+
+  const result = spawnSync('bash', ['scripts/prototype-e2e/scan-linux.sh'], {
+    env: { ...process.env, PATH: `${cwd}:${process.env.PATH}` },
+    encoding: 'utf8',
+  })
+
+  assert.equal(result.status, 1)
+  assert.match(result.stderr, /local Docker/)
+  assert.doesNotMatch(result.stderr, /unexpected remote operation/)
+})
+
+function runPrePush(cwd, input, scanExit = 1) {
+  const scripts = join(cwd, 'scripts/prototype-e2e')
+  mkdirSync(scripts, { recursive: true })
+  writeFileSync(
+    join(scripts, 'scan-linux.sh'),
+    `echo "scan $1"\nexit ${scanExit}\n`,
+  )
+
+  return spawnSync(join(import.meta.dirname, '../../.githooks/pre-push'), {
+    cwd,
+    input,
+    encoding: 'utf8',
+  })
+}
+
+test('warns about an incomplete scan of the outgoing main commit and allows the push', (t) => {
+  const { cwd, write, commit } = buildTestRepository(t)
+  write('README.md')
+  const base = commit()
+  mkdirSync(join(cwd, 'apps/prototype'), { recursive: true })
+  write('apps/prototype/home.tsx')
+  const outgoing = commit()
+  write('GLOSSARY.md')
+  const head = commit()
+
+  const result = runPrePush(
+    cwd,
+    `HEAD ${head} refs/heads/preview ${base}\nrefs/heads/fix ${outgoing} refs/heads/main ${base}\n`,
+  )
+
+  assert.equal(result.status, 0)
+  assert.match(result.stderr, new RegExp(`scan ${outgoing}`))
+  assert.doesNotMatch(result.stderr, new RegExp(head))
+  assert.match(result.stderr, /incomplete/i)
+})
+
+test('scans a new main branch and reports the successful scanner output', (t) => {
+  const { cwd, write, commit } = buildTestRepository(t)
+  mkdirSync(join(cwd, 'packages/ui'), { recursive: true })
+  write('packages/ui/theme.css')
+  const revision = commit()
+
+  const result = runPrePush(
+    cwd,
+    `HEAD ${revision} refs/heads/main ${'0'.repeat(40)}\n`,
+    0,
+  )
+
+  assert.equal(result.status, 0)
+  assert.equal(result.stderr, `scan ${revision}\n`)
+})
+
+test('leaves a main deletion alone', (t) => {
+  const { cwd, write, commit } = buildTestRepository(t)
+  write('README.md')
+  const base = commit()
+
+  const result = runPrePush(
+    cwd,
+    `(delete) ${'0'.repeat(40)} refs/heads/main ${base}\n`,
+  )
+
+  assert.equal(result.status, 0)
+  assert.equal(result.stderr, '')
+})
+
+test('skips Linux scans for documentation and Next-only updates to main', (t) => {
+  const { cwd, write, commit } = buildTestRepository(t)
+  write('GLOSSARY.md')
+  const base = commit()
+  write('README.md')
+  const docs = commit()
+  mkdirSync(join(cwd, 'apps/next-vercel-supabase-app'), { recursive: true })
+  write('apps/next-vercel-supabase-app/page.tsx')
+  const next = commit()
+
+  const result = runPrePush(
+    cwd,
+    `HEAD ${docs} refs/heads/main ${base}\nHEAD ${next} refs/heads/main ${docs}\n`,
+  )
+
+  assert.equal(result.status, 0)
+  assert.equal(result.stderr, '')
+})
 
 test('uses combined-workflow history only when the Prototype summary passed', async (t) => {
   const { commit, write } = buildTestRepository(t)
