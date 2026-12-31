@@ -19,6 +19,15 @@ export async function openStudyTool(
   await user.click(screen.getByRole('button', { name }))
 }
 
+export async function openQuestionTools(
+  user: ReturnType<typeof userEvent.setup>,
+  view: Pick<typeof screen, 'findByRole'> = screen,
+) {
+  await user.click(
+    await view.findByRole('button', { name: 'Study tools', expanded: false }),
+  )
+}
+
 export function deferChapterRequest() {
   const pending = Promise.withResolvers<Response>()
   onTestFinished(() => pending.resolve(HttpResponse.error()))

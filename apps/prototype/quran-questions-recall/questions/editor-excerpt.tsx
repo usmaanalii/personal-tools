@@ -1,4 +1,4 @@
-import { Fragment } from 'react'
+import { Fragment, type ReactNode } from 'react'
 import type { WordReference } from '@prototype/src/features/mushaf/mushaf-source'
 import { arabicFontClassName } from '@prototype/src/features/quran/arabic-presentation'
 import {
@@ -13,8 +13,12 @@ export function EditorExcerpt({
   reference,
   words,
   selected,
+  label = reference,
+  children,
 }: {
   readonly reference: string
+  readonly label?: string
+  readonly children?: ReactNode
   readonly words: ExcerptWords
   readonly selected: WordReference | null
 }) {
@@ -30,8 +34,10 @@ export function EditorExcerpt({
   const end = start + excerptLength
 
   return (
-    <section aria-label={reference} className="text-right">
-      <bdi className="font-semibold text-ui-primary">{reference}</bdi>
+    <section aria-label={label}>
+      <div className="text-right font-semibold text-ui-primary">
+        <bdi>{label}</bdi>
+      </div>
 
       <p
         dir="rtl"
@@ -56,6 +62,8 @@ export function EditorExcerpt({
 
         {end < aayah.length && ' …'}
       </p>
+
+      {children}
     </section>
   )
 }

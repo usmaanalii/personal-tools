@@ -20,6 +20,7 @@ import { server } from '@prototype/src/test-server'
 import {
   questions,
   openStudyTool,
+  openQuestionTools,
   renderQuranQuestionsRecallPage,
 } from '../test-utils/quran-questions-recall-testing'
 
@@ -228,6 +229,7 @@ it('reopens the exact word chosen from several Arabic matches alongside the orig
   const path = `/quran-questions-recall/?question=${original.id}`
   const { user, unmount } = renderQuranQuestionsRecallPage(path)
 
+  await openQuestionTools(user)
   await user.click(await screen.findByRole('button', { name: 'Edit question' }))
   await user.click(screen.getByRole('button', { name: 'Add location' }))
   await user.type(
@@ -260,6 +262,7 @@ it('reopens the exact word chosen from several Arabic matches alongside the orig
   await screen.findByRole('button', { name: 'Edit question' })
   unmount()
   const reopened = renderQuranQuestionsRecallPage(path)
+  await openQuestionTools(reopened.user)
   await reopened.user.click(
     await screen.findByRole('button', { name: 'Edit question' }),
   )

@@ -19,6 +19,8 @@ import { observation } from './study-mistakes'
 import { getReferencedWords } from '../src/features/study/study-mushaf-location'
 import { useReadingControls } from '../src/features/mushaf/reading-controls'
 import { StudyQuestionList } from './study-question-list'
+import { QuestionDetail } from './questions/question-detail'
+import { UndoRemoval, useQuestionRemoval } from './questions/question-removal'
 import { ComparisonAnswer, ComparisonPreview } from './comparison-answer'
 import {
   buildExplanationExample,
@@ -38,7 +40,6 @@ const meta = {
   component: StudyQuestionList,
   tags: ['autodocs'],
   args: {
-    library: true,
     headingRef: null,
     questions: undefined,
     failed: false,
@@ -52,6 +53,116 @@ type Story = StoryObj<typeof meta>
 export const Loading: Story = {}
 export const Empty: Story = { args: { questions: [] } }
 export const Failure: Story = { args: { failed: true } }
+
+const examples: readonly StudyQuestion[] = [
+  {
+    id: 'cb1e3ec0-024d-4c92-b174-c45dda0bfff3',
+    question: 'Which word begins the opening aayah?',
+    answer: 'Read the first word with the next word.',
+    edition: 'qul-1405h',
+    page: 1,
+    surah: 1,
+    aayah: 1,
+    word: '1:1:1',
+    passages: [{ surah: 1, start: 2, end: 2 }],
+    favourite: true,
+  },
+  {
+    id: '9d24fbe5-d88e-47d6-81bb-4697d759d642',
+    question: 'How can I practise similar openings?',
+    answer: null,
+    edition: null,
+    page: null,
+    surah: null,
+    aayah: null,
+    word: null,
+  },
+]
+
+function LibraryExample() {
+  const [questions, setQuestions] = useState(examples)
+  const [selected, setSelected] = useState<StudyQuestion['id']>()
+  const trigger = useRef<HTMLAnchorElement>(null)
+  const detail = questions.find(({ id }) => selected === id)
+  const heading = useRef<HTMLHeadingElement>(null)
+  const mushaf = useStudyMushaf(1, () => {}, detail?.id)
+  const removal = useQuestionRemoval({
+    lifetime: useRef(new AbortController()),
+    client: {
+      remove: async (id) => questions.find((item) => item.id === id),
+      save: async (question) => setQuestions((items) => [question, ...items]),
+    },
+    onRemoved: (id) => {
+      setQuestions((items) => items.filter((item) => item.id !== id))
+      setSelected(undefined)
+    },
+    reload: async () => {},
+    onExpired: () => {},
+    focusNotes: () => heading.current?.focus(),
+  })
+
+  return (
+    <main className={studyShell}>
+      <div className="mx-auto max-w-xl px-4">
+        <div hidden={Boolean(detail)}>
+          <StudyQuestionList
+            questions={questions}
+            failed={false}
+            headingRef={heading}
+            onOpen={(question, link) => {
+              trigger.current = link
+              setSelected(question.id)
+            }}
+          />
+        </div>
+
+        <UndoRemoval actions={removal} />
+
+        {detail && (
+          <QuestionDetail
+            menu={null}
+            accountId="storybook"
+            page={1}
+            detail={detail}
+            questions={questions}
+            comparing={false}
+            mushaf={mushaf}
+            showOriginalPage={false}
+            updateQuestion={async (question, changes) =>
+              setQuestions((items) =>
+                items.map((item) =>
+                  item.id === question.id ? { ...item, ...changes } : item,
+                ),
+              )
+            }
+            removalActions={removal}
+            onFollowUp={undefined}
+            onClose={() => {
+              setSelected(undefined)
+              requestAnimationFrame(() => trigger.current?.focus())
+            }}
+          />
+        )}
+      </div>
+    </main>
+  )
+}
+
+export const SavedQuestions: Story = {
+  parameters: {
+    layout: 'fullscreen',
+    docs: {
+      description: {
+        story:
+          'Search for 1:1, open the question and expand Study tools. Try Remove question and Undo removal. Reload to reset the examples. Reader navigation and follow-up creation require the app.',
+      },
+    },
+  },
+  render: () => <LibraryExample />,
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.type(canvas.getByRole('searchbox'), 'opening')
+  },
+}
 
 function QuestionEditorExample() {
   const [question, setQuestion] = useState<StudyQuestion>({
@@ -149,6 +260,7 @@ export const MemorisationMap: Story = {
   ),
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByText('Memorisation map'))
+    await userEvent.click(canvas.getByText('Practise transitions'))
   },
 }
 

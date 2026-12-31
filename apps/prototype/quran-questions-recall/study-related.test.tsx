@@ -46,7 +46,7 @@ it('focuses Related questions as soon as it opens after pressing Enter on Save q
   ).toHaveFocus()
 })
 
-it('keeps search focused during comparison and restores Save question on return to the draft', async () => {
+it('keeps Page menu focused during comparison and restores Save question on return to the draft', async () => {
   const saved = buildSavedQuestion()
   const pending = Promise.withResolvers<Response>()
   server.use(
@@ -60,13 +60,15 @@ it('keeps search focused during comparison and restores Save question on return 
   const { user } = renderQuranQuestionsRecallPage(
     '/quran-questions-recall/?view=library',
   )
-  const search = await screen.findByRole('searchbox', {
-    name: 'Search questions',
-  })
 
   await user.click(
-    screen.getByRole('button', { name: 'New unlinked question' }),
+    await screen.findByRole('button', { name: 'New unlinked question' }),
   )
+
+  expect(
+    screen.queryByRole('searchbox', { name: 'Search questions' }),
+  ).toBeNull()
+  const menu = screen.getByRole('button', { name: 'Page menu' })
 
   await user.type(
     screen.getByRole('textbox', { name: 'Question' }),
@@ -80,7 +82,7 @@ it('keeps search focused during comparison and restores Save question on return 
   )
 
   await user.click(screen.getByRole('button', { name: 'Save question' }))
-  await user.type(search, 'original')
+  menu.focus()
   pending.resolve(HttpResponse.json({ items: chapters }))
 
   expect(
@@ -88,7 +90,7 @@ it('keeps search focused during comparison and restores Save question on return 
   ).toBeVisible()
   await new Promise(requestAnimationFrame)
 
-  expect(search).toHaveFocus()
+  expect(menu).toHaveFocus()
 
   await user.click(screen.getByRole('button', { name: 'Return to draft' }))
 

@@ -83,6 +83,7 @@ it('opens a saved answer directly and focuses its selected word on the original 
   )
 
   expect(await screen.findByRole('heading', { name: question })).toBeVisible()
+  expect(screen.getByText('1:1')).toBeVisible()
   expect(screen.getByText(answer)).toBeVisible()
 
   await user.click(screen.getByRole('button', { name: 'Open original page' }))
@@ -385,4 +386,5 @@ it('shows only confirmed aayahs on the visible page in Page notes', async () => 
     await within(notes).findByRole('link', { name: question }),
   ).toBeVisible()
   expect(within(notes).queryByRole('link', { name: otherQuestion })).toBeNull()
+  expect(within(notes).getByText('بِسۡمِ')).toBeVisible()
 })

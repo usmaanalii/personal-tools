@@ -75,6 +75,41 @@ async function openAdaptive(
   ).toBeVisible()
 }
 
+test('Library keeps search in view and returns to the same question at the same scroll position', async ({
+  page,
+  baseURL,
+}) => {
+  const questions = Array.from({ length: 16 }, (_, index) => ({
+    question: `Opening exercise ${index + 1}`,
+    answer: null,
+    surah: 1,
+    aayah: 1,
+  }))
+
+  await signInToReader(page, baseURL, 1, questions)
+  await page.getByRole('button', { name: 'Page menu' }).click()
+  await page.getByRole('link', { name: 'Library' }).click()
+  const search = page.getByRole('searchbox', { name: 'Search questions' })
+  await search.fill('opening')
+  await page
+    .getByText(/بِسۡمِ ٱللَّهِ/)
+    .first()
+    .waitFor()
+
+  const row = page.getByRole('link', { name: 'Opening exercise 12' })
+  await row.focus()
+  const position = await page.evaluate(() => window.scrollY)
+
+  expect(position).toBeGreaterThan(0)
+  await expect(search).toBeInViewport({ ratio: 1 })
+
+  await row.press('Enter')
+  await page.getByRole('button', { name: 'Close question' }).press('Enter')
+
+  await expect(row).toBeFocused()
+  expect(await page.evaluate(() => window.scrollY)).toBe(position)
+})
+
 test('Ask attaches the word tapped after a pinch and keeps the question in view as lines resize', async ({
   page,
   baseURL,

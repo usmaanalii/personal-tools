@@ -7,10 +7,13 @@ import {
   useQuestionDraft,
 } from './questions/use-question-draft'
 import { DraftForm, QuestionComparison } from './questions/draft-form'
-import { PrototypeTitleRow } from '../src/app/prototype-layout'
+import {
+  PrototypePageMenu,
+  PrototypeTitleRow,
+} from '../src/app/prototype-layout'
 import { PrototypeLogo } from '../src/app/prototype-logo'
 import { z } from 'zod'
-import { Button } from '@scratch-pages/ui'
+import { Button, Icon, IconButton } from '@scratch-pages/ui'
 import {
   type ComponentProps,
   useLayoutEffect,
@@ -36,7 +39,6 @@ import { studyPath } from '@prototype/src/features/study/study-question-client'
 import { UndoRemoval, useQuestionRemoval } from './questions/question-removal'
 import { StudyQuestionList } from './study-question-list'
 import { StudyRecallSession } from './recall/recall-session'
-import { getVisibleStudyLocation } from '@prototype/src/features/study/study-mushaf-location'
 import { type StudySelection, useStudyMushaf } from './mushaf/use-study-mushaf'
 
 export const studyShell = `${prototypeShellClassName} font-ui-body text-ui-foreground [body:has(&)]:[--theme-background:#fdf7eb] [body:has(&)]:[--theme-surface:var(--theme-background)] [body:has(&)]:[--theme-foreground:#191410] [body:has(&)]:[--theme-primary:#893615] [body:has(&)]:[--theme-primary-hover:#66270e] [body:has(&)]:[--theme-focus:var(--theme-primary)] [body:has(&)]:[--theme-border:#cdbba7] [body:has(&)]:[--theme-muted:#66564b]`
@@ -357,7 +359,9 @@ function AccountStudy({
 
   return (
     <>
-      {(library || directView) && navigation}
+      {!detail &&
+        (directView || (library && (draft || historyOpen))) &&
+        navigation}
 
       {!library && libraryReturn && (
         <Button
@@ -381,7 +385,7 @@ function AccountStudy({
         </Button>
       )}
 
-      {loadFailed && !directView && !library && (
+      {loadFailed && !library && (
         <Button variant="outline" onClick={() => void retry()}>
           Retry questions
         </Button>
@@ -404,11 +408,7 @@ function AccountStudy({
             <StudyQuestionList
               key={page}
               questions={questions}
-              getLocation={(question) =>
-                getVisibleStudyLocation(question, visibleWords, shownEdition)
-                  ?.label
-              }
-              library={false}
+              page={{ words: visibleWords, edition: shownEdition }}
               failed={loadFailed}
               headingRef={notesHeading}
               onOpen={(question, trigger) => {
@@ -434,52 +434,74 @@ function AccountStudy({
         }
       />
 
-      {library && !directView && !historyOpen && !draft?.importing && (
-        <Button
-          icon="add"
-          size="compact"
-          className="justify-self-start"
-          disabled={Boolean(draft)}
-          onClick={(event) => startDraft(event.currentTarget)}
-        >
-          New unlinked question
-        </Button>
-      )}
-
       {library && !directView && !historyOpen && (
-        <div hidden={draft?.importing}>
-          <Button
-            icon="add"
-            variant="ghost"
-            size="compact"
-            className="justify-self-start"
-            disabled={Boolean(draft)}
-            onClick={(event) =>
-              startDraft(event.currentTarget, { importing: true })
+        <div hidden={Boolean(detail || draft)}>
+          <PrototypeTitleRow
+            links={
+              <ReadingMenuLinks
+                reading={reading}
+                menuLinks={
+                  <a
+                    href={`${studyPath}?view=recall&page=${shownPage}`}
+                    className="flex min-h-11 items-center gap-2"
+                  >
+                    <Icon name="history" /> Recall
+                  </a>
+                }
+              />
             }
           >
-            Paste a ChatGPT answer
-          </Button>
+            <a
+              href={`${studyPath}?page=${shownPage}`}
+              aria-label={`Return to page ${shownPage}`}
+              className="grid size-11 shrink-0 place-items-center text-ui-primary focus-visible:outline-2 focus-visible:outline-ui-focus"
+            >
+              <Icon name="back" />
+            </a>
+
+            <h1 className="my-2 grow font-serif text-2xl text-ui-primary">
+              Library
+            </h1>
+
+            <IconButton
+              icon="add"
+              label="New unlinked question"
+              className="text-ui-primary!"
+              onClick={(event) => startDraft(event.currentTarget)}
+            />
+          </PrototypeTitleRow>
+
+          <div className="flex flex-wrap items-center justify-between gap-x-2">
+            <Button
+              icon="copy"
+              variant="ghost"
+              size="compact"
+              className="px-0! text-ui-primary!"
+              onClick={(event) =>
+                startDraft(event.currentTarget, { importing: true })
+              }
+            >
+              Paste a ChatGPT answer
+            </Button>
+
+            <Button
+              ref={historyButton}
+              variant="ghost"
+              size="compact"
+              className="px-0! text-ui-primary!"
+              icon="history"
+              onClick={() =>
+                setHistoryScroll(document.scrollingElement?.scrollTop ?? 0)
+              }
+            >
+              Import Qaf chats
+            </Button>
+          </div>
         </div>
       )}
 
-      {library && !directView && !draft && !historyOpen && (
-        <Button
-          ref={historyButton}
-          variant="ghost"
-          size="compact"
-          className="justify-self-start"
-          icon="history"
-          onClick={() =>
-            setHistoryScroll(document.scrollingElement?.scrollTop ?? 0)
-          }
-        >
-          Import Qaf chats
-        </Button>
-      )}
-
       {(library || libraryReturn) && !directView && historyOpen && (
-        <div hidden={!library}>
+        <div hidden={!library || Boolean(detail)}>
           <StudyHistoryForm
             key={shownEdition}
             onClose={closeHistory}
@@ -506,14 +528,26 @@ function AccountStudy({
       <QuestionComparison review={editor.review} />
 
       {!directView && (library || libraryReturn) && (
-        <div hidden={!library || historyOpen || draft?.importing}>
+        <div hidden={!library || historyOpen || Boolean(draft || detail)}>
           <StudyQuestionList
             questions={questions}
-            library
             failed={loadFailed}
             headingRef={library ? notesHeading : null}
             onOpen={openLibraryQuestion}
           />
+
+          {loadFailed && (
+            <Button
+              variant="outline"
+              icon="retry"
+              onClick={() => {
+                notesHeading.current?.focus()
+                void retry()
+              }}
+            >
+              Retry questions
+            </Button>
+          )}
         </div>
       )}
 
@@ -533,6 +567,15 @@ function AccountStudy({
 
       {detail && (
         <QuestionDetail
+          key={detail.id}
+          menu={
+            (library || directView) && (
+              <PrototypePageMenu>
+                <ReadingMenuLinks reading={reading} />
+              </PrototypePageMenu>
+            )
+          }
+          page={shownPage}
           accountId={accountId}
           detail={detail}
           questions={questions}

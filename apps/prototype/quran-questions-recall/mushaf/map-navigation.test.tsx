@@ -8,6 +8,7 @@ import { server } from '@prototype/src/test-server'
 import {
   questions,
   openStudyTool,
+  openQuestionTools,
   renderQuranQuestionsRecallPage,
 } from '../test-utils/quran-questions-recall-testing'
 
@@ -38,6 +39,7 @@ it('re-enables the passage link after a map section interrupts navigation', asyn
 
   const link = await screen.findByRole('link', { name: question.question })
   await user.click(link)
+  await openQuestionTools(user)
   await user.click(await screen.findByText('Memorisation map'))
   await user.click(screen.getByRole('button', { name: 'Add section' }))
   await user.type(screen.getByLabelText('Theme'), 'Opening')
@@ -79,6 +81,7 @@ it('focuses the first word of a saved map section', async () => {
   await user.click(
     await screen.findByRole('link', { name: 'What is the first word?' }),
   )
+  await openQuestionTools(user)
   await user.click(screen.getByText('Memorisation map'))
   await user.click(screen.getByRole('button', { name: 'Add section' }))
   await user.type(screen.getByLabelText('Theme'), 'Opening')

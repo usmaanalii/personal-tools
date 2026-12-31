@@ -6,6 +6,7 @@ import { questionSchema } from '@prototype/src/features/study/study-question-cli
 import {
   accountId,
   questions,
+  openQuestionTools,
   renderQuranQuestionsRecallPage,
 } from '../test-utils/quran-questions-recall-testing'
 import {
@@ -47,6 +48,7 @@ it('sends only the new title when the answer and collapsed supporting fields are
   )
   const title = 'Two openings'
 
+  await openQuestionTools(user)
   await user.click(await screen.findByRole('button', { name: 'Edit question' }))
   await user.type(screen.getByRole('textbox', { name: 'Display title' }), title)
   await user.click(screen.getByRole('button', { name: 'Save changes' }))
@@ -77,6 +79,7 @@ it('reopens a replacement private image with its edited description', async () =
   const path = `/quran-questions-recall/?question=${original.id}`
   const { user, unmount } = renderQuranQuestionsRecallPage(path)
 
+  await openQuestionTools(user)
   await user.click(await screen.findByRole('button', { name: 'Edit question' }))
   await user.click(screen.getByText('Private image · 1'))
   const caption = screen.getByRole('textbox', { name: 'Image description' })
@@ -100,7 +103,7 @@ it('reopens a replacement private image with its edited description', async () =
   )
 })
 
-it('shows text for Add follow-up and Remove question but none for Favourite or Edit question', async () => {
+it('labels a saved question without a confirmed passage as Unlinked', async () => {
   const question = buildSavedQuestion()
   server.use(http.get(questions, () => HttpResponse.json([question])))
 
@@ -108,21 +111,50 @@ it('shows text for Add follow-up and Remove question but none for Favourite or E
     `${import.meta.env.BASE_URL}quran-questions-recall/?question=${question.id}`,
   )
 
-  const actions = within(
-    await screen.findByRole('group', { name: 'Question actions' }),
+  const detail = await screen.findByRole('region', { name: question.question })
+
+  expect(within(detail).getByText('Unlinked')).toBeVisible()
+})
+
+it('shows the answer first and separates Study from Manage when Study tools opens', async () => {
+  const question = questionSchema.parse({
+    ...buildSavedQuestion({ answer: 'Read both openings.' }),
+    passages: [
+      { surah: 1, start: 1, end: 1 },
+      { surah: 1, start: 2, end: 2 },
+    ],
+  })
+
+  server.use(http.get(questions, () => HttpResponse.json([question])))
+
+  const { user } = renderQuranQuestionsRecallPage(
+    `${import.meta.env.BASE_URL}quran-questions-recall/?question=${question.id}`,
   )
 
-  expect(
-    actions.getByRole('button', { name: 'Favourite' }),
-  ).not.toHaveTextContent(/\S/)
+  expect(await screen.findByText('Read both openings.')).toBeVisible()
+  expect(screen.getByRole('button', { name: 'Open passage 1:1' })).toBeVisible()
+  expect(screen.getByRole('button', { name: 'Favourite' })).toBeVisible()
+  expect(screen.queryByRole('button', { name: 'Compare passages' })).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Remove question' })).toBeNull()
+
+  await user.click(
+    screen.getByRole('button', { name: 'Study tools', expanded: false }),
+  )
+
+  const study = within(screen.getByRole('group', { name: 'Study' }))
+  const actions = within(screen.getByRole('group', { name: 'Manage' }))
+
+  expect(study.getByRole('button', { name: 'Compare passages' })).toBeVisible()
+  expect(study.getByText('Memorisation map')).toBeVisible()
+  expect(study.getByText('Practise transitions')).toBeVisible()
   expect(
     actions.getByRole('button', { name: 'Edit question' }),
-  ).not.toHaveTextContent(/\S/)
+  ).toHaveTextContent('Edit question')
   expect(
     actions.getByRole('button', { name: 'Add follow-up' }),
   ).toHaveTextContent('Add follow-up')
   expect(
-    screen.getByRole('button', { name: 'Remove question' }),
+    actions.getByRole('button', { name: 'Remove question' }),
   ).toHaveTextContent('Remove question')
 })
 
@@ -139,6 +171,7 @@ it('keeps focus on Favourite when a delayed title edit is saved', async () => {
     `${import.meta.env.BASE_URL}quran-questions-recall/?question=${original.id}`,
   )
 
+  await openQuestionTools(user)
   await user.click(await screen.findByRole('button', { name: 'Edit question' }))
   await user.type(screen.getByRole('textbox', { name: 'Display title' }), title)
   await user.click(screen.getByRole('button', { name: 'Save changes' }))
@@ -166,6 +199,7 @@ it('keeps the edited answer ready for retry when its revision is missing', async
     `${import.meta.env.BASE_URL}quran-questions-recall/?question=${original.id}`,
   )
 
+  await openQuestionTools(user)
   await user.click(await screen.findByRole('button', { name: 'Edit question' }))
   await user.type(screen.getByRole('textbox', { name: 'Answer' }), answer)
   await user.click(screen.getByRole('button', { name: 'Save changes' }))
@@ -206,6 +240,7 @@ it('reopens the updated title and answer alongside the original question after a
   const path = `${import.meta.env.BASE_URL}quran-questions-recall/?question=${original.id}`
   const { user, unmount } = renderQuranQuestionsRecallPage(path)
 
+  await openQuestionTools(user)
   await user.click(await screen.findByRole('button', { name: 'Edit question' }))
   await user.type(screen.getByRole('textbox', { name: 'Display title' }), title)
   await user.type(screen.getByRole('textbox', { name: 'Answer' }), answer)
@@ -248,6 +283,7 @@ it('keeps the draft but blocks saving over a newer answer until the editor reope
     `${import.meta.env.BASE_URL}quran-questions-recall/?question=${original.id}`,
   )
 
+  await openQuestionTools(user)
   await user.click(await screen.findByRole('button', { name: 'Edit question' }))
   const answer = screen.getByRole('textbox', { name: 'Answer' })
   await user.clear(answer)
@@ -306,6 +342,7 @@ it('shows only the favourited question after reloading the library', async () =>
   const { user: reloadedUser } = renderQuranQuestionsRecallPage(path)
 
   await screen.findByRole('link', { name: other.question })
+  await reloadedUser.click(screen.getByRole('button', { name: 'Filters' }))
   await reloadedUser.click(
     screen.getByRole('checkbox', { name: 'Favourites only' }),
   )
@@ -328,6 +365,7 @@ it('offers a follow-up retry without taking focus from Favourite', async () => {
     `${import.meta.env.BASE_URL}quran-questions-recall/?question=${parent.id}`,
   )
 
+  await openQuestionTools(user)
   await user.click(await screen.findByRole('button', { name: 'Add follow-up' }))
   await user.type(
     screen.getByRole('textbox', { name: 'Follow-up title' }),
@@ -373,6 +411,7 @@ it('shows the saved follow-up with a link back to the original question', async 
   const parentPath = `${import.meta.env.BASE_URL}quran-questions-recall/?question=${parent.id}`
   const { user, unmount } = renderQuranQuestionsRecallPage(parentPath)
 
+  await openQuestionTools(user)
   await user.click(await screen.findByRole('button', { name: 'Add follow-up' }))
   await user.type(
     screen.getByRole('textbox', { name: 'Follow-up title' }),
