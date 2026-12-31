@@ -8,6 +8,8 @@ import {
   mockPageFontAndGetRegistry,
 } from '../src/features/mushaf/mushaf.test-data'
 import { server } from '../src/test-server'
+import { buildQuestion } from './test-utils/study-recall-testing'
+import { studyPath } from '../src/features/study/study-question-client'
 
 import {
   accountId,
@@ -54,6 +56,77 @@ it('hides Page notes while reading an unanswered question and restores the focus
   expect(note).toHaveFocus()
   expect(note).toBeVisible()
   expect(word).toHaveAttribute('aria-pressed', 'true')
+})
+
+it('keeps the link to the reading in Planner after marking a word on a different printed page as favourite', async () => {
+  const question = buildQuestion({
+    page: 1,
+    edition: 'qul-1405h',
+    surah: 1,
+    aayah: 1,
+    word: '1:1:1',
+  })
+  mockPageFontAndGetRegistry()
+  server.use(
+    http.get(getQulAssetUrl('p1.json'), buildQulPageResponse),
+    http.get(questions, ({ request }) => {
+      const params = new URL(request.url).searchParams
+      const linked =
+        params.get('user_id') === `eq.${accountId}` &&
+        params.get('select')?.includes('reading:prototype_hifz__drafts(page)')
+
+      return HttpResponse.json([
+        linked ? { ...question, reading: [{ page: 2 }] } : question,
+      ])
+    }),
+    http.patch(questions, async ({ request }) => {
+      const update = await request.json()
+
+      if (!update || typeof update !== 'object' || !('favourite' in update))
+        return HttpResponse.error()
+
+      return HttpResponse.json([
+        { ...question, favourite: update['favourite'] },
+      ])
+    }),
+  )
+
+  const { user } = renderQuranQuestionsRecallPage(
+    `${studyPath}?question=${question.id}`,
+  )
+  await user.click(await screen.findByRole('button', { name: 'Favourite' }))
+
+  expect(
+    await screen.findByRole('button', { name: 'Favourite', pressed: true }),
+  ).toBeVisible()
+
+  expect(
+    await screen.findByRole('link', { name: 'Back to page 2 in Planner' }),
+  ).toHaveAttribute(
+    'href',
+    `${import.meta.env.BASE_URL}hifz-revision-planner/?question=${question.id}`,
+  )
+})
+
+it('opens the saved question without a Planner link before the draft relationship is deployed', async () => {
+  const question = buildQuestion()
+  mockPageFontAndGetRegistry()
+  server.use(
+    http.get(getQulAssetUrl('p1.json'), buildQulPageResponse),
+    http.get(questions, ({ request }) => {
+      if (new URL(request.url).searchParams.has('select'))
+        return HttpResponse.json({ code: 'PGRST200' }, { status: 400 })
+
+      return HttpResponse.json([question])
+    }),
+  )
+
+  renderQuranQuestionsRecallPage(`${studyPath}?question=${question.id}`)
+
+  expect(
+    await screen.findByRole('heading', { name: question.question }),
+  ).toBeVisible()
+  expect(screen.queryByRole('link', { name: /in Planner/ })).toBeNull()
 })
 
 it('opens a saved answer directly and focuses its selected word on the original page', async () => {

@@ -13,10 +13,18 @@ import {
 import pageTwo from '@prototype/public/qul-1405h/p2.json'
 import secondEditionPage from '@prototype/public/qul/p2.json'
 import type { BookPage } from '../enrolment'
+import { storedDraft, type Stored } from '../reading-drafts'
 
 export const backend = 'https://book.example.test'
 export const endpoint = `${backend}/rest/v1/prototype_hifz_pages`
 export const account = '22600000-0000-4000-8000-000000000001'
+export const draftEndpoint = `${backend}/rest/v1/prototype_hifz__drafts`
+
+export const draftRequest = storedDraft.omit({ id: true, question_id: true })
+
+export function createDraftStore() {
+  return new Map<string, Stored>()
+}
 
 export function setupPreviewFonts() {
   mockPageFontAndGetRegistry()
@@ -66,6 +74,7 @@ export function openBookForTwoLearners(first: BookPage, second: BookPage) {
 export function openBook(
   edition?: import('../../src/features/mushaf/mushaf-source').MushafSource['edition'],
   cycleStart?: string,
+  records = createDraftStore(),
 ) {
   vi.stubEnv('VITE_SUPABASE_URL', backend)
   vi.stubEnv('VITE_SUPABASE_PUBLISHABLE_KEY', 'public-key')
@@ -83,6 +92,42 @@ export function openBook(
   })
 
   server.use(
+    http.get(draftEndpoint, ({ request }) => {
+      const owner = new URL(request.url).searchParams.get('user_id')
+
+      return bookResponse(
+        [...records.values()].filter((row) => owner === `eq.${row.user_id}`),
+      )
+    }),
+    http.post(draftEndpoint, async ({ request }) => {
+      const row = draftRequest.parse(await request.json())
+
+      if (
+        row.user_id !== account ||
+        request.headers.get('authorization') !== 'Bearer learner-token'
+      )
+        return new HttpResponse(null, { status: 403 })
+
+      const key = JSON.stringify({ ...row, edits: undefined })
+
+      if (
+        records.has(key) &&
+        request.headers.get('prefer')?.includes('resolution=ignore-duplicates')
+      )
+        return HttpResponse.json([])
+
+      if (records.get(key)?.question_id)
+        return new HttpResponse(null, { status: 403 })
+
+      const saved = {
+        ...row,
+        id: records.get(key)?.id ?? crypto.randomUUID(),
+        question_id: null,
+      }
+      records.set(key, saved)
+
+      return HttpResponse.json([saved])
+    }),
     http.get(getQulAssetUrl('p2.json'), () => HttpResponse.json(pageTwo)),
     http.get(getQulAssetUrl('p2.json', 'qul'), () =>
       HttpResponse.json(secondEditionPage),

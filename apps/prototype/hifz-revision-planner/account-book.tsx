@@ -337,7 +337,12 @@ export function AccountBook({ accountId, getToken }: BookAccount) {
           />
         )}
 
-        <ReadingResults edit={edit} pages={pages} save={salah} />
+        <ReadingResults
+          account={{ accountId, getToken }}
+          edit={edit}
+          pages={pages}
+          save={salah}
+        />
 
         <div className="flex items-center justify-between">
           {pages.length > 0 && (

@@ -1,11 +1,12 @@
 import { BookDetails, useBookSection } from './book-details'
 import { useRevisionDay } from './revision-deadline'
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { PassageExcerpt } from './passage-excerpt'
 import { useAccountQueryClient } from '../src/app/use-account-query-client'
 import { formatBookDate } from './book-date'
 import {
   type BookPage,
+  type BookAccount,
   describePage,
   pageKey,
   hasRepeatedPassage,
@@ -17,7 +18,7 @@ import { AayahRows, PassageHistory } from './passage-history'
 import { CorrectionForm, dueLabel, type EditReading } from './reading-link'
 import { TimeInsights } from './time-insights'
 import { ReadingStudyQuestions } from './reading-study-questions'
-import type { DraftChange } from './draft-words'
+import { useReadingDrafts } from './reading-drafts'
 import { intervalsFor, readingTime, compareReadings } from './reading-insights'
 import { surahNames } from '../src/features/mushaf/surah-names'
 import {
@@ -27,22 +28,22 @@ import {
   rowSummary,
   summaryCount,
   disclosure,
+  backButton,
 } from './recitation-styles'
 import { getCalendarDate, getGraduation } from './schedule'
 
 export function ReadingResults({
+  account,
   pages,
   save,
   edit,
 }: {
   readonly pages: readonly BookPage[]
+  readonly account: BookAccount
   readonly save: PracticeSave
   readonly edit: EditReading
 }) {
   const history = useBookSection('earlier')
-  const [drafts, setDrafts] = useState<
-    Readonly<Record<string, readonly DraftChange[]>>
-  >({})
   const client = useAccountQueryClient()
   const { today } = useRevisionDay()
   const results = pages
@@ -73,6 +74,30 @@ export function ReadingResults({
   const current = results.filter((item) => item.current)
   const earlier = results.filter((item) => !item.current)
   const [initiallyOpen] = useState(() => current.some((item) => item.active))
+  const drafts = useReadingDrafts(account, results.length > 0)
+  const retrying = useRef(false)
+  const resultsHeading = useRef<HTMLElement>(null)
+
+  useLayoutEffect(() => {
+    if (!retrying.current || !drafts.query.data) return
+
+    retrying.current = false
+    if (document.activeElement !== document.body) return
+
+    const action =
+      resultsHeading.current?.parentElement?.querySelector<HTMLButtonElement>(
+        'details[open] > article > button[aria-haspopup="dialog"]',
+      )
+    const target = action ?? resultsHeading.current
+
+    target?.focus()
+  }, [drafts.query.data])
+  const [requested, setRequested] = useState(() =>
+    new URLSearchParams(window.location.search).get('question'),
+  )
+  const destination = drafts.query.data?.find(
+    (row) => requested && row.question_id === requested,
+  )
   if (!results.length) return null
 
   function renderResult(
@@ -179,17 +204,20 @@ export function ReadingResults({
             )
           )}
 
-          <ReadingStudyQuestions
-            page={page}
-            read={read}
-            changes={drafts[readingKey] ?? []}
-            onChange={(changes) =>
-              setDrafts((currentDrafts) => ({
-                ...currentDrafts,
-                [readingKey]: changes,
-              }))
-            }
-          />
+          {drafts.query.data && (
+            <ReadingStudyQuestions
+              page={page}
+              read={read}
+              storage={drafts.forReading(page, read.scheduled_date)}
+              requested={requested}
+              onReturn={() => {
+                setRequested(null)
+                const url = new URL(window.location.href)
+                url.searchParams.delete('question')
+                window.history.replaceState(window.history.state, '', url)
+              }}
+            />
+          )}
 
           <div className="flex flex-wrap justify-between">
             <PassageHistory page={page} selected={read} />
@@ -214,13 +242,29 @@ export function ReadingResults({
         open={initiallyOpen}
         className={bookSection}
       >
-        <summary className={sectionSummary}>
+        <summary ref={resultsHeading} className={sectionSummary}>
           <span>Reading results</span>
 
           <small className={summaryCount}>
             {results.length} {results.length === 1 ? 'reading' : 'readings'}
           </small>
         </summary>
+
+        {drafts.query.isError && (
+          <div role="alert">
+            Couldn’t load Study questions.
+            <button
+              type="button"
+              className={backButton}
+              onClick={() => {
+                retrying.current = true
+                void drafts.query.refetch()
+              }}
+            >
+              Retry Study questions
+            </button>
+          </div>
+        )}
 
         {current.map(renderResult)}
 
@@ -234,7 +278,7 @@ export function ReadingResults({
               </small>
             </summary>
 
-            {history.open && earlier.map(renderResult)}
+            {(history.open || destination) && earlier.map(renderResult)}
           </details>
         )}
 

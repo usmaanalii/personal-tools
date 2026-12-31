@@ -198,7 +198,12 @@ Tap a section heading to open or close it. The planner remembers your choices fo
 4. Tap **Back to drafts** to return to the same question. Choose **Edit** to change the question, answer or personal note. **Preview changes** lets you try the question before keeping it. Reveal shows the original word separately from your edits. Tap **Back to edit**, then **Cancel** or **Keep as draft**.
 5. To set aside questions, tick their word references and tap **Dismiss selected**. Tap **Review later** to return to the reading. To correct a mark, choose **Edit reading**, make the correction and tap **Save changes**. Reopen **Study questions** to see the updated prompts.
 
-Draft edits and dismissals last only while this book stays open. Refreshing or signing out clears them. The saved reading, schedule, practice log and Study library stay unchanged. If the planner cannot verify a word, tap **Back to drafts** and try **Preview** again.
+6. Tick **17:90:6** and tap **Save to Study**. The reading now shows **1 saved · 2 drafts**. Reload the planner and reopen the reading. Use **Open in Study** beside the saved word. Only the selected question appears in your Study library.
+7. In Study, tap **Back to page 291 in Planner**. The same reading opens with focus on the saved word. Close the dialog to resume at your previous position.
+
+**Keep as draft** and **Dismiss selected** sync privately across your signed-in devices. Closing the editor without keeping your changes discards the typing. The planner builds untouched prompts from your marks. Saving a question leaves the reading, schedule and practice log unchanged.
+
+If a save fails, review the listed words and choose **Retry failed**. Successful questions stay linked. If a draft changed on another device, check the newer wording first. If the planner cannot verify a word, tap **Back to drafts** and try **Preview** again.
 
 ![Three Arabic word prompts for 17:90:6, 17:92:8 and 17:95:5 from the 24 December reading](screenshots/study-questions.png)
 
@@ -207,6 +212,14 @@ Draft edits and dismissals last only while this book stays open. Refreshing or s
 ![Only the selected word at 17:90:6 is revealed](screenshots/study-answer.png)
 
 ![The editor keeps the question, answer and personal note separate](screenshots/study-edit.png)
+
+![The saved word links to Study above two pending drafts](screenshots/study-saved.png)
+
+#### Private storage
+
+Apply the [draft migration](../../../supabase/migrations/20261231092547_prototype_hifz_study_drafts.sql) before enabling saves. The planner records each change against the signed-in learner, full assignment, scheduled date and word. Dismissal clears the text. **Save to Study** reserves a stable ID before sending the question. If the request fails, the private draft remains available for retry. The Study insert replaces the draft text with an owner-scoped link in the same transaction. Correcting marks leaves accepted questions intact. Removing a Study question removes the link. Account deletion removes the learner’s drafts through their readings.
+
+Run `supabase test db supabase/tests/database/quran-hifz` against a disposable local stack. Follow the [shared QA migration procedure](../../../.github/workflows/README.md#deploy-one-reviewed-qa-migration) before testing the preview with two disposable accounts.
 
 ### Mistake history
 

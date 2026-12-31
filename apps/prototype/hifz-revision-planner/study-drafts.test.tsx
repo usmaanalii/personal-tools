@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { expect, it } from 'vitest'
 import pageTwo from '../public/qul/p2.json'
@@ -344,7 +344,7 @@ it('keeps an edited draft from preview across Review later with its original wor
 
   await user.click(screen.getByRole('button', { name: 'Keep as draft' }))
 
-  expect(start).toHaveFocus()
+  await waitFor(() => expect(start).toHaveFocus())
 
   await user.click(screen.getByRole('button', { name: 'Review later' }))
   await user.click(
@@ -468,7 +468,7 @@ it('shows the draft position, word reference, mark and schedule reminder before 
   ).toBeVisible()
 })
 
-it('describes private notes and identifies a whitespace-only question for screen readers', async () => {
+it('describes when a personal note appears and marks a whitespace-only question invalid', async () => {
   const user = await openStudyDrafts()
   await user.click(screen.getByRole('button', { name: 'Edit 2:2:6' }))
   const question = await screen.findByLabelText('Question')

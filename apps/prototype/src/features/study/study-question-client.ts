@@ -96,6 +96,10 @@ const wordLinks = z.array(
 )
 
 export const questionSchema = contentSchema.extend({
+  reading: z
+    .array(z.object({ page: z.int().positive() }))
+    .max(1)
+    .optional(),
   prototype_quran_questions_recall__word_links: wordLinks.optional(),
   id: z.uuid(),
   parent_id: z.uuid().nullish(),
@@ -158,7 +162,7 @@ export type QuestionUpdate = Partial<
   >
 >
 
-type QuestionPage = 'summaries' | 'full' | 'vocabulary'
+type QuestionPage = 'summaries' | 'full' | 'vocabulary' | 'library'
 
 type QuestionRequest =
   | {
@@ -212,6 +216,7 @@ function buildQuestionBody(operation: QuestionRequest, accountId: string) {
   return {
     ...('link' in operation ? operation.link : operation.question),
     answer_revision: undefined,
+    reading: undefined,
     user_id: accountId,
   }
 }
@@ -239,6 +244,9 @@ export function createStudyQuestionClient(
       url.searchParams.set('order', 'created_at.desc,id.asc')
       url.searchParams.set('limit', String(questionBatchSize))
     }
+
+    if ('page' in operation && operation.page === 'library')
+      url.searchParams.set('select', '*,reading:prototype_hifz__drafts(page)')
 
     if ('page' in operation && operation.page === 'vocabulary')
       url.searchParams.set(
@@ -303,7 +311,16 @@ export function createStudyQuestionClient(
     after: Position | undefined,
     page: QuestionPage,
   ) {
-    const response = await request(signal, { method: 'GET', page, after })
+    const result = await request(signal, { method: 'GET', page, after })
+    const missingLink =
+      page === 'library' &&
+      result.status === 400 &&
+      z.object({ code: z.literal('PGRST200') }).safeParse(await result.json())
+        .success
+    const response = missingLink
+      ? await request(signal, { method: 'GET', page: 'full', after })
+      : result
+
     if (!response.ok) throw new Error('Could not load questions.')
 
     const data = z
@@ -415,7 +432,9 @@ export function createStudyQuestionClient(
       if (!updated || updated.id !== id)
         throw new Error('Question unavailable.')
 
-      return updated
+      return question.reading
+        ? { ...updated, reading: question.reading }
+        : updated
     },
     async remove(id: string, signal: AbortSignal) {
       const response = await request(signal, { method: 'DELETE', id })

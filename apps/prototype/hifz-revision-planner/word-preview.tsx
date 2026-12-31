@@ -50,7 +50,8 @@ type DraftProps = {
   readonly otherAnswers: readonly string[]
   readonly originals: ReturnType<typeof useDraftWords>['data']
   readonly unavailable: boolean
-  readonly onKeep: (edits: Edits) => void
+  readonly saving: boolean
+  readonly onKeep: (edits: Edits) => Promise<void>
 }
 
 function useDraftPage({ page, originals, target }: DraftProps) {
@@ -337,6 +338,7 @@ function DraftEditor(props: DraftProps & { readonly data: DraftPage }) {
     props.changes?.answer ?? data.original.text,
   )
   const [note, setNote] = useState(props.changes?.personal_note ?? '')
+  const [failed, setFailed] = useState(false)
   const edits = { question, answer, personal_note: note }
   const incomplete = !question.trim() || !answer.trim()
   const errorId = useId()
@@ -365,7 +367,10 @@ function DraftEditor(props: DraftProps & { readonly data: DraftPage }) {
         Page {data.number} · {target} · {editionLabels[page.edition]}
       </p>
 
-      <div className="grid gap-3 border-0 border-t border-solid border-book-rule pt-3 text-sm font-semibold">
+      <fieldset
+        disabled={props.saving}
+        className="m-0 grid min-w-0 gap-3 border-0 border-t border-solid border-book-rule px-0 pt-3 pb-0 text-sm font-semibold"
+      >
         <label>
           Question
           <textarea
@@ -409,7 +414,7 @@ function DraftEditor(props: DraftProps & { readonly data: DraftPage }) {
             onChange={(event) => setNote(event.target.value)}
           />
         </label>
-      </div>
+      </fieldset>
 
       <p id={noteId} className="text-sm text-book-muted">
         Your note appears after reveal. The original word stays with the answer.
@@ -434,16 +439,24 @@ function DraftEditor(props: DraftProps & { readonly data: DraftPage }) {
         </DialogContent>
       </DialogRoot>
 
-      <div className="flex flex-wrap justify-between">
-        <DialogClose className={backButton}>Cancel</DialogClose>
+      {failed && <p role="alert">Couldn’t keep this draft. Try again.</p>}
 
-        <DialogClose
-          disabled={incomplete}
-          className={`${backButton} disabled:cursor-default disabled:text-book-muted`}
-          onClick={() => props.onKeep(edits)}
-        >
-          Keep as draft
+      <div className="flex flex-wrap justify-between">
+        <DialogClose disabled={props.saving} className={backButton}>
+          Cancel
         </DialogClose>
+
+        <button
+          type="button"
+          disabled={incomplete || props.saving}
+          className={`${backButton} disabled:cursor-default disabled:text-book-muted`}
+          onClick={() => {
+            setFailed(false)
+            void props.onKeep(edits).catch(() => setFailed(true))
+          }}
+        >
+          {props.saving ? 'Keeping…' : 'Keep as draft'}
+        </button>
       </div>
     </>
   )

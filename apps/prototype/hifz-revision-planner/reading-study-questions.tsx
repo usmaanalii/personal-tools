@@ -15,35 +15,44 @@ import { type CurrentMark, sortMarks } from './practice'
 import { getAssignedPassage } from './practice-passages'
 import { readingTime } from './reading-insights'
 import { dueLabel } from './reading-link'
-import { backButton } from './recitation-styles'
-import {
-  coverWords,
-  type DraftChange,
-  getTerms,
-  useDraftWords,
-} from './draft-words'
+import { backButton, primaryButton } from './recitation-styles'
+import { studyPath } from '../src/features/study/study-question-client'
+import { coverWords, getTerms, useDraftWords } from './draft-words'
 import { draftDialog, draftOverlay, WordPreview } from './word-preview'
+import { getPrompt, type ReadingDrafts } from './reading-drafts'
 
 export function ReadingStudyQuestions({
+  requested,
+  onReturn,
   page,
   read,
-  changes,
-  onChange,
+  storage,
 }: {
   readonly page: BookPage
   readonly read: Reading
-  readonly changes: readonly DraftChange[]
-  readonly onChange: (changes: readonly DraftChange[]) => void
+  readonly requested: string | null
+  readonly onReturn: () => void
+  readonly storage: ReadingDrafts
 }) {
   const { marks } = read
+  const { rows: changes } = storage
 
-  if (!marks?.length) return null
+  const accepted = changes.filter((item) => item.question_id)
+  const returning = accepted.find((row) => row.id === requested)
+  const trigger = useRef<HTMLButtonElement>(null)
+  const link = useRef<HTMLAnchorElement>(null)
+  const returnY = useRef<number | null>(null)
 
-  const drafts = sortMarks(marks).filter(
+  if (!marks?.length && !accepted.length) return null
+
+  const drafts = sortMarks(marks ?? []).filter(
     ({ ref }) =>
       !changes.some((change) => change.ref === ref && change.edits === null),
   )
-  const count = `${drafts.length} ${drafts.length === 1 ? 'draft' : 'drafts'}`
+  const pending = `${drafts.length} ${drafts.length === 1 ? 'draft' : 'drafts'}`
+  const count = accepted.length
+    ? `${accepted.length} saved · ${pending}`
+    : pending
   const reading = [
     `Page ${page.page}`,
     `${formatBookDate(read.completed_date)} ${read.completed_date.slice(0, 4)}`,
@@ -54,10 +63,11 @@ export function ReadingStudyQuestions({
     .join(' · ')
 
   return (
-    <DialogRoot>
+    <DialogRoot defaultOpen={!!returning}>
       <DialogTrigger asChild>
         <button
           type="button"
+          ref={trigger}
           aria-label={`Study questions, ${count}, ${reading}`}
           className="flex min-h-11 cursor-pointer items-center gap-2 border-0 border-t border-dashed border-book-rule bg-transparent px-0 font-sans text-sm font-semibold text-book-mark hover:bg-book-wash"
         >
@@ -69,7 +79,45 @@ export function ReadingStudyQuestions({
         </button>
       </DialogTrigger>
 
-      <DialogContent className={draftDialog}>
+      <DialogContent
+        className={draftDialog}
+        onOpenAutoFocus={(event) => {
+          if (!returning || !link.current || !trigger.current) return
+
+          event.preventDefault()
+          let ancestor = trigger.current.closest('details')
+
+          while (ancestor) {
+            ancestor.open = true
+            ancestor = ancestor.parentElement?.closest('details') ?? null
+          }
+
+          link.current.focus({ preventScroll: true })
+          const key = `hifz:scroll:${returning.id}`
+
+          try {
+            const y = sessionStorage.getItem(key)
+            sessionStorage.removeItem(key)
+
+            if (y !== null) returnY.current = Number(y)
+            else trigger.current.scrollIntoView({ block: 'center' })
+          } catch {
+            trigger.current.scrollIntoView({ block: 'center' })
+          }
+
+          onReturn()
+        }}
+        onCloseAutoFocus={(event) => {
+          const y = returnY.current
+
+          if (y === null || !trigger.current) return
+
+          event.preventDefault()
+          returnY.current = null
+          trigger.current.focus({ preventScroll: true })
+          window.scrollTo(0, y)
+        }}
+      >
         <header className="sticky top-0 z-10 flex items-center justify-between gap-2 bg-book-paper py-2">
           <DialogTitle className="m-0! font-book-slab! text-lg! text-book-ink!">
             Study questions
@@ -87,15 +135,37 @@ export function ReadingStudyQuestions({
             {chapters[page.first_aayah[0] - 1]} · {getAssignedPassage(page)}
           </strong>
 
-          <span className="shrink-0 text-sm text-book-muted">{count}</span>
+          <span
+            role={accepted.length ? 'status' : undefined}
+            className="text-end text-sm text-book-muted"
+          >
+            {count}
+          </span>
         </div>
 
-        <DraftList
-          page={page}
-          drafts={drafts}
-          changes={changes}
-          onChange={onChange}
-        />
+        {accepted.map((row) => (
+          <a
+            key={row.id}
+            href={`${studyPath}?question=${row.id}`}
+            ref={returning === row ? link : undefined}
+            onClick={() => {
+              try {
+                sessionStorage.setItem(
+                  `hifz:scroll:${row.id}`,
+                  String(window.scrollY),
+                )
+              } catch {
+                // Without tab storage the return link still locates the reading.
+              }
+            }}
+            className={`${backButton} w-full justify-between`}
+          >
+            Open in Study
+            <span>{row.ref}</span>
+          </a>
+        ))}
+
+        <DraftList page={page} drafts={drafts} storage={storage} />
       </DialogContent>
     </DialogRoot>
   )
@@ -104,14 +174,15 @@ export function ReadingStudyQuestions({
 function DraftList({
   page,
   drafts,
-  changes,
-  onChange,
+  storage,
 }: {
   readonly page: BookPage
   readonly drafts: readonly CurrentMark[]
-  readonly changes: readonly DraftChange[]
-  readonly onChange: (changes: readonly DraftChange[]) => void
+  readonly storage: ReadingDrafts
 }) {
+  const { rows: changes, keep } = storage
+  const [active, setActive] = useState('')
+  const [saving, setSaving] = useState(false)
   const [selected, setSelected] = useState<readonly CurrentMark['ref'][]>([])
   const later = useRef<HTMLButtonElement>(null)
   const { data: originals, isError, refetch } = useDraftWords(page, drafts)
@@ -123,15 +194,46 @@ function DraftList({
     ...answers.map((change) => change.edits?.answer ?? ''),
   ])
 
-  function dismissSelected() {
-    const dismissed = drafts.filter(({ ref }) => selected.includes(ref))
+  const [failure, setFailure] = useState<'save' | 'dismiss' | 'changed'>()
 
-    onChange([
-      ...changes.filter(({ ref }) => !selected.includes(ref)),
-      ...dismissed.map(({ ref }) => ({ ref, edits: null })),
-    ])
-    setSelected([])
-    later.current?.focus()
+  async function submit(action: 'save' | 'dismiss') {
+    const initiator = document.activeElement
+    setSaving(true)
+    setFailure(undefined)
+    const results = await Promise.all(
+      selected.map(async (ref) => {
+        try {
+          if (action === 'dismiss') {
+            await keep({ ref, edits: null })
+            return
+          }
+
+          const original = originals?.find((item) => item.ref === ref)
+
+          if (!original) return { ref, changed: false }
+
+          const result = await storage.accept(original)
+
+          return result === 'changed' ? { ref, changed: true } : undefined
+        } catch {
+          return { ref, changed: false }
+        }
+      }),
+    )
+    const failedRefs = results
+      .filter((item) => item !== undefined)
+      .map((item) => item.ref)
+
+    setSaving(false)
+    setSelected(failedRefs)
+
+    if (results.some((item) => item?.changed)) setFailure('changed')
+    else if (failedRefs.length) setFailure(action)
+    else if (
+      document.activeElement === initiator ||
+      document.activeElement === document.body
+    )
+      later.current?.focus()
   }
 
   return (
@@ -140,7 +242,7 @@ function DraftList({
         const [, aayah, word] = ref.split(':')
         const saved =
           answers.find((item) => item.ref === ref)?.edits ?? undefined
-        const question = `ما الكلمة رقم ${word} في الآية ${aayah}؟`
+        const question = getPrompt(ref)
         const language = saved ? undefined : 'ar'
         const prompt = originals
           ? (saved?.question ?? question)
@@ -154,15 +256,17 @@ function DraftList({
             <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-sm">
               <input
                 type="checkbox"
+                disabled={saving}
                 className="m-0 size-5 accent-book-ink"
                 checked={selected.includes(ref)}
-                onChange={(event) =>
+                onChange={(event) => {
+                  setFailure(undefined)
                   setSelected(
                     event.target.checked
                       ? [...selected, ref]
                       : selected.filter((item) => item !== ref),
                   )
-                }
+                }}
               />
 
               <strong>
@@ -186,11 +290,16 @@ function DraftList({
               {['Preview', 'Edit'].map((action) => (
                 <DialogRoot
                   key={action}
+                  open={active === action + ref}
                   onOpenChange={(open) => {
+                    if (saving) return
+
+                    setActive(open ? action + ref : '')
                     if (!open && isError) void refetch()
                   }}
                 >
                   <DialogTrigger
+                    disabled={saving}
                     className={`${backButton} mt-0! min-w-11`}
                     aria-label={`${action} ${ref}`}
                   >
@@ -213,12 +322,17 @@ function DraftList({
                       otherAnswers={answers
                         .filter((item) => item.ref !== ref)
                         .map((item) => item.edits?.answer ?? '')}
-                      onKeep={(edits) =>
-                        onChange([
-                          ...changes.filter((item) => item.ref !== ref),
-                          { ref, edits },
-                        ])
-                      }
+                      saving={saving}
+                      onKeep={async (edits) => {
+                        setSaving(true)
+
+                        try {
+                          await keep({ ref, edits })
+                          setActive('')
+                        } finally {
+                          setSaving(false)
+                        }
+                      }}
                     />
                   </DialogContent>
                 </DialogRoot>
@@ -228,7 +342,33 @@ function DraftList({
         )
       })}
 
-      {!drafts.length && <p role="status">All drafts dismissed.</p>}
+      {!drafts.length && !changes.some((item) => item.question_id) && (
+        <p role="status">All drafts dismissed.</p>
+      )}
+
+      {failure === 'changed' && (
+        <p role="alert">
+          Drafts changed on another device. Review {selected.join(', ')} before
+          saving.
+        </p>
+      )}
+
+      {failure && failure !== 'changed' && (
+        <p role="alert">
+          Couldn’t {failure} {selected.join(', ')}. Your drafts are still here.
+        </p>
+      )}
+
+      {drafts.length > 0 && (
+        <button
+          type="button"
+          className={`${primaryButton} w-full disabled:cursor-default disabled:bg-book-muted`}
+          disabled={!selected.length || !originals || saving}
+          onClick={() => submit('save')}
+        >
+          {failure === 'save' ? 'Retry failed' : 'Save to Study'}
+        </button>
+      )}
 
       <div className="flex flex-wrap justify-between border-0 border-t border-solid border-book-rule">
         <DialogClose ref={later} className={backButton}>
@@ -238,9 +378,9 @@ function DraftList({
         {drafts.length > 0 && (
           <button
             type="button"
-            disabled={!selected.length}
+            disabled={!selected.length || saving}
             className={`${backButton} disabled:cursor-default disabled:text-book-muted`}
-            onClick={dismissSelected}
+            onClick={() => submit('dismiss')}
           >
             Dismiss selected
           </button>

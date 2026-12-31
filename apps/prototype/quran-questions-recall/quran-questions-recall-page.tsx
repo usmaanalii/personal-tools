@@ -122,7 +122,7 @@ function AccountStudy({
     removeFromCache,
     reload,
     operations,
-  } = useStudyQuestions(accountId, getAccessToken)
+  } = useStudyQuestions(accountId, getAccessToken, 'library')
   const [requestedQuestion] = useState(
     () =>
       z

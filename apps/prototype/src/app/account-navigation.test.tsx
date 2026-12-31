@@ -101,6 +101,18 @@ describe('Prototype navigation', () => {
     ).toHaveAttribute('href', companion)
   })
 
+  it('keeps only the linked Study question when returning to the planner from sign-in', () => {
+    const base = import.meta.env.BASE_URL
+    const target = `${base}hifz-revision-planner/?question=${crypto.randomUUID()}`
+    const search = new URLSearchParams({ returnTo: `${target}&note=private` })
+
+    renderAtPath(`${base}sign-in/?${search}`)
+
+    expect(
+      screen.getByRole('link', { name: 'Return to page' }),
+    ).toHaveAttribute('href', target)
+  })
+
   it('links from sign-in back to Hifz Revision Planner', () => {
     const book = `${import.meta.env.BASE_URL}hifz-revision-planner/`
     const search = new URLSearchParams({ returnTo: book })

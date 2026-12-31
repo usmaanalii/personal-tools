@@ -1,4 +1,5 @@
 import { Button, IconButton } from '@scratch-pages/ui'
+import { plannerPath } from '@prototype/src/app/account-location'
 import { useEffect, useRef, useState } from 'react'
 import type { useStudyMushaf } from '../mushaf/use-study-mushaf'
 import {
@@ -88,6 +89,15 @@ export function QuestionDetail({
       >
         {detail.display_title ?? detail.question}
       </h2>
+
+      {detail.reading?.[0] && (
+        <a
+          className="flex min-h-11 items-center text-ui-primary underline"
+          href={`${plannerPath}?question=${detail.id}`}
+        >
+          Back to page {detail.reading[0].page} in Planner
+        </a>
+      )}
 
       {detail.answer?.trim() && (
         <a

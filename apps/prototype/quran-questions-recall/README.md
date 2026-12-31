@@ -27,6 +27,13 @@ For the approved redesign, see [Hybrid study and recall](design-history/hybrid-s
 
 ![The short answer and changed word order in 2:58 and 7:161](screenshots/short-answer.png)
 
+## Return to a saved reading
+
+1. In the signed-in [Hifz Revision Planner](../hifz-revision-planner/README.md#review-study-questions-from-a-reading), save one marked word to Study. Choose **Open in Study** or find the question in **Library**.
+2. Check the answer and personal note. Choose **Back to page 291 in Planner** for the example reading. The page number follows the original assignment. The saved word receives focus beside the remaining drafts.
+
+![Question saved from page 291 with a link back to its reading](screenshots/planner-return.png)
+
 ## Save a question beside a word
 
 1. Sign in and open page 1 in **Reader**. Tap the first word of `1:1`, then **Ask**. Choose **Word** or **Aayah** to set the link.

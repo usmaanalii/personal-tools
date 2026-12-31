@@ -215,6 +215,8 @@ Run `pnpm --filter prototype test linked-questions` to check both entry points. 
 
 ## Data API
 
+The [planner draft migration](../../../supabase/migrations/20261231092547_prototype_hifz_study_drafts.sql) links a saved word to its original assignment. Study requests only the linked page through the authenticated questions relationship. It keeps the question, answer and personal note. [The planner](../hifz-revision-planner/README.md#private-storage) owns pending edits and dismissals. Deleting a question removes the link. Undoing the removal restores the question alone.
+
 Apply the [question editor migration](../../../supabase/migrations/20261230170603_question_editor_attachments.sql) before deploying the editor. It lets authenticated learners update additional passages and the described image on their own questions under the existing row policies. The original question and its primary location stay fixed.
 
 Apply the [endpoint rename](../../../supabase/migrations/20261228001331_prototype_quran_questions_recall_rename_endpoints.sql) when publishing the new client. It renames both tables and the image RPC in place, preserving the existing rows, grants and access policies. Reload open tabs after publication. The previous URLs have no redirects.
