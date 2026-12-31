@@ -47,18 +47,37 @@ export function ReviewQueue({ onOpenFlag }: FlagLink) {
         </Button>
       </DialogTrigger>
 
-      <DialogContent className="p-4 wrap-anywhere">
-        <header className="flex items-center justify-between gap-3">
-          <DialogTitle className="m-0">Dictionary flags</DialogTitle>
-
-          <DialogClose asChild>
-            <IconButton icon="close" label="Close flags" />
-          </DialogClose>
-        </header>
-
-        <FlagList account={session.identity.id} onOpenFlag={onOpenFlag} />
-      </DialogContent>
+      <ReviewQueueContent
+        account={session.identity.id}
+        onOpenFlag={onOpenFlag}
+      />
     </DialogRoot>
+  )
+}
+
+export function ReviewQueueContent({
+  account,
+  onOpenFlag,
+  onCloseAutoFocus,
+}: FlagLink & {
+  readonly account: string
+  readonly onCloseAutoFocus?: () => void
+}) {
+  return (
+    <DialogContent
+      className="p-4 wrap-anywhere"
+      onCloseAutoFocus={onCloseAutoFocus}
+    >
+      <header className="flex items-center justify-between gap-3">
+        <DialogTitle className="m-0">Dictionary flags</DialogTitle>
+
+        <DialogClose asChild>
+          <IconButton icon="close" label="Close flags" />
+        </DialogClose>
+      </header>
+
+      <FlagList account={account} onOpenFlag={onOpenFlag} />
+    </DialogContent>
   )
 }
 

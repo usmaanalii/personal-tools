@@ -66,6 +66,35 @@ test('keeps the reader signed in after the Google redirect and reload', async ({
   await expect(page.getByRole('textbox', { name: 'Arabic word' })).toBeVisible()
 })
 
+test('returns focus to the page menu when Escape closes Dictionary flags', async ({
+  page,
+  baseURL,
+}) => {
+  const reader = new URL('quran-translation-grammar/', baseURL).href
+  await mockQuranContent(page)
+  await mockGoogleSignIn(page, reader, 'flags-fixture')
+  await page.route('**/rest/v1/quran_reader_dictionary_flags*', (route) =>
+    route.fulfill({ json: [] }),
+  )
+
+  await page.goto(reader)
+  await openReaderPageMenu(page)
+  await page.getByRole('link', { name: 'Sign in' }).click()
+  await page.getByRole('button', { name: 'Sign in with Google' }).click()
+  await openReaderPageMenu(page)
+  await page.getByRole('button', { name: 'Review flags' }).press('Enter')
+  const queue = page.getByRole('dialog', { name: 'Dictionary flags' })
+  await expect(queue.getByText('No open flags.')).toBeVisible()
+  await expect(queue.getByRole('button', { name: 'Close flags' })).toBeFocused()
+
+  await page.keyboard.press('Tab')
+  await expect(queue.getByRole('button', { name: 'Open (0)' })).toBeFocused()
+  await page.keyboard.press('Escape')
+
+  await expect(queue).toBeHidden()
+  await expect(page.getByRole('button', { name: 'Page menu' })).toBeFocused()
+})
+
 test('opens and refreshes Profile after signing in from the vocabulary reader', async ({
   page,
   baseURL,

@@ -1,10 +1,28 @@
-import { PrototypeTitleRow } from '../src/app/prototype-layout'
+import type { ComponentProps, ReactNode } from 'react'
+import {
+  PrototypeTitleRow,
+  PrototypeToolbarSlot,
+} from '../src/app/prototype-layout'
 import { PrototypeLogo } from '../src/app/prototype-logo'
 
-export function WordSourcesHeader() {
+export function WordSourcesHeader({
+  children,
+  ...menu
+}: Pick<ComponentProps<typeof PrototypeTitleRow>, 'triggerRef'> & {
+  readonly children?: ReactNode
+}) {
   return (
     <header className="mb-4">
-      <PrototypeTitleRow>
+      <PrototypeTitleRow
+        {...menu}
+        links={
+          <>
+            {children}
+
+            <PrototypeToolbarSlot />
+          </>
+        }
+      >
         <div className="flex items-center gap-3">
           <PrototypeLogo
             name="translation"

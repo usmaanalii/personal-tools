@@ -2,6 +2,8 @@ import { type ReactNode, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import {
   Button,
+  DialogClose,
+  DialogRoot,
   Icon,
   TabsRoot,
   TabsList,
@@ -16,6 +18,7 @@ import {
 import { CoverageLookupRequestSchema } from '@scratch-pages/api-contracts/quran-coverage'
 import type { WordReference } from '@scratch-pages/api-contracts/quran-word-details'
 import { useAccountQueryClient } from '../src/app/use-account-query-client'
+import { usePrototypeSession } from '../src/app/prototype-layout'
 import { getWordGrammar } from '../src/features/quran/quran-api'
 import { useCoverageLookup } from '../src/features/quran/use-coverage-lookup'
 import { useChapters } from '../src/features/quran/use-chapters'
@@ -24,7 +27,7 @@ import { createOccurrenceDictionaries } from './occurrence-dictionaries'
 import { WordGrammar } from './word-grammar'
 import { ReaderLayout } from './reader-layout'
 import { WordSourcesHeader } from './word-sources-header'
-import { ReviewQueue } from './review-queue'
+import { ReviewQueueContent } from './review-queue'
 import { AayahSources } from './aayah-sources'
 import { WordDictionary } from './word-dictionary'
 import { WordMufradat } from './word-mufradat'
@@ -39,6 +42,11 @@ const sources: Readonly<Record<string, string>> = {
 }
 
 export default function WordSources() {
+  const session = usePrototypeSession()
+  const account =
+    session?.status === 'authenticated' ? session.identity.id : undefined
+  const [reviewOpen, setReviewOpen] = useState(false)
+  const menuTrigger = useRef<HTMLButtonElement>(null)
   const [input, setInput] = useState('')
   const { state, result, continuation, search, reset } = useCoverageLookup()
   const field = useRef<HTMLInputElement>(null)
@@ -87,7 +95,20 @@ export default function WordSources() {
 
   return (
     <ReaderLayout showSources={Boolean(current)}>
-      <WordSourcesHeader />
+      <WordSourcesHeader triggerRef={menuTrigger}>
+        {account && (
+          <DialogClose asChild>
+            <Button
+              variant="ghost"
+              className="justify-start! rounded-none! border-t! border-solid! border-ui-border px-2! font-semibold! text-inherit!"
+              aria-haspopup="dialog"
+              onClick={() => setReviewOpen(true)}
+            >
+              Review flags
+            </Button>
+          </DialogClose>
+        )}
+      </WordSourcesHeader>
 
       <form
         onSubmit={(event) => {
@@ -274,14 +295,21 @@ export default function WordSources() {
         )}
       </TabsRoot>
 
-      <ReviewQueue
-        onOpenFlag={(reference, flag) => {
-          reset('idle')
-          setInput(flag.arabic)
-          setFlagged(reference)
-          setSource(flag.dictionary)
-        }}
-      />
+      {account && (
+        <DialogRoot open={reviewOpen} onOpenChange={setReviewOpen}>
+          <ReviewQueueContent
+            key={account}
+            account={account}
+            onCloseAutoFocus={() => menuTrigger.current?.focus()}
+            onOpenFlag={(reference, flag) => {
+              reset('idle')
+              setInput(flag.arabic)
+              setFlagged(reference)
+              setSource(flag.dictionary)
+            }}
+          />
+        </DialogRoot>
+      )}
     </ReaderLayout>
   )
 }

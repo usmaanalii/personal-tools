@@ -42,8 +42,8 @@ With the [local dictionary preview](../../../docs/prototype/reader.md#local-hans
 ## Flag a dictionary issue
 
 1. Open **Lane’s** for **بسم**. Choose **Flag for review**, add a note and tap **Save flag**. A guest flag stays in this browser. Signed-in flags belong to your account.
-2. Signed in, choose **Review flags**. **Open aayah** takes you to the saved word and dictionary. You can resolve or reopen flags and download the list.
+2. When signed in, choose **Menu → Review flags**. **Open aayah** takes you to the saved word and dictionary. You can resolve or reopen flags and download the list.
 
-<img src="screenshots/flag-note.png" alt="Flag note for a Lane entry" width="280"> <img src="screenshots/review-flags.png" alt="Sample account queue with a flagged word and its dictionary" width="280">
+<img src="screenshots/flag-note.png" alt="Flag note for a Lane entry" width="280"> <img src="screenshots/flags-menu.png" alt="Review flags at the top of the signed-in menu" width="280"> <img src="screenshots/review-flags.png" alt="Sample account queue with a flagged word and its dictionary" width="280">
 
 See [how sources are selected and formatted](../../../docs/prototype/reader.md) and the [design decision](design-history/word-sources/decision.md).

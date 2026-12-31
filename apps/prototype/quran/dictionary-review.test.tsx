@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import { expect, it, vi, onTestFinished } from 'vitest'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
@@ -119,7 +119,11 @@ async function openQueue() {
   onTestFinished(() => window.history.pushState({}, '', '/'))
   render(<App auth={auth} />)
 
-  await user.click(await screen.findByRole('button', { name: 'Review flags' }))
+  await screen.findByRole('textbox', { name: 'Arabic word' })
+
+  await user.click(screen.getByRole('button', { name: 'Page menu' }))
+  const menu = screen.getByRole('dialog', { name: 'Menu' })
+  await user.click(within(menu).getByRole('button', { name: 'Review flags' }))
 
   return user
 }
@@ -227,7 +231,7 @@ it('loads beyond the first page of flags and exports the whole account from Revi
   expect(getExportedFlags(101)).toEqual(flags)
 })
 
-it('opens the exact flagged word and dictionary from the review queue', async () => {
+it('opens the flagged word and dictionary from Menu without a separate Review flags button', async () => {
   const flag = {
     ...buildAccountFlag(),
     dictionary: 'lane',
@@ -263,6 +267,7 @@ it('opens the exact flagged word and dictionary from the review queue', async ()
   expect(screen.getByLabelText('Arabic word')).toHaveValue(flag.arabic)
   expect(screen.getByText('11:41 · Word 4')).toBeVisible()
   expect(screen.queryByRole('dialog')).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Review flags' })).toBeNull()
 })
 
 it('reviews all three dictionaries together and resolves and reopens just the Lane flag', async () => {
