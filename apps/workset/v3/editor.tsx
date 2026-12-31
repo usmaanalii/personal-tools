@@ -1,5 +1,73 @@
 import { useState } from 'react'
 import { primary } from './controls.tsx'
+import type { Adjustment, squat } from './plan.ts'
+
+export function Adjust({
+  target,
+  submit,
+  cancel,
+}: {
+  target: typeof squat
+  submit: (choice: Adjustment) => void
+  cancel: () => void
+}) {
+  const [policy, choose] = useState<Adjustment['policy']>()
+  const option =
+    'min-h-12 rounded-xl border border-line px-3 text-left aria-pressed:bg-tint aria-pressed:text-action'
+
+  return (
+    <form
+      className="flex grow flex-col gap-4"
+      onSubmit={(event) => {
+        event.preventDefault()
+
+        if (!policy) return
+
+        const kg = Number(new FormData(event.currentTarget).get('kg'))
+
+        submit({
+          slot: target.slot,
+          source: target.source,
+          original: target.kg,
+          kg,
+          policy,
+        })
+      }}
+    >
+      <p>Adjust once · Current target {target.kg} kg</p>
+
+      <Stepper unit="kg" initial={target.kg} step={target.step} />
+
+      <strong>What happens the following time?</strong>
+
+      <button
+        type="button"
+        className={option}
+        aria-pressed={policy === 'resume_unadjusted'}
+        onClick={() => choose('resume_unadjusted')}
+      >
+        Resume {target.kg} kg
+      </button>
+
+      <button
+        type="button"
+        className={option}
+        aria-pressed={policy === 'recalculate_from_actual'}
+        onClick={() => choose('recalculate_from_actual')}
+      >
+        Recalculate from this workout
+      </button>
+
+      <button type="submit" className={primary} disabled={!policy}>
+        Save adjustment
+      </button>
+
+      <button type="button" className="min-h-11 text-action" onClick={cancel}>
+        Cancel
+      </button>
+    </form>
+  )
+}
 
 function Stepper({
   unit,

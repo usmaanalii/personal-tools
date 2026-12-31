@@ -1,4 +1,21 @@
-import { test, expect } from '@playwright/test'
+import { test, expect, type Page } from '@playwright/test'
+
+test('the active set and its log action fit together on a short phone after a drop', async ({
+  page,
+}) => {
+  await page.goto('./')
+  const tap = (name: string) =>
+    page.getByRole('button', { name, exact: true }).click()
+  await tap('Start workout')
+  await tap('Log set 1')
+  await tap('Drop on set 1')
+  await tap('Log drop')
+
+  await expect(page.getByText('Drop 1')).toBeInViewport({ ratio: 1 })
+  await expect(page.getByRole('button', { name: 'Log set 2' })).toBeInViewport({
+    ratio: 1,
+  })
+})
 
 test('the stacked preview opens the local sample without contacting a backend', async ({
   page,
@@ -37,4 +54,65 @@ test('refresh reopens the planned targets without confirming any results', async
 
   await expect(page.getByText('0 logged')).toBeVisible()
   await expect(page.getByText('50 kg × 6–8', { exact: true })).toHaveCount(3)
+})
+
+async function saveUpper(page: Page) {
+  await page.goto('./')
+  const tap = (name: string) =>
+    page.getByRole('button', { name, exact: true }).click()
+  await tap('Start workout')
+  await tap('Log set 1')
+  await tap('Log set 2')
+  await tap('Log set 3')
+  await tap('Finish')
+  await tap('Save & finish')
+  await expect(
+    page.getByRole('heading', { name: 'Upper A saved' }),
+  ).toBeVisible()
+}
+
+test('reopening before Continue shows Lower A and a single saved Upper A', async ({
+  page,
+}) => {
+  await saveUpper(page)
+
+  await page.reload()
+
+  await expect(page.getByRole('heading', { name: 'Lower A' })).toBeVisible()
+  await page.getByRole('button', { name: 'History' }).click()
+  await expect(page.getByRole('button', { name: /R5 · Upper A/ })).toHaveCount(
+    1,
+  )
+})
+
+test('a stale tab keeps its correction for review alongside the saved revision after reload', async ({
+  page,
+  context,
+}) => {
+  await saveUpper(page)
+  const other = await context.newPage()
+  await other.goto('./')
+
+  for (const tab of [page, other]) {
+    await tab.getByRole('button', { name: 'History' }).click()
+    await tab.getByRole('button', { name: /R5 · Upper A/ }).click()
+    await tab.getByRole('button', { name: 'Lat Pulldown' }).click()
+    await tab.getByRole('button', { name: 'Set 3' }).click()
+    await tab.getByRole('button', { name: 'Decrease reps' }).click()
+  }
+
+  await page.getByRole('button', { name: 'Save & recalculate' }).click()
+  await expect(page.getByText(/Revision 2 ·/)).toBeVisible()
+  await other.getByRole('button', { name: 'Decrease reps' }).click()
+  await other.getByRole('button', { name: 'Save & recalculate' }).click()
+
+  await expect(other.getByRole('alert')).toContainText('another tab')
+  await other.reload()
+  await other.getByRole('button', { name: 'History' }).click()
+  await expect(
+    other.getByText(/For review · 50 kg × 8 \/ 8 \/ 6/),
+  ).toBeVisible()
+  await expect(
+    other.getByRole('button', { name: /R5 · Upper A/ }),
+  ).toHaveAccessibleDescription('Lat Pulldown · 50 kg × 8 / 8 / 7')
 })

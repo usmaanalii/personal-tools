@@ -1,7 +1,9 @@
+import { useId } from 'react'
+
 export const primary =
   'mt-auto min-h-13 w-full rounded-2xl bg-action px-4 text-lg font-semibold text-white hover:brightness-90 disabled:opacity-60'
 export const shell =
-  'mx-auto flex min-h-dvh max-w-md flex-col gap-3 bg-white px-5 py-4 text-ink tabular-nums'
+  'mx-auto flex min-h-dvh max-w-md flex-col gap-1.5 bg-white px-4 py-3 text-ink tabular-nums min-[360px]:gap-3 min-[360px]:px-5 min-[360px]:py-4'
 
 export function Bar({ large = false }) {
   return (
@@ -23,55 +25,72 @@ export function Bar({ large = false }) {
   )
 }
 
+export function focusElement(element: HTMLElement | null) {
+  element?.focus()
+}
+
 export function Row({
+  restoreFocus = false,
   title,
   note,
   onClick,
 }: {
   title: string
+  restoreFocus?: boolean
   note: string
   onClick?: () => void
 }) {
-  const label = (
-    <span>
-      <strong className="block text-lg tracking-tight">{title}</strong>
-
-      <span className="text-sm text-muted">{note}</span>
-    </span>
-  )
-  const style =
-    'flex w-full items-center justify-between border-b border-line py-3 text-left'
-
-  if (!onClick) return <div className={style}>{label}</div>
+  const description = useId()
 
   return (
-    <button
-      type="button"
-      className={style}
-      aria-label={title}
-      onClick={onClick}
-    >
-      {label}
+    <div className="relative flex w-full items-center justify-between border-b border-line py-2 min-[360px]:py-3 has-focus-visible:outline-2 has-focus-visible:outline-action">
+      <div>
+        <strong className="block text-lg tracking-tight">
+          {onClick ? (
+            <button
+              type="button"
+              ref={restoreFocus ? focusElement : undefined}
+              aria-describedby={description}
+              onClick={onClick}
+              className="text-left after:absolute after:inset-0 focus-visible:outline-none"
+            >
+              {title}
+            </button>
+          ) : (
+            title
+          )}
+        </strong>
 
-      <svg
-        aria-hidden="true"
-        width="20"
-        height="20"
-        className="text-muted"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.5"
-      >
-        <path d="m7 4 6 6-6 6" />
-      </svg>
-    </button>
+        <span id={description} className="text-sm text-muted">
+          {note}
+        </span>
+      </div>
+
+      {onClick && (
+        <svg
+          aria-hidden="true"
+          width="20"
+          height="20"
+          className="text-muted"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.5"
+        >
+          <path d="m7 4 6 6-6 6" />
+        </svg>
+      )}
+    </div>
   )
 }
 
 const tabs = {
   Today: 'M3 11 12 3l9 8M5 10v11h5v-7h4v7h5V10',
   Plan: 'm2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5',
+  History: 'M3 12a9 9 0 1 1 3 7M3 5v7h7m2-5v5l4 2',
+  Progress: 'M2 20h20M3 15l6-7 4 4 8-9m-7 0h7v7',
 }
+
+const roots: (keyof typeof tabs)[] = ['Today', 'Plan', 'History', 'Progress']
 
 export function Navigation({
   page,
@@ -82,13 +101,13 @@ export function Navigation({
 }) {
   return (
     <nav aria-label="Workset" className="mt-auto flex border-t border-line">
-      {Object.entries(tabs).map(([name, path]) => (
+      {roots.map((name) => (
         <button
           type="button"
           key={name}
-          onClick={() => go(name === 'Today' ? 'Today' : 'Plan')}
+          onClick={() => go(name)}
           aria-current={name === page ? 'page' : undefined}
-          className="flex flex-1 flex-col items-center gap-1 py-3 text-sm font-semibold text-muted aria-[current]:text-action"
+          className="relative flex flex-1 flex-col items-center gap-1 py-3 text-sm font-semibold text-muted aria-[current]:text-action aria-[current]:before:absolute aria-[current]:before:top-0 aria-[current]:before:h-0.75 aria-[current]:before:w-9 aria-[current]:before:rounded-full aria-[current]:before:bg-action"
         >
           <svg
             aria-hidden="true"
@@ -100,7 +119,7 @@ export function Navigation({
             strokeWidth="1.8"
             strokeLinejoin="round"
           >
-            <path d={path} />
+            <path d={tabs[name]} />
           </svg>
 
           {name}

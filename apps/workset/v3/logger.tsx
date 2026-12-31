@@ -1,10 +1,18 @@
 import { useEffect, useState } from 'react'
 import { duration, elapsed } from '../rest.ts'
 import { type Draft, previous, getSummary } from './plan.ts'
-import { Bar, shell } from './controls.tsx'
+import { Bar, primary, shell, focusElement } from './controls.tsx'
 import { Editor } from './editor.tsx'
 
-function Timer({ start }: { start: number }) {
+type Rest = NonNullable<Draft['timer']>
+
+function Timer({
+  timer,
+  change,
+}: {
+  timer: Rest
+  change: (timer: Rest) => void
+}) {
   const [now, setNow] = useState(Date.now)
 
   useEffect(() => {
@@ -16,18 +24,35 @@ function Timer({ start }: { start: number }) {
   return (
     <div className="flex min-h-12 items-center justify-between rounded-2xl bg-soft px-3 font-semibold text-action">
       <span role="timer" aria-label="Rest remaining">
-        {duration(Math.max(0, 120 - elapsed(start, now)))}
+        {duration(Math.max(0, timer.seconds - elapsed(timer.start, now)))}
       </span>
-      Rest
+
+      <button
+        type="button"
+        className="min-h-11 min-w-11 text-sm text-ink"
+        onClick={() => change({ ...timer, seconds: timer.seconds + 30 })}
+      >
+        Add 30 seconds
+      </button>
+
+      <button
+        type="button"
+        className="min-h-11 text-ink"
+        onClick={() => change({ ...timer, ended: Date.now() })}
+      >
+        End rest
+      </button>
     </div>
   )
 }
 
 export function Logger({
+  review,
   draft,
   update,
 }: {
   draft: Draft
+  review: () => void
   update: (draft: Draft) => Promise<boolean>
 }) {
   const { plan, results } = draft
@@ -49,7 +74,9 @@ export function Logger({
         : row,
     )
 
-    if (await update({ ...draft, results: next })) setDropping(false)
+    const timer = { start: drop.at, seconds: plan.restSeconds }
+
+    if (await update({ ...draft, results: next, timer })) setDropping(false)
   }
 
   function logSet(kg: number, reps: number) {
@@ -61,11 +88,15 @@ export function Logger({
       kg,
       reps,
       at,
-      rest: last && elapsed(last.at, at),
+      rest: draft.timer && elapsed(draft.timer.start, draft.timer.ended ?? at),
       drops: [],
     }
 
-    return update({ ...draft, results: [...results, result] })
+    return update({
+      ...draft,
+      results: [...results, result],
+      timer: { start: at, seconds: plan.restSeconds },
+    })
   }
 
   return (
@@ -74,9 +105,21 @@ export function Logger({
         {plan.name}
 
         <span role="status">{results.length} logged</span>
+
+        {last && active && (
+          <button type="button" className="min-h-11" onClick={review}>
+            Finish
+          </button>
+        )}
       </header>
 
-      <h1 className="text-3xl font-bold tracking-tight">{lift.name}</h1>
+      <h1
+        ref={focusElement}
+        tabIndex={-1}
+        className="text-3xl font-bold tracking-tight outline-none"
+      >
+        {lift.name}
+      </h1>
 
       <div className="flex items-center gap-3 border-b border-line pb-2">
         <Bar />
@@ -102,7 +145,7 @@ export function Logger({
 
                 <span className="sr-only">{result ? 'Logged' : 'Planned'}</span>
 
-                <strong>
+                <strong className="ml-auto mr-2">
                   {result
                     ? getSummary([result])
                     : `${target.kg} kg × ${lift.min}–${lift.max}`}
@@ -126,7 +169,7 @@ export function Logger({
               {result?.drops.map((drop, i) => (
                 <div
                   key={drop.at}
-                  className="flex justify-between py-2 pl-6 pr-2 text-sm"
+                  className="flex justify-between py-2 pl-6 pr-10 text-sm"
                 >
                   <span>Drop {i + 1}</span>
 
@@ -140,7 +183,13 @@ export function Logger({
         })}
       </ol>
 
-      {last && <Timer key={last.target} start={last.at} />}
+      {draft.timer && draft.timer.ended === undefined && (
+        <Timer
+          key={draft.timer.start}
+          timer={draft.timer}
+          change={(timer) => update({ ...draft, timer })}
+        />
+      )}
 
       <div className="flex min-h-11 items-center justify-between">
         {active && (
@@ -163,7 +212,10 @@ export function Logger({
       {dropping && last && (
         <Editor
           key="drop"
-          kg={last.kg * 0.7}
+          kg={
+            Math.max(1, Math.round((last.kg * 0.7) / lift.rule.step)) *
+            lift.rule.step
+          }
           maxKg={last.kg}
           step={lift.rule.step}
           reps={lift.min}
@@ -183,6 +235,12 @@ export function Logger({
           submit={logSet}
           note={`Last time · ${getSummary(previous.results)}`}
         />
+      )}
+
+      {!active && !dropping && (
+        <button type="button" className={primary} onClick={review}>
+          Finish
+        </button>
       )}
     </main>
   )

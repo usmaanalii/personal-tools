@@ -8,6 +8,7 @@ const plan = z.strictObject({
   name: text,
   round: count,
   warmups: z.boolean(),
+  restSeconds: count.default(120),
   remaining: z.array(
     z.strictObject({ slot: text, name: text, scheme: text, kg: load }),
   ),
@@ -83,13 +84,100 @@ const resultSchema = z.strictObject({
   drops: z.array(z.strictObject({ kg: load, reps: count, at: z.number() })),
 })
 const draftSchema = z.strictObject({
+  timer: z
+    .strictObject({
+      start: z.number(),
+      seconds: count,
+      ended: z.number().optional(),
+    })
+    .optional(),
   plan,
   started: z.number(),
   results: z.array(resultSchema),
 })
-export const sampleSchema = z.strictObject({ draft: draftSchema.nullable() })
+const revisionSchema = draftSchema.extend({
+  number: count,
+  finished: z.number(),
+  status: z.literal('partial'),
+  operation: z.strictObject({
+    id: text,
+    base: z.int().nonnegative(),
+    state: z.literal('local'),
+  }),
+  recommendation: z.strictObject({
+    targets: plan.shape.lift.shape.targets,
+    reason: text,
+  }),
+})
+const adjustment = z.strictObject({
+  slot: text,
+  source: text,
+  original: load,
+  kg: load,
+  policy: z.enum(['resume_unadjusted', 'recalculate_from_actual']),
+})
+export type Adjustment = z.infer<typeof adjustment>
+export const squat = {
+  slot: 'lower-a:squat',
+  kg: 100,
+  source: 'squat-v1',
+  step: 2.5,
+}
+const snapshot = z.strictObject({
+  version: z.int().nonnegative().default(0),
+  choices: z.array(adjustment).default([]),
+  draft: draftSchema.nullable(),
+  revisions: z.array(revisionSchema).default([]),
+})
+export const sampleSchema = snapshot.extend({
+  conflicts: z.array(snapshot.extend({ id: text })).default([]),
+})
+export type Revision = z.infer<typeof revisionSchema>
 export type Sample = z.infer<typeof sampleSchema>
 export type Draft = z.infer<typeof draftSchema>
+
+function getHoldReason({ plan: { lift }, results }: Draft) {
+  return lift.targets
+    .map((target, index) => {
+      const set = `Hold · Set ${index + 1}`
+      const result = results.find((row) => row.target === target.id)
+
+      if (!result) return `${set} was not logged.`
+
+      if (result.kg < target.kg) return `${set} was below ${target.kg} kg.`
+
+      if (result.reps < lift.max)
+        return `${set} missed the target of ${lift.max} reps.`
+
+      return undefined
+    })
+    .find((reason) => reason !== undefined)
+}
+
+export function buildRevision(draft: Draft, prior?: Revision): Revision {
+  const { plan, results, started } = draft
+  const { lift } = plan
+  const number = (prior?.number ?? 0) + 1
+  const hold = getHoldReason(draft)
+  const increment = hold ? 0 : lift.rule.step
+  const targets = lift.targets.map((target) => ({
+    ...target,
+    kg: target.kg + increment,
+  }))
+  const reason =
+    hold ?? `All sets reached ${lift.max} reps at the prescribed load.`
+
+  return {
+    plan,
+    results,
+    started,
+    number,
+    finished: prior?.finished ?? Date.now(),
+    status: 'partial',
+    recommendation: { targets, reason },
+    operation: { id: `${plan.id}:${number}`, base: number - 1, state: 'local' },
+  }
+}
 
 export const previous = {
   ...upper,

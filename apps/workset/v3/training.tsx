@@ -1,19 +1,67 @@
 import { useState } from 'react'
 import { Logger } from './logger.tsx'
-import { getRule, getScheme, startWorkout, upper, type Sample } from './plan.ts'
-import { Bar, Navigation, Row, primary, shell } from './controls.tsx'
+import {
+  buildRevision,
+  getSummary,
+  getRule,
+  getScheme,
+  startWorkout,
+  upper,
+  sampleSchema,
+  type Sample,
+  squat,
+  type Adjustment,
+} from './plan.ts'
+import { Adjust } from './editor.tsx'
+import { SampleConflict } from './storage.ts'
+import { Evidence, History } from './history.tsx'
+import { Progress } from './progress.tsx'
+import {
+  Bar,
+  Navigation,
+  Row,
+  primary,
+  shell,
+  focusElement,
+} from './controls.tsx'
 
-type Page = 'Today' | 'Plan' | 'Base' | 'Upper A' | 'Exercise'
+type Page =
+  | 'Today'
+  | 'Plan'
+  | 'Base'
+  | 'Upper A'
+  | 'Exercise'
+  | 'Review'
+  | 'Saved'
+  | 'History'
+  | 'Workout'
+  | 'Evidence'
+  | 'Progress'
+  | 'Squat'
+  | 'Target'
 
 export function Training({
-  initial = { draft: null },
+  initial,
   save,
 }: {
   initial?: Sample
   save?: (next: Sample) => Promise<void>
 }) {
-  const [sample, setSample] = useState(initial)
+  const [sample, setSample] = useState(
+    () => initial ?? sampleSchema.parse({ draft: null }),
+  )
   const { draft } = sample
+  const current = sample.revisions.at(-1)
+  const lowerChoice = sample.choices.find(
+    (choice) => choice.slot === squat.slot,
+  )
+  const choice = sample.choices.find(
+    (item) => item.slot === current?.plan.lift.slot,
+  )
+  const stale = choice && choice.source !== current?.operation.id
+  const upcoming = current?.recommendation.targets.at(0)
+  const nextLabel =
+    choice && !stale ? `${choice.kg} kg · Once` : `${upcoming?.kg} kg`
   const [page, go] = useState<Page>('Today')
   const { lift } = upper
   const [error, setError] = useState('')
@@ -26,12 +74,21 @@ export function Training({
     setError('')
 
     try {
-      await save?.(next)
-      setSample(next)
+      const candidate = { ...next, version: sample.version + 1 }
+      await save?.(candidate)
+      setSample(candidate)
 
       return true
-    } catch {
-      setError('Couldn’t save on this device. Check storage and try again.')
+    } catch (error) {
+      const message = draft
+        ? 'Your workout is still open. Check storage and try again.'
+        : 'Couldn’t save on this device. Check storage and try again.'
+
+      setError(
+        error instanceof SampleConflict
+          ? 'This sample changed in another tab. Your copy is safe. Reload and check History.'
+          : message,
+      )
 
       return false
     } finally {
@@ -45,12 +102,71 @@ export function Training({
     </p>
   )
 
+  if (draft && page === 'Review') {
+    const finish = async () => {
+      const revision = buildRevision(draft)
+      const saved = await commit({
+        ...sample,
+        draft: null,
+        revisions: [revision],
+      })
+
+      if (saved) go('Saved')
+    }
+
+    return (
+      <main className={shell}>
+        <button
+          type="button"
+          className="min-h-11 self-start font-semibold text-action"
+          onClick={() => go('Today')}
+        >
+          Back to workout
+        </button>
+
+        <h1
+          ref={focusElement}
+          tabIndex={-1}
+          className="text-3xl font-bold outline-none"
+        >
+          Review workout
+        </h1>
+
+        <p>
+          {draft.plan.name} · Round {draft.plan.round}
+        </p>
+
+        <Row title={draft.plan.lift.name} note={getSummary(draft.results)} />
+
+        {draft.plan.remaining.map((item) => (
+          <Row
+            key={item.slot}
+            title={item.name}
+            note="Not started · Keep target"
+          />
+        ))}
+
+        {warning}
+
+        <button
+          type="button"
+          disabled={saving}
+          className={primary}
+          onClick={finish}
+        >
+          Save &amp; finish
+        </button>
+      </main>
+    )
+  }
+
   if (draft) {
     return (
       <>
         {warning}
 
         <Logger
+          review={() => go('Review')}
           draft={draft}
           update={(next) => commit({ ...sample, draft: next })}
         />
@@ -66,8 +182,128 @@ export function Training({
     />
   )
 
+  async function adjust(choice: Adjustment) {
+    const choices = [
+      ...sample.choices.filter((row) => row.slot !== choice.slot),
+      choice,
+    ]
+
+    if (await commit({ ...sample, choices })) go('Today')
+  }
+
   function content() {
     switch (page) {
+      case 'Target':
+        if (!current || !upcoming) return null
+
+        return (
+          <>
+            {choice && <p>Previous choice · {choice.kg} kg</p>}
+
+            <Adjust
+              target={{
+                slot: current.plan.lift.slot,
+                kg: upcoming.kg,
+                step: current.plan.lift.rule.step,
+                source: current.operation.id,
+              }}
+              submit={adjust}
+              cancel={() => go('Today')}
+            />
+          </>
+        )
+      case 'Squat':
+        return (
+          <Adjust target={squat} submit={adjust} cancel={() => go('Today')} />
+        )
+      case 'Progress':
+        if (!current) return <p>Finish Upper A to compare with Base R4.</p>
+
+        return <Progress current={current} />
+      case 'History':
+        return <History sample={sample} open={() => go('Workout')} />
+      case 'Workout':
+        if (!current) return null
+
+        return (
+          <>
+            <p>
+              Base · Round {current.plan.round} ·{' '}
+              {new Date(current.finished).toLocaleDateString('en-GB', {
+                day: 'numeric',
+                month: 'short',
+              })}
+            </p>
+
+            <Row
+              title={current.plan.lift.name}
+              note={getSummary(current.results)}
+              onClick={() => go('Evidence')}
+            />
+          </>
+        )
+      case 'Evidence':
+        if (!current) return null
+
+        return (
+          <Evidence
+            current={current}
+            earlier={sample.revisions.slice(0, -1)}
+            progress={() => go('Progress')}
+            correct={(revision) =>
+              commit({ ...sample, revisions: [...sample.revisions, revision] })
+            }
+          />
+        )
+      case 'Review':
+        return null
+      case 'Saved':
+        if (!current) return null
+
+        return (
+          <>
+            <p className="text-muted">
+              Partial workout · Round {current.plan.round}
+            </p>
+
+            <Row
+              title="Next workout"
+              note={`Lower A · Round ${current.plan.round}`}
+            />
+
+            <h2 className="mt-2 text-lg font-bold">
+              Upper A · Round {current.plan.round + 1}
+            </h2>
+
+            <div className="flex items-center justify-between">
+              <Row
+                title={current.plan.lift.name}
+                note={getSummary(current.results)}
+                onClick={() => go('Evidence')}
+              />
+
+              <strong className="shrink-0 text-action">
+                {current.recommendation.targets[0]?.kg} kg
+              </strong>
+            </div>
+
+            {current.plan.remaining.map((item) => (
+              <Row
+                key={item.slot}
+                title={item.name}
+                note={`${item.scheme} · ${item.kg} kg`}
+              />
+            ))}
+
+            <button
+              type="button"
+              className={primary}
+              onClick={() => go('Today')}
+            >
+              Continue to Lower A
+            </button>
+          </>
+        )
       case 'Plan':
         return (
           <Row title="Base" note="Round 5 of 12" onClick={() => go('Base')} />
@@ -108,6 +344,37 @@ export function Training({
           </>
         )
       case 'Today':
+        if (current)
+          return (
+            <>
+              <p className="text-muted">
+                Base · Round {current.plan.round} of 12
+              </p>
+
+              <strong>Workout 2 of 4</strong>
+
+              <Row
+                title="Squat"
+                note={
+                  lowerChoice ? `${lowerChoice.kg} kg · Once` : `${squat.kg} kg`
+                }
+                onClick={() => go('Squat')}
+              />
+
+              <Row
+                title="Next Upper A"
+                note={`Round ${current.plan.round + 1} · ${current.plan.lift.name} · ${nextLabel}`}
+                onClick={() => go('Target')}
+              />
+
+              {choice && stale && (
+                <p role="status" className="rounded-xl bg-tint p-3 text-action">
+                  Review your {choice.kg} kg choice. The recommendation changed.
+                </p>
+              )}
+            </>
+          )
+
         return (
           <>
             <p className="text-muted">Base · Round {upper.round} of 12</p>
@@ -151,7 +418,15 @@ export function Training({
   }
 
   const titles = {
-    Today: upper.name,
+    Squat: 'Squat',
+    Target: lift.name,
+    History: 'History',
+    Workout: upper.name,
+    Evidence: lift.name,
+    Progress: lift.name,
+    Today: current ? 'Lower A' : upper.name,
+    Saved: 'Upper A saved',
+    Review: 'Review workout',
     Exercise: lift.name,
     Plan: 'Plan',
     Base: 'Base',
@@ -163,15 +438,37 @@ export function Training({
       {warning}
 
       <header className="flex items-center justify-between py-2">
-        <strong className="text-xl tracking-tight">Workset</strong>
+        <strong className="flex items-center gap-2 text-xl tracking-tight">
+          <svg
+            aria-hidden="true"
+            width="24"
+            height="24"
+            className="text-action"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+          >
+            <path d="M1 10v4m3-9v14m3-12v10m0-5h10m0-5v10m3-12v14m3-9v4" />
+          </svg>
+          Workset
+        </strong>
 
         <span className="text-sm text-muted">Sample data · Local only</span>
       </header>
 
       <div className="flex items-center justify-between">
-        <h1 className="text-4xl font-bold tracking-tight">{titles[page]}</h1>
+        <h1
+          key={page}
+          ref={focusElement}
+          tabIndex={-1}
+          className="text-4xl font-bold tracking-tight outline-none"
+        >
+          {titles[page]}
+        </h1>
 
-        {page === 'Today' && <Bar large />}
+        {page === 'Today' && !current && <Bar large />}
       </div>
 
       {content()}

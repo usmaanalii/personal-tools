@@ -1,5 +1,11 @@
 import { sampleSchema, type Sample } from './plan.ts'
 
+export class SampleConflict extends Error {}
+
+function readSample(value: unknown) {
+  return sampleSchema.safeParse(value === undefined ? { draft: null } : value)
+}
+
 export async function openSample() {
   const db = await new Promise<IDBDatabase>((resolve, reject) => {
     const request = indexedDB.open('workset-v3-synthetic', 1)
@@ -15,9 +21,7 @@ export async function openSample() {
       .get('sample')
     read.onerror = () => reject(read.error)
     read.onsuccess = () => {
-      const result = sampleSchema.safeParse(
-        read.result === undefined ? { draft: null } : read.result,
-      )
+      const result = readSample(read.result)
 
       if (!result.success) return reject(result.error)
 
@@ -26,11 +30,36 @@ export async function openSample() {
   })
 
   function save(next: Sample) {
+    const candidate = sampleSchema.parse(next)
+
     return new Promise<void>((resolve, reject) => {
       const tx = db.transaction('training', 'readwrite')
-      tx.oncomplete = () => resolve()
+      const store = tx.objectStore('training')
+      const read = store.get('sample')
+
       tx.onabort = () => reject(tx.error)
-      tx.objectStore('training').put(sampleSchema.parse(next), 'sample')
+      read.onsuccess = () => {
+        const result = readSample(read.result)
+
+        if (!result.success) return tx.abort()
+
+        const saved = result.data
+
+        if (candidate.version === saved.version + 1) {
+          store.put({ ...candidate, conflicts: saved.conflicts }, 'sample')
+          tx.oncomplete = () => resolve()
+
+          return
+        }
+
+        const { draft, revisions, choices, version } = candidate
+        const conflicts = [
+          ...saved.conflicts,
+          { id: crypto.randomUUID(), draft, revisions, choices, version },
+        ]
+        store.put({ ...saved, conflicts }, 'sample')
+        tx.oncomplete = () => reject(new SampleConflict())
+      }
     })
   }
 
