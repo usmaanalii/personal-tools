@@ -73,12 +73,23 @@ export async function loadVerifiedFont(
   signal: AbortSignal,
 ) {
   const bytes = await response.arrayBuffer()
+  const start = performance.now()
   const digest = await crypto.subtle.digest('SHA-256', bytes)
   const actualDigest = btoa(String.fromCharCode(...new Uint8Array(digest)))
   if (actualDigest !== expectedDigest)
     throw new Error('Mushaf page font does not match its data')
 
   signal.throwIfAborted()
+
   fontId += 1
-  return new FontFace(`${identity}-${fontId}`, bytes).load()
+  const font = await new FontFace(`${identity}-${fontId}`, bytes).load()
+
+  signal.throwIfAborted()
+
+  const measure = `Mushaf font ${identity}`
+
+  performance.clearMeasures?.(measure)
+  performance.measure?.(measure, { start })
+
+  return font
 }

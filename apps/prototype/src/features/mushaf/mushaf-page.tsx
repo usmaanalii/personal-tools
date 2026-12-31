@@ -16,6 +16,7 @@ import { surahNames } from './surah-names'
 import { SurahHeading } from './surah-heading'
 import {
   type ReactNode,
+  type RefCallback,
   type CSSProperties,
   lazy,
   Suspense,
@@ -26,7 +27,11 @@ import {
   useState,
 } from 'react'
 import { createQulSource } from './mushaf-pages'
-import { acquirePage, type FittedPage } from './mushaf-resources'
+import {
+  acquirePage,
+  type FittedPage,
+  preloadAdjacentPages,
+} from './mushaf-resources'
 import type { MushafLine, MushafSource, WordReference } from './mushaf-source'
 import {
   getPageLayout,
@@ -155,6 +160,23 @@ export function MushafPage({
   const adaptive = reading?.layout === 'adaptive'
   const pinch = usePinchZoom(reading?.zoom ?? 100, reading?.setZoom)
   const swipeHandlers = usePageSwipe(number, selected.pageCount, onPageSwipe)
+  const observePage = useCallback(
+    (element: HTMLElement | null) => {
+      if (!element || typeof IntersectionObserver === 'undefined') return
+
+      const observer = new IntersectionObserver((entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return
+
+        observer.disconnect()
+        preloadAdjacentPages(number, selected)
+      })
+
+      observer.observe(element)
+
+      return () => observer.disconnect()
+    },
+    [number, selected],
+  )
 
   return (
     <div
@@ -183,6 +205,7 @@ export function MushafPage({
       {descriptions}
 
       <PageContent
+        ref={onPageSwipe ? observePage : undefined}
         renderHighlightedWord={renderHighlightedWord}
         renderAdaptiveWord={renderAdaptiveWord}
         reading={reading}
@@ -233,6 +256,7 @@ const AdaptiveText = lazy(() =>
 )
 
 function PageContent({
+  ref,
   renderHighlightedWord,
   renderAdaptiveWord,
   reading,
@@ -275,6 +299,7 @@ function PageContent({
   | 'recoveryActions'
 > & {
   readonly source: MushafSource
+  readonly ref?: RefCallback<HTMLElement> | undefined
   readonly getWordProps: ReturnType<typeof useWordDescriptions>['getWordProps']
 }) {
   const [state, setState] = useState<State>({ status: 'loading' })
@@ -373,6 +398,7 @@ function PageContent({
 
       {state.status === 'ready' && (
         <section
+          ref={ref}
           className={
             adaptive
               ? 'relative pointer-events-none px-2 pb-8 has-[button[aria-pressed=true]]:pb-28'

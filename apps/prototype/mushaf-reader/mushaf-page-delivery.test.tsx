@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { afterEach, expect, it, vi } from 'vitest'
@@ -117,6 +117,52 @@ it.each([
     expect(await screen.findByRole('button', { name: 'بِسۡمِ' })).toBeVisible()
   },
 )
+
+it('shows the first word on retry after the page font times out at 10 seconds', async ({
+  onTestFinished,
+}) => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+  onTestFinished(() => {
+    vi.useRealTimers()
+  })
+
+  mockPageFontAndGetRegistry()
+  const started = Promise.withResolvers<AbortSignal>()
+  const stalled = Promise.withResolvers<void>()
+  onTestFinished(() => stalled.resolve())
+  server.use(
+    http.get(getQulAssetUrl('p1.json'), buildQulPageResponse),
+    http.get(
+      getQulAssetUrl('p1.woff2'),
+      async ({ request }) => {
+        started.resolve(request.signal)
+        await stalled.promise
+
+        return buildFontResponse()
+      },
+      { once: true },
+    ),
+  )
+
+  render(<MushafReader />)
+  const signal = await started.promise
+  await act(() => vi.advanceTimersByTimeAsync(9_999))
+
+  expect(screen.getByRole('status')).toHaveTextContent('Loading page 1')
+
+  await act(() => vi.advanceTimersByTimeAsync(1))
+
+  expect(screen.getByRole('alert')).toHaveTextContent(
+    'Page 1 could not be loaded',
+  )
+  expect(signal.aborted).toBe(true)
+
+  vi.useRealTimers()
+  const user = userEvent.setup()
+  await user.click(screen.getByRole('button', { name: 'Retry' }))
+
+  expect(await screen.findByRole('button', { name: 'بِسۡمِ' })).toBeVisible()
+})
 
 it('reuses page 302 when the reader returns to page 1 before it loads', async ({
   onTestFinished,
