@@ -8,7 +8,10 @@ import {
 } from '../src/features/study/study-mushaf-location'
 import { parseStudyPassage } from '../src/features/study/study-passages'
 import { normalizePassageText } from '../src/features/study/study-search-text'
-import { describeSpan, normalizeExcerpt } from './verify-comparison'
+import {
+  describeSpan,
+  normalizeExcerpt,
+} from '../src/features/study/verify-comparison'
 
 export const openingWordLimit = 3
 

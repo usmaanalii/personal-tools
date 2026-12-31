@@ -215,6 +215,21 @@ If a save fails, review the listed words and choose **Retry failed**. Successful
 
 ![The saved word links to Study above two pending drafts](screenshots/study-saved.png)
 
+### Research selected words with Qaf
+
+1. In **Today → Study drafts**, open a signed-in reading. Tick the words you want to research and tap **Qaf research**. For the [sample comparison](design-history/reading-study-drafts/Al-Isra-90-91.json), use an untouched **17:90:6** draft on QUL 1405H page 291.
+2. Tap **Copy Qaf request**. Paste it into your Qaf project with Qaf MCP enabled. If copying is blocked, select the request and copy it manually. The request includes only the selected references, printed words and Ḥafṣ reading alongside the research instructions. You can go **Back to drafts** and continue reviewing.
+3. Return to the same reading and select the same words. Choose **Qaf research → Import Qaf answers**. Paste one Study v2 comparison or explanation, or a JSON array of them. Tap **Check answers**. The planner checks each entry against the reading’s edition. A problem with one answer leaves the others available. Use **Edit JSON** to correct the reply.
+4. Tap **Reveal answer**. In the example, compare **17:90:6** with **17:91:8**. Follow **Open source 1 on Qaf** and check the wording and attribution against the [passage in al-Baghawī](https://qaf.ai/ar/passages/5f2d5290-4d1f-529c-b368-4d6d015e6267). The memory aid is separate. The app checks the format and printed words. Only you can confirm that a source supports a claim.
+5. Choose **Keep as draft** for each answer you want. An existing edit stays in place if a reply arrives later. Closing the dialog discards unkept replies. Reload and open **Preview** to see the kept question. The answer and sources stay covered until you reveal them.
+6. In **Study questions**, tick only the drafts you want to save. Tap **Save to Study → Open in Study**. Under **Sources and works**, citations start unchecked. Mark a source checked only after reviewing it yourself.
+
+![The selected reference and controls for copying a request and importing answers](screenshots/qaf-request.png)
+
+![Arabic question with both verbs hidden until reveal](screenshots/qaf-preview.png)
+
+![The two printed verbs, unchecked citation, quotation and separate memory aid above Keep as draft](screenshots/qaf-keep.png)
+
 #### Private storage
 
 Apply the [draft migration](../../../supabase/migrations/20261231092547_prototype_hifz_study_drafts.sql) before enabling saves. The planner records each change against the signed-in learner, full assignment, scheduled date and word. Dismissal clears the text. **Save to Study** reserves a stable ID before sending the question. If the request fails, the private draft remains available for retry. The Study insert replaces the draft text with an owner-scoped link in the same transaction. Correcting marks leaves accepted questions intact. Removing a Study question removes the link. Account deletion removes the learner’s drafts through their readings.

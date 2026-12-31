@@ -44,7 +44,13 @@ export const storedDraft = entry.extend({
   user_id: z.uuid(),
   scheduled_date: z.iso.date(),
   edits: questionSchema
-    .pick({ question: true, answer: true, personal_note: true })
+    .pick({
+      question: true,
+      answer: true,
+      personal_note: true,
+      passages: true,
+      capture_details: true,
+    })
     .nullable(),
   id: z.uuid(),
   question_id: z.uuid().nullable(),

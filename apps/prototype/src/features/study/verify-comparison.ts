@@ -1,14 +1,8 @@
-import { createEditionSource } from '../src/features/mushaf/edition-source'
-import { getChapters } from '../src/features/quran/quran-api'
-import type {
-  Comparison,
-  Explanation,
-} from '../src/features/study/qaf-comparison'
-import {
-  getAayahReference,
-  getPassagePages,
-} from '../src/features/study/study-mushaf-location'
-import { confirmPassages } from '../src/features/study/study-passages'
+import { createEditionSource } from '../mushaf/edition-source'
+import { getChapters } from '../quran/quran-api'
+import type { Comparison, Explanation } from './qaf-comparison'
+import { getAayahReference, getPassagePages } from './study-mushaf-location'
+import { confirmPassages } from './study-passages'
 
 export function normalizeExcerpt(text: string) {
   return text

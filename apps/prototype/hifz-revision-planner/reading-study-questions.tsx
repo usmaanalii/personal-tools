@@ -23,7 +23,12 @@ import {
   primaryButton,
 } from './recitation-styles'
 import { studyPath } from '../src/features/study/study-question-client'
-import { coverWords, getTerms, useDraftWords } from './draft-words'
+import {
+  coverWords,
+  getDraftAnswers,
+  getTerms,
+  useDraftWords,
+} from './draft-words'
 import { draftDialog, draftOverlay, WordPreview } from './word-preview'
 import {
   getPrompt,
@@ -32,6 +37,7 @@ import {
   useSavedPrompts,
 } from './reading-drafts'
 import { PromptCheck, SavedQuestionLink } from './saved-question-link'
+import { QafResearch } from './qaf-research'
 
 function pendingMarks(read: Reading, { rows }: ReadingDrafts) {
   return sortMarks(read.marks ?? []).filter(
@@ -280,7 +286,7 @@ function DraftList({
   )
   const terms = getTerms([
     ...(originals ?? []).map((word) => word.text),
-    ...answers.map((change) => change.edits?.answer ?? ''),
+    ...answers.flatMap((change) => getDraftAnswers(change.edits)),
   ])
 
   const [failure, setFailure] = useState<'save' | 'dismiss' | 'changed'>()
@@ -346,6 +352,9 @@ function DraftList({
         const saved =
           answers.find((item) => item.ref === ref)?.edits ?? undefined
         const question = getPrompt(ref)
+        const research =
+          saved?.capture_details?.comparison ??
+          saved?.capture_details?.explanation
         const match = getMatch(ref)
         const language = saved ? undefined : 'ar'
         const prompt = originals
@@ -390,7 +399,7 @@ function DraftList({
 
             <div className="flex flex-wrap items-center justify-end gap-x-3">
               <span className="me-auto text-sm text-book-muted">
-                Missing word
+                {research ? `Qaf ${research.entry.type}` : 'Missing word'}
               </span>
 
               {['Preview', 'Edit'].map((action) => (
@@ -427,7 +436,7 @@ function DraftList({
                       changes={saved}
                       otherAnswers={answers
                         .filter((item) => item.ref !== ref)
-                        .map((item) => item.edits?.answer ?? '')}
+                        .flatMap((item) => getDraftAnswers(item.edits))}
                       saving={saving}
                       onKeep={async (edits) => {
                         setSaving(true)
@@ -466,6 +475,16 @@ function DraftList({
       )}
 
       {drafts.length > 0 && <PromptCheck prompts={prompts} />}
+
+      {selected.length > 0 && originals && (
+        <QafResearch
+          page={page}
+          originals={originals}
+          storage={storage}
+          words={originals.filter(({ ref }) => selected.includes(ref))}
+          disabled={saving}
+        />
+      )}
 
       {drafts.length > 0 && (
         <button

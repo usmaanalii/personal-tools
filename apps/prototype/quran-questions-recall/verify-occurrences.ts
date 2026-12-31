@@ -11,7 +11,7 @@ import {
   describeSpan,
   getExcerptSpans,
   normalizeExcerpt,
-} from './verify-comparison'
+} from '../src/features/study/verify-comparison'
 import { readableArabic } from '../src/features/mushaf/mushaf-source'
 
 function endpoint(ref: string, field: string) {

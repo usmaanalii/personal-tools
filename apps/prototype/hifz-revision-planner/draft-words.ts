@@ -7,17 +7,45 @@ import {
   locateAayahPage,
 } from '../src/features/study/study-mushaf-location'
 import type { StudyQuestion } from '../src/features/study/study-question-client'
+import type {
+  SavedComparison,
+  SavedExplanation,
+} from '../src/features/study/qaf-comparison'
 import { normalizePassageText } from '../src/features/study/study-search-text'
 import type { BookPage } from './enrolment'
 import type { CurrentMark } from './practice'
 
-export type Edits = Pick<StudyQuestion, 'question' | 'answer' | 'personal_note'>
+export type Edits = Pick<
+  StudyQuestion,
+  'question' | 'answer' | 'personal_note' | 'passages' | 'capture_details'
+>
 
 export type DraftChange = Pick<CurrentMark, 'ref'> & {
   readonly edits: Edits | null
 }
 
 const wordPattern = /[\p{L}\p{M}\p{N}\p{Cf}]+/gu
+
+export function getResearchWords(research: SavedComparison | SavedExplanation) {
+  if ('spans' in research) return research.spans
+
+  return research.matches.flatMap(({ left, right }) =>
+    [left, right].filter((word) => word !== null),
+  )
+}
+
+export function getDraftAnswers(edits?: Edits | null) {
+  const details = edits?.capture_details
+  const research = details?.comparison ?? details?.explanation
+
+  if (!research) return [edits?.answer ?? '']
+
+  const words = getResearchWords(research).map((word) => word.text)
+
+  if (edits?.answer === research.entry.answer) return words
+
+  return [...words, edits?.answer ?? '']
+}
 
 function getSpelling(word: string) {
   return normalizePassageText(word.replace(/[ۥۦ\p{Cf}]/gu, ''))

@@ -7,16 +7,11 @@ import {
 } from '../src/features/mushaf/mushaf.test-data'
 import { http, HttpResponse } from 'msw'
 import { expect, it } from 'vitest'
-import { z } from 'zod'
-import {
-  questionSchema,
-  studyPath,
-  type StudyQuestion,
-} from '../src/features/study/study-question-client'
+import { studyPath } from '../src/features/study/study-question-client'
 import { server } from '../src/test-server'
 import {
   createDraftStore,
-  questions,
+  serveStudy,
   account,
   draftEndpoint,
   draftRequest,
@@ -212,56 +207,6 @@ it('closes review and cancels the pending private write when the learner changes
   ).toBeVisible()
   expect(screen.queryByRole('alert')).toBeNull()
 })
-
-function serveStudy(
-  records: ReturnType<typeof createDraftStore>,
-  failure?: StudyQuestion['word'] | 'lost',
-) {
-  const saved = new Map<string, StudyQuestion>()
-  const attempts: StudyQuestion[] = []
-
-  server.use(
-    http.post(questions, async ({ request }) => {
-      const item = questionSchema
-        .extend({ user_id: z.literal(account) })
-        .parse(await request.json())
-      const source = [...records].find(([, row]) => row.id === item.id)
-
-      if (
-        !source ||
-        request.headers.get('authorization') !== 'Bearer learner-token'
-      )
-        return HttpResponse.error()
-
-      const [key, row] = source
-      attempts.push(item)
-
-      if (
-        item.word === failure &&
-        attempts.filter((attempt) => attempt.id === item.id).length === 1
-      )
-        return HttpResponse.error()
-
-      if (saved.has(item.id)) return new HttpResponse(null, { status: 201 })
-
-      records.set(key, { ...row, edits: null, question_id: item.id })
-      saved.set(item.id, item)
-
-      if (failure === 'lost') return HttpResponse.error()
-
-      return new HttpResponse(null, { status: 201 })
-    }),
-    http.get(questions, ({ request }) => {
-      const id = new URL(request.url).searchParams.get('id')
-
-      return HttpResponse.json(
-        [...saved.values()].filter((item) => id === `eq.${item.id}`),
-      )
-    }),
-  )
-
-  return { saved, attempts }
-}
 
 it('saves the selected word in its reading edition and offers its Study link beside two pending drafts after reload', async () => {
   setToday(today)

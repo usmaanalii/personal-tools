@@ -1,6 +1,9 @@
 import { Button, Input } from '@scratch-pages/ui'
 import type { SavedAnswer } from '../src/features/study/qaf-comparison'
-import { verifyComparison, verifyExplanation } from './verify-comparison'
+import {
+  verifyComparison,
+  verifyExplanation,
+} from '../src/features/study/verify-comparison'
 import { verifyOccurrences } from './verify-occurrences'
 import { verifySequence } from './verify-sequence'
 import { ComparisonPreview } from './comparison-answer'

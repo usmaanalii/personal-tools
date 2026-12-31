@@ -14,6 +14,11 @@ import pageTwo from '@prototype/public/qul-1405h/p2.json'
 import secondEditionPage from '@prototype/public/qul/p2.json'
 import type { BookPage } from '../enrolment'
 import { storedDraft, type Stored } from '../reading-drafts'
+import { z } from 'zod'
+import {
+  questionSchema,
+  type StudyQuestion,
+} from '@prototype/src/features/study/study-question-client'
 
 export const backend = 'https://book.example.test'
 export const endpoint = `${backend}/rest/v1/prototype_hifz_pages`
@@ -25,6 +30,56 @@ export const draftRequest = storedDraft.omit({ id: true, question_id: true })
 
 export function createDraftStore() {
   return new Map<string, Stored>()
+}
+
+export function serveStudy(
+  records: ReturnType<typeof createDraftStore>,
+  failure?: StudyQuestion['word'] | 'lost',
+) {
+  const saved = new Map<string, StudyQuestion>()
+  const attempts: StudyQuestion[] = []
+
+  server.use(
+    http.post(questions, async ({ request }) => {
+      const item = questionSchema
+        .extend({ user_id: z.literal(account) })
+        .parse(await request.json())
+      const source = [...records].find(([, row]) => row.id === item.id)
+
+      if (
+        !source ||
+        request.headers.get('authorization') !== 'Bearer learner-token'
+      )
+        return HttpResponse.error()
+
+      const [key, row] = source
+      attempts.push(item)
+
+      if (
+        item.word === failure &&
+        attempts.filter((attempt) => attempt.id === item.id).length === 1
+      )
+        return HttpResponse.error()
+
+      if (saved.has(item.id)) return new HttpResponse(null, { status: 201 })
+
+      records.set(key, { ...row, edits: null, question_id: item.id })
+      saved.set(item.id, item)
+
+      if (failure === 'lost') return HttpResponse.error()
+
+      return new HttpResponse(null, { status: 201 })
+    }),
+    http.get(questions, ({ request }) => {
+      const id = new URL(request.url).searchParams.get('id')
+
+      return HttpResponse.json(
+        [...saved.values()].filter((item) => id === `eq.${item.id}`),
+      )
+    }),
+  )
+
+  return { saved, attempts }
 }
 
 export function setupPreviewFonts() {

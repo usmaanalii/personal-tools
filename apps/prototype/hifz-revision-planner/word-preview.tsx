@@ -24,6 +24,7 @@ import {
   coverWords,
   type Edits,
   exposesAnswer,
+  getDraftAnswers,
   getTerms,
   type useDraftWords,
 } from './draft-words'
@@ -33,6 +34,7 @@ import {
 } from '../src/features/study/study-question-client'
 import type { BookPage } from './enrolment'
 import { PreviewReading } from './passage-preview'
+import { ResearchEvidence } from './research-evidence'
 import type { CurrentMark } from './practice'
 import { backButton, primaryButton } from './recitation-styles'
 
@@ -169,10 +171,13 @@ function Preview({
   const all = getTerms([
     ...outstanding,
     data?.original.text ?? '',
-    changes?.answer ?? '',
+    ...getDraftAnswers(changes),
   ])
   const terms = revealed ? getTerms(outstanding) : all
   const blocked = revealed && exposesAnswer(data?.original.text ?? '', terms)
+  const research =
+    changes?.capture_details?.comparison ??
+    changes?.capture_details?.explanation
 
   return (
     <>
@@ -289,6 +294,10 @@ function Preview({
                   {data.original.text}
                 </span>
 
+                {research && (
+                  <ResearchEvidence entry={research.entry} terms={terms} />
+                )}
+
                 {changes?.personal_note && (
                   <>
                     <strong>Personal note</strong>
@@ -339,7 +348,7 @@ function DraftEditor(props: DraftProps & { readonly data: DraftPage }) {
   )
   const [note, setNote] = useState(props.changes?.personal_note ?? '')
   const [failed, setFailed] = useState(false)
-  const edits = { question, answer, personal_note: note }
+  const edits = { ...props.changes, question, answer, personal_note: note }
   const incomplete = !question.trim() || !answer.trim()
   const errorId = useId()
   const noteId = useId()
