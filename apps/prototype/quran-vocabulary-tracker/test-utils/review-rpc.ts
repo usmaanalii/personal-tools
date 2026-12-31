@@ -10,8 +10,21 @@ import {
   readerAuth,
 } from './vocabulary-learning'
 import { mockNativeDialog } from './vocabulary-reader'
+import type { ReviewStateResponse } from '../review/client'
 
 export const reviewRpc = `${new URL(learnedWordsUrl).origin}/rest/v1/rpc/prototype_quran_vocabulary__`
+
+export function buildReviewState(
+  overrides: Partial<ReviewStateResponse>,
+): ReviewStateResponse {
+  return {
+    active: null,
+    today: '2026-12-30',
+    items: [],
+    suggested: [],
+    ...overrides,
+  }
+}
 
 export async function startGuidedReviewOnPageThree() {
   const user = userEvent.setup()
