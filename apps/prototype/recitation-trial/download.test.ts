@@ -1,7 +1,11 @@
+import { get } from 'idb-keyval'
 import { http, HttpResponse } from 'msw'
-import { expect, it } from 'vitest'
+import { expect, it, onTestFinished, vi } from 'vitest'
 import { server } from '@prototype/src/test-server'
+import { load } from './assets'
 import { checkDownload, release } from './download'
+
+vi.mock(import('idb-keyval'), { spy: true })
 
 const files = [
   { rfilename: 'onnx/model_int8.onnx', size: 173847393 },
@@ -45,4 +49,20 @@ it('withholds consent when the licence cannot be confirmed', async () => {
 it('withholds consent when the pinned vocabulary is missing', async () => {
   serveRelease('cc-by-4.0', files.slice(0, 2))
   await expect(checkDownload(new AbortController().signal)).rejects.toThrow()
+})
+
+it('releases the temporary storage block after copying its bytes into the offline asset', async () => {
+  const bytes = Uint8Array.of(7, 24, 91)
+  const block = bytes.slice().buffer
+  const read = vi.mocked(get)
+  onTestFinished(() => {
+    read.mockReset()
+  })
+
+  read.mockResolvedValueOnce(bytes.length).mockResolvedValueOnce(block)
+
+  const asset = await load('model')
+
+  expect(new Uint8Array(asset)).toEqual(bytes)
+  expect(block.byteLength).toBe(0)
 })

@@ -71,6 +71,11 @@ export async function save(
   }
 }
 
+export function releaseBuffer(buffer: ArrayBuffer) {
+  if ('transfer' in buffer && typeof buffer.transfer === 'function')
+    buffer.transfer(0)
+}
+
 export async function load(url: string) {
   const length = await size(url)
   if (!length) throw new Error('Missing asset')
@@ -82,7 +87,10 @@ export async function load(url: string) {
       block.byteLength !== Math.min(blockSize, length - offset)
     )
       throw new Error('Incomplete asset')
+
     data.set(new Uint8Array(block), offset)
+    releaseBuffer(block)
   }
+
   return data.buffer
 }

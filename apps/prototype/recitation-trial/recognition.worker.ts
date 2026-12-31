@@ -3,7 +3,7 @@ import { reference } from '@prototype/src/features/recitation/reference'
 import { features, decode, sampleRate } from './acoustic'
 import { createMatcher, windows, type Passage } from './matcher'
 import type { files } from './download'
-import { load } from './assets'
+import { load, releaseBuffer } from './assets'
 
 type Input = { files: typeof files; samples: Float32Array }
 export type Update =
@@ -32,11 +32,15 @@ async function run({ samples, files }: Input) {
   env.wasm.numThreads = 1
   env.wasm.proxy = false
   env.wasm.wasmBinary = await load(files.wasm)
-  const session = await InferenceSession.create(
-    new Uint8Array(await load(files.model)),
-    { executionProviders: ['wasm'] },
-  )
+  const model = await load(files.model)
+  const session = await InferenceSession.create(new Uint8Array(model), {
+    executionProviders: ['wasm'],
+  })
+
   try {
+    // The WASM session owns its copy of the graph after creation.
+    releaseBuffer(model)
+
     const ranges = windows(samples.length / sampleRate)
     for (const [i, [start, end]] of ranges.entries()) {
       const chunk = samples.subarray(
