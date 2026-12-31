@@ -146,8 +146,11 @@ export function ReadingSettings(account: ReadingAccount) {
       mutationFn: ({ edition, layout, sources }: Preferences) =>
         account.reading.save(account.accountId, edition, layout, sources),
       networkMode: 'always',
-      onSuccess: (_, preferences) => {
-        client.setQueryData(['reading', account.accountId], preferences)
+      onSuccess: async (_, preferences) => {
+        const queryKey = ['reading', account.accountId]
+
+        await client.cancelQueries({ queryKey })
+        client.setQueryData(queryKey, preferences)
         setSaved(editor)
         setEditor(undefined)
       },

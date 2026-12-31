@@ -149,7 +149,7 @@ describe('Prototype navigation', () => {
     ).toHaveAttribute('href', import.meta.env.BASE_URL)
   })
 
-  it('places the return link before the Account actions in Profile’s tab order', async () => {
+  it('moves focus from Return to reader to Sign out on Tab in Profile', async () => {
     const user = userEvent.setup()
     const label = 'reader@example.test'
     const reader = `${import.meta.env.BASE_URL}mushaf-reader/?page=19`
