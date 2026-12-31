@@ -4,9 +4,11 @@ Impeccable leads design work in Personal Tools, from the first proposal through 
 
 ## Impeccable workflow
 
-1. **Understand the task.** Load Impeccable `context` for the target route. Check the product, existing decisions and rendered baseline. If the loader fails or describes a different tool, read the route guidance directly and report the gap.
+For Prototype, run Impeccable from `apps/prototype` and target the route, for example `context --target 'hifz-revision-planner'`. Check the [product principles](../../apps/prototype/PRODUCT.md) and [design language](../../apps/prototype/DESIGN.md) alongside any route brief. The repository root alone can miss the app context.
+
+1. **Understand the task.** Load Impeccable `context` for the target route. Check the product, existing decisions and rendered baseline. If the loader fails or describes a different tool, read the route guidance directly and report the gap. For a new app or redesign, [offer a choice of design direction](review.md#choose-the-direction).
 2. **Review and plan.** For an existing screen, start with `critique`. Identify the user's next action and where the current layout gets in the way. Use `shape` for open design decisions and `distill` for crowded screens. Use UI UX Pro Max to research specific questions, such as touch targets or focus behaviour.
-3. **Present the proposal.** Show the affected states with realistic sample content, stable identifiers and the intended interaction. Distinguish proposals from the current UI. Get approval before implementing a design. For new prototypes and substantial redesigns, follow [image-led exploration](#image-led-exploration).
+3. **Present the proposal.** [Review the screen](review.md#review-the-screen) for each new feature, refinement or critique. Show the affected states with realistic sample content, stable identifiers and the intended interaction. Distinguish proposals from the current UI. Get approval before implementing a design. For new prototypes and substantial redesigns, follow [image-led exploration](#image-led-exploration).
 4. **Verify the approved design.** Compare the implementation with the approved mockups at mobile and desktop widths. Use `audit` for technical checks and `polish` for final refinements within scope. Check accessibility, rerun affected journeys and record remaining differences.
 
 For a small refinement, apply the relevant Impeccable guidance to the affected states and show the change in context. Keep the existing identity. A review request ends with findings and proposals unless the owner also requested implementation.
