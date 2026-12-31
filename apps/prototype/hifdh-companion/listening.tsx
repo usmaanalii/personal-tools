@@ -19,12 +19,14 @@ export function Timer({
   return (
     // Reserve the longer paused label's width so the clock never changes
     // column or wraps, even when the menu leaves little space for the title.
-    <div className="grid grid-cols-[8em_3.5em] justify-center gap-x-[0.5em] text-[min(0.875rem,8cqi)] leading-4 whitespace-nowrap tabular-nums">
+    <div className="grid grid-cols-[8em_minmax(3.5em,1fr)] gap-x-[0.5em] text-[min(0.875rem,8cqi)] leading-4 whitespace-nowrap tabular-nums">
       <span role="status" className="font-semibold text-green-900">
         {paused ? 'Paused · Mic off' : 'Listening'}
       </span>
 
-      <strong>{displayTime(elapsed(clock, now), true)}</strong>
+      <strong className="text-end">
+        {displayTime(elapsed(clock, now), true)}
+      </strong>
 
       <span className="col-span-2 truncate text-[min(0.75rem,7cqi)] leading-3 text-stone-600">
         {paused

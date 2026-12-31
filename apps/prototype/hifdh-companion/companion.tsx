@@ -52,6 +52,11 @@ const foregroundRiseDb = 7
 const peakDecayDbPerSecond = 2
 const minimumConfidence = 0.7
 
+// Match the close and menu widths so the title stays on the page centreline.
+// Keep both controls icon-only when larger text leaves less room.
+const readingHeader =
+  '@container [&>div]:min-h-12 [&>div>button]:gap-1 [&>div>button]:px-0 @min-[22rem]:[&>div>button]:w-17 @max-[22rem]:[&>div>button>span]:hidden'
+
 function needsMoreEvidence({ confidence, support }: PositionCandidate) {
   return (
     confidence < minimumConfidence &&
@@ -734,16 +739,22 @@ function Recorder({ owner }: { readonly owner: string | undefined }) {
             {summary}
           </>
         ) : active ? (
-          <div className="@container min-w-0 flex-1 text-center text-green-950">
-            <h2
-              aria-label={`${title} ${label}`}
-              className="m-0 truncate font-serif text-base leading-tight"
-            >
-              {title} · {label}
-              {exercise && ` · ${exercise.round}/${exercise.total}`}
-            </h2>
+          <div className="@container min-w-0 flex-1 text-green-950">
+            <div className="mx-auto w-fit max-w-full text-start">
+              <h2
+                aria-label={`${title} ${label}`}
+                className="m-0 flex gap-1 font-serif text-base leading-tight whitespace-nowrap"
+              >
+                <span className="truncate">{title}</span>
 
-            {reading && <Timer clock={clock} paused={paused} />}
+                <span className="shrink-0">
+                  · {label}
+                  {exercise && ` · ${exercise.round}/${exercise.total}`}
+                </span>
+              </h2>
+
+              {reading && <Timer clock={clock} paused={paused} />}
+            </div>
           </div>
         ) : (
           <button
@@ -789,8 +800,7 @@ function Recorder({ owner }: { readonly owner: string | undefined }) {
         <header
           aria-hidden={hideBars}
           data-active={active}
-          data-reading={reading}
-          className={`border-b border-ui-border data-[active=false]:py-2 data-[reading=true]:[&>div]:min-h-12 aria-[hidden=true]:invisible ${fullPage ? 'absolute inset-x-0 top-0 z-10 mx-auto max-w-2xl bg-ui-surface px-3 pt-[max(4px,env(safe-area-inset-top))] pb-1' : ''}`}
+          className={`border-b border-ui-border data-[active=false]:py-2 aria-[hidden=true]:invisible ${fullPage ? 'absolute inset-x-0 top-0 z-10 mx-auto max-w-2xl bg-ui-surface px-3 pt-[max(4px,env(safe-area-inset-top))] pb-1' : ''} ${reading ? readingHeader : ''}`}
         >
           <PrototypeTitleRow links={<PrototypeToolbarSlot />}>
             {fullPage && (

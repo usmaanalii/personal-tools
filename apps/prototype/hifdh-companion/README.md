@@ -21,7 +21,7 @@ The default Mushaf is QUL 1405H. If you have a saved edition, Companion uses you
 3. Repeat a phrase within the current aayah. When Tilawa recognises it, the underline moves back and later words in that aayah disappear. Once you reach the next aayah, repeating an earlier one leaves completed aayaat visible.
 4. Skip from the first aayah to the third. The page should hold at the gap. Return to the missing words, or pause for the configured delay to see one word. Each further pause of that length reveals one more word.
 5. Show the controls and choose **Hint** for immediate help, even with automatic hints off. Opening the delay settings pauses the timer. Returning from a hidden tab starts a fresh interval.
-6. Tap **Pause** to mute the microphone and freeze the timer, hints and tracking. **Resume** continues from the same place with a fresh hint interval. The timer, menu and printed words should stay in the same positions as you switch between listening and paused, including with larger text.
+6. Tap **Pause** to mute the microphone and freeze the timer, hints and tracking. **Resume** continues from the same place with a fresh hint interval. The surah and page, listening status and start time share one left edge. The timer stays on the right. Check that the timer, menu and printed words stay in place when you pause and resume, including with larger text.
 
 ## Mark a missed mistake or look back while paused
 
