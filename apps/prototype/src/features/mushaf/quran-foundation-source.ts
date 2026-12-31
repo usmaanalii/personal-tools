@@ -52,7 +52,9 @@ function openingLines(
 function parseEditionPage(payload: unknown, number: number) {
   const page = mushafPageSchema.parse(payload)
   if (page.number !== number)
-    throw new Error('Unexpected Quran Foundation page')
+    throw new Error('Unexpected Quran Foundation page', {
+      cause: 'wrong-identity',
+    })
 
   if (number === 1)
     return {
@@ -63,7 +65,9 @@ function parseEditionPage(payload: unknown, number: number) {
   const seenWords = new Set<string>()
   const verses = page.lines.map((line): MushafLine => {
     if (line.tokens.length === 0)
-      throw new Error('Missing Quran Foundation line tokens')
+      throw new Error('Missing Quran Foundation line tokens', {
+        cause: 'malformed-asset',
+      })
 
     return {
       type: 'ayah',
@@ -87,7 +91,9 @@ function parseEditionPage(payload: unknown, number: number) {
           !readableArabic.test(token.arabic) ||
           seenWords.has(ref)
         ) {
-          throw new Error('Invalid Quran Foundation word mapping')
+          throw new Error('Invalid Quran Foundation word mapping', {
+            cause: 'malformed-asset',
+          })
         }
         seenWords.add(ref)
         return { ref, glyph: token.glyph, text: token.arabic }
@@ -100,7 +106,9 @@ function parseEditionPage(payload: unknown, number: number) {
       return { type: 'basmallah', number: line.number, centered: true }
 
     if (!readableArabic.test(line.arabic))
-      throw new Error('Missing readable Quran Foundation heading')
+      throw new Error('Missing readable Quran Foundation heading', {
+        cause: 'malformed-asset',
+      })
 
     const name = normalizePassageText(line.arabic)
     const index = surahNames.findIndex(
@@ -125,7 +133,9 @@ function parseEditionPage(payload: unknown, number: number) {
         line.number > lineLimit || lines[index - 1]?.number === line.number,
     )
   ) {
-    throw new Error('Invalid Quran Foundation line layout')
+    throw new Error('Invalid Quran Foundation line layout', {
+      cause: 'malformed-asset',
+    })
   }
 
   return { lines, digest: page.fontSha256 }
@@ -159,7 +169,9 @@ export function createQuranFoundationSource(
       : new URL('page-1.json', localDirectory())
     const pageResponse = await request(pageUrl, { signal, cache: 'no-store' })
     if (!pageResponse.ok)
-      throw new Error('Missing Quran Foundation page assets')
+      throw new Error('Missing Quran Foundation page assets', {
+        cause: 'missing-asset',
+      })
 
     const payload: unknown = await pageResponse.json()
 

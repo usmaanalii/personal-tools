@@ -94,8 +94,13 @@ export function getVisibleStudyLocation(
   return undefined
 }
 
+export type PassageSource = Pick<
+  ReturnType<typeof createEditionSource>,
+  'edition' | 'pageCount' | 'loadWords'
+>
+
 export function getPassagePages(
-  source: ReturnType<typeof createEditionSource>,
+  source: PassageSource,
   { surah, start, end }: StudyPassage,
   signal: AbortSignal,
 ) {
@@ -103,7 +108,7 @@ export function getPassagePages(
 }
 
 export async function getRangePages(
-  source: ReturnType<typeof createEditionSource>,
+  source: PassageSource,
   [firstSurah, start]: readonly [number, number],
   [lastSurah, end]: readonly [number, number],
   signal: AbortSignal,
@@ -129,7 +134,7 @@ export async function getRangePages(
 }
 
 export async function locateAayahPage(
-  source: ReturnType<typeof createEditionSource>,
+  source: PassageSource,
   hint: number,
   aayah: string,
   signal: AbortSignal,

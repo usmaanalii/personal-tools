@@ -126,8 +126,8 @@ export function bindReader(getConfig: () => SupabaseConfig) {
 
   async function getChapters(
     signal = new AbortController().signal,
+    context = startDiagnostic(),
   ): Promise<[Chapter, ...Chapter[]]> {
-    const context = startDiagnostic()
     const config = getConfig()
 
     function checkCancellation(progress: ChapterProgress = {}) {
@@ -151,12 +151,17 @@ export function bindReader(getConfig: () => SupabaseConfig) {
       })
 
     const response = await fetchContent('v3/chapters', signal, config).catch(
-      () => {
+      (cause: unknown) => {
         checkCancellation()
 
-        throw new ChapterFailure(context, unavailable, {
-          reason: 'no-response',
-        })
+        throw new ChapterFailure(
+          context,
+          unavailable,
+          {
+            reason: 'no-response',
+          },
+          cause,
+        )
       },
     )
 
@@ -174,13 +179,18 @@ export function bindReader(getConfig: () => SupabaseConfig) {
       })
     }
 
-    const body: unknown = await response.json().catch(() => {
+    const body: unknown = await response.json().catch((cause: unknown) => {
       checkCancellation({ response })
 
-      throw new ChapterFailure(context, formatError, {
-        reason: 'json',
-        response,
-      })
+      throw new ChapterFailure(
+        context,
+        formatError,
+        {
+          reason: 'json',
+          response,
+        },
+        cause,
+      )
     })
 
     checkCancellation({ response })
@@ -195,10 +205,15 @@ export function bindReader(getConfig: () => SupabaseConfig) {
           issue.path[0] === 'items',
       )
 
-      throw new ChapterFailure(context, formatError, {
-        reason: empty ? 'empty' : 'schema',
-        response,
-      })
+      throw new ChapterFailure(
+        context,
+        formatError,
+        {
+          reason: empty ? 'empty' : 'schema',
+          response,
+        },
+        result.error,
+      )
     }
 
     const [first, ...rest] = result.data.items

@@ -25,13 +25,15 @@ type ChapterOutcome =
 
 export class ChapterFailure extends Error {
   readonly diagnostic
+  readonly details
 
   constructor(
     context: ReturnType<typeof startDiagnostic>,
     message: string,
     outcome: ChapterOutcome,
+    cause?: unknown,
   ) {
-    super(message)
+    super(message, { cause })
 
     if (!context) return
 
@@ -48,9 +50,7 @@ export class ChapterFailure extends Error {
       problem &&
       problem.status === response?.status &&
       chapterProblems.get(problem.status)?.code === problem.code
-    const summary = [
-      ...context.header,
-      'Operation load-chapters',
+    this.details = [
       `Reason ${reason}`,
       `Status ${response?.status ?? 'unknown'}`,
       ...(requestId ? [`Request ${requestId}`] : []),
@@ -61,6 +61,11 @@ export class ChapterFailure extends Error {
         ...(response ? ['responded'] : []),
         ...(['schema', 'empty'].includes(reason) ? ['decoded'] : []),
       ].join(', '),
+    ]
+    const summary = [
+      ...context.header,
+      'Operation load-chapters',
+      ...this.details,
       ...context.footer,
     ].join('\n')
 

@@ -20,7 +20,7 @@ import {
   renderQuranQuestionsRecallPage,
 } from './test-utils/quran-questions-recall-testing'
 import comparison from './test-utils/comparison.json'
-import { openRecall } from './test-utils/study-recall-testing'
+import { buildQuestion, openRecall } from './test-utils/study-recall-testing'
 
 const library = '/quran-questions-recall/?view=library'
 
@@ -342,7 +342,7 @@ it.each([
   },
 )
 
-it('saves the retained draft after a failed passage lookup and a failed save', async () => {
+it('shows a separate save reference and saves the retained draft on retry', async () => {
   serveComparisonLibrary()
   server.use(
     http.get(
@@ -358,8 +358,9 @@ it('saves the retained draft after a failed passage lookup and a failed save', a
   const { user } = await previewComparison(comparison)
 
   expect(await screen.findByRole('alert')).toHaveTextContent(
-    'data.right · Could not load 7:161. Try again.',
+    'Select Preview answer to retry.',
   )
+  const previewReference = screen.getByText(/^Reference/).textContent
   expect(
     screen.queryByRole('button', { name: 'Save imported answer' }),
   ).not.toBeInTheDocument()
@@ -372,6 +373,18 @@ it('saves the retained draft after a failed passage lookup and a failed save', a
   expect(await screen.findByRole('alert')).toHaveTextContent(
     'Could not save the imported answer.',
   )
+  expect(screen.getByText(/^Reference/).textContent).not.toBe(previewReference)
+  expect(
+    screen.getByRole('button', { name: 'Save imported answer' }),
+  ).toHaveFocus()
+
+  await user.click(screen.getByRole('button', { name: 'Copy diagnostics' }))
+  const report = await navigator.clipboard.readText()
+
+  expect(report).toContain('Operation save-import')
+  expect(report).not.toMatch(/preview-import|7:161|[\u0600-\u06ff]/)
+  expect(report).not.toContain(comparison.question)
+
   await user.click(screen.getByText('Original response'))
   expect(screen.getByText(JSON.stringify(comparison))).toBeVisible()
 
@@ -380,6 +393,39 @@ it('saves the retained draft after a failed passage lookup and a failed save', a
   expect(
     await screen.findByRole('link', { name: comparison.question }),
   ).toBeVisible()
+})
+
+it('offers one save report under Related questions and clears it on return to the draft', async () => {
+  servePassages()
+  const related = buildQuestion({ question: comparison.question })
+  server.use(
+    http.get(questions, () => HttpResponse.json([related])),
+    http.post(questions, () => new HttpResponse(null, { status: 503 })),
+  )
+
+  const { user } = await previewComparison(comparison)
+  await user.click(
+    await screen.findByRole('button', { name: 'Save imported answer' }),
+  )
+  const review = within(
+    await screen.findByRole('region', { name: 'Related questions' }),
+  )
+
+  await user.click(review.getByRole('button', { name: 'Keep both' }))
+  await user.click(
+    await review.findByRole('button', { name: 'Copy diagnostics' }),
+  )
+
+  expect(await navigator.clipboard.readText()).toContain(
+    'Operation save-import',
+  )
+
+  await user.click(review.getByRole('button', { name: 'Return to draft' }))
+
+  expect(
+    screen.getByRole('button', { name: 'Save imported answer' }),
+  ).toBeVisible()
+  expect(screen.queryByRole('button', { name: 'Copy diagnostics' })).toBeNull()
 })
 
 it('reports a missing aayah when checking an absence', async () => {
@@ -398,11 +444,13 @@ it('reports a missing aayah when checking an absence', async () => {
     ),
   )
 
-  await previewComparison(entry)
+  const { user } = await previewComparison(entry)
 
-  expect(await screen.findByRole('alert')).toHaveTextContent(
-    'data.right · Could not load 7:161. Try again.',
+  await user.click(
+    await screen.findByRole('button', { name: 'Copy diagnostics' }),
   )
+
+  expect(await navigator.clipboard.readText()).toContain('Reason missing-group')
   expect(
     screen.queryByRole('button', { name: 'Save imported answer' }),
   ).not.toBeInTheDocument()
