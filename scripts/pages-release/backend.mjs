@@ -46,7 +46,13 @@ export async function releaseBackend(
       }
 
       await io.smoke(slug)
-      io.record(slug, version, 'verified')
+      io.record(
+        slug,
+        version,
+        version === previousVersion
+          ? 'verified unchanged bundle, retain earlier deployment'
+          : 'verified',
+      )
     } catch (error) {
       io.record(slug, version ?? error.version, 'verification failed')
       failure = error

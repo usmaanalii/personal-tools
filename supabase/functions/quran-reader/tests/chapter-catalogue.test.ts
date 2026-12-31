@@ -1,4 +1,5 @@
-import { expect, it } from 'vitest'
+import { expect, it, onTestFinished, vi } from 'vitest'
+import { z } from 'zod'
 import { http, HttpResponse } from 'msw'
 import { assertDocumentedResponse } from '../../tests/openapi.ts'
 import { server } from '../../tests/server'
@@ -34,6 +35,31 @@ it('serves a standalone chapter catalogue without provider credentials', async (
   expect(response.status).toBe(200)
   expect(body).toMatchObject({ items: [{ id: 2, name: 'Al-Baqarah' }] })
   assertDocumentedResponse(request, response, body)
+})
+
+it('exposes fresh server IDs for successful and invalid chapter reads', async () => {
+  const handler = buildQuranHandler()
+  const inbound = crypto.randomUUID()
+  const request = buildQuranRequest()
+  request.headers.set('X-Request-Id', inbound)
+  mockUpstreamChapters()
+
+  const responses = await Promise.all([
+    handler(request),
+    handler(buildQuranRequest('v3/chapters?invalid=1')),
+  ])
+
+  expect(responses.map((response) => response.status)).toEqual([200, 400])
+  const ids = responses.map((response) =>
+    z.uuidv4().parse(response.headers.get('X-Request-Id')),
+  )
+  expect(new Set([...ids, inbound]).size).toBe(3)
+
+  for (const response of responses) {
+    expect(response.headers.get('Access-Control-Expose-Headers')).toBe(
+      'X-Request-Id',
+    )
+  }
 })
 
 it('serves owned Quran chapter items to a server caller', async () => {
@@ -139,6 +165,9 @@ it('returns a 503 Problem Details response when chapter content is unconfigured'
 })
 
 it('returns a 429 Problem Details response with a retry delay when the reader budget is exhausted', async () => {
+  const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+
+  onTestFinished(() => log.mockRestore())
   const request = buildQuranRequest('v3/chapters')
   const handler = buildQuranHandler()
   mockUpstreamChapters()
@@ -152,6 +181,11 @@ it('returns a 429 Problem Details response with a retry delay when the reader bu
   expect(response.status).toBe(429)
   expect(response.headers.get('retry-after')).toBe('60')
   expect(body).toMatchObject({ status: 429, code: 'RATE_LIMITED' })
+  expect(log).toHaveBeenCalledTimes(1)
+  expect(JSON.parse(log.mock.calls[0]?.[0])).toMatchObject({
+    requestId: response.headers.get('X-Request-Id'),
+    cause: 'rate-limit',
+  })
   assertDocumentedResponse(request, response, body)
 })
 

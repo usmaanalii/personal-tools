@@ -20,6 +20,7 @@ import {
   getSearchResults,
 } from '@prototype/src/features/quran/quran-api'
 import { useChapters } from '@prototype/src/features/quran/use-chapters'
+import { ChapterDiagnostics } from '@prototype/src/components/chapter-browser'
 import { getRecordings, parseSelection } from './library'
 import { samples } from './samples'
 import { MemoSheet } from './memo-sheet'
@@ -139,6 +140,10 @@ export default function RecitationLibrary() {
           >
             Try again
           </button>
+
+          <div className="[--theme-border:#bca4c2] [--theme-focus:white] [--theme-foreground:white] [--theme-muted:#e8d6ec] [--theme-primary:#f7edfa] [&_textarea]:bg-transparent">
+            <ChapterDiagnostics diagnostic={state.diagnostic} />
+          </div>
         </div>
       </main>
     )

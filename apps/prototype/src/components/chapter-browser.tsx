@@ -1,5 +1,8 @@
 import { useId, type ReactNode, type Ref } from 'react'
 import { Button, IconButton, Input } from '@scratch-pages/ui'
+import { DiagnosticReport } from '../app/diagnostic-report'
+import { getRecoveryStyles } from '../app/recovery-styles'
+import type { ChapterFailure } from '../features/quran/chapter-failure'
 
 export function ChapterBrowser({
   total,
@@ -61,14 +64,32 @@ export function ChapterSearch({
   )
 }
 
+export function ChapterDiagnostics({
+  diagnostic,
+}: {
+  readonly diagnostic: ChapterFailure['diagnostic']
+}) {
+  if (!diagnostic) return null
+
+  return (
+    <DiagnosticReport
+      diagnostic={diagnostic}
+      styles={getRecoveryStyles(undefined)}
+      notice="This report stays in the app until you copy it."
+    />
+  )
+}
+
 export function ChapterRequestStatus({
   message,
   failed = false,
   onRetry,
+  diagnostic,
 }: {
   message: string
   failed?: boolean
   onRetry?: () => void
+  readonly diagnostic?: ChapterFailure['diagnostic']
 }) {
   return (
     <div className="mx-auto max-w-xl p-6 leading-relaxed" aria-busy={!failed}>
@@ -84,6 +105,8 @@ export function ChapterRequestStatus({
           Retry chapters
         </Button>
       )}
+
+      {failed && <ChapterDiagnostics diagnostic={diagnostic} />}
     </div>
   )
 }
