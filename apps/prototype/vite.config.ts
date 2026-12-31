@@ -244,6 +244,7 @@ export default defineConfig({
           environment: 'jsdom',
           include: [
             'src/**/*.test.{ts,tsx}',
+            'profile/**/*.test.{ts,tsx}',
             'digitalkhatt/**/*.test.{ts,tsx}',
             'mushaf-reader/**/*.test.{ts,tsx}',
             'quran-com-content-explorer/**/*.test.{ts,tsx}',
