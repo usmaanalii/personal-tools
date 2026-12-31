@@ -262,8 +262,6 @@ it('restores both dated completions with their counts and shows Wednesday as nex
 
   unmount()
   openBook()
-  await user.click(await screen.findByText('This week'))
-  await user.click(screen.getByText('Grid view'))
 
   expect(await screen.findByText('Next due · 23 Dec')).toBeVisible()
 

@@ -1,3 +1,4 @@
+import type { BookPage } from './enrolment'
 import { IconButton } from '@scratch-pages/ui'
 import { formatBookDate } from './book-date'
 import { createContext, useContext, useEffect, useState } from 'react'
@@ -14,11 +15,12 @@ function savedArea() {
   }
 }
 
-export function useRevisionClock() {
+export function useRevisionClock(pages?: readonly BookPage[]) {
   const [area, setArea] = useState(savedArea)
   const [now, setNow] = useState(() => new Date())
-  const day = revisionDay(now, area)
-  const { at } = day.deadline
+  const day = revisionDay(now, area, pages)
+  const at =
+    day.beforeSunrise && day.today === day.local ? day.start : day.deadline.at
   useEffect(() => {
     const refresh = () => setNow(new Date())
     const midnight = new Date(now)
@@ -117,7 +119,8 @@ export function RevisionDeadline() {
           <strong className="text-book-ink">Due by {when}</strong>
 
           <p className="mt-0">
-            Pages become overdue at the start of the next revision day.{' '}
+            After midnight, finishing the previous day’s readings brings today’s
+            pages forward. Unfinished readings become overdue at this deadline.{' '}
             {deadline.solar
               ? 'Sunrise is estimated for your saved area.'
               : 'The deadline is 6:00 am when local sunrise is unavailable.'}
