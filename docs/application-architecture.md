@@ -12,7 +12,11 @@ Decide whether a tool belongs in Prototype, needs a standalone app or should sta
 
 Prototype uses Vite and static HTML entries on GitHub Pages. Test each direct link and refresh. [Quran Vocabulary](../apps/prototype/quran-vocabulary-tracker/vocabulary-reader.tsx) already uses TanStack Router for client navigation. A router alone provides neither server capabilities nor a Pages fallback.
 
-The Next.js connection lab uses App Router on Vercel. Keep server-rendered pages and layouts separate from interactive client controls. Evaluate server rendering, secrets, callback handling and host support before choosing Next.js or TanStack Start for a new app. The diagram's dashed choices concern a future standalone app.
+### Platform experiments
+
+Use **Platform experiments** in the directory for work that tests a framework, backend or hosting choice. Examples include porting a Pages prototype to Vercel or Netlify, comparing Next.js with TanStack Start, or trying Hono in an Edge Function. Keep an experiment in the existing app when it can answer the question there. Link to a separate deployment when the experiment needs its own runtime or host.
+
+The [Next.js connection lab](../apps/next-vercel-supabase-app/README.md) uses App Router on Vercel to request chapters from Supabase. Keep server-rendered pages and layouts separate from interactive client controls. Evaluate server rendering, secrets, callback handling and host support before choosing Next.js or TanStack Start for a new app. The diagram's dashed choices concern a future standalone app.
 
 ## Ownership
 

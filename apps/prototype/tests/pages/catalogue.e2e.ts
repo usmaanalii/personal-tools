@@ -51,12 +51,18 @@ test('opens prototype documentation with working links to each app', async ({
   ).toHaveText(['Foundations', 'Components'])
 
   const qul = sidebar.getByRole('row', { name: 'QUL Explorer', exact: true })
+  const coverage = sidebar.getByRole('row', {
+    name: 'Quran Word & Root Coverage',
+    exact: true,
+  })
 
   await expect(qul).toBeVisible()
+  await expect(coverage).toBeVisible()
   await sidebar
     .getByRole('button', { name: 'Collapse Technology investigations' })
     .click()
   await expect(qul).toBeHidden()
+  await expect(coverage).toBeHidden()
   await sidebar
     .getByRole('button', { name: 'Expand Technology investigations' })
     .click()
@@ -241,7 +247,7 @@ test('preserves Foundation fixture word positions as the viewport changes', asyn
   }
 })
 
-test('shows Prototypes on direct entry and reload with working homepage links', async ({
+test('shows Prototypes on direct entry and reload with working Pages links and the Vercel lab URL', async ({
   page,
 }) => {
   const heading = page.getByRole('heading', { name: 'Prototypes', exact: true })
@@ -255,10 +261,14 @@ test('shows Prototypes on direct entry and reload with working homepage links', 
     Array.from(document.links, (link) => link.href),
   )
 
-  expect(destinations.length).toBeGreaterThan(0)
+  const labUrl = 'https://next-vercel-supabase-app.vercel.app/'
+  const pages = destinations.filter((url) => url !== labUrl)
+
+  expect(destinations).toContain(labUrl)
+  expect(pages.length).toBeGreaterThan(0)
 
   await Promise.all(
-    destinations.map(async (url) => {
+    pages.map(async (url) => {
       expect(url.startsWith(page.url()), url).toBe(true)
 
       const response = await page.request.get(url, { maxRedirects: 0 })

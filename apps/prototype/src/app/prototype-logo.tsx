@@ -1,5 +1,6 @@
+import apiDocs from './logos/api-docs.svg'
 import companion from './logos/companion.svg'
-import tilawa from './logos/tilawa.svg'
+import connection from './logos/connection.svg'
 import coverage from './logos/coverage.svg'
 import digitalkhatt from './logos/digitalkhatt.svg'
 import explorer from './logos/explorer.svg'
@@ -9,12 +10,15 @@ import listening from './logos/listening.svg'
 import page from './logos/page.svg'
 import qul from './logos/qul.svg'
 import recitation from './logos/recitation.svg'
+import storybook from './logos/storybook.svg'
+import tilawa from './logos/tilawa.svg'
 import translation from './logos/translation.svg'
 import vocabulary from './logos/vocabulary.svg'
 
 const logos = {
+  apiDocs,
   companion,
-  tilawa,
+  connection,
   coverage,
   digitalkhatt,
   explorer,
@@ -24,6 +28,8 @@ const logos = {
   page,
   qul,
   recitation,
+  storybook,
+  tilawa,
   translation,
   vocabulary,
 }

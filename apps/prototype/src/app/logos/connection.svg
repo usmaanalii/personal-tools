@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Next.js connection lab</title>
+  <path fill="none" stroke="#14564C" stroke-width="5" d="M32 12V35L12 51M32 35L52 51"/>
+  <g fill="#FFFAEB" stroke="#14564C" stroke-width="5">
+    <circle cx="32" cy="11" r="8"/>
+    <circle cx="12" cy="51" r="8"/>
+    <circle cx="52" cy="51" r="8"/>
+  </g>
+  <path fill="#BE872E" d="M32 21L36 25H42V31L46 35L42 39V45H36L32 49L28 45H22V39L18 35L22 31V25H28Z"/>
+  <path fill="#FFFAEB" d="M32 29L38 35L32 41L26 35Z"/>
+</svg>
