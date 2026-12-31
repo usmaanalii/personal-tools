@@ -1,5 +1,5 @@
 import { queryOptions, useQuery } from '@tanstack/react-query'
-import { useLayoutEffect, useRef } from 'react'
+import { createContext, useContext, useLayoutEffect, useRef } from 'react'
 import { z } from 'zod'
 import { getSupabaseConfig } from '../src/app/supabase-config'
 import { useAccountQueryClient } from '../src/app/use-account-query-client'
@@ -15,6 +15,28 @@ export function getPrompt(ref: DraftChange['ref']) {
   const [, aayah, word] = ref.split(':')
 
   return `ما الكلمة رقم ${word} في الآية ${aayah}؟`
+}
+
+export const StudyAccount = createContext<BookAccount | null>(null)
+
+export function useSavedPrompts(enabled: boolean) {
+  const account = useContext(StudyAccount)
+  const client = useAccountQueryClient()
+
+  return useQuery(
+    {
+      queryKey: ['word-prompts', account?.accountId],
+      enabled: !!account && enabled,
+      queryFn: ({ signal }) => {
+        if (!account) throw new Error('Book unavailable')
+
+        return createStudyQuestionClient(account.accountId, () =>
+          account.getToken(account.accountId),
+        ).listWordPrompts(signal)
+      },
+    },
+    client,
+  )
 }
 
 export const storedDraft = entry.extend({

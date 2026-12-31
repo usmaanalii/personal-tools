@@ -162,7 +162,11 @@ export type QuestionUpdate = Partial<
   >
 >
 
-type QuestionPage = 'summaries' | 'full' | 'vocabulary' | 'library'
+const wordPromptSchema = questionSchema
+  .pick({ id: true, word: true, question: true })
+  .extend({ matches: savedComparisonSchema.shape.matches.nullish() })
+
+type QuestionPage = 'summaries' | 'full' | 'vocabulary' | 'library' | 'prompts'
 
 type QuestionRequest =
   | {
@@ -257,6 +261,12 @@ export function createStudyQuestionClient(
     if ('page' in operation && operation.page === 'summaries')
       url.searchParams.set('select', Object.keys(summarySchema.shape).join(','))
 
+    if ('page' in operation && operation.page === 'prompts')
+      url.searchParams.set(
+        'select',
+        'id,created_at,word,question,matches:capture_details->comparison->matches',
+      )
+
     if ('after' in operation && operation.after) {
       const { created_at, id } = operation.after
 
@@ -335,7 +345,32 @@ export function createStudyQuestionClient(
     return { data, next }
   }
 
+  async function listPages<T extends Pick<StudyQuestion, 'id'>>(
+    signal: AbortSignal,
+    page: QuestionPage,
+    schema: z.ZodType<T>,
+  ) {
+    let rows: readonly T[] = []
+    let after: Position | undefined
+
+    while (true) {
+      const { data, next } = await readPage(signal, after, page)
+      const batch = schema.array().parse(data)
+      const knownIds = new Set(rows.map(({ id }) => id))
+      rows = [...rows, ...batch.filter(({ id }) => !knownIds.has(id))]
+
+      if (!next) return rows
+      if (knownIds.has(next.id))
+        throw new Error('Question page did not advance.')
+
+      after = next
+    }
+  }
+
   return {
+    listWordPrompts(signal: AbortSignal) {
+      return listPages(signal, 'prompts', wordPromptSchema)
+    },
     async getQuestion(id: string, signal: AbortSignal) {
       const response = await request(signal, {
         method: 'GET',
@@ -386,24 +421,12 @@ export function createStudyQuestionClient(
     },
     async list(
       signal: AbortSignal,
-      page: Exclude<QuestionPage, 'summaries'> = 'full',
+      page: Exclude<QuestionPage, 'summaries' | 'prompts'> = 'full',
     ) {
       const schema =
         page === 'vocabulary' ? vocabularyQuestionSchema : questionSchema
-      let rows: readonly StudyQuestion[] = []
-      let after: Position | undefined
 
-      while (true) {
-        const { data, next } = await readPage(signal, after, page)
-        const batch = schema.array().parse(data)
-        const knownIds = new Set(rows.map(({ id }) => id))
-        rows = [...rows, ...batch.filter(({ id }) => !knownIds.has(id))]
-        if (!next) return rows
-
-        after = next
-        if (knownIds.has(after.id))
-          throw new Error('Question page did not advance.')
-      }
+      return listPages<StudyQuestion>(signal, page, schema)
     },
     async update(
       question: StudyQuestion,

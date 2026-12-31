@@ -19,6 +19,7 @@ export const backend = 'https://book.example.test'
 export const endpoint = `${backend}/rest/v1/prototype_hifz_pages`
 export const account = '22600000-0000-4000-8000-000000000001'
 export const draftEndpoint = `${backend}/rest/v1/prototype_hifz__drafts`
+export const questions = `${backend}/rest/v1/prototype_quran_questions_recall__questions`
 
 export const draftRequest = storedDraft.omit({ id: true, question_id: true })
 
@@ -92,6 +93,7 @@ export function openBook(
   })
 
   server.use(
+    http.get(questions, () => HttpResponse.json([])),
     http.get(draftEndpoint, ({ request }) => {
       const owner = new URL(request.url).searchParams.get('user_id')
 

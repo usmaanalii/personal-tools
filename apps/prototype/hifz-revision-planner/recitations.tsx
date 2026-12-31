@@ -29,6 +29,8 @@ import { getAssignedPassage } from './practice-passages'
 import { DailyPages } from './calendar/daily-pages'
 import { ReadingLink } from './reading-link'
 import { CompletedReadings } from './completed-readings'
+import { OutstandingDrafts } from './reading-study-questions'
+import type { useReadingDrafts } from './reading-drafts'
 import { completionGroup } from './revision-day'
 import { mistakeLabel } from './practice'
 import { ReadingForm } from './reading-form'
@@ -109,6 +111,7 @@ export function getRecitationStatus(
 }
 
 export function Recitations({
+  drafts,
   heading,
   picked,
   setPicked,
@@ -117,6 +120,7 @@ export function Recitations({
   onSaved,
 }: {
   readonly picked: string
+  readonly drafts: ReturnType<typeof useReadingDrafts>
   readonly setPicked: (id: string) => void
   readonly heading: Ref<HTMLHeadingElement>
   readonly pages: readonly BookPage[]
@@ -125,6 +129,7 @@ export function Recitations({
 }) {
   const client = useAccountQueryClient()
   const day = useRevisionDay()
+  const todaySummary = useRef<HTMLElement>(null)
   const { today } = day
   const tomorrow = getCalendarDate(today, 1)
   const readings = [...pages]
@@ -229,7 +234,7 @@ export function Recitations({
   return (
     <>
       <BookDetails section="today" open className={`${bookSection} mt-4`}>
-        <summary className={sectionSummary}>
+        <summary className={sectionSummary} ref={todaySummary}>
           <h2
             ref={heading}
             tabIndex={-1}
@@ -384,6 +389,14 @@ export function Recitations({
             pages={pages}
             initial={!recitations.length}
           />
+
+          {drafts.query.data && (
+            <OutstandingDrafts
+              pages={pages}
+              drafts={drafts}
+              onEmpty={() => todaySummary.current?.focus()}
+            />
+          )}
 
           <CompletedReadings
             group="yesterday"

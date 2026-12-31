@@ -16,7 +16,7 @@ import {
 import { server } from '../src/test-server'
 import {
   createDraftStore,
-  backend,
+  questions,
   account,
   draftEndpoint,
   draftRequest,
@@ -212,8 +212,6 @@ it('closes review and cancels the pending private write when the learner changes
   ).toBeVisible()
   expect(screen.queryByRole('alert')).toBeNull()
 })
-
-const questions = `${backend}/rest/v1/prototype_quran_questions_recall__questions`
 
 function serveStudy(
   records: ReturnType<typeof createDraftStore>,

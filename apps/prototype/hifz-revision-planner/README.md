@@ -221,6 +221,19 @@ Apply the [draft migration](../../../supabase/migrations/20261231092547_prototyp
 
 Run `supabase test db supabase/tests/database/quran-hifz` against a disposable local stack. Follow the [shared QA migration procedure](../../../.github/workflows/README.md#deploy-one-reviewed-qa-migration) before testing the preview with two disposable accounts.
 
+### Revisit a recurring word
+
+1. Sign in and open **Today → Study drafts** below **Completed today**. The total includes earlier readings. Choose a page and date to review its outstanding questions. Saved and dismissed words drop out of this count. When no drafts remain, the row disappears.
+2. If Study has the same word and question, tap **Try saved question** to reopen it. Choose **Save another copy** only if you want a second question. To keep just the original, dismiss the new draft. If the check fails, tap **Retry check**. Your selection stays in place.
+3. Open **Reading results → History → By aayah** for the passage. Expand **Marked in 2 readings** under aayah 90. In this example, the learner marked 17:90:6 on 17 and 24 December. Each reading counts once for that word. Marking another word in the same aayah does not increase its count.
+4. Compare the highlighted verb with 17:91:8 if that helps. A mark records the location. It cannot tell you what you recited. If you saved a comparison of those two words, **Try saved question** opens it. For a question saved from a reading, use **Back to page 291 in Planner** to return to its original reading.
+
+![Today with Study drafts expanded below Completed today and three outstanding questions for page 291](screenshots/today-drafts.png)
+
+![Try saved question beside the recurring word and Save another copy for the selected draft](screenshots/study-match.png)
+
+![By aayah with the dates for 17:90:6, a possible comparison with 17:91:8 and the saved question link](screenshots/recurring-word.png)
+
 ### Mistake history
 
 ![Mistakes by reading](screenshots/reading-history.png)

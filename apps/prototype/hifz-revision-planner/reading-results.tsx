@@ -6,7 +6,6 @@ import { useAccountQueryClient } from '../src/app/use-account-query-client'
 import { formatBookDate } from './book-date'
 import {
   type BookPage,
-  type BookAccount,
   describePage,
   pageKey,
   hasRepeatedPassage,
@@ -18,7 +17,7 @@ import { AayahRows, PassageHistory } from './passage-history'
 import { CorrectionForm, dueLabel, type EditReading } from './reading-link'
 import { TimeInsights } from './time-insights'
 import { ReadingStudyQuestions } from './reading-study-questions'
-import { useReadingDrafts } from './reading-drafts'
+import type { useReadingDrafts } from './reading-drafts'
 import { intervalsFor, readingTime, compareReadings } from './reading-insights'
 import { surahNames } from '../src/features/mushaf/surah-names'
 import {
@@ -33,13 +32,13 @@ import {
 import { getCalendarDate, getGraduation } from './schedule'
 
 export function ReadingResults({
-  account,
+  drafts,
   pages,
   save,
   edit,
 }: {
   readonly pages: readonly BookPage[]
-  readonly account: BookAccount
+  readonly drafts: ReturnType<typeof useReadingDrafts>
   readonly save: PracticeSave
   readonly edit: EditReading
 }) {
@@ -74,7 +73,6 @@ export function ReadingResults({
   const current = results.filter((item) => item.current)
   const earlier = results.filter((item) => !item.current)
   const [initiallyOpen] = useState(() => current.some((item) => item.active))
-  const drafts = useReadingDrafts(account, results.length > 0)
   const retrying = useRef(false)
   const resultsHeading = useRef<HTMLElement>(null)
 

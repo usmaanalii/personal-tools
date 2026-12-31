@@ -10,18 +10,97 @@ import {
 import { useRef, useState } from 'react'
 import { chapters } from '../src/features/mushaf/surah-names'
 import { formatBookDate } from './book-date'
-import type { BookPage, Reading } from './enrolment'
+import { pageKey, type BookPage, type Reading } from './enrolment'
 import { type CurrentMark, sortMarks } from './practice'
 import { getAssignedPassage } from './practice-passages'
-import { readingTime } from './reading-insights'
+import { compareReadings, readingTime } from './reading-insights'
 import { dueLabel } from './reading-link'
-import { backButton, primaryButton } from './recitation-styles'
+import {
+  backButton,
+  bookRow,
+  rowSummary,
+  summaryCount,
+  primaryButton,
+} from './recitation-styles'
 import { studyPath } from '../src/features/study/study-question-client'
 import { coverWords, getTerms, useDraftWords } from './draft-words'
 import { draftDialog, draftOverlay, WordPreview } from './word-preview'
-import { getPrompt, type ReadingDrafts } from './reading-drafts'
+import {
+  getPrompt,
+  type ReadingDrafts,
+  type useReadingDrafts,
+  useSavedPrompts,
+} from './reading-drafts'
+import { PromptCheck, SavedQuestionLink } from './saved-question-link'
+
+function pendingMarks(read: Reading, { rows }: ReadingDrafts) {
+  return sortMarks(read.marks ?? []).filter(
+    ({ ref }) => !rows.some((row) => row.ref === ref && row.edits === null),
+  )
+}
+
+export function OutstandingDrafts({
+  pages,
+  drafts,
+  onEmpty,
+}: {
+  readonly pages: readonly BookPage[]
+  readonly drafts: ReturnType<typeof useReadingDrafts>
+  readonly onEmpty: () => void
+}) {
+  const [active, setActive] = useState('')
+  const summary = useRef<HTMLElement>(null)
+  const groups = pages
+    .flatMap((page) =>
+      page.completions.map((read) => {
+        const storage = drafts.forReading(page, read.scheduled_date)
+        const key = pageKey(page) + read.scheduled_date
+
+        return {
+          key,
+          page,
+          read,
+          storage,
+          count: pendingMarks(read, storage).length,
+        }
+      }),
+    )
+    .filter(({ key, count }) => count || key === active)
+    .sort((a, b) => compareReadings(b.read, a.read))
+  const total = groups.reduce((sum, group) => sum + group.count, 0)
+
+  if (!groups.length) return null
+
+  return (
+    <details className={bookRow}>
+      <summary ref={summary} className={rowSummary}>
+        <span>Study drafts</span>
+
+        <small className={summaryCount}>
+          {total} {total === 1 ? 'question' : 'questions'}
+        </small>
+      </summary>
+
+      {groups.map(({ key, page, read, storage, count }) => (
+        <ReadingStudyQuestions
+          key={key}
+          page={page}
+          read={read}
+          storage={storage}
+          onReview={(open) => {
+            if (!open && !total) onEmpty()
+            else if (!open && !count) summary.current?.focus()
+
+            setActive(open ? key : '')
+          }}
+        />
+      ))}
+    </details>
+  )
+}
 
 export function ReadingStudyQuestions({
+  onReview,
   requested,
   onReturn,
   page,
@@ -30,8 +109,9 @@ export function ReadingStudyQuestions({
 }: {
   readonly page: BookPage
   readonly read: Reading
-  readonly requested: string | null
-  readonly onReturn: () => void
+  readonly requested?: string | null
+  readonly onReturn?: () => void
+  readonly onReview?: (open: boolean) => void
   readonly storage: ReadingDrafts
 }) {
   const { marks } = read
@@ -45,10 +125,7 @@ export function ReadingStudyQuestions({
 
   if (!marks?.length && !accepted.length) return null
 
-  const drafts = sortMarks(marks ?? []).filter(
-    ({ ref }) =>
-      !changes.some((change) => change.ref === ref && change.edits === null),
-  )
+  const drafts = pendingMarks(read, storage)
   const pending = `${drafts.length} ${drafts.length === 1 ? 'draft' : 'drafts'}`
   const count = accepted.length
     ? `${accepted.length} saved · ${pending}`
@@ -63,17 +140,26 @@ export function ReadingStudyQuestions({
     .join(' · ')
 
   return (
-    <DialogRoot defaultOpen={!!returning}>
+    <DialogRoot
+      defaultOpen={!!returning}
+      onOpenChange={(open) => {
+        if (open) onReview?.(true)
+      }}
+    >
       <DialogTrigger asChild>
         <button
           type="button"
           ref={trigger}
-          aria-label={`Study questions, ${count}, ${reading}`}
-          className="flex min-h-11 cursor-pointer items-center gap-2 border-0 border-t border-dashed border-book-rule bg-transparent px-0 font-sans text-sm font-semibold text-book-mark hover:bg-book-wash"
+          aria-label={
+            onReview ? undefined : `Study questions, ${count}, ${reading}`
+          }
+          className="flex w-full min-h-11 cursor-pointer items-center gap-2 border-0 border-t border-dashed border-book-rule bg-transparent px-0 text-start font-sans text-sm font-semibold text-book-mark hover:bg-book-wash"
         >
-          <span>Study questions</span>
+          <span>{onReview ? reading : 'Study questions'}</span>
 
-          <span className="ms-auto text-book-ink">{count}</span>
+          <span className="ms-auto shrink-0 text-book-ink">
+            {onReview ? pending : count}
+          </span>
 
           <Icon name="next" />
         </button>
@@ -105,9 +191,12 @@ export function ReadingStudyQuestions({
             trigger.current.scrollIntoView({ block: 'center' })
           }
 
-          onReturn()
+          onReturn?.()
         }}
         onCloseAutoFocus={(event) => {
+          if (onReview && !drafts.length) event.preventDefault()
+
+          onReview?.(false)
           const y = returnY.current
 
           if (y === null || !trigger.current) return
@@ -195,6 +284,20 @@ function DraftList({
   ])
 
   const [failure, setFailure] = useState<'save' | 'dismiss' | 'changed'>()
+  const prompts = useSavedPrompts(drafts.length > 0)
+
+  function getMatch(ref: CurrentMark['ref']) {
+    const edits = answers.find((row) => row.ref === ref)?.edits
+    const question = edits?.question ?? getPrompt(ref)
+
+    return prompts.data?.find(
+      (item) => item.word === ref && item.question === question,
+    )
+  }
+
+  const saveLabel = selected.some(getMatch)
+    ? 'Save another copy'
+    : 'Save to Study'
 
   async function submit(action: 'save' | 'dismiss') {
     const initiator = document.activeElement
@@ -243,6 +346,7 @@ function DraftList({
         const saved =
           answers.find((item) => item.ref === ref)?.edits ?? undefined
         const question = getPrompt(ref)
+        const match = getMatch(ref)
         const language = saved ? undefined : 'ar'
         const prompt = originals
           ? (saved?.question ?? question)
@@ -281,6 +385,8 @@ function DraftList({
             >
               {coverWords(prompt, terms)}
             </p>
+
+            {match && <SavedQuestionLink id={match.id} word={ref} />}
 
             <div className="flex flex-wrap items-center justify-end gap-x-3">
               <span className="me-auto text-sm text-book-muted">
@@ -359,14 +465,18 @@ function DraftList({
         </p>
       )}
 
+      {drafts.length > 0 && <PromptCheck prompts={prompts} />}
+
       {drafts.length > 0 && (
         <button
           type="button"
           className={`${primaryButton} w-full disabled:cursor-default disabled:bg-book-muted`}
-          disabled={!selected.length || !originals || saving}
+          disabled={
+            !selected.length || !originals || !prompts.isSuccess || saving
+          }
           onClick={() => submit('save')}
         >
-          {failure === 'save' ? 'Retry failed' : 'Save to Study'}
+          {failure === 'save' ? 'Retry failed' : saveLabel}
         </button>
       )}
 
