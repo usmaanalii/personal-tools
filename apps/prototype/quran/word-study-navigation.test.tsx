@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, expect, it } from 'vitest'
 import { http, HttpResponse } from 'msw'
 import type { VersesResponse } from '@scratch-pages/api-contracts/quran'
-import App from '../src/app/app'
+import { ReaderExample } from './quran-reader.test-render'
 import {
   chapterCatalogueEndpoint,
   server,
@@ -72,7 +72,7 @@ function mockNavigationPages(
 
 async function openPageBoundary() {
   window.history.pushState({}, '', '/quran-translation-grammar/')
-  render(<App />)
+  render(<ReaderExample />)
   const user = userEvent.setup()
   await screen.findByRole('heading', { name: 'Al-Fātiḥah' })
   await user.click(screen.getByRole('button', { name: 'Chapters' }))
@@ -246,7 +246,7 @@ it('keeps the selected tab open when Next moves to the following āyah', async (
     ),
   )
   window.history.pushState({}, '', '/quran-translation-grammar/')
-  render(<App />)
+  render(<ReaderExample />)
   const user = userEvent.setup()
   await user.click(await screen.findByRole('button', { name: 'بِسْمِ · 1:1:1' }))
   const dialog = within(screen.getByRole('dialog'))

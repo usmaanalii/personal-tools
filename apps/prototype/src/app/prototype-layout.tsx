@@ -21,6 +21,7 @@ import {
   createContext,
   type ComponentProps,
   type ReactNode,
+  type RefObject,
   useContext,
   useMemo,
   useCallback,
@@ -81,15 +82,19 @@ export function PrototypeLayout({
 export function PrototypeTitleRow({
   children,
   links,
+  ...menu
 }: {
   readonly children: ReactNode
   readonly links?: ReactNode
-}) {
+} & Pick<
+  ComponentProps<typeof PrototypePageMenu>,
+  'triggerRef' | 'showLibrary'
+>) {
   return (
     <div className="flex items-center justify-between gap-2 wrap-anywhere">
       {children}
 
-      <PrototypePageMenu>{links}</PrototypePageMenu>
+      <PrototypePageMenu {...menu}>{links}</PrototypePageMenu>
     </div>
   )
 }
@@ -126,15 +131,20 @@ function LibraryLink() {
 export function PrototypePageMenu({
   children = <PrototypeToolbarSlot />,
   title = 'Menu',
+  triggerRef,
+  showLibrary = true,
   onCloseAutoFocus,
 }: {
   readonly children?: ReactNode
   readonly title?: string
+  readonly triggerRef?: RefObject<HTMLButtonElement | null>
+  readonly showLibrary?: boolean
   readonly onCloseAutoFocus?: ComponentProps<
     typeof DialogContent
   >['onCloseAutoFocus']
 }) {
-  const trigger = useRef<HTMLButtonElement>(null)
+  const localTrigger = useRef<HTMLButtonElement>(null)
+  const trigger = triggerRef ?? localTrigger
   const [open, setOpen] = useState(false)
   const [anchor, setAnchor] = useState<DOMRect>()
 
@@ -144,7 +154,7 @@ export function PrototypePageMenu({
         ? trigger.current?.getBoundingClientRect()
         : undefined,
     )
-  }, [])
+  }, [trigger])
 
   useEffect(() => {
     if (!open) return
@@ -197,7 +207,7 @@ export function PrototypePageMenu({
         >
           {children}
 
-          <LibraryLink />
+          {showLibrary && <LibraryLink />}
         </nav>
       </DialogContent>
     </DialogRoot>

@@ -1,14 +1,13 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it } from 'vitest'
-import App from '../src/app/app'
 import { http, HttpResponse } from 'msw'
 import {
   server,
   chapterCatalogueEndpoint,
   mockVersePage,
 } from '../src/test-server'
-import { renderReader } from './quran-reader.test-render'
+import { ReaderExample, renderReader } from './quran-reader.test-render'
 
 afterEach(() => window.history.pushState({}, '', '/'))
 
@@ -126,7 +125,7 @@ it('shows Al-Ikhlas with its English translation and translator', async () => {
     ),
   )
   window.history.pushState({}, '', '/quran-translation-grammar/')
-  render(<App />)
+  render(<ReaderExample />)
   expect(
     await screen.findByRole('heading', { name: 'Al-Ikhlas' }),
   ).toBeVisible()
@@ -166,7 +165,7 @@ describe('Loading chapters and verses', () => {
     })
     const user = userEvent.setup()
     window.history.pushState({}, '', '/quran-translation-grammar/')
-    render(<App />)
+    render(<ReaderExample />)
     const signal = await olderRequest
 
     await user.click(screen.getByRole('button', { name: 'Chapters' }))
@@ -186,7 +185,7 @@ describe('Loading chapters and verses', () => {
       ),
     )
     window.history.pushState({}, '', '/quran-translation-grammar/')
-    render(<App />)
+    render(<ReaderExample />)
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Quran content is not configured yet.',
     )
@@ -297,7 +296,7 @@ it('credits the translator named in the verse response', async () => {
     ),
   )
   window.history.pushState({}, '', '/quran-translation-grammar/')
-  render(<App />)
+  render(<ReaderExample />)
   expect(await screen.findByText('Pre-live English translation.')).toBeVisible()
   expect(screen.getByText(/M.A.S. Abdel Haleem/)).toBeVisible()
   expect(screen.queryByText(/Dr. Mustafa Khattab/)).not.toBeInTheDocument()

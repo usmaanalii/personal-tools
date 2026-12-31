@@ -1,8 +1,10 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import { expect, it, vi, onTestFinished } from 'vitest'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { server } from '../src/test-server'
+import App from '../src/app/app'
+import { buildDictionaries } from './test-utils/occurrence-dictionaries'
 import { WordMufradat } from './word-mufradat'
 import { WordDictionary } from './word-dictionary'
 import { renderWords } from './test-utils/render-word-study'
@@ -112,10 +114,16 @@ const flagsEndpoint = '*/rest/v1/quran_reader_dictionary_flags'
 
 async function openQueue() {
   const { auth } = buildSwitchableReaderAuth()
-  const { user } = await renderWords({ auth })
+  const user = userEvent.setup()
+  window.history.pushState({}, '', '/quran-translation-grammar/')
   onTestFinished(() => window.history.pushState({}, '', '/'))
+  render(<App auth={auth} />)
 
-  await user.click(screen.getByRole('button', { name: 'Review flags' }))
+  await screen.findByRole('textbox', { name: 'Arabic word' })
+
+  await user.click(screen.getByRole('button', { name: 'Page menu' }))
+  const menu = screen.getByRole('dialog', { name: 'Menu' })
+  await user.click(within(menu).getByRole('button', { name: 'Review flags' }))
 
   return user
 }
@@ -223,14 +231,25 @@ it('loads beyond the first page of flags and exports the whole account from Revi
   expect(getExportedFlags(101)).toEqual(flags)
 })
 
-it('shows lookup details from the queue and opens the flagged aayah', async () => {
+it('opens the flagged word and dictionary from Menu without a separate Review flags button', async () => {
   const flag = {
     ...buildAccountFlag(),
-    position: '2:1:1',
+    dictionary: 'lane',
+    position: '11:41:4',
+    arabic: 'بِسْمِ',
     lookups: [{ lemma: 'اسم', root: 'سمو' }],
   }
 
-  server.use(http.get(flagsEndpoint, () => HttpResponse.json([flag])))
+  const details = buildDictionaries()
+  server.use(
+    http.get(flagsEndpoint, () => HttpResponse.json([flag])),
+    http.get('*/chapters/11/verses/41/words/4', () =>
+      HttpResponse.json({
+        ...details,
+        word: { ...details.word, chapter: 11, verse: 41, position: 4 },
+      }),
+    ),
+  )
 
   const user = await openQueue()
 
@@ -238,11 +257,17 @@ it('shows lookup details from the queue and opens the flagged aayah', async () =
   expect(screen.getByText('Scan only')).toBeVisible()
 
   await user.click(
-    screen.getByRole('button', { name: 'Open aayah 2:1, word 1' }),
+    screen.getByRole('button', { name: 'Open aayah 11:41, word 4' }),
   )
 
-  expect(await screen.findByRole('button', { name: / · 2:1:1$/ })).toBeVisible()
+  expect(await screen.findByText('Entry n20831')).toBeVisible()
+  expect(
+    screen.getByRole('tab', { name: 'Lane’s', selected: true }),
+  ).toBeVisible()
+  expect(screen.getByLabelText('Arabic word')).toHaveValue(flag.arabic)
+  expect(screen.getByText('11:41 · Word 4')).toBeVisible()
   expect(screen.queryByRole('dialog')).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Review flags' })).toBeNull()
 })
 
 it('reviews all three dictionaries together and resolves and reopens just the Lane flag', async () => {

@@ -29,6 +29,10 @@ import {
 } from '@scratch-pages/auth'
 import { z } from 'zod'
 import {
+  studyDefaultsSchema,
+  type StudyDefaults,
+} from '../features/quran/study-works'
+import {
   type AuthCallback,
   type CallbackResult,
   takeAuthCallback,
@@ -238,12 +242,18 @@ export function createSupabaseAuth({
         .default('strict')
         .parse(data.user.user_metadata?.['reading_layout'])
 
-      return { edition, layout }
+      const sources = studyDefaultsSchema
+        .optional()
+        .catch(undefined)
+        .parse(data.user.user_metadata?.['reading_word_sources'])
+
+      return { edition, layout, ...(sources && { sources }) }
     },
     async save(
       accountId: string,
       edition: MushafSource['edition'],
       layout: ReadingLayout,
+      sources?: StudyDefaults,
     ) {
       const token = await getAccountAccessToken(accountId)
       const response = await fetch(new URL('user', endpoint), {
@@ -257,6 +267,7 @@ export function createSupabaseAuth({
           data: {
             reading_edition: editionSchema.parse(edition),
             reading_layout: layoutSchema.parse(layout),
+            reading_word_sources: studyDefaultsSchema.optional().parse(sources),
           },
         }),
       })
@@ -268,6 +279,13 @@ export function createSupabaseAuth({
         user_metadata: z.object({
           reading_edition: z.literal(edition),
           reading_layout: z.literal(layout),
+          ...(sources && {
+            reading_word_sources: studyDefaultsSchema.refine(
+              (saved) =>
+                saved.translation === sources.translation &&
+                saved.tafsir === sources.tafsir,
+            ),
+          }),
         }),
       }).parse(await response.json())
     },

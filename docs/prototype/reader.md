@@ -1,42 +1,34 @@
-# Quran Translation & Grammar and Quran Word & Root Coverage
+# Quran Word Sources and Quran Word & Root Coverage
 
-[Run Prototype](../../apps/prototype/README.md#development) and open `quran-translation-grammar/` to read or search the Quran with M.A.S. Abdel Haleem’s English translation. For a source lookup without a reading session, use [Quran Word & Root Coverage](#quran-word--root-coverage).
-
-## Find a verse
-
-**Chapters** searches chapter names and meanings. **Search** accepts a reference such as `1:3` or up to 100 trimmed characters of Arabic or English. Select a result to focus and highlight the verse in **Read**. Search marks verified whole Arabic words and phrases. A total appears only for Arabic searches with complete, consistent counts. Limited coverage can leave a page empty with **Next results** still available.
-
-Changing views preserves the reading position and search results for this visit. Back and Forward revisit pages. A fresh load starts at the first available chapter.
-
-If you move focus to another control while a search result loads, focus stays on that control. Leaving **Read** cancels the pending jump to the verse.
-
-### Shared chapters and search
-
-Reader and Vocabulary share [chapter loading and retries](../../apps/prototype/src/features/quran/use-chapters.ts). Each route supplies its own controls and list to the [chapter browser](../../apps/prototype/src/components/chapter-browser.tsx). The [search panel](../../apps/prototype/src/features/quran/search/search-panel.tsx) retains the query and results for the visit and retries the exact failed request.
-
-In [the reader](../../apps/prototype/quran/), `use-reader.ts` handles verse loading, retries and pagination. `quran-reader.tsx` manages view changes and focus. `reading-navigation.tsx` renders the controls. Reader and Vocabulary use [the same calculation](../../apps/prototype/src/features/quran/reading-location.ts) to find the API page containing an aayah.
+[Run Prototype](../../apps/prototype/README.md#development) and open `quran-translation-grammar/` under **Technology investigations**. The address still handles account callbacks. Quran Word Sources replaces the chapter reader. Use this investigation to assess the available source data and try formatting changes before sharing them with other prototypes.
 
 ## Inspect a word
 
-Tap an Arabic word or press Enter or Space on it. Word meanings and transliteration come with the verse. Quran Foundation supplies the word gloss separately from the verse translation. If word data fails validation, the whole verse stays readable. Verse-end markers have no action.
+Search for one Arabic word, or choose **Try بسم**. The [lookup](../../apps/prototype/src/features/quran/use-coverage-lookup.ts) uses the same index as [Quran Word & Root Coverage](#quran-word--root-coverage). Word search ignores ordinary vowel marks and preserves spelling distinctions such as كتاب and كتٰب. It opens the first occurrence and loads additional positions on request. Switching positions keeps the current source selected.
 
-The three indicators below each word show Corpus, Lane and Mufradāt from left to right. A filled circle means verified analysis or an indexed match. A hollow circle can mean missing, unknown or temporarily unavailable data. The accessible description distinguishes these outcomes. An index match does not guarantee a readable entry. [Design record](../../apps/prototype/src/app/design-history/reader-interactions/decision.md)
+**Translations and tafsir** supplements the word gloss with English translations and English or Arabic commentary from Quran Foundation. The [source selectors](../../apps/prototype/quran/aayah-sources.tsx) use the [supported works](../../packages/api-contracts/src/quran-explorer.ts) from the Quran.com Explorer study endpoint. Each request includes the aayah and work ID. A failure in one source leaves the others available. A commentary can cover a range of aayaat.
+
+[Profile defaults](accounts.md#reading-preference) open automatically. Readers can replace a work or compare several for the same aayah. Long commentaries start with an excerpt. Word lookup still works if account preferences fail to load.
+
+### Shared chapters and search
+
+[Chapter names](../../apps/prototype/src/features/quran/use-chapters.ts) supplement the numeric reference. Search remains usable without them. The previous reader remains a test fixture for word and dictionary components. The public route loads [WordSources](../../apps/prototype/quran/word-sources.tsx).
 
 Selecting a word [requests grammar, Lane and Mufradāt together](../../apps/prototype/quran/occurrence-dictionaries.ts). Switching tabs or reopening the word reuses a successful result. If the initial request failed or was cancelled, reopening the word starts a fresh request. Retrying a source requests only that source and preserves successful results.
 
 - **Grammar** opens first. It shows prefixes, stems, suffixes and available root and lemma annotations. Some words have several stems. **Retry grammar** updates only the selected word without reloading the verse page. Leaving the panel cancels the retry. Recovery keeps the meaning visible and returns focus to the analysis if Retry still has focus.
 - In **Lane’s** and **Mufradāt**, **Load more** follows that dictionary's cursor, then its next lookup. If a page repeats a cursor within a lookup, returns the wrong lookup index or changes revision, the reader keeps earlier entries and offers a retry. An expired cursor restarts that source.
-- **Hans Wehr** offers a [hosted root lookup](../architecture/quran-resource-sources.md#hans-wehr-in-quran-translation--grammar) for each distinct stem root on the public site. Choose **Show** to load Arabic Almanac in the dialog or open it in a new tab. Switching words closes the embedded page. There is no fourth availability indicator because the host can only suggest a page. Developers can also [read entries locally](#local-hans-wehr-preview).
+- **Hans Wehr** offers a [hosted root lookup](../architecture/quran-resource-sources.md#hans-wehr-in-quran-word-sources) for each distinct stem root. Open Arabic Almanac here or in a new tab. Switching words closes the embedded page. Developers can also [read entries locally](#local-hans-wehr-preview).
 - If **Load more** still has focus when a request fails, focus moves to that dictionary’s retry button. A successful retry returns focus to the dictionary if the button still has focus.
 - A **Lemma match** identifies a headword. **Related to root** may include other words and senses. Neither tells you which sense fits the verse. Check [Lane provenance](../../supabase/functions/quran-reader/assets/data/lane/README.md#match-provenance-45) and [Mufradāt edition and licence](../../supabase/functions/quran-reader/assets/data/mufradat/README.md).
 
-Use [Flag for review](../../apps/prototype/quran/README.md#flag-a-dictionary-issue) to save a note for a word in a specific dictionary. Guests keep flags in the browser. Signed-in readers use **Read → Review flags** to review, resolve, reopen and export their own flags across devices. Opening or refreshing the list fetches the latest account data. Browser flags stay separate.
+Use [Flag for review](../../apps/prototype/quran/README.md#flag-a-dictionary-issue) to save a note for one word and dictionary. Guests keep flags in the browser. Signed-in readers use **Menu → Review flags** to review, resolve, reopen and export their own flags across devices. Choose a flagged position to open that word on its dictionary tab. Browser flags stay separate.
 
 Signed-in review requires the [dictionary flags migration](../../supabase/migrations/20261229094500_quran_reader_dictionary_flags.sql). Verify the migration and account isolation before release. To investigate an issue, compare the saved word position and article IDs with the pinned source. Use the root and lemma for missing entries. Reproduce the problem in a test before changing a rule and recheck the affected positions before resolving the flag.
 
 ### How the reader orders entries
 
-**In this aayah** keeps the word translation and each stem’s available part of speech, dictionary form and root above the tabs. The reader compares the stems against the loaded entries locally. **Related entries** starts closed, even when the only matches share a root. **Load more** opens the related results. The reader leaves the choice of meaning to you.
+The context strip shows the selected occurrence, the word and its gloss. The dictionaries compare stems against the loaded entries locally. **Related entries** starts closed, even when the only matches share a root. **Load more** opens the related results.
 
 - **Hans Wehr** compares the vocalised lemma with printed readings at the start of an entry and marked alternatives. Ties stay visible. A derived verb section requires matching root, form number and vocalisation. The reader separates recognised leading plural forms and groups phrases after the printed divider. Expand **Original wording** to check a shortened reading against the transcription. **Source and page scan** opens the scan controls. They appear directly when there are no inline entries.
 - **Lane’s** compares vowel marks, including dagger alif and final tanwin, within the loaded results. A reading found through a root lookup keeps its root label. The reader previews cross-references and excerpts when it recognises a break in the wording. **More from Lane** reveals the entry, including spelling notes and further senses. **Show source abbreviations** restores citation groups and printed sense markers. **Source notes** lists the original files. Expanding or retrying a page reveals related entries.
@@ -44,11 +36,9 @@ Signed-in review requires the [dictionary flags migration](../../supabase/migrat
 
 These labels describe the evidence for displaying an entry. The reader leaves the choice of meaning to the person reading the aayah.
 
-### Navigate the dialog
+### Compare formatting
 
-Arrow keys move tab focus. Enter or Space activates a tab. Previous and Next preserve the active tab across words in the same surah. When crossing pages, [word selection](../../apps/prototype/quran/use-word-selection.ts) commits the new page and word together after validation. A failed move keeps the word selected and offers Retry. Leaving Read or closing cancels a pending move.
-
-One [dialog](../../apps/prototype/quran/word-dialog.tsx) stays mounted outside the verse list. Close or Escape returns focus to the latest connected word. If the target disappears and focus is lost, the chapter heading receives focus. The word summary stays visible while the active panel scrolls. Reopening starts on Grammar.
+Arrow keys move tab focus. Enter or Space activates a tab. For repeatable comparisons use بسم at 1:1:1 for split grammar and the Mufradāt quotation, or ٱلْكِتَٰبُ at 2:2:2 for multiple Lane entries. Change the relevant source renderer and rerun its fixtures alongside the [search integration checks](../../apps/prototype/quran/word-sources.test.tsx). Keep source wording, attribution and distinctions between lemma and root matches.
 
 ## Local Hans Wehr preview
 
@@ -112,7 +102,6 @@ returns its own lookups. To continue a Lane page, pass `include: ['lane']`,
 `laneLookup` and the non-null `laneCursor` from that result's `lookup` and
 `nextCursor`. Keep the same reference. The client never follows these
 continuations automatically. Read each section’s status before using its data.
-The existing interactive Reader uses `getVerses` for its full set of indicators.
 
 See the [v3 contract](../architecture/edge-function-contracts.md#quran-reader-v3) for paths and source statuses. When a search cursor expires or points back to a page already visited in the same search, **Retry search** starts again at the first page.
 

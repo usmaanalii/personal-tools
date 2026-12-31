@@ -5,7 +5,7 @@ const tools = [
   'Mushaf Reader',
   'Quran.com Explorer',
   'QUL Explorer',
-  'Quran Translation & Grammar',
+  'Quran Word Sources',
   'Quran Vocabulary Tracker',
   'Hifz Revision Planner',
   'Hifdh Companion',
@@ -117,20 +117,20 @@ test('shows distinct Quran logos with single-line titles at 390px and leaves Sto
   ).toHaveCount(0)
 })
 
-test('keeps the Quran Translation & Grammar logo and Chapters on one row at 320px', async ({
+test('keeps the Quran Word Sources logo and Page menu on one row at 320px', async ({
   page,
 }) => {
   await mockQuranContent(page)
   await page.setViewportSize({ width: 320, height: 720 })
   await page.goto('./')
-  const link = page.getByRole('link', { name: 'Quran Translation & Grammar' })
+  const link = page.getByRole('link', { name: 'Quran Word Sources' })
   const source = await getLogoSource(link)
 
   await link.click()
 
-  const controls = page.getByRole('navigation', { name: 'Reader controls' })
+  const controls = page.getByRole('main')
   expect(await getLogoSource(controls)).toBe(source)
-  await expectOnLogoRow(controls, 'Chapters')
+  await expectOnLogoRow(controls, 'Page menu')
 })
 
 async function expectOnLogoRow(container: Locator | Page, button: string) {

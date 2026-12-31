@@ -14,13 +14,6 @@ const destinations = [
       'Read the Quran page by page and select a word to see its reference.',
   },
   {
-    path: 'quran-translation-grammar/',
-    logo: 'translation',
-    title: 'Quran Translation & Grammar',
-    description:
-      'Read English translations and explore the grammar of individual Arabic words.',
-  },
-  {
     path: 'quran-vocabulary-tracker/',
     logo: 'vocabulary',
     title: 'Quran Vocabulary Tracker',
@@ -56,6 +49,13 @@ const destinations = [
 ] as const
 
 const investigations = [
+  {
+    path: 'quran-translation-grammar/',
+    logo: 'translation',
+    title: 'Quran Word Sources',
+    description:
+      'Look up an Arabic word and compare grammar, dictionaries, translations and tafsir.',
+  },
   {
     path: 'tilawa-lab/',
     logo: 'tilawa',
