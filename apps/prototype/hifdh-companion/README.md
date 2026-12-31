@@ -76,15 +76,15 @@ If tracking loses your place, use **Show aayah** to check the text or **Next rep
 
 ## Review assisted words
 
-1. Tap a margin to show the controls, then **Finish** to stop the microphone. After a full surah, tap **Review marked words** on the summary. A partial read opens the Mushaf directly. Orange double underlines show counted mistakes. Amber marks in review are excluded from the totals.
+1. Tap a margin to show the controls, then **Finish** to stop the microphone. After a full surah, tap **Review marked words** on the summary. A partial read opens the Mushaf directly. Orange double underlines show counted mistakes. Amber marks in review are excluded from the totals. In review, tap an aayah number to hide the page controls. Tap a margin to show them again.
 2. If several pages have marks, swipe right for the next marked page or left for the previous one. You can also use the arrows. Pages without marks are skipped.
 3. Tap a highlighted word to practise the whole aayah. Tap **Exclude mistake** to keep the word available for practice without counting it. Tap **Restore mistake** to count it again. Your choice is saved even when you exclude every word. Allow microphone access if prompted. Complete all three repetitions or tap **Back to review** to leave early. The microphone stops and you return to the same page with the marks intact.
 4. Tap **Recite again** to start the same passage with the aayaat hidden, or **Done** to choose another passage. Both leave your saved history intact.
 
 The review header shows the page number. On narrow screens with multiple marked pages, the arrows take the place of the hint summary. Tap **×** to see the entire page, including any words beneath the bars. Tap a margin to bring back **Recite again** and **Done**.
 
-<img src="screenshots/review.png" width="250" alt="Page 604 with the first words of Al-Ikhlas 1 and 2 highlighted for practice">
-<img src="screenshots/review-practice.png" width="250" alt="Voice tracking while practising an aayah from review">
+<img src="screenshots/review.png" width="250" alt="Page 436 with three words in Fatir 12 highlighted and the reading controls hidden">
+<img src="screenshots/review-practice.png" width="250" alt="Practice sheet for Fatir 12 with the marked words highlighted">
 
 ## Compare full reads
 

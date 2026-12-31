@@ -1227,6 +1227,12 @@ it('counts retained hints by default, allows exclusions and compares only tracke
   click('Finish')
   expect(screen.getByText('First full read')).toBeVisible()
   await act(async () => click('Review marked words (1)'))
+  click('Aayah 112:1')
+  expect(
+    screen.getByRole('button', { name: 'Show page controls' }),
+  ).toBeVisible()
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  click('Show page controls')
   await act(async () =>
     fireEvent.click(
       screen.getByRole('button', { name: /Practise aayah 1, word 1/ }),

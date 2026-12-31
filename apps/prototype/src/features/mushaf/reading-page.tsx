@@ -5,6 +5,7 @@ export function ReadingPage({
   setControlsOpen,
   onWordActivate,
   onAyahActivate,
+  showAyahDetails = false,
   ...page
 }: Omit<MushafPageProps, 'children' | 'onAyahTap'> & {
   readonly controlsOpen: boolean
@@ -29,6 +30,7 @@ export function ReadingPage({
           if (adaptive && controlsOpen && page.highlightedWords?.includes(ref))
             element?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
         }}
+        showAyahDetails={showAyahDetails}
         onAyahTap={() => setControlsOpen(false)}
         onAyahActivate={
           onAyahActivate &&
