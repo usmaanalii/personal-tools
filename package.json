@@ -15,6 +15,7 @@
     "test:catalogue": "pnpm --filter prototype exec playwright test --config playwright.catalogue.config.ts",
     "test": "pnpm --filter prototype test",
     "test:e2e": "pnpm --filter prototype test:e2e",
+    "scan:design": "pnpm --filter prototype scan:design",
     "typecheck": "pnpm --filter prototype typecheck",
     "dev:next": "pnpm --filter next-vercel-supabase-app dev",
     "check:next": "pnpm --filter next-vercel-supabase-app check",

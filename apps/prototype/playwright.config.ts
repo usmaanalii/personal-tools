@@ -1,5 +1,12 @@
 import { defineConfig, devices } from '@playwright/test'
 
+const desktop = { width: 1440, height: 900 }
+const designScan = {
+  testDir: './tests/infrastructure',
+  testMatch: 'design.scan.ts',
+  timeout: 150_000,
+}
+
 export default defineConfig({
   testDir: './tests/prototypes',
   testMatch: '**/*.e2e.ts',
@@ -16,15 +23,23 @@ export default defineConfig({
     trace: 'retain-on-failure',
   },
   projects: [
+    { ...designScan, name: 'design-desktop', use: { viewport: desktop } },
+    {
+      ...designScan,
+      name: 'design-mobile',
+      use: { viewport: { width: 390, height: 844 } },
+    },
     {
       name: 'desktop',
+      dependencies: ['design-desktop'],
       use: {
         ...devices['Desktop Chrome'],
-        viewport: { width: 1440, height: 900 },
+        viewport: desktop,
       },
     },
     {
       name: 'mobile',
+      dependencies: ['design-mobile'],
       use: { ...devices['Pixel 7'], defaultBrowserType: 'chromium' },
     },
   ],
@@ -52,6 +67,12 @@ export default defineConfig({
         VITE_SUPABASE_URL: 'http://127.0.0.1:8000',
         VITE_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_test',
         VITE_ACCOUNT_DELETION_ENABLED: 'true',
+        VITE_PROTOTYPE_POLICY_EFFECTIVE_DATE: '2026-12-09',
+        PROTOTYPE_POLICY_CONTACT: JSON.stringify({
+          operator: 'Example & Co',
+          email: 'test@example.org',
+          address: 'Example Postal Address',
+        }),
         VITE_QURAN_VOCABULARY_LEARNING: 'true',
       },
       url: 'http://127.0.0.1:5173/personal-tools/',
