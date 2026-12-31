@@ -20,3 +20,9 @@
 @source not "../../**/*.stories.*";
 @source not "../../**/*.test.*";
 @source not "../../**/*.test-data.*";
+
+@keyframes opening {
+  50% {
+    transform: translateX(calc(6rem - 100%));
+  }
+}

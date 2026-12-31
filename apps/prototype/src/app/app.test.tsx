@@ -8,6 +8,29 @@ import { buildSwitchableReaderAuth } from '../../quran-vocabulary-tracker/test-u
 afterEach(() => window.history.pushState({}, '', '/'))
 
 describe('Prototype navigation', () => {
+  it('keeps the opening screen until reading settings fail, then offers Retry', async () => {
+    const { auth } = buildSwitchableReaderAuth()
+
+    const { container } = renderAtPath(
+      `${import.meta.env.BASE_URL}mushaf-reader/`,
+      {
+        ...auth,
+        reading: {
+          async load() {
+            throw new Error('Offline')
+          },
+          save: vi.fn(),
+        },
+      },
+    )
+
+    expect(container).toBeEmptyDOMElement()
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Could not load reading settings.',
+    )
+    expect(screen.getByRole('button', { name: 'Retry' })).toBeVisible()
+  })
+
   it('shows the Prototypes heading without a separate Personal Tools label', () => {
     renderAtPath(import.meta.env.BASE_URL)
 
@@ -97,9 +120,8 @@ describe('Prototype navigation', () => {
 
     renderAtPath(`${import.meta.env.BASE_URL}hifz-revision-planner/`)
 
-    expect(screen.getByRole('status')).toHaveTextContent(
-      'Loading Hifz Revision Planner…',
-    )
+    await act(() => vi.dynamicImportSettled())
+
     expect(
       await screen.findByRole('navigation', { name: 'Hifz Revision Planner' }),
     ).toBeVisible()
@@ -130,16 +152,13 @@ describe('Prototype navigation', () => {
     ).not.toBeInTheDocument()
   })
 
-  it('reveals Home and Sign in on a directly opened prototype page', async () => {
+  it('offers Home and Sign in only in the menu once Coverage opens', async () => {
     renderAtPath(`${import.meta.env.BASE_URL}quran-word-root-coverage/`)
 
-    expect(screen.getByRole('status')).toHaveTextContent('Loading coverage…')
-    expect(screen.getByRole('link', { name: 'Home' })).toHaveAttribute(
-      'href',
-      import.meta.env.BASE_URL,
-    )
-    const menu = await screen.findByRole('button', { name: 'Page menu' })
+    expect(screen.queryByRole('link')).not.toBeInTheDocument()
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
 
+    const menu = await screen.findByRole('button', { name: 'Page menu' })
     await userEvent.click(menu)
 
     expect(screen.getByRole('link', { name: 'Home' })).toHaveAttribute(
@@ -169,9 +188,12 @@ describe('Prototype navigation', () => {
   it('opens the word investigation at the previous reader address with account links and a search example', async () => {
     renderAtPath('/personal-tools/quran-translation-grammar/')
 
-    expect(screen.getByRole('status')).toHaveTextContent(
-      'Loading Quran Word Sources…',
-    )
+    expect(
+      screen.queryByRole('heading', { name: 'Quran Word Sources' }),
+    ).not.toBeInTheDocument()
+
+    await act(() => vi.dynamicImportSettled())
+
     expect(
       screen.getByRole('heading', { name: 'Quran Word Sources' }),
     ).toBeVisible()
