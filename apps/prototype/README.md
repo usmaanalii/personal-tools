@@ -129,7 +129,17 @@ Each Prototype browser project runs its scan before the journeys. Desktop uses 1
 
 Impeccable opens each built page as a guest, including nested routes and both policies with sample contact details. It sees the initial view. Open menus, signed-in states and later steps still need journey checks.
 
-The console lists the route, severity and rule. Open the design projects in the Playwright report for the JSON attachments, or look under `apps/prototype/test-results/` for `impeccable-<width>x<height>.json`. Review suggestions against the rendered page before making changes. Findings are advisory. If the scanner fails, the journey run warns and skips that scan. The standalone command exits with an error.
+After a successful Pages deployment, [Review live Impeccable findings](../../.github/workflows/pages-hosted.yml) runs alongside the required browser checks. It reads the same [page entries](page-entries.ts) as Vite and uses the published URL. To repeat the live scan from the repository root with Chromium installed, run
+
+```sh
+PLAYWRIGHT_BASE_URL=https://usmaanalii.github.io/personal-tools/ pnpm scan:design --config playwright.hosted-design.config.ts
+```
+
+Include the trailing slash. The command includes both policies by default. For a deployment without them, set `VITE_PROTOTYPE_POLICY_EFFECTIVE_DATE` to an empty string. CI supplies the release setting.
+
+The console and hosted job summary list **New** findings first. Review these on the rendered page. **Known** findings include the reason for keeping the design. The [reviewed exceptions](tests/infrastructure/design-scan.ts) match the route, viewport, rule, severity, selector and exact detector evidence. A changed measurement goes back to review. A warning can appear at one size or both, so compare the evidence as well as the count.
+
+Open the local Playwright report or look under `apps/prototype/test-results/` for `impeccable-<width>x<height>.json`. The hosted workflow saves both reports in the `impeccable-pages-<attempt>` artifact for seven days. Findings are advisory. A scanner failure skips the local journey scan with a warning, fails the standalone command and marks the hosted report incomplete.
 
 The [source exceptions](.impeccable/config.json) cover [Vocabulary’s approved Geist interface](quran-vocabulary-tracker/design-history/quran-vocabulary-v2/decision.md) and the default black reported before Tailwind styles the Privacy and Terms headings. The rendered URLs still receive the full check.
 

@@ -8,6 +8,7 @@ import { relative, resolve, sep } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { z } from 'zod'
+import { getPageEntries } from './page-entries'
 import { studyPassagesPlugin } from './scripts/study-passages-plugin'
 import { hansWehrPlugin } from './scripts/hans-wehr'
 
@@ -196,57 +197,11 @@ export default defineConfig({
             ? 'assets/[name][extname]'
             : 'assets/[name]-[hash][extname]',
       },
-      input: {
-        main: resolve(appRoot, 'index.html'),
-        ...(policyContact && {
-          privacy: resolve(appRoot, 'privacy/index.html'),
-          terms: resolve(appRoot, 'terms/index.html'),
-        }),
-        hifzRevisionPlanner: resolve(
-          appRoot,
-          'hifz-revision-planner/index.html',
+      input: Object.fromEntries(
+        Object.entries(getPageEntries(Boolean(policyContact))).map(
+          ([name, path]) => [name, resolve(appRoot, path)],
         ),
-        recitationLibrary: resolve(appRoot, 'recitation-library/index.html'),
-        quranQuestionsRecall: resolve(
-          appRoot,
-          'quran-questions-recall/index.html',
-        ),
-        mushafReader: resolve(appRoot, 'mushaf-reader/index.html'),
-        digitalkhatt: resolve(appRoot, 'digitalkhatt/index.html'),
-        quranComContentExplorer: resolve(
-          appRoot,
-          'quran-com-content-explorer/index.html',
-        ),
-        qulResourceBrowser: resolve(appRoot, 'qul-resource-browser/index.html'),
-        tilawaLab: resolve(appRoot, 'tilawa-lab/index.html'),
-        hifdhCompanion: resolve(appRoot, 'hifdh-companion/index.html'),
-        quranTranslationGrammar: resolve(
-          appRoot,
-          'quran-translation-grammar/index.html',
-        ),
-        signIn: resolve(appRoot, 'sign-in/index.html'),
-        profile: resolve(appRoot, 'profile/index.html'),
-        quranVocabularyLibrary: resolve(
-          appRoot,
-          'quran-vocabulary-tracker/library/index.html',
-        ),
-        quranVocabularySurahs: resolve(
-          appRoot,
-          'quran-vocabulary-tracker/surahs/index.html',
-        ),
-        quranVocabularySearch: resolve(
-          appRoot,
-          'quran-vocabulary-tracker/search/index.html',
-        ),
-        quranVocabulary: resolve(
-          appRoot,
-          'quran-vocabulary-tracker/index.html',
-        ),
-        quranWordRootCoverage: resolve(
-          appRoot,
-          'quran-word-root-coverage/index.html',
-        ),
-      },
+      ),
     },
   },
   test: {

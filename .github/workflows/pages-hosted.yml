@@ -52,6 +52,33 @@ jobs:
           VITE_PROTOTYPE_POLICY_EFFECTIVE_DATE: ${{ (vars.PROTOTYPE_POLICY_EFFECTIVE_DATE || vars.PLAYGROUND_POLICY_EFFECTIVE_DATE) }}
           VITE_MUSHAF_READER_HOSTED_URL: ${{ vars.MUSHAF_READER_HOSTED_URL }}
 
+  design:
+    name: Review live Impeccable findings
+    if: ${{ !cancelled() && inputs.deploy_result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    continue-on-error: true
+    steps:
+      - *hosted-checkout
+      - *hosted-node
+      - uses: ./.github/actions/setup-prototype-chromium
+      - name: Scan published Prototype pages on phone and desktop
+        env: *hosted-env
+        run: PLAYWRIGHT_BASE_URL="${PLAYWRIGHT_BASE_URL%/}/" pnpm scan:design --config playwright.hosted-design.config.ts
+      - name: Save rendered findings
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: impeccable-pages-${{ github.run_attempt }}
+          path: apps/prototype/test-results/hosted-design/*/impeccable-*.json
+          if-no-files-found: error
+          retention-days: 7
+      - name: Flag an incomplete design report
+        if: failure()
+        run: |
+          echo '::warning::Impeccable report incomplete. Check the scan and upload logs.'
+          echo '### Impeccable report incomplete' >> "$GITHUB_STEP_SUMMARY"
+
   comparison:
     name: Compare focused Pages checks
     if: ${{ !cancelled() && inputs.deploy_result == 'success' && github.run_attempt == 1 }}

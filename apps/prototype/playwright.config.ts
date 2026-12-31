@@ -7,6 +7,15 @@ const designScan = {
   timeout: 150_000,
 }
 
+export const designProjects = [
+  { ...designScan, name: 'design-desktop', use: { viewport: desktop } },
+  {
+    ...designScan,
+    name: 'design-mobile',
+    use: { viewport: { width: 390, height: 844 } },
+  },
+]
+
 export default defineConfig({
   testDir: './tests/prototypes',
   testMatch: '**/*.e2e.ts',
@@ -23,12 +32,7 @@ export default defineConfig({
     trace: 'retain-on-failure',
   },
   projects: [
-    { ...designScan, name: 'design-desktop', use: { viewport: desktop } },
-    {
-      ...designScan,
-      name: 'design-mobile',
-      use: { viewport: { width: 390, height: 844 } },
-    },
+    ...designProjects,
     {
       name: 'desktop',
       dependencies: ['design-desktop'],
