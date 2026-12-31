@@ -1,5 +1,60 @@
 import { expect, test } from '../infrastructure/accessibility'
 
+test('copies diagnostics offline and reopens coverage by keyboard after a failed download', async ({
+  page,
+  context,
+  expectNoAxeViolations,
+}) => {
+  const width = 320
+  await page.setViewportSize({ width, height: 640 })
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  await page.route(
+    '**/assets/quran-word-root-coverage-*.js',
+    (route) => route.abort(),
+    { times: 1 },
+  )
+
+  await page.goto('./quran-word-root-coverage/')
+
+  const retry = page.getByRole('button', { name: 'Try again' })
+  const copy = page.getByRole('button', { name: 'Copy diagnostics' })
+  await expect(retry).toBeFocused()
+  await expectNoAxeViolations()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    width,
+  )
+
+  const home = page.getByRole('link', { name: 'Back to tools' })
+
+  for (const action of [retry, home, copy]) {
+    await expect(action).toBeInViewport({ ratio: 1 })
+    expect((await action.boundingBox())?.height).toBeGreaterThanOrEqual(44)
+  }
+
+  await context.setOffline(true)
+  await page.keyboard.press('Tab')
+  await page.keyboard.press('Tab')
+  await expect(copy).toBeFocused()
+  await page.keyboard.press('Enter')
+
+  await expect(page.getByRole('status')).toHaveText('Diagnostics copied.')
+  await expect(copy).toBeFocused()
+  const summary = await page.evaluate(() => navigator.clipboard.readText())
+  expect(summary).toContain('Tool quran-word-root-coverage')
+  expect(summary).toContain('Operation load-tool')
+  expect(summary).toMatch(/^Build [a-f0-9]{40}$/m)
+
+  await context.setOffline(false)
+  await page.keyboard.press('Shift+Tab')
+  await page.keyboard.press('Shift+Tab')
+  await expect(retry).toBeFocused()
+  await page.keyboard.press('Enter')
+
+  await expect(
+    page.getByRole('table', { name: 'Dictionary coverage' }),
+  ).toBeVisible()
+})
+
 test('opens the coverage page directly and after refresh', async ({ page }) => {
   await page.goto('./quran-word-root-coverage/')
   await expect(

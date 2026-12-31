@@ -1,4 +1,5 @@
 import { Icon } from '@scratch-pages/ui'
+import { getPrototypePathname } from './account-location'
 import { PrototypeTitleRow } from './prototype-layout'
 import { PrototypeLogo } from './prototype-logo'
 import { prototypeShellClassName } from './prototype-shell'
@@ -98,6 +99,15 @@ const tools = [
     description: 'Explore components, themes and design decisions.',
   },
 ] as const
+
+export function getPrototypeTool(pathname: string) {
+  const path = getPrototypePathname(pathname)
+  const tool = [...destinations, ...investigations, ...tools].find((entry) =>
+    path.startsWith(basePath + entry.path),
+  )
+
+  return tool && 'logo' in tool ? tool : undefined
+}
 
 export function PrototypeHome() {
   return (

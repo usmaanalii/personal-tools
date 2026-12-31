@@ -1,5 +1,12 @@
 /// <reference types="vite/client" />
 
+declare const __PROTOTYPE_TOOLS__: readonly string[]
+declare const __PROTOTYPE_BUILD__: string
+declare const __PROTOTYPE_ENVIRONMENT__:
+  | 'development'
+  | 'preview'
+  | 'production'
+
 declare module 'virtual:study-passages' {
   const passages: readonly (readonly [string, string])[]
   export default passages

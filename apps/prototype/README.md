@@ -17,6 +17,19 @@ To save the whole collection on iPhone, open [Prototype home](https://usmaanalii
 | <img src="src/app/logos/library.svg" width="22" height="22" alt="" align="absmiddle"> [Quran Questions & Recall](quran-questions-recall/README.md)      | Save questions, practise recall and track mistakes.  | [Storage and behaviour](quran-questions-recall/reference.md)            |
 | <img src="src/app/logos/coverage.svg" width="22" height="22" alt="" align="absmiddle"> [Quran Word & Root Coverage](quran-word-root-coverage/README.md) | Check an Arabic word or root across sources.         | [Source data](../../docs/prototype/reader.md#quran-word--root-coverage) |
 
+## If a tool stops working
+
+Look for the tool’s name and logo. **Try again** has keyboard focus. In Hifdh Companion and Tilawa Lab, it sits at the bottom where you normally start reciting.
+
+1. To keep a record before you reload, tap **Copy diagnostics**. This works offline. **Diagnostics copied** means you can paste the summary into a message or a new support session. The short reference alone cannot retrieve a report.
+2. If your browser blocks copying, select all the text in the box below the button and choose **Copy**.
+3. Check your connection and tap **Try again** to reload the page. **Back to tools** opens the directory. Reloading or leaving the page clears the local report.
+
+Prototype sends no diagnostics. The summary includes the tool name, time, operation, reason, environment, build and a random reference. Review it before sharing. See [how failure reports work](../../docs/application-architecture.md#prototype-failure-recovery).
+
+<img src="screenshots/tool-recovery.png" width="260" alt="Recitation Library is unavailable. Try again has focus above Back to tools and the local reference.">
+<img src="screenshots/tool-recovery-manual.png" width="260" alt="Hifz Revision Planner shows selectable text below Copy diagnostics when the browser blocks copying.">
+
 ## Technology investigations
 
 [DigitalKhatt](digitalkhatt/README.md) compares fixed Mushaf lines with text that reflows as you zoom. See the [design decision](digitalkhatt/design-history/page-resizing/decision.md).
