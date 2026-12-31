@@ -189,11 +189,19 @@ Tap a section heading to open or close it. An open section has a navy heading. S
 
 1. In **Reading results**, open a saved reading with marked words. Tap **Study questions** below the marks. A manual count alone gives no word locations, so the row stays hidden.
 2. Check the page and date. For a catch-up reading, **Due** shows the original assignment date. Each draft asks for a marked word by its position in the aayah. The example shows two mistakes and a peek on page 291. Changing the salah range leaves all three prompts in place.
-3. Tap **Review later** to return to the same row. To correct a mark, choose **Edit reading**, make the correction and tap **Save changes**. Reopen **Study questions** to see the updated prompts.
+3. Tap **Preview** beside any question. Recite the outlined word, then tap **Reveal answer**. The planner uses the edition saved with the reading. Other occurrences stay covered. If two drafts share an answer, the planner explains why the word stays hidden.
+4. Tap **Back to drafts** to return to the same question. Choose **Edit** to change the question, answer or personal note. **Preview changes** lets you try the question before keeping it. Reveal shows the original word separately from your edits. Tap **Back to edit**, then **Cancel** or **Keep as draft**.
+5. To set aside questions, tick their word references and tap **Dismiss selected**. Tap **Review later** to return to the reading. To correct a mark, choose **Edit reading**, make the correction and tap **Save changes**. Reopen **Study questions** to see the updated prompts.
 
-The planner builds these prompts from the saved marks. Reviewing them leaves your schedule, practice log and Study library unchanged.
+Draft edits and dismissals last only while this book stays open. Refreshing or signing out clears them. The saved reading, schedule, practice log and Study library stay unchanged. If the planner cannot verify a word, tap **Back to drafts** and try **Preview** again.
 
 ![Three Arabic word prompts for 17:90:6, 17:92:8 and 17:95:5 from the 24 December reading](screenshots/study-questions.png)
+
+![The outline marks the word to recite on page 291](screenshots/study-preview.png)
+
+![Only the selected word at 17:90:6 is revealed](screenshots/study-answer.png)
+
+![The editor keeps the question, answer and personal note separate](screenshots/study-edit.png)
 
 ### Mistake history
 

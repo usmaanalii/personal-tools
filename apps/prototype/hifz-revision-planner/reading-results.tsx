@@ -16,6 +16,7 @@ import { AayahRows, PassageHistory } from './passage-history'
 import { CorrectionForm, dueLabel, type EditReading } from './reading-link'
 import { TimeInsights } from './time-insights'
 import { ReadingStudyQuestions } from './reading-study-questions'
+import type { DraftChange } from './draft-words'
 import { intervalsFor, readingTime, compareReadings } from './reading-insights'
 import { surahNames } from '../src/features/mushaf/surah-names'
 import {
@@ -38,6 +39,9 @@ export function ReadingResults({
   readonly edit: EditReading
 }) {
   const [history, setHistory] = useState(false)
+  const [drafts, setDrafts] = useState<
+    Readonly<Record<string, readonly DraftChange[]>>
+  >({})
   const client = useAccountQueryClient()
   const { today } = useRevisionDay()
   const results = pages
@@ -86,9 +90,11 @@ export function ReadingResults({
   ) {
     const label = `${describePage(page)}, started ${page.start_date}, scheduled ${read.scheduled_date}`
     const marks = read.marks ?? []
+    const readingKey = pageKey(page) + read.scheduled_date
+
     return (
       <details
-        key={pageKey(page) + read.scheduled_date}
+        key={readingKey}
         open={index === 0}
         className={recent ? bookRow : undefined}
       >
@@ -169,7 +175,17 @@ export function ReadingResults({
             )
           )}
 
-          <ReadingStudyQuestions page={page} read={read} />
+          <ReadingStudyQuestions
+            page={page}
+            read={read}
+            changes={drafts[readingKey] ?? []}
+            onChange={(changes) =>
+              setDrafts((currentDrafts) => ({
+                ...currentDrafts,
+                [readingKey]: changes,
+              }))
+            }
+          />
 
           <div className="flex flex-wrap justify-between">
             <PassageHistory page={page} selected={read} />
