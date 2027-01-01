@@ -120,6 +120,28 @@ test('the sample passage still offers manual repetitions when voice preparation 
   await expect(practise).toBeFocused()
 })
 
+test('Adaptive range selection narrows the shaded lines to a single aayah', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await openAdaptivePassage(page)
+  const dialog = page.getByRole('dialog')
+  const bands = dialog.locator('[data-passage-line]')
+
+  await dialog.getByRole('button', { name: 'Practise passage' }).click()
+  await dialog.getByRole('button', { name: 'Custom range' }).click()
+
+  await expect.poll(() => bands.count()).toBeGreaterThan(5)
+
+  await dialog.getByRole('slider', { name: 'Last aayah' }).press('Home')
+
+  await expect(
+    dialog.getByRole('heading', { name: 'Page 291 · 17:89' }),
+  ).toBeVisible()
+  await expect.poll(() => bands.count()).toBeLessThan(5)
+  await expect(bands.first()).toBeVisible()
+})
+
 test('Adaptive practice conceals the printed words and aayah markers until a hint', async ({
   page,
 }) => {

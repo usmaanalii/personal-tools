@@ -267,7 +267,13 @@ function RangeSheet({
 
   return (
     <div className={className} ref={sheet}>
-      <MushafPage {...props} onPageReady={setLoaded} />
+      <MushafPage
+        {...props}
+        onPageReady={setLoaded}
+        renderAdaptiveWord={(_ref, text) => (
+          <span className="sr-only">{text}</span>
+        )}
+      />
     </div>
   )
 }
