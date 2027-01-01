@@ -224,7 +224,7 @@ it('joins practice across pages and stops at the final assigned aayah', async ()
   ).toBeNull()
 })
 
-it('keeps page 292 as the label for a saved portion starting on page 291', async () => {
+it('keeps page 292 as the label and shows both the saved and suggested ranges on preview buttons', async () => {
   const today = '2026-12-21'
   const page = buildBookPage({
     page: 292,
@@ -265,7 +265,10 @@ it('keeps page 292 as the label for a saved portion starting on page 291', async
   expect(screen.getByRole('button', { name: /Undo.*17:96–97/ })).toBeVisible()
   expect(
     screen.getByRole('button', { name: 'Preview passage 17:96–97' }),
-  ).toBeVisible()
+  ).toHaveTextContent('Preview passage 17:96–97')
+  expect(
+    screen.getByRole('button', { name: 'Preview passage 17:96–103' }),
+  ).toHaveTextContent('Preview passage 17:96–103')
   expect(
     screen.getByRole('button', { name: /Recited in salah for 17:96–103/ }),
   ).toBeVisible()

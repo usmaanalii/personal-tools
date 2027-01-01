@@ -122,7 +122,7 @@ export function PassagePreview({
           `Page ${page}`
         ) : (
           <>
-            <Icon name="read" /> Preview passage
+            <Icon name="read" /> Preview passage {passage}
           </>
         )}
       </DialogTrigger>
