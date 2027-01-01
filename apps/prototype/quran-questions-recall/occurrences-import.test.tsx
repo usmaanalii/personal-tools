@@ -16,6 +16,8 @@ import {
 } from '../src/features/mushaf/mushaf.test-data'
 import isra from '../public/qul-1405h/p288.json'
 import entry from './test-utils/occurrences.json'
+import musa from './test-utils/musa-occurrence-contexts.json'
+import { buildPageHandlers } from './test-utils/study-editions'
 import {
   questions,
   renderQuranQuestionsRecallPage,
@@ -139,17 +141,168 @@ it('keeps the draft and identifies an omitted interior match in a complete searc
   ).toBeNull()
 })
 
-it('labels a partial list as examples without claiming a total', async () => {
+it('shows examples without a total when an uncited page is unavailable', async () => {
+  server.use(http.get(getQulAssetUrl('p289.json'), () => HttpResponse.error()))
+
   await preview({
     ...entry.data,
+    to: '17:68',
     coverage: 'examples',
     matches: entry.data.matches.slice(1),
   })
 
-  expect(await screen.findByText('Examples · 17:61–17:63')).toBeVisible()
+  expect(await screen.findByText('Examples · 17:61–17:68')).toBeVisible()
   expect(screen.getByText('17:62 · Word 1')).toBeVisible()
   expect(screen.queryByText(/2 matches/)).toBeNull()
 })
+
+it.each([
+  ['qul-1405h', 'qul-1405h'],
+  ['qul-1421h', 'qul'],
+] as const)(
+  'reopens four Musa phrases in order and covers them on all three pages in %s',
+  async (edition, folder) => {
+    mockPageFontAndGetRegistry()
+    server.use(
+      ...[313, 377, 389].flatMap((page) =>
+        buildPageHandlers(`${folder}/p${page}`),
+      ),
+    )
+
+    const phrases = [
+      'وَٱضۡمُمۡ يَدَكَ إِلَىٰ جَنَاحِكَ',
+      'وَأَدۡخِلۡ يَدَكَ فِي جَيۡبِكَ',
+      'ٱسۡلُكۡ يَدَكَ فِي جَيۡبِكَ',
+      'وَٱضۡمُمۡ إِلَيۡكَ جَنَاحَكَ مِنَ ٱلرَّهۡبِۖ',
+    ]
+
+    const page = await preview(musa.data, isra, musa, edition)
+    await page.user.click(
+      await screen.findByRole('button', { name: 'Show all matches' }),
+    )
+
+    expect(screen.getAllByRole('mark').map((mark) => mark.textContent)).toEqual(
+      phrases,
+    )
+    expect(screen.getByText(/فَذَٰنِكَ بُرۡهَٰنَانِ/)).toBeVisible()
+
+    await page.user.click(
+      screen.getByRole('button', { name: 'Save imported answer' }),
+    )
+    await screen.findByRole('link', { name: musa.question })
+    page.unmount()
+
+    const locations = [
+      'Open passage 20:22 · Page 313 · Word 1',
+      'Open passage 27:12 · Page 377 · Word 1',
+      'Open passage 28:32 · Page 389 · Word 1',
+      'Open passage 28:32 · Page 389 · Word 10',
+    ]
+    const betweenPhrases = 'تَخۡرُجۡبَيۡضَآءَمِنۡغَيۡرِسُوٓءٖ'
+
+    for (const { ref, number, targets, continuation } of [
+      {
+        ref: '20:22',
+        number: 313,
+        targets: phrases.slice(0, 1),
+        continuation: 'تَخۡرُجۡ',
+      },
+      {
+        ref: '27:12',
+        number: 377,
+        targets: phrases.slice(1, 2),
+        continuation: 'تَخۡرُجۡ',
+      },
+      {
+        ref: '28:32',
+        number: 389,
+        targets: phrases.slice(2),
+        continuation: 'فَذَٰنِكَ',
+      },
+    ]) {
+      const saved = renderQuranQuestionsRecallPage(library, edition)
+      const { user } = saved
+
+      await user.click(await screen.findByRole('link', { name: musa.question }))
+      const panel = within(
+        await screen.findByRole('region', { name: 'Occurrences' }),
+      )
+
+      await user.click(panel.getByRole('button', { name: 'Show all matches' }))
+
+      const links = panel.getAllByRole('button', { name: /^Open passage / })
+
+      expect(
+        panel.getAllByRole('mark').map((mark) => mark.textContent),
+      ).toEqual(phrases)
+      expect(links).toHaveLength(locations.length)
+
+      locations.forEach((location, index) => {
+        expect(links[index]).toHaveAccessibleName(location)
+      })
+
+      await user.click(
+        panel.getByRole('button', {
+          name: `Open passage ${ref} · Page ${number} · Word 1`,
+        }),
+      )
+      await user.click(
+        await screen.findByRole('button', { name: `Recall ${ref}` }),
+      )
+      const dialog = within(await screen.findByRole('dialog'))
+      const sheet = await dialog.findByRole('region', {
+        name: `Page ${number}`,
+      })
+
+      const concealed = targets.map((phrase) =>
+        'Missing word'.repeat(phrase.split(' ').length),
+      )
+
+      expect(within(sheet).getAllByText('Missing word')).toHaveLength(
+        targets.join(' ').split(' ').length,
+      )
+      expect(sheet).toHaveTextContent(
+        concealed.join(betweenPhrases) + continuation,
+      )
+      expect(dialog.queryByText(musa.recall.reveal)).toBeNull()
+
+      await user.click(dialog.getByRole('button', { name: 'Reveal answer' }))
+
+      expect(dialog.getByText(musa.recall.reveal)).toBeVisible()
+      expect(sheet).toHaveTextContent(
+        targets.join(betweenPhrases).replaceAll(' ', '') + continuation,
+      )
+      expect(within(sheet).queryByText('Missing word')).toBeNull()
+
+      saved.unmount()
+    }
+  },
+)
+
+it.each([
+  ['omitted', 'تخرج بيضاء غير سوء آية أخرى'],
+  ['substituted', 'تخرج بيضاء من غير سوء آيات أخرى'],
+  ['reordered', 'تخرج بيضاء غير من سوء آية أخرى'],
+  ['misspelled', 'تخرج بيضااء من غير سوء آية أخرى'],
+])(
+  'reports %s context words separately from a missing query',
+  async (_, ending) => {
+    server.use(...buildPageHandlers('qul-1405h/p313'))
+    const context = `${musa.data.queries[0]} ${ending}`
+    const data = { ...musa.data, matches: [{ ref: '20:22', context }] }
+
+    await preview(data, isra, musa)
+
+    expect(
+      await screen.findByText(
+        'data.matches.0.context · Check the spelling and order of the words against this aayah.',
+      ),
+    ).toBeVisible()
+    expect(
+      screen.queryByRole('button', { name: 'Save imported answer' }),
+    ).toBeNull()
+  },
+)
 
 const repeated = {
   query: 'أن',
