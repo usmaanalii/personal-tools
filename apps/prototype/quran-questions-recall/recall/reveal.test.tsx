@@ -119,7 +119,10 @@ it('keeps the word hidden after refresh until the reader presses Enter', async (
   const original = openRecall()
 
   await original.user.click(
-    await screen.findByRole('button', { name: 'Start missing-word recall' }),
+    await screen.findByRole('radio', { name: 'Missing word' }),
+  )
+  await original.user.click(
+    screen.getByRole('button', { name: 'Start recall' }),
   )
   original.unmount()
   const refreshed = openRecall()
@@ -140,7 +143,7 @@ it('keeps the word hidden after refresh until the reader presses Enter', async (
   expect(within(passage).queryByText('Missing word')).not.toBeInTheDocument()
 })
 
-it('conceals a word from an imported answer with a confirmed location', async () => {
+it('starts missing-word practice for a linked import from the single start button', async () => {
   const word = 'بِسۡمِ'
   const imported = buildQuestion({
     passages: [
@@ -159,9 +162,13 @@ it('conceals a word from an imported answer with a confirmed location', async ()
   )
   const { user } = openRecall()
 
-  await user.click(
-    await screen.findByRole('button', { name: 'Start missing-word recall' }),
-  )
+  expect(
+    await screen.findByRole('radio', { name: 'Explanation' }),
+  ).toBeChecked()
+  expect(screen.getAllByRole('button', { name: /^Start/ })).toHaveLength(1)
+
+  await user.click(screen.getByRole('radio', { name: 'Missing word' }))
+  await user.click(screen.getByRole('button', { name: 'Start recall' }))
 
   const passage = await screen.findByRole('region', { name: 'Page 1' })
   expect(within(passage).getByText('Missing word')).toBeInTheDocument()

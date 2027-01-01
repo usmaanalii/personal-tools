@@ -103,7 +103,27 @@ The longer exploration also tried a contents list, previous and next sections, c
 
 **One at a time.** Try both orders with a comparison and an explanation on 2:58. Cover both from the first frame, including accessible text. Distinguish the active target from muted blanks. Reveal one, switch and cover it again. Keep shared words and quotations protected while they could disclose a sibling answer. Resize the passage and change reading mode. Covers must follow the right words. Rate one prompt, then return to the original line with the other still pending.
 
-{{evidence: recall}}
+### Rendered direct recall
+
+Compare the middle and right panels with [One at a time](https://usmaanalii.github.io/personal-tools/storybook/iframe.html?id=quran-questions-recall--one-at-a-time&viewMode=story). The interactive story uses the verified QUL 1405H text on page 9. The first question covers words 10–15 of 2:58. The second covers word 6. The numbered buttons switch prompts without displaying the other question’s wording. **Practise both** offers the second question after the first saved result.
+
+{{evidence: recall, d3-covered-390, d3-completed-390}}
+
+The original story used the catalogue’s green palette. The new view carries the reader’s ivory page and near-black Arabic into the dialog. Sienna outlines distinguish active covers from muted ones. An apricot tint and underline mark the revealed words. **Read phrase** and **Study** follow the ratings so the covered view has one main action.
+
+{{evidence: d3-before-390, d3-before-reveal-390, d3-revealed-390}}
+
+At 320 px, progress shares a row with the question buttons. The prompt and Reveal fit together. The panel scrolls for longer answers. Desktop puts the controls beside the page to keep more lines in view.
+
+{{evidence: d3-before-320, d3-covered-320, d3-completed-320}}
+
+{{evidence: d3-before-reveal-320, d3-revealed-320}}
+
+{{evidence: d3-before-1440, d3-covered-1440, d3-completed-1440}}
+
+{{evidence: d3-before-reveal-1440, d3-revealed-1440}}
+
+Chromium captures use the same synthetic questions on base `ab4b61aa` before and after the local #278 changes. Storybook simulates a review on 29 December 2026. The app uses the learner’s local date and includes reading settings. The new controls measured at least 44 × 44 px. Keyboard focus returned to the starting reference. Browser accessibility checks covered the neutral cues and revealed text. Listening with a screen reader remains open.
 
 ## D4 Search and comparison
 

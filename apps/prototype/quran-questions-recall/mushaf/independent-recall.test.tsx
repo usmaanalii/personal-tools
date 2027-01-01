@@ -1,6 +1,6 @@
 import { screen, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
-import { expect, it, onTestFinished } from 'vitest'
+import { expect, it, onTestFinished, vi } from 'vitest'
 import { server } from '../../src/test-server'
 import { readStudyReviews } from '../study-review-schedule'
 import {
@@ -32,7 +32,39 @@ function openReader(example = buildExplanationExample()) {
   }
 }
 
-it('covers both answers on return and records only the second prompt after switching', async () => {
+it('shows the selected prompt and progress before offering rating or study', async () => {
+  const { user, prompt } = openReader()
+  await openStudyTool(user, 'Compare and recall')
+  await user.click(await screen.findByRole('button', { name: 'Recall 2:58' }))
+  const panel = within(await screen.findByRole('dialog'))
+
+  expect(panel.getByText('1 of 2')).toBeVisible()
+  expect(
+    panel.getByRole('heading', { name: comparison.entry.recall.prompt }),
+  ).toBeVisible()
+
+  await user.click(
+    panel.getByRole('button', { name: `Question 2 · ${prompt}` }),
+  )
+
+  expect(panel.getByText('2 of 2')).toBeVisible()
+  expect(panel.getByRole('heading', { name: prompt })).toBeVisible()
+  expect(panel.queryByText(comparison.entry.recall.prompt)).toBeNull()
+  expect(
+    panel.queryByRole('button', {
+      name: /Try again|Recalled|Study|Read phrase/,
+    }),
+  ).toBeNull()
+  expect(panel.getByRole('button', { name: 'Reveal answer' })).toBeVisible()
+})
+
+it('shows the saved review for the second prompt and returns to both covers', async () => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  onTestFinished(() => {
+    vi.useRealTimers()
+  })
+  vi.setSystemTime(new Date('2026-01-05T12:00:00'))
+
   const { user, explanation, prompt } = openReader()
   await openStudyTool(user, 'Compare and recall')
   const cue = await screen.findByRole('button', { name: 'Recall 2:58' })
@@ -45,7 +77,7 @@ it('covers both answers on return and records only the second prompt after switc
 
   expect(
     panel.getByRole('button', {
-      name: comparison.entry.recall.prompt,
+      name: `Question 1 · ${comparison.entry.recall.prompt}`,
       pressed: true,
     }),
   ).toBeVisible()
@@ -58,7 +90,9 @@ it('covers both answers on return and records only the second prompt after switc
   expect(page).toHaveTextContent('حِطَّةٞ')
   expect(dialog).not.toHaveTextContent('فَكُلُواْ')
 
-  await user.click(panel.getByRole('button', { name: prompt }))
+  await user.click(
+    panel.getByRole('button', { name: `Question 2 · ${prompt}` }),
+  )
 
   expect(dialog).not.toHaveTextContent('حِطَّةٞ')
   expect(dialog).not.toHaveTextContent('فَكُلُواْ')
@@ -72,6 +106,13 @@ it('covers both answers on return and records only the second prompt after switc
 
   await user.click(panel.getByRole('button', { name: 'Recalled' }))
 
+  expect(panel.getByRole('heading', { name: 'Review complete' })).toHaveFocus()
+  expect(panel.getByText('Recalled')).toBeVisible()
+  expect(panel.getByText('6 January 2026')).toBeVisible()
+  expect(panel.queryByRole('button', { name: 'Recalled' })).toBeNull()
+
+  await user.click(panel.getByRole('button', { name: 'Return to page 9' }))
+
   expect(cue).toHaveFocus()
   expect(screen.getByRole('region', { name: 'Page 9' })).not.toHaveTextContent(
     'فَكُلُواْ',
@@ -84,7 +125,48 @@ it('covers both answers on return and records only the second prompt after switc
   ])
 })
 
-it('keeps shared words covered and explains why the reveal would give away the order', async () => {
+it('saves Try again only for the explanation when it is revealed first', async () => {
+  const { user, explanation, prompt } = openReader()
+  await openStudyTool(user, 'Compare and recall')
+  await user.click(await screen.findByRole('button', { name: 'Recall 2:58' }))
+  const dialog = await screen.findByRole('dialog')
+  const panel = within(dialog)
+
+  await user.click(
+    panel.getByRole('button', { name: `Question 2 · ${prompt}` }),
+  )
+  await user.click(panel.getByRole('button', { name: 'Reveal answer' }))
+  await user.click(panel.getByRole('button', { name: 'Try again' }))
+
+  expect(panel.getByRole('heading', { name: 'Review complete' })).toHaveFocus()
+  expect(panel.getByText('Try again')).toBeVisible()
+  expect(dialog).not.toHaveTextContent('حِطَّةٞ')
+  expect(readStudyReviews(accountId)).toMatchObject([
+    { questionId: explanation.id, rating: 'again' },
+  ])
+})
+
+it('restores both covers for the next prompt when practising both questions', async () => {
+  const { user, order, prompt } = openReader()
+  await openStudyTool(user, 'Compare and recall')
+  await user.click(await screen.findByRole('button', { name: 'Recall 2:58' }))
+  const panel = within(await screen.findByRole('dialog'))
+  const page = await panel.findByRole('region', { name: 'Page 9' })
+
+  await user.click(panel.getByRole('button', { name: 'Practise both' }))
+  await user.click(panel.getByRole('button', { name: 'Reveal answer' }))
+  await user.click(panel.getByRole('button', { name: 'Recalled' }))
+  await user.click(panel.getByRole('button', { name: 'Next question' }))
+
+  expect(panel.getByRole('heading', { name: prompt })).toBeVisible()
+  expect(panel.getByRole('button', { name: 'Reveal answer' })).toHaveFocus()
+  expect(within(page).getAllByText('Missing word')).toHaveLength(7)
+  expect(readStudyReviews(accountId)).toMatchObject([
+    { questionId: order.id, rating: 'recalled' },
+  ])
+})
+
+it('keeps shared words covered, focuses the warning and hides Practise both for overlapping answers', async () => {
   const example = buildExplanationExample()
   const saved = example.capture_details.explanation
   const { user, prompt } = openReader({
@@ -115,11 +197,15 @@ it('keeps shared words covered and explains why the reveal would give away the o
   await user.click(await screen.findByRole('button', { name: 'Recall 2:58' }))
   const dialog = await screen.findByRole('dialog')
   const panel = within(dialog)
-  await user.click(panel.getByRole('button', { name: prompt }))
+  await user.click(
+    panel.getByRole('button', { name: `Question 2 · ${prompt}` }),
+  )
   await user.click(panel.getByRole('button', { name: 'Reveal answer' }))
 
   expect(dialog).not.toHaveTextContent('حطة')
   expect(dialog).not.toHaveTextContent('حِطَّةٞ')
+  expect(panel.getByRole('status')).toHaveFocus()
+  expect(panel.queryByRole('button', { name: 'Practise both' })).toBeNull()
   expect(panel.getByRole('status')).toHaveTextContent(
     'This answer would reveal another question.',
   )
@@ -136,7 +222,10 @@ it('uncovers one phrase for reading and opens only the selected study evidence w
   await user.click(cue)
   const dialog = await screen.findByRole('dialog')
   const panel = within(dialog)
-  await user.click(panel.getByRole('button', { name: prompt }))
+  await user.click(
+    panel.getByRole('button', { name: `Question 2 · ${prompt}` }),
+  )
+  await user.click(panel.getByRole('button', { name: 'Reveal answer' }))
   await user.click(panel.getByRole('button', { name: 'Read phrase' }))
 
   expect(dialog).toHaveTextContent('فَكُلُواْ')
@@ -158,6 +247,44 @@ it('uncovers one phrase for reading and opens only the selected study evidence w
 
   expect(await screen.findByRole('dialog')).not.toHaveTextContent('فَكُلُواْ')
   expect(readStudyReviews(accountId)).toEqual([])
+})
+
+it('withholds study details that quote the other covered answer', async () => {
+  const example = buildExplanationExample()
+  const saved = example.capture_details.explanation
+  const quotation = 'Compare with وقولوا حطة.'
+  const { user, prompt } = openReader({
+    ...example,
+    capture_details: {
+      ...example.capture_details,
+      explanation: {
+        ...saved,
+        entry: {
+          ...saved.entry,
+          details: saved.entry.details.map((detail) => ({
+            ...detail,
+            text: quotation,
+          })),
+        },
+      },
+    },
+  })
+
+  await openStudyTool(user, 'Compare and recall')
+  await user.click(await screen.findByRole('button', { name: 'Recall 2:58' }))
+  const dialog = await screen.findByRole('dialog')
+  const panel = within(dialog)
+  await user.click(
+    panel.getByRole('button', { name: `Question 2 · ${prompt}` }),
+  )
+  await user.click(panel.getByRole('button', { name: 'Reveal answer' }))
+
+  await user.click(panel.getByRole('button', { name: 'Study' }))
+
+  expect(dialog).not.toHaveTextContent(quotation)
+  expect(panel.getByRole('status')).toHaveTextContent(
+    'Study details would reveal another question',
+  )
 })
 
 it('waits for the signed-in questions before displaying the printed answers', async () => {
@@ -231,6 +358,7 @@ it('covers both occurrences of a repeated phrase and uncovers only the first for
 
   expect(printed.getAllByText('Missing word')).toHaveLength(4)
 
+  await user.click(panel.getByRole('button', { name: 'Reveal answer' }))
   await user.click(panel.getByRole('button', { name: 'Read phrase' }))
 
   expect(printed.getAllByText('Missing word')).toHaveLength(2)

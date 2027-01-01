@@ -13,7 +13,8 @@ import {
   difficultyKey,
   getNextReviewMidnight,
   getReviewSchedule,
-  readStudyReviews,
+  tryReadStudyReviews,
+  reviewDateFormatter,
   saveStudyReview,
 } from '../study-review-schedule'
 import { RecallCard } from './recall-card'
@@ -24,16 +25,12 @@ import {
   type RecallMode,
   type RecallSession,
   readSession,
+  recallMethods,
   sessionLimit,
   writeSession,
 } from './session-storage'
 
 const selectionSchema = z.enum(['all', 'surah', 'topic', 'random', 'difficult'])
-
-const reviewDateFormatter = new Intl.DateTimeFormat('en-GB', {
-  dateStyle: 'long',
-  timeZone: 'UTC',
-})
 
 function getReviewStatus(dueCount: number, nextReview: string | undefined) {
   if (dueCount === 1) return '1 question due for review.'
@@ -41,14 +38,6 @@ function getReviewStatus(dueCount: number, nextReview: string | undefined) {
   if (!nextReview) return 'No questions are scheduled yet.'
 
   return `Next review is ${reviewDateFormatter.format(new Date(nextReview))}.`
-}
-
-function readReviews(accountId: string) {
-  try {
-    return readStudyReviews(accountId)
-  } catch {
-    return undefined
-  }
 }
 
 function getRandomQuestions(
@@ -87,9 +76,10 @@ export function StudyRecallSession({
     useState<z.infer<typeof selectionSchema>>('all')
   const [surah, setSurah] = useState('')
   const [topic, setTopic] = useState('')
+  const [method, setMethod] = useState<RecallMode>('explanation')
   const [difficultIds, setDifficultIds] = useState<readonly string[]>()
   const [difficultyUnavailable, setDifficultyUnavailable] = useState(false)
-  const [reviews, setReviews] = useState(() => readReviews(accountId))
+  const [reviews, setReviews] = useState(() => tryReadStudyReviews(accountId))
   const [today, setToday] = useState(() => getLocalReviewDate(new Date()))
   const topicInputId = useId()
   const dueStatusId = useId()
@@ -124,6 +114,7 @@ export function StudyRecallSession({
   const eligibleWords = wordQuestions.filter((question) =>
     eligible.includes(question),
   )
+  const practiceMethod = eligibleWords.length ? method : 'explanation'
   const questionLabel = eligible.length === 1 ? 'question' : 'questions'
   const availability =
     selection === 'difficult' && !difficultIds
@@ -235,7 +226,7 @@ export function StudyRecallSession({
         new Date(),
       )
 
-      setReviews(readReviews(accountId))
+      setReviews(tryReadStudyReviews(accountId))
 
       return saved
     } catch {
@@ -463,26 +454,43 @@ export function StudyRecallSession({
 
           <p role="status">{availability}</p>
 
+          {eligibleWords.length > 0 && (
+            <fieldset className="m-0 grid gap-2 border-0 p-0">
+              <legend className="font-semibold">Recall method</legend>
+
+              {recallMethods.map((option) => (
+                <label
+                  key={option}
+                  className="flex min-h-11 items-center gap-3"
+                >
+                  <input
+                    type="radio"
+                    name="method"
+                    className="size-5 accent-ui-primary focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ui-focus"
+                    checked={method === option}
+                    onChange={() => setMethod(option)}
+                  />
+
+                  {option === 'explanation' ? 'Explanation' : 'Missing word'}
+                </label>
+              ))}
+            </fieldset>
+          )}
+
           <div className="flex flex-wrap gap-2">
             <Button
               icon="play"
               size="compact"
               disabled={eligible.length === 0}
-              onClick={() => startManualRecall('explanation', eligible)}
+              onClick={() =>
+                startManualRecall(
+                  practiceMethod,
+                  practiceMethod === 'missing-word' ? eligibleWords : eligible,
+                )
+              }
             >
               Start recall
             </Button>
-
-            {eligibleWords.length > 0 && (
-              <Button
-                icon="play"
-                size="compact"
-                variant="ghost"
-                onClick={() => startManualRecall('missing-word', eligibleWords)}
-              >
-                Start missing-word recall
-              </Button>
-            )}
 
             {selection !== 'all' && (
               <Button

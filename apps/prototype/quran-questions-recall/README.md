@@ -59,7 +59,7 @@ For the approved redesign, see [Hybrid study and recall](design-history/hybrid-s
 
 1. Open **Page menu → Reading settings**. Choose **Adaptive**, increase **Text size** to 110% and tap **Done**. Reopen the menu or reload the page to see the saved size. Reader and Recall share the layout on this device. Choose **Use profile setting** to clear the layout override.
 2. In **Reader**, pinch to enlarge the page. Lift your fingers, tap a word and choose **Ask**. The **Question** field stays in view as the lines finish wrapping. Tap **Cancel** to return without saving.
-3. With the word question above saved, open **Recall** and tap **Start missing-word recall**. Pinch the passage or change **Text size** in **Menu → Reading settings**. The cover follows the missing word as the lines wrap.
+3. With the word question above saved, open **Recall**, choose **Missing word** and tap **Start recall**. Pinch the passage or change **Text size** in **Menu → Reading settings**. The cover follows the missing word as the lines wrap.
 4. Choose **Strict Mushaf** to return to the printed lines. The same word stays covered until you tap **Reveal answer**.
 
 ![Study menu over page 121 with Strict Mushaf shown beside Reading settings](screenshots/reading-menu.png)
@@ -154,9 +154,11 @@ If the answer gives only **Examples**, the list may omit other matches. For a re
 ## Practise one of two questions on 2:58
 
 1. Keep the sample comparison above. Paste the [sample explanation](test-utils/explanation.json) separately. Preview it and check **Commentary**, page 9, word 6. Expand **Connector** and **Sources and works** to see the cited note. Save and choose **Keep both** when the library finds the related comparison.
-2. Reload **Library** and open the explanation. Check the phrase فَكُلُواْ and its citation. On QUL 1405H page 9, choose **Page menu → Compare and recall** and tap **2:58** beside **Recall**. Both answers start covered. A tick marks the selected prompt and an outline marks its words.
-3. Choose the order prompt and tap **Reveal answer**. Words 10–15 appear while word 6 stays covered. Choose the other prompt. The order disappears before you reveal word 6. Try the prompts in reverse order too.
-4. Tap **Recalled** to rate only the selected question. Tap **2:58** again. Both answers stay covered. **Read phrase** uncovers one occurrence for reading. **Study** opens the selected answer and its evidence. Neither action records a review.
+2. On QUL 1405H page 9, choose **Page menu → Compare and recall** and tap **2:58** beside **Recall**. Both answers start covered. Use the numbered buttons to switch questions. The outline marks the words for the current prompt.
+3. Choose the order prompt and tap **Reveal answer**. Words 10–15 appear while word 6 stays covered. Switch to the explanation. The order disappears before you reveal word 6. Try the prompts in reverse order too.
+4. After revealing, use **Read phrase** to read one occurrence or **Study** to check the evidence. Neither records a review. Tap **Reveal answer** again to rate the question.
+5. Choose **Recalled** or **Try again**. Check the saved result and next date, then tap **Return to page 9**. Only the selected question gets a rating.
+6. To review both in order, open **2:58** again and tap **Practise both**. Rate the first question, then tap **Next question**. Both answers start covered again.
 
 If two questions share words, those words stay covered. When the short answer would give the other one away, the reader explains why it cannot show the answer. Open the saved question in **Library** to review the full text.
 
@@ -165,6 +167,7 @@ If two questions share words, those words stay covered. When the short answer wo
 ![Adaptive practice with word six outlined and the other question still covered](screenshots/adaptive-practice.png)
 ![Only the order revealed, with word six covered](screenshots/order-reveal.png)
 ![Only word six revealed, with the order covered](screenshots/explanation-reveal.png)
+![Try again saved for the explanation with the next review date and a return to page 9](screenshots/direct-complete.png)
 
 ## Read a comparison beside the Mushaf
 
@@ -180,8 +183,9 @@ If two questions share words, those words stay covered. When the short answer wo
 
 1. Save the [sample comparison](test-utils/comparison.json). On QUL 1405H page 9, choose **Page menu → Compare and recall** and tap **Recall** beside **2:58**. You can also start on page 171 with **Recall** beside **7:161**.
 2. Read the prompt and try to remember which instruction comes first. Tap **7:161** or **2:58** to switch passages. The covered words keep their space on the line.
-3. Tap **Reveal answer** to see the selected wording and short answer. **Try again** covers the words immediately and leaves the question unrated.
-4. After revealing, tap **Recalled** to record one review in this browser. To leave without rating, tap **Close comparison** or press Escape. Both routes return you to the starting button and reading position.
+3. Tap **Reveal answer** to see the selected wording and short answer. To leave without rating, tap **Close comparison** or press Escape.
+4. Tap **Recalled** to advance the review schedule or **Try again** to practise tomorrow. If saving fails, use **Retry save** to finish the same review.
+5. Check the result and next date. If earlier reviews can’t load, the saved rating still appears with **Next review date unavailable**. Tap **Return to page** to go back to the starting button and reading position, even if you switched passages.
 
 If the saved answer has changed or the comparison needs correction, use **Compare** to review it. If verification fails, check the edition and both passages before trying again.
 
@@ -226,12 +230,13 @@ To add missing screenshots, import the new file and select the same turns again.
 
 ## Practise recall
 
-1. Open **Recall** → **Choose questions** and pick a group. Tap **Start recall** or **Start missing-word recall** for questions linked to a word.
+1. Open **Recall** → **Choose questions** and pick a group. If it includes questions linked to a word, choose **Explanation** or **Missing word**. Tap **Start recall**.
    - If the browser can’t load **Difficult questions**, tap **Clear selection** to practise all answered questions. Select **Difficult questions** again to retry.
 2. Answer from memory, then tap **Reveal answer**. Choose **Recalled** or **Try again**.
 3. Check the next date in the session summary. **Review due questions** starts with the oldest due item.
    - If a refresh brings back a question you already rated in this session, the first saved rating still counts, even if the review dates can’t load.
 
+![Missing word selected with one Start recall button](screenshots/recall-method.png)
 ![The saved question with its revealed answer and the two rating buttons](screenshots/reveal.png)
 
 ## Compare passages

@@ -10,6 +10,8 @@ const queueSchema = z
   )
 
 const modeSchema = z.enum(['explanation', 'missing-word'])
+export const recallMethods = modeSchema.options
+
 const sessionSchema = z.object({
   id: z.uuid().optional(),
   mode: modeSchema,

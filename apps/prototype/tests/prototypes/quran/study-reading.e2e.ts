@@ -255,7 +255,8 @@ test('Adaptive carries from the reader to missing-word recall and conceals the a
 
   await page.getByRole('button', { name: 'Page menu' }).click()
   await page.getByRole('link', { name: 'Recall', exact: true }).click()
-  await page.getByRole('button', { name: 'Start missing-word recall' }).click()
+  await page.getByRole('radio', { name: 'Missing word' }).check()
+  await page.getByRole('button', { name: 'Start recall' }).click()
 
   await expect(passage.locator('canvas').first()).toBeVisible()
   await expect(passage.getByText('Missing word')).toHaveCount(1)

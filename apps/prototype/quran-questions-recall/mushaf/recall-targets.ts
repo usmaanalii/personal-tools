@@ -202,8 +202,20 @@ export async function getRecallTargets(
         explanations.map((saved) => saved.entry.recall.reveal),
       )
 
+      const refs = [...matched, ...answer.map(({ ref }) => ref)]
+      const protectedRefs = new Set([...refs, ...pending])
+      const promptBlocked = exposesAnswer(
+        entry.recall.prompt,
+        printed.filter((word) => protectedRefs.has(word.ref)),
+        [
+          entry.recall.reveal,
+          ...explanations.map((saved) => saved.entry.recall.reveal),
+        ],
+      )
+
       return {
-        refs: [...matched, ...answer.map(({ ref }) => ref)],
+        refs,
+        promptBlocked,
         pending,
         blocked,
       }
@@ -215,6 +227,9 @@ export async function getRecallTargets(
   const targets = await Promise.all([verifySide('left'), verifySide('right')])
 
   return {
+    prompt: targets.some((side) => side.promptBlocked)
+      ? 'Recall the covered wording.'
+      : entry.recall.prompt,
     refs: targets.flatMap((side) => side.refs),
     pending: targets.flatMap((side) => side.pending),
     blocked: targets.some((side) => side.blocked),
