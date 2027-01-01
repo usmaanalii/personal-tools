@@ -125,16 +125,33 @@ function getComparisonReferences(
   )
 }
 
-async function verifyPage(
+export function isEligibleForRecall(question: StudyQuestion) {
+  const saved = getSavedAnswer(question)
+
+  if (!saved) return Boolean(question.answer?.trim())
+
+  return (
+    saved.entry.answer === question.answer &&
+    !saved.entry.details.some(isDisputed) &&
+    !question.capture_details?.unlinked_references?.length
+  )
+}
+
+export async function verifyPage(
   questions: Questions,
   source: MushafSource,
   number: number,
   reload: boolean,
   signal: AbortSignal,
+  additionalReferences: readonly string[] = getComparisonReferences(
+    questions,
+    source.edition,
+    number,
+  ),
 ) {
   const references = new Set([
     ...getProtectedReferences(questions, source.edition, number),
-    ...getComparisonReferences(questions, source.edition, number),
+    ...additionalReferences,
   ])
   const lease = acquirePage(number, source, reload)
 
@@ -174,7 +191,7 @@ async function verifyPage(
     )
       throw new Error('Missing linked aayah')
 
-    return await Promise.all(
+    const groups = await Promise.all(
       pageReferences.map(async (reference) => {
         const words = printed
           .filter(({ ref }) => getAayahReference(ref) === reference)
@@ -206,11 +223,7 @@ async function verifyPage(
 
         const prompts = await Promise.all(
           items.map(async ({ question, saved }) => {
-            const { entry } = saved
-            const eligible =
-              entry.answer === question.answer &&
-              !entry.details.some(isDisputed) &&
-              !question.capture_details?.unlinked_references?.length
+            const eligible = isEligibleForRecall(question)
 
             if ('hits' in saved)
               return {
@@ -269,12 +282,14 @@ async function verifyPage(
         return { reference, prompts, words }
       }),
     )
+
+    return { groups, printed }
   } finally {
     lease.release()
   }
 }
 
-export type Groups = Awaited<ReturnType<typeof verifyPage>>
+export type Groups = Awaited<ReturnType<typeof verifyPage>>['groups']
 type CoveredWords = NonNullable<MushafPageProps['concealedWords']>
 
 function getCoveredWords(groups: Groups) {
@@ -328,7 +343,7 @@ export function ProtectedPage({
       attempt > 0,
       controller.signal,
     )
-      .then((groups) => {
+      .then(({ groups }) => {
         if (!controller.signal.aborted)
           setResult({ questions, groups, number, edition })
       })
