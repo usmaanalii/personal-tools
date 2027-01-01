@@ -44,6 +44,97 @@ function heard(text: string, start: number): HeardWord[] {
     .map((word, i) => ({ word, start: start + i, end: start + i + 0.5 }))
 }
 
+it('joins exact runs across two missed aayahs within one window', () => {
+  const match = createMatcher([
+    { surah: 6, aayah: 1, text: first },
+    { surah: 6, aayah: 2, text: opening },
+    { surah: 6, aayah: 3, text: last },
+    { surah: 6, aayah: 4, text: second },
+  ])
+
+  match.add(0, heard(first, 1))
+  match.add(20, heard(second, 5))
+
+  expect(match.results()).toMatchObject([
+    { surah: 6, first: 1, last: 4, start: 1, end: 27.5 },
+  ])
+})
+
+it('keeps one passage when a restart first repeats only earlier words of an unfinished aayah', () => {
+  const match = createMatcher([
+    { surah: 6, aayah: 1, text: `${first} ${second} ${last}` },
+  ])
+
+  match.add(0, [...heard(`${first} ${second}`, 1), ...heard(first, 8)])
+  match.add(20, heard(last, 5))
+
+  expect(match.results()).toMatchObject([
+    { first: 1, last: 1, start: 1, end: 27.5, uncertainEnd: false },
+  ])
+})
+
+it('ends a stretched final word at the pause before the next voice inside the window', async () => {
+  const match = createMatcher(index)
+  const samples = new Float32Array(40 * sampleRate)
+  samples.fill(0.1, 16 * sampleRate, 20 * sampleRate)
+  samples.fill(0.1, 22 * sampleRate, 26 * sampleRate)
+  match.add(0, [
+    ...heard('احمر اخضر', 14),
+    { word: 'ازرق', start: 16, end: 24 },
+  ])
+
+  const passages = await match.refineEnds(samples, async () => [])
+
+  expect(passages).toMatchObject([{ first: 5, last: 5, end: 20 }])
+})
+
+it('includes the held tail of a long word ending away from a window boundary', async () => {
+  const match = createMatcher(index)
+  const samples = new Float32Array(30 * sampleRate)
+  samples.fill(0.1, 8 * sampleRate, 13 * sampleRate)
+  match.add(0, [...heard('احمر اخضر', 6), { word: 'ازرق', start: 8, end: 12 }])
+
+  const passages = await match.refineEnds(samples, async () => [])
+
+  expect(passages).toMatchObject([{ first: 5, last: 5, end: 13 }])
+})
+
+it('flags a recovered two-word final aayah before a pause on the second listen', async () => {
+  const match = createMatcher([
+    { surah: 6, aayah: 1, text: `${first} ${second}` },
+    { surah: 6, aayah: 2, text: 'البحار الجبال' },
+  ])
+
+  match.add(0, heard(first, 19))
+  const samples = new Float32Array(42 * sampleRate)
+
+  const passages = await match.refineEnds(samples, async (start) => [
+    ...heard('البحر الجبا', 25 - start),
+    ...heard('صوت', 29 - start),
+  ])
+
+  expect(passages).toMatchObject([
+    { surah: 6, first: 1, last: 2, end: 27.5, uncertainEnd: true },
+  ])
+})
+
+it('keeps the original range when a second listen hears only two short common words', async () => {
+  const match = createMatcher([
+    { surah: 6, aayah: 1, text: `${first} ${second}` },
+    { surah: 6, aayah: 2, text: 'من في' },
+  ])
+
+  match.add(0, heard(first, 19))
+  const samples = new Float32Array(42 * sampleRate)
+
+  const passages = await match.refineEnds(samples, async (start) => [
+    ...heard('من في', 25 - start),
+    ...heard('صوت', 29 - start),
+  ])
+
+  expect(passages).toMatchObject([{ first: 1, last: 1, end: 21.5 }])
+})
+
 it('covers the final samples once the last 24 second window runs short', () => {
   expect(windows(45)).toEqual([
     [0, 24],

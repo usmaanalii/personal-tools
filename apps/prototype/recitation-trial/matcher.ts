@@ -56,12 +56,15 @@ export function createMatcher(verses: readonly Aayah[]) {
       .map((word, index) => ({ surah, aayah, word, index })),
   )
   const positions = new Map<string, number[]>()
-  words.forEach(({ word }, i) => {
+  const surahEnds = new Map<number, number>()
+  words.forEach(({ word, surah }, i) => {
+    surahEnds.set(surah, i)
     const list = positions.get(word)
     if (list) list.push(i)
     else positions.set(word, [i])
   })
   const passages: Passage[] = []
+  const finalWordStarts = new WeakMap<Passage, number>()
   let fatihahAayahs: ReadonlySet<number> = new Set()
   let unmatched: readonly HeardWord[] = []
   let previousEnd = -1
@@ -296,18 +299,19 @@ export function createMatcher(verses: readonly Aayah[]) {
       }
       const overlap = offset > 0 && start.start < 4
       const next = words[previousEnd + 1]
+      const nearby = previous && passage.start - previous.end <= windowSeconds
+      const bridgesGap =
+        nearby && length >= 3 && passage.first <= previous.last + 3
       const resumesPhrase =
-        previous &&
+        nearby &&
         next?.aayah === previous.last &&
         next.surah === previous.surah &&
-        passage.first === previous.last &&
-        passage.start - previous.end <= windowSeconds &&
-        end > previousEnd
+        passage.first === previous.last
 
       if (
         previous &&
         previous.surah === passage.surah &&
-        overlap &&
+        (overlap || resumesPhrase) &&
         end <= previousEnd
       )
         continue
@@ -316,12 +320,17 @@ export function createMatcher(verses: readonly Aayah[]) {
         previous &&
         previous.surah === passage.surah &&
         (position > previousEnd || overlap || resumesPhrase) &&
-        passage.first <= previous.last + 1
+        (passage.first <= previous.last + 1 || bridgesGap)
       ) {
         previous.last = passage.last
         previous.end = passage.end
         previous.uncertainEnd = passage.uncertainEnd
-      } else passages.push(passage)
+        finalWordStarts.set(previous, offset + finish.start)
+      } else {
+        passages.push(passage)
+        finalWordStarts.set(passage, offset + finish.start)
+      }
+
       previousEnd = end
     }
   }
@@ -354,6 +363,33 @@ export function createMatcher(verses: readonly Aayah[]) {
       return { ...passage, end: start + finish.end, uncertainEnd: false }
     }
 
+    const last = surahEnds.get(passage.surah)
+
+    if (last === undefined) return passage
+
+    const left = words[last - 1]
+    const right = words[last]
+
+    if (!left || !right || right.aayah !== passage.last + 1) return passage
+    if (right.index !== 1 || left.word === right.word) return passage
+
+    for (const [i, item] of audio.entries()) {
+      const finish = audio[i + 1]
+      const next = audio[i + 2]
+      const gap = start + item.start - passage.end
+
+      if (!finish || !next || gap < 0 || gap > 4) continue
+      if (item.word === finish.word || next.start - finish.end < 1) continue
+      if (Math.max(item.word.length, finish.word.length) < 4) continue
+      if (!matchesWord(item.word, left.word)) continue
+      if (!matchesWord(finish.word, right.word)) continue
+
+      const end =
+        start + finish.end + Math.min((next.start - finish.end) / 2, 1)
+
+      return { ...passage, last: right.aayah, end, uncertainEnd: true }
+    }
+
     return passage
   }
 
@@ -368,8 +404,19 @@ export function createMatcher(verses: readonly Aayah[]) {
     for (const [i, passage] of passages.entries()) {
       const limit = passages[i + 1]?.start ?? duration
       const edge = ranges.find(([, end]) => end >= passage.end)?.[1]
+      const onset = finalWordStarts.get(passage) ?? passage.end
 
-      if (!edge || edge - passage.end > 1 || edge >= limit) {
+      const pause =
+        !passage.uncertainEnd && passage.end - onset >= 3
+          ? getSustainedEnd(samples, onset + 1, limit)
+          : onset
+
+      if (pause > onset + 1) {
+        refined.push({ ...passage, end: pause })
+        continue
+      }
+
+      if (!edge || edge - passage.end > 4 || edge >= limit) {
         refined.push(passage)
         continue
       }
