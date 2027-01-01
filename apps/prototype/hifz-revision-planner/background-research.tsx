@@ -44,7 +44,7 @@ export function BackgroundResearch({
   const client = useAccountQueryClient()
 
   async function request(
-    table: 'workers' | 'research',
+    table: 'workers' | 'research' | 'signal',
     signal: AbortSignal,
     body?: unknown,
     remove?: string,
@@ -53,8 +53,14 @@ export function BackgroundResearch({
 
     if (!config || !account) throw new Error('Not connected')
 
-    const url = new URL(`/rest/v1/prototype_hifz__${table}`, config.supabaseUrl)
-    if (!body) url.searchParams.set('user_id', `eq.${account.accountId}`)
+    const notify = table === 'signal'
+    const path = notify
+      ? '/functions/v1/prototype-hifz-research/v1/signal'
+      : `/rest/v1/prototype_hifz__${table}`
+    const url = new URL(path, config.supabaseUrl)
+
+    if (!body && !notify)
+      url.searchParams.set('user_id', `eq.${account.accountId}`)
     if (!body && table === 'research') {
       for (const [name, value] of Object.entries(reading)) {
         const filter = Array.isArray(value)
@@ -68,7 +74,7 @@ export function BackgroundResearch({
       url.searchParams.set('job', `eq.${remove}`)
       url.searchParams.set('suggestion', 'is.null')
     }
-    const method = body ? 'POST' : 'GET'
+    const method = body || notify ? 'POST' : 'GET'
     const response = await fetch(url, {
       cache: 'no-store',
       signal: AbortSignal.any([signal, AbortSignal.timeout(15000)]),
@@ -83,7 +89,7 @@ export function BackgroundResearch({
 
     if (!response.ok) throw new Error('Research unavailable')
 
-    return body || remove ? null : response.json()
+    return body || remove || notify ? null : response.json()
   }
 
   const connection = useQuery(
@@ -150,6 +156,25 @@ export function BackgroundResearch({
     (word) => !queue.data?.some((job) => job.ref === word.ref),
   )
 
+  const events = import.meta.env.VITE_HIFZ_EVENTS === 'true'
+  const [alertFailed, setAlertFailed] = useState<boolean>()
+
+  async function sendAlert() {
+    try {
+      await request('signal', AbortSignal.timeout(15000))
+      setAlertFailed(false)
+    } catch {
+      setAlertFailed(true)
+    }
+  }
+
+  async function retryAlert() {
+    setSending(true)
+    await sendAlert()
+    await queue.refetch()
+    setSending(false)
+  }
+
   async function send(retry?: z.infer<typeof jobs>[number]) {
     setSending(true)
     setFailed(false)
@@ -178,6 +203,8 @@ export function BackgroundResearch({
         }
       }),
     )
+
+    if (events && outcome.includes(true)) await sendAlert()
 
     await queue.refetch()
     setFailed(outcome.includes(false))
@@ -214,13 +241,17 @@ export function BackgroundResearch({
   const waiting = queue.data.filter(
     (job) => !job.suggestion && available.some((word) => word.ref === job.ref),
   )
+  const live = waiting.some((job) => Date.parse(job.deadline) > Date.now())
 
   return (
     <section aria-label="Background research">
       <p className="text-sm">
-        Your scheduled ChatGPT agent receives only the selected words,
-        references and request codes for Ḥafṣ research with Qaf. Return here
-        within 24 hours. ChatGPT and Qaf may retain their own history.
+        {events
+          ? 'A private email alert tells ChatGPT to check your queue. The email contains no words or references.'
+          : 'Your scheduled ChatGPT agent checks your queue.'}{' '}
+        ChatGPT receives the selected words, references and request codes for
+        Ḥafṣ research with Qaf. Return here within 24 hours. ChatGPT and Qaf may
+        retain their own history.
       </p>
 
       {!available.length && (
@@ -245,7 +276,24 @@ export function BackgroundResearch({
         </button>
       )}
 
-      {waiting.some((job) => Date.parse(job.deadline) > Date.now()) && (
+      {alertFailed && live && (
+        <p role="alert">
+          Couldn’t confirm the alert. Your words are still queued.
+        </p>
+      )}
+
+      {events && live && alertFailed !== false && (
+        <button
+          type="button"
+          className={outlineButton}
+          disabled={sending}
+          onClick={retryAlert}
+        >
+          Retry alert
+        </button>
+      )}
+
+      {!alertFailed && live && (
         <p role="status">
           No need to paste anything. You can close this and return to the same
           words. Retry after two hours if needed.

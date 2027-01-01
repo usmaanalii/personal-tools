@@ -1,3 +1,4 @@
+import { notify, deliverySettings } from './signal.ts'
 import { createHash, timingSafeEqual } from 'node:crypto'
 import { Buffer } from 'node:buffer'
 import { McpServer, StreamableHttpTransport } from 'mcp-lite'
@@ -18,8 +19,10 @@ export function createWorker(config: {
   owner: string
   key: string
   digest: string
+  delivery?: Partial<z.infer<typeof deliverySettings>>
 }) {
   const { url, owner, key } = config
+  const delivery = deliverySettings.safeParse(config.delivery).data
   const server = new McpServer({
     name: 'hifz-research',
     version: '1.0.0',
@@ -166,20 +169,28 @@ export function createWorker(config: {
       request.headers.get('authorization') ?? '',
     )?.[1]
 
-    if (
-      !token ||
-      !/^[a-f0-9]{64}$/.test(config.digest) ||
-      !timingSafeEqual(
+    const workerToken =
+      token &&
+      /^[a-f0-9]{64}$/.test(config.digest) &&
+      timingSafeEqual(
         createHash('sha256').update(token).digest(),
         Buffer.from(config.digest, 'hex'),
       )
-    )
+
+    const path = new URL(request.url).pathname
+    const event = path.endsWith('/prototype-hifz-research/v1/signal')
+
+    if (!token && request.method !== 'OPTIONS')
       return new Response(null, { status: 401 })
+
+    if (event && delivery && !workerToken)
+      return notify(request, url, owner, delivery)
+
+    if (!workerToken || event) return new Response(null, { status: 401 })
 
     if (request.headers.has('origin') || !z.uuid().safeParse(owner).success)
       return new Response(null, { status: 403 })
-    if (!new URL(request.url).pathname.endsWith(researchPath))
-      return new Response(null, { status: 404 })
+    if (!path.endsWith(researchPath)) return new Response(null, { status: 404 })
     if (request.method !== 'POST') return new Response(null, { status: 405 })
 
     try {

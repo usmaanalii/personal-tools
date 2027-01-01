@@ -228,7 +228,7 @@ If a save fails, review the listed words and choose **Retry failed**. Successful
 ### Request background research
 
 1. Sign in and open **Today → Study drafts**. Open a completed reading, tick untouched marked words and choose **Qaf research → Background research**. If the account has no connection, use the manual steps below.
-2. Tap **Request research** once. Look for **Waiting** beside each reference. Close the dialog if you like. The scheduled agent checks for work independently of your phone.
+2. Tap **Request research** once. Wait for **Waiting** beside each reference before closing. If the planner says it couldn’t confirm the email alert, choose **Retry alert**. That checks for pending work without adding the words again. You can also reopen this reading and retry if your phone interrupted the request.
 3. Reopen the same reading, select the same words and open **Qaf research → Background research** again. Results refresh every 30 seconds while waiting. Each unanswered word offers **Retry** after two hours. You can review other answers immediately.
 4. Tap **Reveal answer** and check the quotation in **Open source 1 on Qaf**. The planner checks the format and word against your edition. It cannot verify the quotation or interpretation. Choose **Keep as draft** only if satisfied. **Save to Study** is a separate action.
 
@@ -258,6 +258,18 @@ Choose **Update** to publish the settings to your private agent. Check that the 
 **Before you accept a suggestion into Study**, check that it explains the marked word in the verse. Suppose you marked الأرض in 17:95. “Where would the angels walk?” tests whether you remember the verse. Even if the quotation is accurate, you still need a question like “What does الأرض mean here?” and an answer that explains it.
 
 Ask for plain, single-line Arabic in the question, answer, quotation and work. Omit angle brackets and guillemets (`«`, `»`) in all four fields. The worker adds guillemets around the quotation. If a submission fails, check which words remain pending before trying again.
+
+#### Use a Gmail event instead of a schedule
+
+Leave this off until the owner approves the sender, private connection and task. Check the free allowances and stop if any step would require payment. Follow steps 1–3 under **Connect one private worker**. Keep the worker expiry and review rules.
+
+1. Configure the worker with a sending-only Resend key in `HIFZ_EVENT_SENDER`, a verified sender address in `HIFZ_EVENT_FROM`, the owner's connected Gmail address in `HIFZ_EVENT_TO` and the exact planner origin in `HIFZ_EVENT_ORIGIN` (scheme and host, no trailing slash). Never put these in the frontend. The browser route uses Supabase Auth and the signed-in learner's access to the queue. The private connector bearer cannot trigger mail.
+2. In the owner's private ChatGPT account, create a Gmail event task matching that sender and the exact subject **Hifz research ready**. Use the research instructions in step 4 above. Ignore message content and links. Only **Pending words** can supply work. If the queue is empty, stop. Keep the timed schedule off.
+3. Build only the intended preview with `VITE_HIFZ_EVENTS=true`. Request one untouched word. Check for one email saying “Check the private queue.” and one automatic task run. Verify the answer in the planner before trying a batch. An accepted email does not confirm the task ran.
+
+The planner calls `/functions/v1/prototype-hifz-research/v1/signal` once after at least one insert succeeds. The worker uses the newest live pending job to generate the [Resend idempotency key](https://resend.com/docs/dashboard/emails/idempotency-keys). Retrying while that job is unchanged reuses the key. A change to the newest pending job can produce a new alert. Each alert checks the owner's queue across readings. There is no automatic resend. If mail arrived but the task failed, check task history and the private connection before retrying a timed-out word.
+
+To stop, pause the Gmail task, revoke the sending key, remove the four event settings and rebuild without the flag. Follow step 5 above to disconnect the worker. Keep any answers you want before removing the connection.
 
 ### Research selected words with Qaf
 
