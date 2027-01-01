@@ -23,9 +23,10 @@ test('refuses apply outside an owner dispatch from main before loading credentia
   assert.match(result.stderr, /Owner dispatch from main required/)
 })
 
-function githubForMigration() {
+function githubForMigration(previous = []) {
+  const files = [...previous, migration({ sha: 'blob' })]
   const pages = new Map([
-    ['pulls/1/files?per_page=100&page=1', [migration({ sha: 'blob' })]],
+    ['pulls/1/files?per_page=100&page=1', files],
     [
       'pulls/1',
       {
@@ -34,7 +35,7 @@ function githubForMigration() {
         head: { sha, repo: { full_name: 'usmaanalii/personal-tools' } },
         user: { type: 'User' },
         author_association: 'OWNER',
-        changed_files: 1,
+        changed_files: files.length,
       },
     ],
     [
@@ -50,6 +51,106 @@ function githubForMigration() {
 
   return async (path) => pages.get(path)
 }
+
+const earlier = '20261228075206'
+const prior = migration({
+  filename: `supabase/migrations/${earlier}_drafts.sql`,
+  sha: 'earlier',
+})
+const statements = ["select 'a  b'", 'select 2']
+
+function withHistory(body = statements.join(';\n\n') + ';\n') {
+  const github = githubForMigration([prior])
+
+  return async (path) => {
+    if (path === `contents/${prior.filename}?ref=${sha}`)
+      return {
+        type: 'file',
+        sha: prior.sha,
+        encoding: 'base64',
+        content: Buffer.from(body).toString('base64'),
+      }
+
+    return github(path)
+  }
+}
+
+test('plans just the pending migration when QA has the earlier statements from the same PR', async () => {
+  const run = async (args, directory) => {
+    if (args[1] === 'query') return { rows: [{ name: 'drafts', statements }] }
+    if (args[1] === 'fetch') return
+
+    assert.deepEqual(
+      await readdir(join(directory, 'supabase/migrations')),
+      plan().migrations,
+    )
+    assert.equal(await readFile(join(directory, filename), 'utf8'), sql)
+    assert.equal(args.at(-1), '--dry-run')
+
+    return plan()
+  }
+
+  const planned = await deployMigration(
+    { number: 1, sha, version },
+    withHistory(),
+    [earlier],
+    run,
+  )
+
+  assert.equal(planned, plan().migrations[0])
+})
+
+test('blocks altered or unverifiable prior SQL before planning a new migration', async (t) => {
+  for (const [body, history] of [
+    ["select 'a b';\nselect 2;", { name: 'drafts', statements }],
+    [sql, { name: 'drafts', statements }],
+    [undefined, { name: 'different', statements }],
+    [undefined, { name: 'drafts', statements: null }],
+    [undefined, undefined],
+    [statements.join(';') + '; select 3;', { name: 'drafts', statements }],
+  ]) {
+    const run = t.mock.fn(async () => ({ rows: history ? [history] : [] }))
+
+    await assert.rejects(
+      deployMigration(
+        { number: 1, sha, version, apply: true },
+        withHistory(body),
+        [earlier],
+        run,
+      ),
+      /QA history/,
+    )
+
+    assert.equal(run.mock.callCount(), 1)
+    assert.deepEqual(run.mock.calls[0].arguments[0].slice(0, 3), [
+      'db',
+      'query',
+      '--read-only',
+    ])
+  }
+})
+
+test('rejects additional pending files and ambiguous or non-added applied versions', () => {
+  const duplicate = migration({
+    filename: prior.filename.replace('drafts', 'other'),
+  })
+  const next = migration({
+    filename: 'supabase/migrations/20270101090000_next.sql',
+  })
+
+  for (const extra of [
+    [next],
+    [prior, duplicate],
+    [{ ...prior, status: 'removed' }],
+    [{ ...prior, status: 'modified' }],
+    [{ ...prior, status: 'renamed', previous_filename: duplicate.filename }],
+  ]) {
+    assert.throws(
+      () => selectMigration([migration(), ...extra], version, [earlier]),
+      /one new migration/,
+    )
+  }
+})
 
 function plan(overrides = {}) {
   return {
