@@ -144,7 +144,9 @@ If a passage fails to load, tap **Retry verification**. If the preview flags a s
 
 To practise the plural and singular together, paste the [four Al-Isrāʾ endings](test-utils/al-isra-alternatives.json) using the same steps. **Show all matches** highlights ثُمَّ لَا تَجِدُواْ twice and ثُمَّ لَا تَجِدُ twice. Open 17:75 on page 289 or 17:86 on page 290. Recall covers all three words at each matched position on that page. One rating covers the entry. Use the [Qaf project instructions](occurrence-instructions.md) for future exports.
 
-If the answer gives only **Examples**, the list may omit other matches. For a repeated word in one aayah, include enough surrounding words to identify each position. If the page fails to load, keep the JSON and tap **Preview answer** again.
+For **Examples**, the app checks only the cited aayahs. A complete search checks the whole interval. For a repeated word in one aayah, include enough surrounding words to identify each position. If the page fails to load, keep the JSON and tap **Preview answer** again.
+
+Try the [four Musa phrases](test-utils/musa-occurrence-contexts.json) with either QUL edition. **Show all matches** lists 20:22, 27:12 and two positions in 28:32. The context can use آية for ءَايَةً or a written alif where the printed word marks a superscript alif. Preview and recall use the printed words. If the context fails verification, check the spelling and word order against the aayah and keep the full query in the context.
 
 ![Second match with its passage link and marked Arabic phrase](screenshots/occurrence-selected.png)
 ![All three contexts with the option to return to match two](screenshots/occurrences.png)
