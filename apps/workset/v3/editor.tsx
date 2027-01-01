@@ -143,10 +143,36 @@ function Stepper({
   )
 }
 
+function keepSetVisible(form: HTMLFormElement | null) {
+  const viewport = window.visualViewport
+
+  if (!form || !viewport) return
+
+  const reveal = () => {
+    const toolbarSpace = 96
+    const headerSpace = 60
+    const bounds = form.getBoundingClientRect()
+    const clearance = Math.min(
+      toolbarSpace,
+      Math.max(0, viewport.height - bounds.height - headerSpace),
+    )
+    const overlap =
+      bounds.bottom + clearance - viewport.offsetTop - viewport.height
+
+    if (overlap > 0) window.scrollBy(0, Math.ceil(overlap))
+  }
+
+  reveal()
+  viewport.addEventListener('resize', reveal)
+
+  return () => viewport.removeEventListener('resize', reveal)
+}
+
 export function Editor({
   unit = 'kg',
   children,
   focusAction,
+  setNote,
   kg,
   reps,
   step,
@@ -162,6 +188,7 @@ export function Editor({
   action: string
   note?: string
   focusAction?: boolean
+  setNote?: string
   children?: React.ReactNode
   unit?: string
   submit: (kg: number, reps: number, fields: FormData) => void
@@ -170,7 +197,8 @@ export function Editor({
 
   return (
     <form
-      className="flex grow flex-col gap-3"
+      ref={children ? undefined : keepSetVisible}
+      className="flex flex-col gap-3"
       onSubmit={(event) => {
         event.preventDefault()
         const values = new FormData(event.currentTarget)
@@ -187,22 +215,39 @@ export function Editor({
       {note && <p className="text-sm text-muted">{note}</p>}
 
       {children && (
-        <label>
-          Unit
-          <select
-            name="unit"
-            className="ml-2 min-h-11 rounded-xl border border-line px-4"
-            value={label}
-            onChange={(event) => setLabel(event.target.value)}
-          >
-            <option>kg</option>
+        <>
+          <label className="text-sm text-muted">
+            Set note
+            <input
+              className="mt-1 block min-h-11 w-full rounded-xl border border-line px-3 text-base text-ink"
+              name="note"
+              defaultValue={setNote}
+            />
+          </label>
 
-            <option>lb</option>
-          </select>
-        </label>
+          <details className="border-y border-line">
+            <summary className="min-h-11 cursor-pointer py-3 font-semibold text-action focus-visible:outline-action">
+              Set options
+            </summary>
+
+            <label className="flex min-h-11 items-center justify-between">
+              Unit
+              <select
+                name="unit"
+                className="min-h-11 rounded-xl border border-line px-4"
+                value={label}
+                onChange={(event) => setLabel(event.target.value)}
+              >
+                <option>kg</option>
+
+                <option>lb</option>
+              </select>
+            </label>
+
+            {children}
+          </details>
+        </>
       )}
-
-      {children}
 
       <button
         type="submit"

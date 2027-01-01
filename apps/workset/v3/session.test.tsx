@@ -69,6 +69,7 @@ test('skipping the first set keeps drops on set two with the load unit used when
   await tap('Drop on set 2')
   await tap('Log drop')
   await tap('Edit set 2')
+  await user.click(screen.getByText('Set options'))
   await user.selectOptions(screen.getByLabelText('Unit'), 'lb')
   await tap('Save set')
 
@@ -264,6 +265,7 @@ test('a unilateral decimal load retains its unit, basis, components and watch re
   await tap('Start workout')
   await tap('Log set 1')
   await tap('Edit set 1')
+  await user.click(screen.getByText('Set options'))
   await user.selectOptions(screen.getByLabelText('Side'), 'Right')
   await user.selectOptions(screen.getByLabelText('Unit'), 'lb')
   await user.selectOptions(screen.getByLabelText('Load basis'), 'Per hand')
@@ -299,6 +301,7 @@ test('additional work and drops count toward volume while partials and rest-paus
   await tap('Additional set')
   await tap('Increase kg')
   await user.type(screen.getByLabelText('Set note'), 'Straps')
+  await user.click(screen.getByText('Set options'))
   await user.type(screen.getByLabelText('Extra partial reps'), '3')
   await user.selectOptions(screen.getByLabelText('Side'), 'Left')
   await user.type(screen.getByLabelText('Rest-pause reps'), '2')

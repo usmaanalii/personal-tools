@@ -121,6 +121,112 @@ test('reload after a one-set switch restores the original tower on the logged an
   await expect(page.getByLabel('Weight in kg')).toHaveValue('50')
 })
 
+test('Finish stays at the top right after the last set and opens workout review', async ({
+  page,
+}) => {
+  await page.goto('./')
+  const tap = (name: string) =>
+    page.getByRole('button', { name, exact: true }).click()
+  await tap('Start workout')
+  await tap('Log set 1')
+  const finish = page.getByRole('button', { name: 'Finish', exact: true })
+  const initial = await finish.boundingBox()
+
+  await tap('Log set 2')
+  await tap('Log set 3')
+
+  await expect(finish).toBeInViewport({ ratio: 1 })
+  expect(await finish.boundingBox()).toEqual(initial)
+  await finish.click()
+  await expect(
+    page.getByRole('heading', { name: 'Review workout' }),
+  ).toBeVisible()
+})
+
+test('editing and adding sets keeps the note and action visible and retains collapsed options', async ({
+  page,
+}) => {
+  await page.goto('./')
+  const tap = (name: string) =>
+    page.getByRole('button', { name, exact: true }).click()
+  await tap('Start workout')
+  await tap('Log set 1')
+
+  await tap('Edit set 1')
+
+  const options = page.getByText('Set options', { exact: true })
+  const side = page.getByRole('combobox', { name: 'Side', exact: true })
+  await expect(side).toBeHidden()
+  await expect(page.getByLabel('Set note')).toBeInViewport({ ratio: 1 })
+  await expect(page.getByRole('button', { name: 'Save set' })).toBeInViewport({
+    ratio: 1,
+  })
+  await options.click()
+  await side.selectOption('Left')
+  await options.click()
+  await tap('Save set')
+  await tap('Edit set 1')
+  await options.click()
+  await expect(side).toHaveValue('Left')
+  await tap('Cancel')
+  await tap('Log set 2')
+  await tap('Log set 3')
+  await tap('Additional set')
+  await expect(side).toBeHidden()
+  await expect(page.getByLabel('Set note')).toBeInViewport({ ratio: 1 })
+  await expect(
+    page.getByRole('button', { name: 'Log additional set' }),
+  ).toBeInViewport({ ratio: 1 })
+})
+
+test('the third set clears the bottom toolbar after warm-ups and stays visible in a reduced viewport', async ({
+  page,
+}) => {
+  const toolbar = 84
+  await page.setViewportSize({ width: 393, height: 780 })
+  await page.goto('./')
+  const tap = (name: string) =>
+    page.getByRole('button', { name, exact: true }).click()
+  await tap('Settings')
+  await page
+    .getByRole('combobox', { name: 'Warm-ups' })
+    .selectOption({ label: 'Use plan' })
+  await tap('Save defaults')
+  await tap('Start workout')
+  await tap('Log warm-up 1')
+  await tap('Log warm-up 2')
+  await tap('Increase kg')
+  await tap('Increase reps')
+  await tap('Log set 1')
+  await tap('Increase kg')
+  await tap('Decrease reps')
+
+  await tap('Log set 2')
+
+  const log = page.getByRole('button', { name: 'Log set 3' })
+  await expect(log).toBeVisible()
+  const bottom = () =>
+    log.evaluate((button) => button.getBoundingClientRect().bottom)
+  await expect.poll(bottom).toBeLessThanOrEqual(780 - toolbar)
+  const title = page.getByRole('heading', { name: 'Lat Pulldown' })
+  const finish = page.getByRole('button', { name: 'Finish', exact: true })
+  const headerBottom = await finish.evaluate(
+    (button) => button.getBoundingClientRect().bottom,
+  )
+
+  expect(
+    await title.evaluate((heading) => heading.getBoundingClientRect().top),
+  ).toBeGreaterThanOrEqual(headerBottom)
+
+  const reps = page.getByLabel('Reps', { exact: true })
+  await reps.focus()
+  await page.setViewportSize({ width: 393, height: 432 })
+  await expect(log).toBeInViewport({ ratio: 1 })
+  await expect(reps).toBeInViewport({ ratio: 1 })
+  await log.click()
+  await expect(page.getByText('3 logged')).toBeVisible()
+})
+
 async function saveUpper(page: Page) {
   await page.goto('./')
   const tap = (name: string) =>

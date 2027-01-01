@@ -20,7 +20,7 @@ import {
   matches,
 } from './equipment.ts'
 import { SetupEditor } from './setup.tsx'
-import { Bar, primary, shell, focusElement } from './controls.tsx'
+import { Bar, shell, focusElement } from './controls.tsx'
 import { Editor } from './editor.tsx'
 import { SetFields, Details, getDetails } from './details.tsx'
 import { Settings, getSeconds } from './settings.tsx'
@@ -247,6 +247,7 @@ export function Logger({
           reps={selected.reps}
           step={stations[selected.equipment.station].step}
           action="Save set"
+          setNote={selected.note ?? ''}
           submit={async (kg, reps, fields) => {
             const rest = fields.get('rest')
               ? Number(fields.get('rest'))
@@ -429,15 +430,15 @@ export function Logger({
       )}
 
       <div hidden={switching === 'open'}>
-        <main className={`${shell} max-[360px]:gap-0.5`}>
-          <header className="flex min-h-11 items-center justify-between font-semibold text-action">
+        <main className={`${shell} max-[360px]:gap-0.5 min-[360px]:gap-1.5!`}>
+          <header className="sticky top-0 z-10 -mt-3 flex items-center justify-between bg-white pt-3 font-semibold text-action min-[360px]:-mt-4 min-[360px]:pt-4">
             <button type="button" className="min-h-11" onClick={pause}>
               Resume later
             </button>
 
             <span role="status">{results.length} logged</span>
 
-            {logged > 0 && active && !dropping && (
+            {logged > 0 && !dropping && (
               <button type="button" className="min-h-11" onClick={review}>
                 Finish
               </button>
@@ -713,12 +714,6 @@ export function Logger({
               onClick={() => add(true)}
             >
               Additional set
-            </button>
-          )}
-
-          {!active && !dropping && logged > 0 && (
-            <button type="button" className={primary} onClick={review}>
-              Finish
             </button>
           )}
         </main>

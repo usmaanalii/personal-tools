@@ -35,12 +35,7 @@ export function SetFields({
     'block w-full min-h-11 rounded-xl border border-line bg-white px-3'
 
   return (
-    <div className="space-y-2 rounded-2xl bg-soft p-3">
-      <label>
-        Set note
-        <input className={field} name="note" defaultValue={row?.note} />
-      </label>
-
+    <div className="grid gap-3 py-3">
       <label>
         Load basis
         <select className={field} name="basis" defaultValue={setup.basis}>
