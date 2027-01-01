@@ -49,6 +49,42 @@ async function openPracticePassage(page: Page) {
   await page.getByRole('button', { name: 'Preview passage 17:89–96' }).click()
 }
 
+test('the sample passage still offers manual repetitions when voice preparation fails on a narrow phone', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 680 })
+  await page.route('https://tilawa.dev/**', (route) => route.abort())
+  await page.goto('./hifz-revision-planner/')
+  await openPracticePassage(page)
+  const dialog = page.getByRole('dialog')
+  const practise = dialog.getByRole('button', { name: 'Practise passage' })
+
+  await practise.click()
+  await dialog.getByRole('button', { name: 'Prepare voice tracking' }).click()
+
+  await expect(dialog.getByRole('alert')).toContainText('practise manually')
+
+  await dialog.getByRole('button', { name: 'Practise manually' }).click()
+
+  await expect(dialog.getByText('1 of 3')).toBeVisible()
+  await expect(dialog.getByRole('alert')).toHaveCount(0)
+  await expect(
+    dialog.getByRole('button', { name: 'Next repetition' }),
+  ).toBeInViewport()
+  await expect(
+    dialog.getByRole('button', { name: 'Close preview' }),
+  ).toBeInViewport()
+  expect(
+    await dialog.evaluate(
+      (element) => element.scrollWidth <= element.clientWidth,
+    ),
+  ).toBe(true)
+
+  await dialog.getByRole('button', { name: 'Back to preview' }).click()
+
+  await expect(practise).toBeFocused()
+})
+
 async function openAdaptivePassage(page: Page) {
   await page.goto('./hifz-revision-planner/')
   await openPracticePassage(page)

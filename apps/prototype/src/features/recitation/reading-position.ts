@@ -29,15 +29,15 @@ export type ReadingPosition = Progress & {
   }
 }
 
-export function getReadingUpdate(plan: Plan, event: PositionEvent) {
+type ReadingPlan = Pick<Plan, 'words'>
+
+export function getReadingUpdate(plan: ReadingPlan, event: PositionEvent) {
   const match = event.observed[0]
   const next = getProgress(plan, initialProgress, match?.word)
-  const from = plan.verses[0]
   const acquiringOpening =
     event.state === 'acquiring' &&
     match &&
-    match.word.surah === from?.surah &&
-    match.word.ayah === from.ayah &&
+    plan.words[0]?.startsWith(`${match.word.surah}:${match.word.ayah}:`) &&
     match.confidence >= minimumConfidence
 
   return {
@@ -53,7 +53,7 @@ export function getReadingUpdate(plan: Plan, event: PositionEvent) {
 }
 
 function getReadingPosition(
-  plan: Plan,
+  plan: ReadingPlan,
   previous: ReadingPosition,
   event: PositionEvent,
   next: Progress,
@@ -148,7 +148,7 @@ function getReadingPosition(
 }
 
 function getRecoveredPosition(
-  plan: Plan,
+  plan: ReadingPlan,
   event: PositionEvent,
   confirmed: Progress,
   recovery: NonNullable<ReadingPosition['recovery']>,

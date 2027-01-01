@@ -32,12 +32,24 @@ async function installOffline() {
 }
 
 export async function prepareEngine(report: (message: string) => void) {
+  if (import.meta.env.PROD) await installOffline()
+
+  const engine = await loadEngine(report)
+
+  if (import.meta.env.PROD) localStorage.setItem(setupKey, 'yes')
+
+  return engine
+}
+
+export function loadEngine(
+  report: (message: string) => void,
+  signal?: AbortSignal,
+) {
   if (directory(runtime) !== directory(wasm))
     throw new Error('Runtime files must share a directory')
 
-  if (import.meta.env.PROD) await installOffline()
-
-  const engine = await createTilawa({
+  return createTilawa({
+    ...(signal && { signal }),
     reference,
     telemetry: false,
     wasmPaths: directory(wasm),
@@ -48,10 +60,6 @@ export async function prepareEngine(report: (message: string) => void) {
           : 'Starting Tilawa…',
       ),
   })
-
-  if (import.meta.env.PROD) localStorage.setItem(setupKey, 'yes')
-
-  return engine
 }
 
 export async function restoreEngine(report: (message: string) => void) {

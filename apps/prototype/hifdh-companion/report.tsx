@@ -1,4 +1,8 @@
 import { useState } from 'react'
+import {
+  defaultRepetitions,
+  repetitionCounts,
+} from '../src/features/recitation/repetitions'
 import type { Plan } from '../src/features/recitation/recall'
 import { chapters } from '../src/features/recitation/reference'
 import { DeleteSession, DeletedSessions, sessionTitle } from './delete-session'
@@ -356,7 +360,7 @@ export function Report({
     ),
   )
   const [practice, setPractice] = useState(false)
-  const [rounds, setRounds] = useState(3)
+  const [rounds, setRounds] = useState(defaultRepetitions)
   const read = session.reads[index]
   const firstHint = session.hints[0]
   const excluded = session.hints.length - session.mistakes.length
@@ -420,7 +424,7 @@ export function Report({
                   value={rounds}
                   onChange={(e) => setRounds(Number(e.target.value))}
                 >
-                  {[2, 3, 4, 5].map((n) => (
+                  {repetitionCounts.map((n) => (
                     <option key={n}>{n}</option>
                   ))}
                 </select>

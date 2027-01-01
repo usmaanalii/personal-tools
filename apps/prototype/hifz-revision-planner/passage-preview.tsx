@@ -35,7 +35,8 @@ import {
 } from '../src/features/study/study-mushaf-location'
 import { containsWord, type AayahRange, type BookPage } from './enrolment'
 import { getAssignedPassage } from './practice-passages'
-import { backButton } from './recitation-styles'
+import { backButton, primaryButton } from './recitation-styles'
+import { PassagePractice } from './passage-practice'
 import type { CurrentMark } from './practice'
 
 export const PreviewReading = createContext<ReadingControls | undefined>(
@@ -55,7 +56,7 @@ type PreviewProps = {
   readonly page?: number
   readonly children?: React.ReactNode
   readonly range: AayahRange
-  readonly marks?: readonly CurrentMark[]
+  readonly practiceMarks?: readonly CurrentMark[] | undefined
 }
 
 export function PagePreview({ record }: { readonly record: BookPage }) {
@@ -64,13 +65,23 @@ export function PagePreview({ record }: { readonly record: BookPage }) {
     .sort((a, b) => b.completed_date.localeCompare(a.completed_date))
     .flatMap((read) => read.marks ?? [])
 
-  return <PassagePreview range={record} page={record.page} marks={marks} />
+  const hasMistakes =
+    marks.length > 0 ||
+    record.completions.some((read) => (read.mistakes ?? 0) > 0)
+
+  return (
+    <PassagePreview
+      range={record}
+      page={record.page}
+      practiceMarks={hasMistakes ? marks : undefined}
+    />
+  )
 }
 
 export function PassagePreview({
   range,
   page,
-  marks = [],
+  practiceMarks,
   children,
 }: PreviewProps) {
   const passage = getAssignedPassage(range)
@@ -103,7 +114,7 @@ export function PassagePreview({
         overlayClassName="bg-book-ink/70!"
         className="book-panel flex h-fit flex-col"
       >
-        <PreviewPages range={range} marks={marks}>
+        <PreviewPages range={range} practiceMarks={practiceMarks}>
           {children}
         </PreviewPages>
       </DialogContent>
@@ -145,7 +156,12 @@ function paintPassage(
     })
 }
 
-function PreviewPages({ range, marks = [], children }: PreviewProps) {
+function PreviewPages({ range, practiceMarks, children }: PreviewProps) {
+  const [practice, setPractice] = useState<'preview' | 'practice' | 'finished'>(
+    'preview',
+  )
+  const practising = practice === 'practice'
+  const marks = practiceMarks ?? []
   const reading = usePreviewReading()
   const adaptive = reading.layout === 'adaptive'
   const edition = useReadingEdition()
@@ -170,6 +186,38 @@ function PreviewPages({ range, marks = [], children }: PreviewProps) {
     .map(({ ref }) => ref)
     .filter((ref) => containsWord(range, ref))
   const fullPage = refs.length === words.length
+  const assignment = useQuery(
+    {
+      enabled: practising && !!pages && pages.length > 1,
+      queryKey: ['practice-words', source.id, first, last],
+      queryFn: async ({ signal }) => {
+        if (!pages) throw new Error('Missing assignment')
+
+        const sections = await Promise.all(
+          pages.map(async (number) => {
+            if (number === page && ready)
+              return refs.map((ref) => ({ ref, number }))
+
+            const tokens = await source.loadWords(number, { signal })
+            const section = tokens.flatMap(({ ref }) =>
+              ref && containsWord(range, ref) ? [{ ref, number }] : [],
+            )
+
+            if (!section.length) throw new Error('Missing passage words')
+
+            return section
+          }),
+        )
+
+        return sections.flat()
+      },
+    },
+    client,
+  )
+  const assigned =
+    pages?.length === 1 && page
+      ? refs.map((ref) => ({ ref, number: page }))
+      : assignment.data
   const unsupported =
     ready &&
     (!refs.length ||
@@ -182,7 +230,7 @@ function PreviewPages({ range, marks = [], children }: PreviewProps) {
   useLayoutEffect(() => {
     const element = sheet.current
 
-    if (adaptive || !element || !ready || unavailable) return
+    if (adaptive || !element || !ready || unavailable || practising) return
 
     const words = getReferencedWords(loaded)
     const paint = () => paintPassage(element, words, marks)
@@ -194,7 +242,11 @@ function PreviewPages({ range, marks = [], children }: PreviewProps) {
     observer.observe(element)
 
     return () => observer.disconnect()
-  }, [adaptive, loaded, ready, unavailable, marks])
+  }, [adaptive, loaded, ready, unavailable, marks, practising])
+
+  const pageStyle = adaptive
+    ? 'book-preview min-h-0 overflow-x-hidden overflow-y-auto'
+    : 'book-preview flex h-[90dvh] min-h-0 items-center justify-center [container-type:size] [--mushaf-available-height:100cqh] [&>.mushaf-sheet]:max-w-(--mushaf-width-limit)'
 
   return (
     <>
@@ -203,7 +255,7 @@ function PreviewPages({ range, marks = [], children }: PreviewProps) {
           {getAssignedPassage(range)}
         </DialogTitle>
 
-        {pages && pages.length > 1 && (
+        {!practising && pages && pages.length > 1 && (
           <>
             <IconButton
               icon="previous"
@@ -221,7 +273,7 @@ function PreviewPages({ range, marks = [], children }: PreviewProps) {
           </>
         )}
 
-        {page && !unavailable && (
+        {!practising && page && !unavailable && (
           <ReadingSheet controls={reading} page={page} />
         )}
 
@@ -237,16 +289,49 @@ function PreviewPages({ range, marks = [], children }: PreviewProps) {
         </p>
       )}
 
-      {!unavailable && page && (
-        <div
-          ref={sheet}
-          key={page}
-          className={
-            adaptive
-              ? 'book-preview min-h-0 overflow-x-hidden overflow-y-auto'
-              : 'book-preview flex h-[90dvh] min-h-0 items-center justify-center [container-type:size] [--mushaf-available-height:100cqh] [&>.mushaf-sheet]:max-w-(--mushaf-width-limit)'
-          }
+      {practising && !assigned && !assignment.isError && (
+        <p role="status">Loading passage…</p>
+      )}
+
+      {practising && assignment.isError && (
+        <div role="alert" className="grid gap-2 p-3">
+          Couldn’t load the whole passage.
+          <button
+            type="button"
+            className={primaryButton}
+            onClick={() => setPractice('finished')}
+          >
+            Back to preview
+          </button>
+        </div>
+      )}
+
+      {practising && page && assigned && !assignment.isError && (
+        <PassagePractice
+          range={range}
+          marks={marks}
+          words={assigned.map(({ ref }) => ref)}
+          onFinish={() => setPractice('finished')}
         >
+          {(concealed, position, highlighted) => (
+            <div
+              className={`${pageStyle} book-practice`}
+              key={assigned[position]?.number}
+            >
+              <MushafPage
+                number={assigned[position]?.number ?? page}
+                source={source}
+                reading={reading}
+                concealedWords={concealed}
+                highlightedWords={highlighted}
+              />
+            </div>
+          )}
+        </PassagePractice>
+      )}
+
+      {!practising && !unavailable && page && (
+        <div ref={sheet} key={page} className={pageStyle}>
           <MushafPage
             reading={reading}
             renderAdaptiveWord={(ref, text) => {
@@ -284,7 +369,26 @@ function PreviewPages({ range, marks = [], children }: PreviewProps) {
         </div>
       )}
 
-      {children && <div className="grid gap-2 p-3">{children}</div>}
+      {!practising && ready && !unavailable && practiceMarks && (
+        <div className="grid shrink-0 p-2">
+          <button
+            type="button"
+            className={primaryButton}
+            ref={practice === 'finished' ? focusPractice : undefined}
+            onClick={() => setPractice('practice')}
+          >
+            Practise passage
+          </button>
+        </div>
+      )}
+
+      {!practising && children && (
+        <div className="grid gap-2 p-3">{children}</div>
+      )}
     </>
   )
+}
+
+function focusPractice(button: HTMLButtonElement | null) {
+  button?.focus()
 }

@@ -83,6 +83,18 @@
   color: var(--color-book-ink);
 }
 
+.book-practice [data-concealed="true"],
+.book-practice .bg-ui-border {
+  background-color: color-mix(in srgb, var(--color-book-rule) 18%, transparent);
+  box-shadow: inset 0 -1px var(--color-book-rule);
+}
+
+.book-practice [data-highlighted="true"],
+.book-practice [data-active-mask="true"] {
+  background-color: var(--color-book-wash);
+  box-shadow: inset 0 -2px var(--color-book-mark);
+}
+
 .book-preview [data-highlighted][data-mistake="Mistake"] {
   color: var(--color-book-mark);
   box-shadow: 0 2px var(--color-book-mark);

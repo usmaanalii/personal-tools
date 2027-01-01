@@ -41,6 +41,20 @@ Use **Menu → Reading settings** to choose a layout before opening a preview. T
 
 ![The Adaptive preview leaves aayah 88 clear and shades the passage from aayah 89 across the lines.](screenshots/adaptive-passage.png)
 
+## Practise in the preview
+
+Open the recommended passage above or tap a page with past mistakes. Tap **Practise passage** and choose two to five repetitions. If you marked individual words, you can pick a marked aayah instead. Read it aloud, fill the gaps, then recite it from memory.
+
+![The planner offers three repetitions, voice tracking and manual practice.](screenshots/practice-setup.png)
+
+1. Tap **Prepare voice tracking** to load the speech models. Tap **Start reciting** and allow microphone access. Recognition runs on your device. You can pause and resume.
+2. Recite from the start of the passage. Words appear as the tracker recognises them. Use **Hint** for the next word if you get stuck. For a single aayah, use **Show aayah** and **Hide aayah** during the last two rounds.
+3. Tap **Next repetition** when you finish each round. **Finish** returns to the preview. **Back to preview** stops practice early. Neither changes your schedule or records a review.
+
+You can also choose **Practise manually** before loading the models. Use the same reveal controls to check your recitation without a microphone.
+
+![The first aayah revealed during voice practice on page 291.](screenshots/practice-voice.png)
+
 ## Try a salah entry in the sample book
 
 1. Follow **Preview a recommended passage** above. Close the preview and tap **Recited in salah** to try a sample entry.
