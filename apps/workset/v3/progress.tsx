@@ -1,6 +1,7 @@
 import { useId, useState } from 'react'
 import {
-  previous,
+  previous as baseline,
+  getExercises,
   getSummary,
   getRule,
   getLoads,
@@ -9,6 +10,7 @@ import {
 } from './plan.ts'
 import { getDescription, matches } from './equipment.ts'
 import { Bar } from './controls.tsx'
+import { getTotals } from './details.tsx'
 
 export function Why({ current }: { current: Revision }) {
   const [open, setOpen] = useState(false)
@@ -91,12 +93,129 @@ export function Why({ current }: { current: Revision }) {
   )
 }
 
-function getReps(results: typeof previous.results) {
+function getReps(results: typeof baseline.results) {
   return results.reduce((total, result) => total + result.reps, 0)
 }
 
-export function Progress({ current }: { current: Revision }) {
-  const { plan, results } = current
+export function Progress({
+  current: workout,
+  sessions: workouts,
+  open,
+  select,
+}: {
+  current: Revision
+  sessions: Revision[]
+  open: (id: string) => void
+  select: (id: string) => void
+}) {
+  const [slot, setSlot] = useState(workout.plan.lift.slot)
+  const sessions = workouts.flatMap(getExercises)
+  const current =
+    sessions.find(
+      (row) => row.plan.id === workout.plan.id && row.plan.lift.slot === slot,
+    ) ?? workout
+  const { lift } = current.plan
+  const compatible = sessions.filter(
+    (row) =>
+      row.plan.lift.slot === lift.slot &&
+      matches(lift.equipment, row.plan.lift.equipment) &&
+      !hasOtherSetup(row) &&
+      row.results.length,
+  )
+  const prior = compatible.findLast(
+    (row) => row.plan.round < current.plan.round,
+  )
+  const previous = prior
+    ? { ...prior.plan, results: prior.results.filter((row) => !row.additional) }
+    : baseline
+  const trends = compatible.map((row) => {
+    const results = row.results.filter((result) =>
+      matches(result.equipment, lift.equipment),
+    )
+
+    return { id: row.plan.id, round: row.plan.round, ...getTotals(results) }
+  })
+
+  return (
+    <>
+      {sessions.length > 1 && (
+        <label>
+          Compare workout
+          <select
+            className="block min-h-12 w-full rounded-xl border border-line px-3"
+            value={current.plan.id + slot}
+            onChange={(event) => {
+              const row = sessions.find(
+                (item) =>
+                  item.plan.id + item.plan.lift.slot === event.target.value,
+              )
+
+              if (!row) return
+
+              setSlot(row.plan.lift.slot)
+              select(row.plan.id)
+            }}
+          >
+            {sessions.map(({ plan }) => (
+              <option
+                key={plan.id + plan.lift.slot}
+                value={plan.id + plan.lift.slot}
+              >
+                R{plan.round} · {plan.name} · {plan.lift.name}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+
+      <Comparison
+        key={current.plan.id + slot}
+        current={current}
+        previous={previous}
+      />
+
+      {trends.length > 0 && (
+        <section className="mt-3">
+          <h2 className="text-xl font-bold">Heaviest set</h2>
+
+          {trends.map((row) => (
+            <button
+              type="button"
+              key={row.id}
+              className="block min-h-11 text-action"
+              onClick={() => open(row.id)}
+            >
+              R{row.round} · Heaviest set · {row.heaviest} kg
+            </button>
+          ))}
+
+          <h2 className="text-xl font-bold">Total reps</h2>
+
+          {trends.map((row) => (
+            <button
+              type="button"
+              key={row.id}
+              className="block min-h-11 text-action"
+              onClick={() => open(row.id)}
+            >
+              R{row.round} · Total reps · {row.total}
+            </button>
+          ))}
+        </section>
+      )}
+    </>
+  )
+}
+
+function Comparison({
+  current,
+  previous,
+}: {
+  current: Revision
+  previous: typeof baseline
+}) {
+  const { plan } = current
+  const results = current.results.filter((row) => !row.additional)
   const { lift } = plan
   const before = getReps(previous.results)
   const after = getReps(results)
@@ -139,17 +258,20 @@ export function Progress({ current }: { current: Revision }) {
     )
 
   const kg = previous.results.at(0)?.kg
-  const comparable =
+  const nowKg = results.at(0)?.kg
+  const uniform =
     lift.slot === previous.lift.slot &&
     lift.min === previous.lift.min &&
     lift.max === previous.lift.max &&
     lift.targets.length === previous.results.length &&
+    results.length === previous.results.length &&
     previous.results.every((prior) =>
       results.some(
         (row) =>
-          row.target === prior.target && row.kg === kg && prior.kg === kg,
+          row.target === prior.target && row.kg === nowKg && prior.kg === kg,
       ),
     )
+  const comparable = uniform && kg === nowKg
 
   return (
     <>
@@ -164,6 +286,12 @@ export function Progress({ current }: { current: Revision }) {
           {lift.attachment}
         </span>
       </div>
+
+      {uniform && !comparable && (
+        <p className="font-bold">
+          {kg} kg × {before} reps → {nowKg} kg × {after} reps
+        </p>
+      )}
 
       {comparable && (
         <div className="mt-4">
@@ -193,6 +321,21 @@ export function Progress({ current }: { current: Revision }) {
       </div>
 
       {lift.targets.map((target, index) => {
+        if (!uniform) {
+          const old = previous.results.find((row) => row.target === target.id)
+          const row = results.find((result) => result.target === target.id)
+          const missing = current.skipped.includes(target.id)
+            ? 'Skipped'
+            : 'Not logged'
+
+          return (
+            <p key={target.id}>
+              Set {index + 1} · {old ? getSummary([old]) : 'Not logged'} →{' '}
+              {row ? getSummary([row]) : missing}
+            </p>
+          )
+        }
+
         const prior = previous.results.find(
           (row) => row.target === target.id,
         )?.reps

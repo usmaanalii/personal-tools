@@ -76,7 +76,7 @@ export function ReviewTargets({
       !result ||
       result.kg <= target.kg ||
       hasOtherSetup(draft) ||
-      results.length !== lift.targets.length
+      results.filter((row) => !row.additional).length !== lift.targets.length
     )
       return []
 

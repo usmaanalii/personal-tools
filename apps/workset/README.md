@@ -12,6 +12,18 @@ The sample opens only the `workset-v3-synthetic` IndexedDB database. It has no l
 
 Run `pnpm --filter workset build:v3` followed by `pnpm --filter workset exec playwright test` with Chromium installed to check the built sample. These commands replace the local Prototype build’s `dist/workset` directory.
 
+### Check logging and recovery
+
+Use a fresh browser profile on the built v3 sample with IndexedDB and service workers enabled. Confirm **Sample data · Local only** and **Ready offline**. The offline worker ships only in the v3 build. Use HTTPS or loopback and keep the same profile when reopening. Closing the last private window can discard the sample.
+
+Run `pnpm --filter workset exec playwright test --browser=all` after the build with Chromium, Firefox and WebKit installed. Each browser starts with isolated storage. The offline test logs Bench Press, reloads without a connection, saves a partial workout and closes the page before Continue. Reopening offline must show Lower A and exactly one saved Upper A. The component suite also simulates a rejected finish and checks that retrying queues one local operation.
+
+- **Resume.** Settings → Warm-ups → Ask each time → Save defaults. Start workout → Include warm-ups → Log warm-up 1 → Add 30 seconds → Resume later. In Settings change warm-ups to Off and Rest timer to Custom (90 seconds). Save defaults → Resume workout. Expect 25 kg × 10 logged, 40 kg × 5 pending and the original extended countdown. New defaults apply to the following workout.
+- **Log.** Tap a confirmed set to edit the load, unit, side, components, notes, partials or measured rest. Undo removes the last drop, set or skipped position on this exercise. After the planned positions, Additional set records extra work. Finish → Save & finish. Open History to check actuals. Progress links the heaviest set and total reps to the saved workout.
+- **Advance.** Finish a partial Upper A. On Lower A, choose Skip workout → Confirm skip. Upper B should be next. Resolve Upper B and Lower B to return to Upper A in round 6. History groups all four outcomes under Base round 5.
+
+On a phone, check that the numeric keyboard leaves the active action reachable. Use VoiceOver or TalkBack to check the pending warm-up, rest controls and next exercise. Discard only the temporary test profile when finished.
+
 ### Check the sample on a phone
 
 **Setup.** Open the [stacked preview](https://personal-tools-preview-git-feat-274-workset-v3-usyyys-projects.vercel.app/workset/) in a fresh private window with JavaScript and browser storage enabled. Vercel may require project access. Look for **Sample data · Local only**. If Workset asks you to sign in or import an archive, stop and check the branch.

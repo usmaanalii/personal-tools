@@ -16,6 +16,14 @@ The synthetic inventory uses the station steps with two exceptions. Cable 4 jump
 
 Plan versions the block override and cycle default. Start freezes the effective rule, the original targets and any valid one-off choice. Review applies the missing-set gate before calculating increases. Corrections keep previous revisions and ask again about higher results. The interactive example uses one bilateral group in kg. Tests also exercise multiple groups, separate sides, ordered bands, assistance, unknown labels and pound-based inventory.
 
+### Workout recovery in the v3 sample
+
+The synthetic split starts with Upper A in Base round 5. Lower A uses Squat, Upper B uses a separate Bench Press role and Lower B uses Deadlift. A finish or confirmed skip resolves one occurrence. History uses the latest revision per occurrence in split order. A correction queues another local operation for that occurrence. Rest days have no effect.
+
+Each draft keeps the original start time, local date and time zone, prescription, active exercise, warm-ups and timer choice. The timer start plus its duration gives the deadline. Ending a timer records the end time for the following set. With the timer off, measured rest stays empty unless entered. Logging and editing preserve the result unit, basis and ordered drops. The sample reports rest-pause and extra partials separately. It groups volume by unit and load basis and compares prescribed sets within the same role and setup.
+
+Only the synthetic build registers the worker at `/workset/offline.js`. Its network fallback covers the exact sample entry and bundled script and style URLs. The queue holds local operation identifiers alongside the records in IndexedDB. There is no upload, acknowledgement or second-device recovery. Browser storage eviction or clearing the profile removes the sample.
+
 ## Archive ownership and access
 
 The [training migration](../../supabase/migrations/20261229075206_workset_training_sync.sql) creates one archive. The [owner migration](../../supabase/migrations/20261229184831_workset_owner_sync.sql) links its settings row to Supabase Auth. Two clients share the same revision, workouts and database functions.

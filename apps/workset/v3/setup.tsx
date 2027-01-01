@@ -217,16 +217,18 @@ export function SetupEditor(props: EditorProps) {
             />
           ))
       case 'Machine':
-        return setupSchema.shape.station.options.map((id) => (
-          <Row
-            key={id}
-            title={stations[id].name}
-            note={`${stations[id].gym} · ${stations[id].step} kg steps`}
-            onClick={() => {
-              select({ ...setup, station: id })
-            }}
-          />
-        ))
+        return setupSchema.shape.station.options
+          .filter((id) => id !== 'rack')
+          .map((id) => (
+            <Row
+              key={id}
+              title={stations[id].name}
+              note={`${stations[id].gym} · ${stations[id].step} kg steps`}
+              onClick={() => {
+                select({ ...setup, station: id })
+              }}
+            />
+          ))
       case 'Change setup': {
         if (!('apply' in props)) return null
 
@@ -395,7 +397,10 @@ export function SetupEditor(props: EditorProps) {
                 </label>
               )}
 
-              <button type="submit" className={primary}>
+              <button
+                type="submit"
+                className={planning ? primary : `${primary} max-[360px]:mt-1`}
+              >
                 {planning ? 'Use setup' : 'Continue'}
               </button>
             </form>

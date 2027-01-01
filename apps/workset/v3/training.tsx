@@ -1,5 +1,13 @@
 import { useState } from 'react'
 import { Logger } from './logger.tsx'
+import { Settings, getSeconds } from './settings.tsx'
+import {
+  getPosition,
+  getLocalDate,
+  getLatest,
+  getWorkout,
+  getSessions,
+} from './rounds.ts'
 import { Rule } from './rule.tsx'
 import { SetupEditor } from './setup.tsx'
 import { getDescription, matches, stations } from './equipment.ts'
@@ -36,6 +44,10 @@ import {
 
 type Page =
   | 'Today'
+  | 'Skip'
+  | 'Settings'
+  | 'Paused'
+  | 'Warm-ups'
   | 'Plan'
   | 'Base'
   | 'Upper A'
@@ -52,28 +64,49 @@ type Page =
   | 'Progression'
 
 export function Training({
+  offline,
   initial,
   save,
 }: {
   initial?: Sample
+  offline?: string
   save?: (next: Sample) => Promise<void>
 }) {
   const [sample, setSample] = useState(
     () => initial ?? sampleSchema.parse({ draft: null }),
   )
   const { draft } = sample
-  const current = sample.revisions.at(-1)
-  const lowerChoice = sample.choices.findLast(
-    (choice) => choice.slot === squat.slot,
-  )
+  const position = getPosition(sample)
+  const [selected, select] = useState<string>()
+  const sessions = getSessions(sample)
+  const viewed =
+    sessions.find((row) => row.plan.id === selected) ?? sessions.at(-1)
+  const current = getLatest(sample, upper.lift.slot)
   const planned = getPlanned(sample)
+  const workout = getWorkout(sample, planned)
+
+  function getOpenChoice(slot: string) {
+    const last = sample.choices.findLast((item) => item.slot === slot)
+
+    if (!last || last.cancelled) return
+
+    const used = sessions.some(
+      (row) =>
+        row.plan.lift.slot === slot &&
+        row.plan.lift.adjustment?.revision === last.revision,
+    )
+
+    return used ? undefined : last
+  }
+
+  const lowerChoice = getOpenChoice(squat.slot)
+  const squatTarget = {
+    ...squat,
+    kg: workout.lift.targets[0]?.kg ?? squat.kg,
+    source: getSource(workout.lift),
+  }
   const { lift } = planned
-  const lastChoice = sample.choices.findLast((item) => item.slot === lift.slot)
-  const consumed = current?.plan.lift.adjustment?.revision
-  const choice =
-    lastChoice?.cancelled || (consumed && consumed === lastChoice?.revision)
-      ? undefined
-      : lastChoice
+  const choice = getOpenChoice(lift.slot)
   const changed =
     current &&
     (!matches(current.plan.lift.equipment, lift.equipment) ||
@@ -138,10 +171,14 @@ export function Training({
       const saved = await commit({
         ...sample,
         draft: null,
-        revisions: [revision],
+        revisions: [...sample.revisions, revision],
+        queue: [...sample.queue, revision.operation.id],
       })
 
-      if (saved) go('Saved')
+      if (!saved) return
+
+      select(revision.plan.id)
+      go('Saved')
     }
 
     return (
@@ -172,15 +209,7 @@ export function Training({
           <p className="text-action">Different setups used</p>
         )}
 
-        <SeparateExercises extras={draft.extras} />
-
-        {draft.plan.remaining.map((item) => (
-          <Row
-            key={item.slot}
-            title={item.name}
-            note="Not started · Keep target"
-          />
-        ))}
+        <SeparateExercises skipped={draft.skipped} extras={draft.extras} />
 
         {warning}
 
@@ -189,17 +218,20 @@ export function Training({
     )
   }
 
-  if (draft) {
+  if (draft && page === 'Today') {
     return (
       <>
         {warning}
 
-        <Logger
-          sample={sample}
-          review={() => go('Review')}
-          draft={draft}
-          update={(next) => commit({ ...sample, draft: next })}
-        />
+        <fieldset className="min-w-0" disabled={saving}>
+          <Logger
+            pause={() => go('Paused')}
+            sample={sample}
+            review={() => go('Review')}
+            draft={draft}
+            update={(next) => commit({ ...sample, draft: next })}
+          />
+        </fieldset>
       </>
     )
   }
@@ -283,8 +315,80 @@ export function Training({
     }
   }
 
+  function begin(warmups: boolean) {
+    const session = startWorkout(
+      { ...workout, warmups },
+      position.index ? lowerChoice : choice,
+    )
+    const restSeconds = getSeconds(sample.preferences, workout.restSeconds)
+
+    return commit({
+      ...sample,
+      draft: { ...session, restSeconds, timerMode: sample.preferences.rest },
+    }).then((saved) => {
+      if (saved) go('Today')
+    })
+  }
+
+  function start() {
+    if (sample.preferences.warmups === 'Ask each time') return go('Warm-ups')
+
+    return begin(sample.preferences.warmups === 'Use plan')
+  }
+
   function content() {
     switch (page) {
+      case 'Paused':
+        return (
+          <>
+            <p>
+              {draft?.plan.name} · Round {draft?.plan.round}
+            </p>
+
+            <button
+              type="button"
+              className={primary}
+              onClick={() => go('Today')}
+            >
+              Resume workout
+            </button>
+          </>
+        )
+      case 'Settings': {
+        const close = () => go(draft ? 'Paused' : 'Today')
+
+        return (
+          <Settings
+            initial={sample.preferences}
+            cancel={close}
+            save={async (preferences) => {
+              if (await commit({ ...sample, preferences })) close()
+            }}
+          />
+        )
+      }
+      case 'Warm-ups':
+        return (
+          <>
+            <p>Include warm-ups for this workout?</p>
+
+            <button
+              type="button"
+              className={primary}
+              onClick={() => begin(true)}
+            >
+              Include warm-ups
+            </button>
+
+            <button
+              type="button"
+              className="min-h-11"
+              onClick={() => begin(false)}
+            >
+              Skip warm-ups
+            </button>
+          </>
+        )
       case 'Progression':
         return (
           <Rule
@@ -348,99 +452,156 @@ export function Training({
         )
       case 'Squat':
         return (
-          <Adjust target={squat} submit={adjust} cancel={() => go('Today')} />
-        )
-      case 'Progress':
-        if (!current) return <p>Finish Upper A to compare with Base R4.</p>
-
-        return <Progress current={current} />
-      case 'History':
-        return <History sample={sample} open={() => go('Workout')} />
-      case 'Workout':
-        if (!current) return null
-
-        return (
-          <>
-            <p>
-              Base · Round {current.plan.round} ·{' '}
-              {new Date(current.finished).toLocaleDateString('en-GB', {
-                day: 'numeric',
-                month: 'short',
-              })}
-            </p>
-
-            <Row
-              title={current.plan.lift.name}
-              note={getSummary(current.results)}
-              onClick={() => go('Evidence')}
-            />
-          </>
-        )
-      case 'Evidence':
-        if (!current) return null
-
-        return (
-          <Evidence
-            current={current}
-            earlier={sample.revisions.slice(0, -1)}
-            progress={() => go('Progress')}
-            correct={(revision) =>
-              commit({ ...sample, revisions: [...sample.revisions, revision] })
-            }
+          <Adjust
+            target={squatTarget}
+            submit={adjust}
+            cancel={() => go('Today')}
           />
         )
+      case 'Progress':
+        if (!viewed) return <p>Finish Upper A to compare with Base R4.</p>
+
+        return (
+          <Progress
+            current={viewed}
+            sessions={sessions}
+            select={select}
+            open={(id) => {
+              select(id)
+              go('Workout')
+            }}
+          />
+        )
+      case 'History':
+        return (
+          <History
+            sample={sample}
+            open={(id) => {
+              select(id)
+              go('Workout')
+            }}
+          />
+        )
+      case 'Workout':
+        return showWorkout(viewed)
+      case 'Evidence':
+        return showEvidence(viewed)
       case 'Review':
         return null
       case 'Saved':
-        if (!current) return null
+        return showSaved(viewed)
+      default:
+        return showPlan(page)
+    }
+  }
 
-        return (
-          <>
-            <p className="text-muted">
-              Partial workout · Round {current.plan.round}
-            </p>
+  function showWorkout(current: Revision | undefined) {
+    if (!current) return null
 
+    return (
+      <>
+        <p>
+          Base · Round {current.plan.round} ·{' '}
+          {current.date && current.zone
+            ? `${current.date} · ${current.zone}`
+            : new Date(current.started).toLocaleDateString('en-GB')}
+        </p>
+
+        <Row
+          title={current.plan.lift.name}
+          note={getSummary(current.results)}
+          onClick={() => go('Evidence')}
+        />
+
+        <SeparateExercises
+          finished
+          skipped={current.skipped}
+          extras={current.extras.filter((row) => row.name)}
+        />
+      </>
+    )
+  }
+
+  function showEvidence(current: Revision | undefined) {
+    if (!current) return null
+
+    return (
+      <Evidence
+        current={current}
+        earlier={sample.revisions
+          .filter((row) => row.plan.id === current.plan.id)
+          .slice(0, -1)}
+        progress={() => go('Progress')}
+        correct={(revision) =>
+          commit({
+            ...sample,
+            queue: [...sample.queue, revision.operation.id],
+            revisions: [...sample.revisions, revision],
+          })
+        }
+      />
+    )
+  }
+
+  function showSaved(current: Revision | undefined) {
+    if (!current) return null
+
+    return (
+      <>
+        <p className="text-muted">
+          {current.status === 'complete' ? 'Complete' : 'Partial'} workout ·
+          Round {current.plan.round}
+        </p>
+
+        <Row
+          title="Next workout"
+          note={`${position.name} · Round ${position.round}`}
+        />
+
+        <h2 className="mt-2 text-lg font-bold">
+          {current.plan.name} · Round {current.plan.round + 1}
+        </h2>
+
+        <div className="flex items-center justify-between">
+          <Row
+            title={current.plan.lift.name}
+            note={getSummary(current.results)}
+            onClick={() => go('Evidence')}
+          />
+
+          <strong className="shrink-0 text-action">
+            {getLoads(current.recommendation.targets)}
+          </strong>
+        </div>
+
+        {planned.remaining
+          .filter((item) =>
+            current.plan.remaining.some((row) => row.slot === item.slot),
+          )
+          .map((item) => (
             <Row
-              title="Next workout"
-              note={`Lower A · Round ${current.plan.round}`}
+              key={item.slot}
+              title={item.name}
+              note={`${item.scheme} · ${item.kg} kg`}
             />
+          ))}
 
-            <h2 className="mt-2 text-lg font-bold">
-              Upper A · Round {current.plan.round + 1}
-            </h2>
+        <button type="button" className={primary} onClick={() => go('Today')}>
+          Continue to {position.name}
+        </button>
+      </>
+    )
+  }
 
-            <div className="flex items-center justify-between">
-              <Row
-                title={current.plan.lift.name}
-                note={getSummary(current.results)}
-                onClick={() => go('Evidence')}
-              />
-
-              <strong className="shrink-0 text-action">
-                {getLoads(current.recommendation.targets)}
-              </strong>
-            </div>
-
-            {current.plan.remaining.map((item) => (
-              <Row
-                key={item.slot}
-                title={item.name}
-                note={`${item.scheme} · ${item.kg} kg`}
-              />
-            ))}
-
-            <button
-              type="button"
-              className={primary}
-              onClick={() => go('Today')}
-            >
-              Continue to Lower A
-            </button>
-          </>
-        )
+  function showPlan(view: Page) {
+    switch (view) {
       case 'Plan':
         return (
-          <Row title="Base" note="Round 5 of 12" onClick={() => go('Base')} />
+          <Row
+            title="Base"
+            note={`Round ${position.round} of 12`}
+            onClick={() => go('Base')}
+          />
         )
       case 'Base':
         return (
@@ -500,27 +661,69 @@ export function Training({
               )}
           </>
         )
+      case 'Skip':
+        return (
+          <>
+            <p>
+              Skip {position.name} without logging any training? Your targets
+              stay the same.
+            </p>
+
+            <button
+              type="button"
+              className={primary}
+              disabled={saving}
+              onClick={async () => {
+                const at = Date.now()
+                const { name, round, id } = position
+                const skips = [
+                  ...sample.skips,
+                  { name, round, id, at, ...getLocalDate(at) },
+                ]
+
+                if (
+                  await commit({
+                    ...sample,
+                    skips,
+                    queue: [...sample.queue, `${id}:skip`],
+                  })
+                )
+                  go('Today')
+              }}
+            >
+              Confirm skip
+            </button>
+
+            <button
+              type="button"
+              className="min-h-11"
+              onClick={() => go('Today')}
+            >
+              Cancel
+            </button>
+          </>
+        )
       case 'Today':
-        if (current)
+        if (position.index)
           return (
             <>
-              <p className="text-muted">
-                Base · Round {current.plan.round} of 12
-              </p>
+              <p className="text-muted">Base · Round {position.round} of 12</p>
 
-              <strong>Workout 2 of 4</strong>
+              <strong>Workout {position.index + 1} of 4</strong>
 
               <Row
-                title="Squat"
+                title={workout.lift.name}
                 note={
-                  lowerChoice ? `${lowerChoice.kg} kg · Once` : `${squat.kg} kg`
+                  position.index === 1 && lowerChoice
+                    ? `${lowerChoice.kg} kg · Once`
+                    : getScheme(workout.lift)
                 }
-                onClick={() => go('Squat')}
+                {...(position.index === 1 && { onClick: () => go('Squat') })}
               />
 
               <Row
                 title="Next Upper A"
-                note={`Round ${current.plan.round + 1} · ${current.plan.lift.name} · ${nextSetup}${nextLabel}`}
+                note={`Round ${planned.round} · ${lift.name} · ${nextSetup}${nextLabel}`}
                 onClick={() => go('Target')}
               />
 
@@ -531,12 +734,21 @@ export function Training({
               )}
 
               {discard}
+
+              <button
+                type="button"
+                className={primary}
+                disabled={saving}
+                onClick={start}
+              >
+                Start workout
+              </button>
             </>
           )
 
         return (
           <>
-            <p className="text-muted">Base · Round {upper.round} of 12</p>
+            <p className="text-muted">Base · Round {position.round} of 12</p>
 
             <div className="flex justify-between border-t border-line pt-3 text-sm">
               <strong>Workout 1 of 4</strong>
@@ -553,7 +765,7 @@ export function Training({
             <div>
               {exercise}
 
-              {upper.remaining.map((item) => (
+              {planned.remaining.map((item) => (
                 <Row
                   key={item.slot}
                   title={item.name}
@@ -582,30 +794,32 @@ export function Training({
               type="button"
               className={primary}
               disabled={!!stale || saving}
-              onClick={() =>
-                commit({ ...sample, draft: startWorkout(planned, choice) })
-              }
+              onClick={start}
             >
               Start workout
             </button>
-
-            <p className="text-sm text-muted">Warm-ups off</p>
           </>
         )
+      default:
+        return null
     }
   }
 
   const titles = {
+    Settings: 'Settings',
+    Paused: 'Workout paused',
+    'Warm-ups': 'Warm-ups',
     Progression: 'Progression',
     Setup: 'Setup',
     Squat: 'Squat',
     Target: lift.name,
     History: 'History',
-    Workout: upper.name,
-    Evidence: lift.name,
-    Progress: lift.name,
-    Today: current ? 'Lower A' : upper.name,
-    Saved: 'Upper A saved',
+    Workout: viewed?.plan.name ?? upper.name,
+    Evidence: viewed?.plan.lift.name ?? lift.name,
+    Progress: viewed?.plan.lift.name ?? lift.name,
+    Today: position.name,
+    Skip: 'Skip workout',
+    Saved: `${viewed?.plan.name} saved`,
     Review: 'Review workout',
     Exercise: lift.name,
     Plan: 'Plan',
@@ -635,7 +849,15 @@ export function Training({
           Workset
         </strong>
 
-        <span className="text-sm text-muted">Sample data · Local only</span>
+        <div className="text-right text-sm text-muted">
+          <span>Sample data · Local only</span>
+
+          {offline && (
+            <p role="status" className="text-xs">
+              {offline}
+            </p>
+          )}
+        </div>
       </header>
 
       <div className="flex items-center justify-between">
@@ -653,13 +875,43 @@ export function Training({
 
       {content()}
 
-      <Navigation
-        page={page}
-        go={(next) => {
-          setPending(undefined)
-          go(next)
-        }}
-      />
+      {page === 'Today' && (
+        <p className="text-sm text-muted">
+          Warm-ups {sample.preferences.warmups.toLowerCase()}
+        </p>
+      )}
+
+      {(page === 'Today' || page === 'Paused') && (
+        <div className="flex justify-between text-muted">
+          <button
+            type="button"
+            className="min-h-11"
+            onClick={() => go('Settings')}
+          >
+            Settings
+          </button>
+
+          {!draft && (
+            <button
+              type="button"
+              className="min-h-11"
+              onClick={() => go('Skip')}
+            >
+              Skip workout
+            </button>
+          )}
+        </div>
+      )}
+
+      {!draft && (
+        <Navigation
+          page={page}
+          go={(next) => {
+            setPending(undefined)
+            go(next)
+          }}
+        />
+      )}
     </main>
   )
 }

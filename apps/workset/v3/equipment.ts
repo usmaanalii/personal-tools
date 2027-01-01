@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
 export const stations = {
+  rack: { name: 'Rack', gym: 'Central Gym', step: 2.5 },
   'central:2': { name: 'Tower 2', gym: 'Central Gym', step: 2.5 },
   'central:1': { name: 'Tower 1', gym: 'Central Gym', step: 5 },
   'west:4': { name: 'Cable 4', gym: 'West Gym', step: 2.5 },
@@ -47,7 +48,7 @@ export const setupSchema = z.strictObject({
   attachmentCount: z.int().positive().default(1),
   role: z.string().min(1).default('upper-a:pull'),
   attachment: z.enum(['multi', 'lat', 'parallel']).default('multi'),
-  station: z.enum(['central:2', 'central:1', 'west:4']),
+  station: z.enum(['central:2', 'central:1', 'west:4', 'rack']),
   width: z.enum(['Close', 'Medium', 'Wide']).default('Wide'),
   palms: z.enum(['Neutral', 'Overhand', 'Underhand']).default('Neutral'),
   cue: z.string().default(''),
@@ -62,6 +63,8 @@ export const attachments = {
 }
 
 export function getAttachment(setup: Setup) {
+  if (setup.station === 'rack') return 'Barbell · Total'
+
   return attachments[setup.attachment]
 }
 
@@ -83,6 +86,8 @@ export function selectAttachment(
 }
 
 export function getLabel(setup: Setup) {
+  if (setup.station === 'rack') return 'Rack'
+
   return `${stations[setup.station].name} · ${setup.width} ${setup.palms.toLowerCase()}`
 }
 

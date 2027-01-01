@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { getPosition, getLatest, getLocalDate, buildLift } from './rounds.ts'
 import { selection, getEquipmentStep } from './weights.ts'
 import {
   original,
@@ -120,20 +121,53 @@ export function getRule(lift: typeof upper.lift) {
 }
 
 const resultSchema = z.strictObject({
+  additional: z.boolean().optional(),
+  stack: z.number().nonnegative().optional(),
+  addition: z.number().nonnegative().optional(),
+  note: text.optional(),
+  side: z.enum(['Left', 'Right', 'Both']).optional(),
+  partials: z.int().nonnegative().optional(),
+  range: z.enum(['lengthened', 'shortened']).optional(),
+  pauseReps: z.int().nonnegative().optional(),
   equipment: setupSchema.default(original),
   target: text,
   kg: load,
-  reps: count,
+  reps: z.int().nonnegative(),
   at: z.number(),
   rest: z.number().nonnegative().optional(),
-  drops: z.array(z.strictObject({ kg: load, reps: count, at: z.number() })),
+  drops: z.array(
+    z.strictObject({
+      kg: load,
+      reps: z.int().nonnegative(),
+      at: z.number(),
+      equipment: setupSchema.optional(),
+    }),
+  ),
 })
 const draftSchema = z.strictObject({
+  zone: text.optional(),
+  date: text.optional(),
+  skipped: z.array(text).default([]),
+  timerMode: z.enum(['Planned', 'Custom', 'Off']).optional(),
+  restSeconds: z.int().nonnegative().optional(),
+  warmups: z
+    .array(
+      z.strictObject({
+        kg: load,
+        reps: z.int().nonnegative(),
+        at: z.number(),
+        rest: z.number().nonnegative().optional(),
+      }),
+    )
+    .default([]),
+  skippedWarmups: z.boolean().default(false),
   activeEntry: text.nullable().default(null),
   extras: z
     .array(
       z.strictObject({
         id: text,
+        name: text.optional(),
+        next: load.optional(),
         targets: z.array(plan.shape.lift.shape.targets.element),
         reps: count,
         equipment: setupSchema,
@@ -170,7 +204,7 @@ const draftSchema = z.strictObject({
 const revisionSchema = draftSchema.extend({
   number: count,
   finished: z.number(),
-  status: z.literal('partial'),
+  status: z.enum(['partial', 'complete']),
   operation: z.strictObject({
     id: text,
     base: z.int().nonnegative(),
@@ -202,6 +236,26 @@ export const squat = {
   step: 2.5,
 }
 const snapshot = z.strictObject({
+  queue: z.array(text).default([]),
+  preferences: z
+    .strictObject({
+      warmups: z.enum(['Use plan', 'Ask each time', 'Off']),
+      rest: z.enum(['Planned', 'Custom', 'Off']),
+      seconds: count,
+    })
+    .default({ warmups: 'Off', rest: 'Planned', seconds: 90 }),
+  skips: z
+    .array(
+      z.strictObject({
+        id: text,
+        name: text,
+        round: count,
+        at: z.number(),
+        zone: text,
+        date: text,
+      }),
+    )
+    .default([]),
   rules: z
     .array(
       z.strictObject({
@@ -225,7 +279,7 @@ const snapshot = z.strictObject({
     .default([]),
   version: z.int().nonnegative().default(0),
   choices: z.array(once).default([]),
-  draft: draftSchema.nullable(),
+  draft: draftSchema.transform(restoreExercises).nullable(),
   revisions: z.array(revisionSchema).default([]),
 })
 export const sampleSchema = snapshot.extend({
@@ -234,6 +288,43 @@ export const sampleSchema = snapshot.extend({
 export type Revision = z.infer<typeof revisionSchema>
 export type Sample = z.infer<typeof sampleSchema>
 export type Draft = z.infer<typeof draftSchema>
+
+function restoreExercises(draft: Draft): Draft {
+  const missing = draft.plan.remaining.filter(
+    (item) => !draft.extras.some((row) => row.id === item.slot),
+  )
+
+  if (!missing.length) return draft
+
+  const entries = missing.map((item) => {
+    const row = item.name === 'Cable Row'
+    const reps = row ? 10 : 8
+    const { targets, equipment } = buildLift(
+      item.slot,
+      item.name,
+      item.kg,
+      reps,
+    )
+    const cable = setupSchema.parse({
+      ...original,
+      role: item.slot,
+      exercise: item.name,
+      attachment: 'parallel',
+      width: 'Close',
+    })
+
+    return {
+      name: item.name,
+      id: item.slot,
+      reps,
+      targets,
+      results: [],
+      equipment: row ? cable : equipment,
+    }
+  })
+
+  return { ...draft, extras: [...draft.extras, ...entries] }
+}
 type Switch = Draft['switches'][number]
 export type SwitchChoice = Pick<Switch, 'to' | 'kg'> &
   (
@@ -282,7 +373,7 @@ export function buildSwitchedDraft(
 }
 
 export function getProfile(setup: Setup, sample?: Sample) {
-  const current = sample?.revisions.at(-1)
+  const current = sample && getLatest(sample, setup.role)
   const configured = sample?.configured.findLast((item) =>
     matches(item.equipment, setup),
   )
@@ -331,7 +422,8 @@ function getConfigured(sample: Sample) {
 export function getPlanned(sample: Sample) {
   const base = getConfigured(sample)
   const { lift } = base
-  const round = (sample.revisions.at(-1)?.plan.round ?? base.round - 1) + 1
+  const position = getPosition(sample)
+  const round = position.round + Number(position.index !== 0)
   const applicable = sample.rules.filter(
     (row) =>
       row.slot === lift.slot && row.group === lift.group && row.round <= round,
@@ -340,7 +432,7 @@ export function getPlanned(sample: Sample) {
     applicable.findLast((row) => row.block === 'Base') ??
     applicable.findLast((row) => !row.block)
 
-  const current = sample.revisions.at(-1)
+  const current = getLatest(sample, lift.slot)
   const useSuggestion =
     current &&
     matches(current.plan.lift.equipment, lift.equipment) &&
@@ -350,6 +442,11 @@ export function getPlanned(sample: Sample) {
 
   return {
     ...base,
+    remaining: base.remaining.map((item) => {
+      const next = current?.extras.find((row) => row.id === item.slot)?.next
+
+      return { ...item, kg: next ?? item.kg }
+    }),
     id: `base:r${round}:upper-a`,
     round,
     lift: { ...lift, suggestion, targets, rule: selected?.rule ?? lift.rule },
@@ -392,7 +489,16 @@ export function getTargets(draft: Draft) {
 }
 
 export function hasOtherSetup({ plan: { lift }, results }: Draft) {
-  return results.some((row) => !matches(row.equipment, lift.equipment))
+  return results.some((row) => {
+    if (row.additional) return false
+
+    const target = lift.targets.find((item) => item.id === row.target)
+
+    return (
+      !matches(row.equipment, lift.equipment) ||
+      Boolean(row.side && row.side.toLowerCase() !== target?.side)
+    )
+  })
 }
 
 export function getThreshold(
@@ -451,14 +557,63 @@ function getSplitReason(lift: typeof upper.lift, targets: typeof lift.targets) {
   return `${getSetAction(true)} ${getSetAction(false)}`
 }
 
-export function buildRevision(draft: Draft, prior?: Revision): Revision {
-  const { plan, results, started } = draft
-  const { lift } = plan
-  const number = (prior?.number ?? 0) + 1
-  const hold = getHoldReason(draft)
-  const complete = lift.targets.every((target) =>
-    results.some((row) => row.target === target.id),
+function getExerciseDraft(draft: Draft, item: Draft['extras'][number]): Draft {
+  const { equipment, targets, results, reps } = item
+  const lift = buildLift(
+    item.id,
+    item.name ?? draft.plan.lift.name,
+    targets[0]?.kg ?? 0,
+    reps,
   )
+
+  return {
+    ...draft,
+    results,
+    extras: [],
+    activeEntry: null,
+    plan: {
+      ...draft.plan,
+      remaining: [],
+      lift: {
+        ...lift,
+        equipment,
+        setup: getLabel(equipment),
+        attachment: getAttachment(equipment),
+        targets,
+      },
+    },
+  }
+}
+
+export function getExercises(revision: Revision) {
+  const others = revision.extras
+    .filter((entry) => entry.name && entry.results.length)
+    .map((entry) => {
+      const draft = getExerciseDraft(revision, entry)
+
+      return {
+        ...revision,
+        ...draft,
+        recommendation: buildRecommendation(draft),
+      }
+    })
+
+  return [revision, ...others]
+}
+
+function isComplete(
+  entry: Pick<Draft['extras'][number], 'results' | 'targets'>,
+) {
+  return entry.targets.every((target) =>
+    entry.results.some((row) => row.target === target.id),
+  )
+}
+
+export function buildRecommendation(draft: Draft): Revision['recommendation'] {
+  const { plan, results } = draft
+  const { lift } = plan
+  const hold = getHoldReason(draft)
+  const complete = isComplete({ targets: lift.targets, results })
   const eligible = complete && !hasOtherSetup(draft)
   const resume =
     lift.adjustment?.policy === 'resume_unadjusted'
@@ -522,12 +677,15 @@ export function buildRevision(draft: Draft, prior?: Revision): Revision {
     lift.groups,
     lift.adjustment,
     lift.targets,
-    results.map(({ target, reps, kg, equipment }) => [
-      target,
-      reps,
-      kg,
-      equipment,
-    ]),
+    results
+      .filter((row) => !row.additional)
+      .map(({ target, reps, kg, equipment, side }) => [
+        target,
+        reps,
+        kg,
+        equipment,
+        side,
+      ]),
   ])
   const evidence = {
     source,
@@ -537,23 +695,35 @@ export function buildRevision(draft: Draft, prior?: Revision): Revision {
     rule: lift.rule.version,
   }
 
+  return { targets, reason, decisions: [], selections: [], evidence }
+}
+
+export function buildRevision(draft: Draft, prior?: Revision): Revision {
+  const { plan, results, started } = draft
+  const number = (prior?.number ?? 0) + 1
+  const complete =
+    isComplete({ targets: plan.lift.targets, results }) &&
+    plan.remaining.every((item) => {
+      const entry = draft.extras.find((row) => row.id === item.slot)
+
+      return entry && isComplete(entry)
+    })
+
   return {
-    extras: draft.extras,
-    activeEntry: draft.activeEntry,
-    switches: draft.switches,
-    plan,
-    results,
-    started,
+    ...draft,
+    ...(draft.zone && draft.date ? {} : getLocalDate(started)),
+    extras: draft.extras.map((item) => {
+      if (!item.name) return item
+
+      const next = buildRecommendation(getExerciseDraft(draft, item)).targets[0]
+        ?.kg
+
+      return { ...item, next }
+    }),
     number,
     finished: prior?.finished ?? Date.now(),
-    status: 'partial',
-    recommendation: {
-      targets,
-      reason,
-      decisions: [],
-      selections: [],
-      evidence,
-    },
+    status: complete ? 'complete' : 'partial',
+    recommendation: buildRecommendation(draft),
     operation: { id: `${plan.id}:${number}`, base: number - 1, state: 'local' },
   }
 }
@@ -569,15 +739,26 @@ export const previous = {
   ],
 }
 
-export function getSummary(results: typeof previous.results) {
+export function getSummary(
+  results: ((typeof previous.results)[number] & { equipment?: Setup })[],
+) {
   const [first] = results
 
   if (!first) return 'No working sets'
 
-  if (results.some((row) => row.kg !== first.kg))
-    return results.map((row) => `${row.kg} kg × ${row.reps}`).join(' / ')
+  const unit = first.equipment?.unit ?? 'kg'
 
-  return `${first.kg} kg × ${results.map((row) => row.reps).join(' / ')}`
+  if (
+    results.some(
+      (row) =>
+        row.kg !== first.kg || row.equipment?.unit !== first.equipment?.unit,
+    )
+  )
+    return results
+      .map((row) => `${row.kg} ${row.equipment?.unit ?? 'kg'} × ${row.reps}`)
+      .join(' / ')
+
+  return `${first.kg} ${unit} × ${results.map((row) => row.reps).join(' / ')}`
 }
 
 export function getSource(lift: typeof upper.lift) {
@@ -585,6 +766,7 @@ export function getSource(lift: typeof upper.lift) {
 }
 
 export function startWorkout(plan: typeof upper, choice?: Adjustment): Draft {
+  const started = Date.now()
   const { lift } = plan
   const previous = lift.targets.map(({ id, kg }) => ({ id, kg }))
   const adjustment =
@@ -598,9 +780,12 @@ export function startWorkout(plan: typeof upper, choice?: Adjustment): Draft {
     kg: adjustment?.kg ?? row.kg,
   }))
 
-  return draftSchema.parse({
-    plan: { ...plan, lift: { ...lift, targets, adjustment } },
-    started: Date.now(),
-    results: [],
-  })
+  return restoreExercises(
+    draftSchema.parse({
+      plan: { ...plan, lift: { ...lift, targets, adjustment } },
+      started,
+      ...getLocalDate(started),
+      results: [],
+    }),
+  )
 }

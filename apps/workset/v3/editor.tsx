@@ -83,10 +83,12 @@ export function Adjust({
 
 function Stepper({
   unit,
+  label = unit,
   initial,
   step,
   max,
 }: {
+  label?: string
   unit: 'kg' | 'reps'
   initial: number
   step: number
@@ -102,26 +104,26 @@ function Stepper({
         <input
           className="w-full rounded-lg text-center text-4xl font-bold invalid:bg-tint focus-visible:outline-action"
           name={unit}
-          aria-label={unit === 'kg' ? 'Weight in kg' : 'Reps'}
+          aria-label={unit === 'kg' ? `Weight in ${label}` : 'Reps'}
           type="number"
           inputMode={unit === 'kg' ? 'decimal' : 'numeric'}
           value={raw}
           required
-          min={unit === 'kg' ? 0.01 : step}
+          min={unit === 'kg' ? 0.01 : 0}
           step={unit === 'kg' ? 0.01 : step}
           max={max}
           onChange={(event) => setRaw(event.target.value)}
         />
 
-        <span className="text-sm text-muted">{unit}</span>
+        <span className="text-sm text-muted">{label}</span>
       </label>
 
       <div className="mt-1 flex justify-center gap-3">
         <button
           type="button"
           className={button}
-          aria-label={`Decrease ${unit}`}
-          disabled={value <= step}
+          aria-label={`Decrease ${label}`}
+          disabled={unit === 'kg' ? value <= step : value < step}
           onClick={() => setRaw(String(value - step))}
         >
           −
@@ -130,7 +132,7 @@ function Stepper({
         <button
           type="button"
           className={button}
-          aria-label={`Increase ${unit}`}
+          aria-label={`Increase ${label}`}
           disabled={max !== undefined && value >= max}
           onClick={() => setRaw(String(value + step))}
         >
@@ -142,6 +144,8 @@ function Stepper({
 }
 
 export function Editor({
+  unit = 'kg',
+  children,
   focusAction,
   kg,
   reps,
@@ -158,8 +162,12 @@ export function Editor({
   action: string
   note?: string
   focusAction?: boolean
-  submit: (kg: number, reps: number) => void
+  children?: React.ReactNode
+  unit?: string
+  submit: (kg: number, reps: number, fields: FormData) => void
 }) {
+  const [label, setLabel] = useState(unit)
+
   return (
     <form
       className="flex grow flex-col gap-3"
@@ -167,16 +175,34 @@ export function Editor({
         event.preventDefault()
         const values = new FormData(event.currentTarget)
 
-        submit(Number(values.get('kg')), Number(values.get('reps')))
+        submit(Number(values.get('kg')), Number(values.get('reps')), values)
       }}
     >
       <div className="grid grid-cols-2 gap-3">
-        <Stepper unit="kg" initial={kg} step={step} max={maxKg} />
+        <Stepper unit="kg" label={label} initial={kg} step={step} max={maxKg} />
 
         <Stepper unit="reps" initial={reps} step={1} />
       </div>
 
       {note && <p className="text-sm text-muted">{note}</p>}
+
+      {children && (
+        <label>
+          Unit
+          <select
+            name="unit"
+            className="ml-2 min-h-11 rounded-xl border border-line px-4"
+            value={label}
+            onChange={(event) => setLabel(event.target.value)}
+          >
+            <option>kg</option>
+
+            <option>lb</option>
+          </select>
+        </label>
+      )}
+
+      {children}
 
       <button
         type="submit"

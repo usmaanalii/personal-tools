@@ -34,6 +34,35 @@ function loads(draft: Draft) {
   return buildRevision(draft).recommendation.targets.map((row) => row.kg)
 }
 
+test('extra work and rest-pause leave the evidence key unchanged while ten matching prescribed partials qualify', () => {
+  const original = workout([9, 10, 10])
+  const lift = { ...original.plan.lift, min: 10, max: 10 }
+  const draft = { ...original, plan: { ...original.plan, lift } }
+  const equipment = { ...lift.equipment, rangeId: 'lengthened' }
+  const partial = {
+    ...draft,
+    plan: { ...draft.plan, lift: { ...lift, equipment } },
+    results: draft.results.map((row) => ({ ...row, reps: 10, equipment })),
+  }
+  const first = draft.results[0]
+
+  if (!first) throw new Error('Expected a first set')
+
+  const extra = {
+    ...draft,
+    results: [
+      ...draft.results.map((row) => ({ ...row, partials: 3, pauseReps: 2 })),
+      { ...first, additional: true, target: 'extra', reps: 12 },
+    ],
+  }
+
+  expect(loads(extra)).toEqual([50, 50, 50])
+  expect(loads(partial)).toEqual([52.5, 52.5, 52.5])
+  expect(buildRevision(extra).recommendation.evidence?.key).toBe(
+    buildRevision(draft).recommendation.evidence?.key,
+  )
+})
+
 test('independent sets earn separately only after every set is logged', () => {
   const rule = { scope: 'Independently' } satisfies Partial<
     Draft['plan']['lift']['rule']

@@ -1,5 +1,40 @@
 import { test, expect, type Page } from '@playwright/test'
 
+test('offline close before Continue restores one partial finish and the following workout', async ({
+  page,
+  context,
+}) => {
+  await page.goto('./')
+  await expect(
+    page.getByRole('main').getByText('Ready offline'),
+  ).toBeInViewport({ ratio: 1 })
+  const tap = (name: string) =>
+    page.getByRole('button', { name, exact: true }).click()
+  await tap('Start workout')
+  await tap('Bench Press')
+  await expect(page.getByRole('heading', { name: 'Bench Press' })).toBeVisible()
+  await tap('Log set 1')
+  await expect(page.getByText('1 logged')).toBeVisible()
+  await context.setOffline(true)
+  await page.reload()
+  await expect(page.getByRole('heading', { name: 'Bench Press' })).toBeVisible()
+  await tap('Finish')
+  await tap('Save & finish')
+  await expect(
+    page.getByRole('heading', { name: 'Upper A saved' }),
+  ).toBeVisible()
+
+  await page.close()
+  const reopened = await context.newPage()
+  await reopened.goto('./')
+
+  await expect(reopened.getByRole('heading', { name: 'Lower A' })).toBeVisible()
+  await reopened.getByRole('button', { name: 'History' }).click()
+  await expect(
+    reopened.getByRole('button', { name: 'R5 · Upper A · Partial' }),
+  ).toHaveCount(1)
+})
+
 test('the active set and its log action fit together on a short phone after a drop', async ({
   page,
 }) => {
@@ -67,6 +102,10 @@ test('reload after a one-set switch restores the original tower on the logged an
   await tap('Switch')
   await tap('Machine')
   await tap('Tower 1')
+  await expect(page.getByLabel('Work kg', { exact: true })).toHaveValue('40')
+  await expect(page.getByRole('button', { name: 'Continue' })).toBeInViewport({
+    ratio: 1,
+  })
   await tap('Continue')
   await tap('This set only')
   await expect(page.getByLabel('Weight in kg')).toHaveValue('40')

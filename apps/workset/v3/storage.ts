@@ -52,18 +52,12 @@ export async function openSample() {
           return
         }
 
-        const { draft, revisions, choices, version, configured, rules } =
-          candidate
+        const { conflicts: priorConflicts, ...copy } = candidate
         const conflicts = [
           ...saved.conflicts,
           {
             id: crypto.randomUUID(),
-            draft,
-            revisions,
-            choices,
-            version,
-            configured,
-            rules,
+            ...copy,
           },
         ]
         store.put({ ...saved, conflicts }, 'sample')

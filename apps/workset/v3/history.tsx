@@ -1,7 +1,9 @@
 import { Fragment, useState } from 'react'
+import { getSessions, getOrder } from './rounds.ts'
 import { duration } from '../rest.ts'
 import {
   buildRevision,
+  getScheme,
   getSummary,
   previous,
   type Revision,
@@ -9,6 +11,7 @@ import {
   type Draft,
 } from './plan.ts'
 import { Editor } from './editor.tsx'
+import { Details, getTotals } from './details.tsx'
 import { ReviewTargets } from './review.tsx'
 import { getOptions } from './weights.ts'
 import { Row, focusElement } from './controls.tsx'
@@ -20,9 +23,15 @@ export function History({
   open,
 }: {
   sample: Sample
-  open: () => void
+  open: (id: string) => void
 }) {
-  const current = sample.revisions.at(-1)
+  const entries = [
+    ...getSessions(sample).map((row) => ({ ...row.plan, row })),
+    ...sample.skips,
+  ]
+  const rounds = Array.from(new Set(entries.map((item) => item.round))).sort(
+    (a, b) => b - a,
+  )
   const [expanded, expand] = useState(false)
 
   return (
@@ -45,7 +54,8 @@ export function History({
             {copy.results.flatMap((row) =>
               row.drops.map((drop) => (
                 <p key={drop.at}>
-                  Drop · {drop.kg} kg × {drop.reps}
+                  Drop · {drop.kg} {drop.equipment?.unit ?? row.equipment.unit}{' '}
+                  × {drop.reps}
                 </p>
               )),
             )}
@@ -53,13 +63,44 @@ export function History({
         )
       })}
 
-      {current && (
-        <Row
-          title={`R${current.plan.round} · ${current.plan.name} · Partial`}
-          note={`${current.plan.lift.name} · ${getSummary(current.results)}`}
-          onClick={open}
-        />
-      )}
+      {rounds.map((round) => (
+        <section key={round}>
+          <h2 className="mt-3 font-semibold">Base · Round {round}</h2>
+
+          {entries
+            .filter((item) => item.round === round)
+            .sort((a, b) => getOrder(a.name) - getOrder(b.name))
+            .map((item) => {
+              const title = `R${round} · ${item.name}`
+
+              if (!('row' in item))
+                return (
+                  <Row
+                    key={item.id}
+                    title={`${title} · Skipped`}
+                    note={item.date}
+                  />
+                )
+
+              return (
+                <div key={item.id}>
+                  <time className="text-sm text-muted">{item.row.date}</time>
+
+                  <Row
+                    title={
+                      title +
+                      (item.row.status === 'complete'
+                        ? ' · Complete'
+                        : ' · Partial')
+                    }
+                    note={`${item.lift.name} · ${getSummary(item.row.results)}`}
+                    onClick={() => open(item.id)}
+                  />
+                </div>
+              )
+            })}
+        </section>
+      ))}
 
       <Row
         title={`R${previous.round} · ${previous.name}`}
@@ -92,24 +133,68 @@ export function History({
   )
 }
 
-export function SeparateExercises({ extras }: Pick<Draft, 'extras'>) {
+export function SeparateExercises({
+  extras,
+  skipped,
+  finished = false,
+}: Pick<Draft, 'extras' | 'skipped'> & { finished?: boolean }) {
   return extras.map((extra) => (
     <section key={extra.id} className="space-y-2 border-y border-line py-3">
       <h2 className="font-bold">
-        Separate exercise · {getDescription(extra.equipment)}
+        {extra.name ?? `Separate exercise · ${getDescription(extra.equipment)}`}
       </h2>
 
-      <p>{getSummary(extra.results)}</p>
+      <p>
+        {extra.results.length
+          ? getSummary(extra.results)
+          : 'Not started · Keep target'}
+      </p>
 
-      {extra.results.map((row, index) => (
+      {extra.name && (
+        <p>
+          Target · {extra.targets.length} ×{' '}
+          {extra.reps === 8 ? '6–8' : extra.reps} · {extra.targets[0]?.kg} kg
+        </p>
+      )}
+
+      {finished && extra.results.length > 0 && (
+        <Stats results={extra.results} />
+      )}
+
+      {extra.targets.map((target, index) => {
+        if (extra.results.some((row) => row.target === target.id)) return null
+
+        if (!extra.results.length && !skipped.includes(target.id)) return null
+
+        return (
+          <p key={target.id}>
+            Set {index + 1} ·{' '}
+            {skipped.includes(target.id) ? 'Skipped' : 'Not logged'}
+          </p>
+        )
+      })}
+
+      {extra.results.map((row) => (
         <div key={row.target} className="text-sm text-muted">
+          <Details row={row} />
+
           <p>
-            Set {index + 1} · {getDescription(row.equipment)}
+            {getSummary([row])}
+
+            {row.rest !== undefined && ` · Rest ${duration(row.rest)}`}
+          </p>
+
+          <p>
+            {row.additional
+              ? 'Additional set'
+              : `Set ${extra.targets.findIndex((target) => target.id === row.target) + 1}`}{' '}
+            · {getDescription(row.equipment)}
           </p>
 
           {row.drops.map((drop, i) => (
             <p key={drop.at}>
-              Drop {i + 1} · {drop.kg} kg × {drop.reps}
+              Drop {i + 1} · {drop.kg}{' '}
+              {drop.equipment?.unit ?? row.equipment.unit} × {drop.reps}
             </p>
           ))}
         </div>
@@ -120,9 +205,6 @@ export function SeparateExercises({ extras }: Pick<Draft, 'extras'>) {
 
 function Totals({ revision }: { revision: Revision }) {
   const { results } = revision
-  const total = results
-    .flatMap((row) => [row, ...row.drops])
-    .reduce((sum, row) => sum + row.reps, 0)
 
   return (
     <>
@@ -130,9 +212,38 @@ function Totals({ revision }: { revision: Revision }) {
         Revision {revision.number} · {getSummary(results)}
       </strong>
 
+      <Stats results={results} />
+    </>
+  )
+}
+
+function Stats({ results }: Pick<Draft, 'results'>) {
+  const { total, groups } = getTotals(results)
+
+  return (
+    <>
       <p className="text-sm text-muted">
-        {results.length} working sets · {total} total reps
+        {results.length} working {results.length === 1 ? 'set' : 'sets'} ·{' '}
+        {total} total reps
       </p>
+
+      {groups.map(({ key, volume, heaviest, label }) => {
+        const unit = groups.length > 1 ? key : label
+
+        return (
+          <div key={key}>
+            <p>
+              Volume · {volume} {unit}
+            </p>
+
+            {!!heaviest && (
+              <p>
+                Heaviest · {heaviest} {unit}
+              </p>
+            )}
+          </div>
+        )
+      })}
     </>
   )
 }
@@ -228,6 +339,7 @@ export function Evidence({
 
         <Editor
           action="Save & recalculate"
+          unit={selected.equipment.unit}
           kg={selected.kg}
           step={stations[selected.equipment.station].step}
           reps={selected.reps}
@@ -247,7 +359,24 @@ export function Evidence({
       </strong>
 
       <div className="rounded-2xl bg-soft p-4">
+        <p>Target · {getScheme(lift)}</p>
+
+        {current.switches.map((change) => (
+          <p key={change.targets.join(',') + change.scope + change.to.station}>
+            {change.scope} · {stations[change.from.station].name} →{' '}
+            {stations[change.to.station].name} · {change.kg} kg
+          </p>
+        ))}
+
         <Totals revision={current} />
+
+        {current.skippedWarmups && <p>Warm-up skipped</p>}
+
+        {current.warmups.map((row, index) => (
+          <p key={row.at}>
+            Warm-up {index + 1} · {row.kg} kg × {row.reps}
+          </p>
+        ))}
       </div>
 
       <Why current={current} />
@@ -277,21 +406,40 @@ export function Evidence({
           </div>
         ))}
 
-      <SeparateExercises extras={current.extras} />
+      <SeparateExercises
+        finished
+        skipped={current.skipped}
+        extras={current.extras.filter((row) => !row.name)}
+      />
 
       <h2 className="text-lg font-bold">Working sets</h2>
 
       <div>
-        {lift.targets.map((target, index) => {
+        {[
+          ...lift.targets,
+          ...results
+            .filter((row) => row.additional)
+            .map((row) => ({ id: row.target })),
+        ].map((target, index) => {
           const row = results.find((result) => result.target === target.id)
 
-          if (!row) return null
+          if (!row)
+            return (
+              <p key={target.id}>
+                Set {index + 1} ·{' '}
+                {current.skipped.includes(target.id) ? 'Skipped' : 'Not logged'}
+              </p>
+            )
 
           const rest =
             row.rest === undefined ? '' : ` · Rest ${duration(row.rest)}`
 
           return (
             <Fragment key={target.id}>
+              {row.additional && <p>Additional set</p>}
+
+              <Details row={row} />
+
               <Row
                 restoreFocus={returnTo === row.target}
                 title={`Set ${index + 1}`}
@@ -307,7 +455,8 @@ export function Evidence({
                   key={drop.at}
                   className="border-b border-line py-2 pl-5 text-sm"
                 >
-                  Drop {i + 1} · {drop.kg} kg × {drop.reps}
+                  Drop {i + 1} · {drop.kg}{' '}
+                  {drop.equipment?.unit ?? row.equipment.unit} × {drop.reps}
                 </p>
               ))}
             </Fragment>

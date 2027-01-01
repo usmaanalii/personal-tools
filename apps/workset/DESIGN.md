@@ -6,6 +6,8 @@ Follow the [approved mobile v3 walkthrough](https://github.com/usmaanalii/person
 
 Use the same setup editor in Plan and the logger. Plan saves the recurring setup. During a workout, **Continue** opens the scope choices for a change. The approved setup and switch screens keep machine and attachment choices behind rows, with width and palm direction visible together. A fixed handle explains its grip. Label every row in a mixed exercise so the active machine cannot be mistaken for the machine used earlier. Return focus to **Switch** on cancellation and to the log action after applying a change.
 
+Today shows the next unresolved position. Settings changes future workouts. Resume later keeps the current workout and timer intact. Keep one logging action beside the active inputs, show confirmed results in their planned positions and open the detailed editor from a logged row. History groups sessions by round. Progress shows a rep change only for matched sets at the same weight. Load changes retain rep context and mixed results use individual rows.
+
 ## Original logger decisions
 
 The initial concepts explored starting with a workout, a training ledger and a movement library. The owner prioritised logging at the gym and a phone-first layout. Workset opens the logger on every screen. Prefill offers scheduled sessions, templates and recent history. Collapse an exercise to see the rest of the workout, or keep it open for quick set entry.
