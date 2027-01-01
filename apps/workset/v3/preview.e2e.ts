@@ -142,3 +142,37 @@ test('a stale tab keeps its correction for review alongside the saved revision a
     other.getByRole('button', { name: /R5 · Upper A/ }),
   ).toHaveAccessibleDescription('Lat Pulldown · 50 kg × 8 / 8 / 7')
 })
+
+test('independent weights survive reload from the logger through the saved round', async ({
+  page,
+}) => {
+  const tap = (name: string) =>
+    page.getByRole('button', { name, exact: true }).click()
+  await page.goto('./')
+  await tap('Lat Pulldown')
+  await tap('Progression')
+  await page.getByLabel('Progress sets').selectOption('Independently')
+  await tap('Done')
+  await tap('Today')
+  await tap('Start workout')
+  await tap('Log set 1')
+  await tap('Log set 2')
+  await tap('Decrease reps')
+  await tap('Log set 3')
+  await expect(page.getByText('50 kg × 7', { exact: true })).toBeVisible()
+
+  await page.reload()
+
+  await expect(page.getByText('Round 6 · 52.5 / 52.5 / 50 kg')).toBeVisible({
+    timeout: 2000,
+  })
+  await tap('Finish')
+  await tap('Save & finish')
+  await expect(
+    page.getByRole('heading', { name: 'Upper A saved' }),
+  ).toBeVisible()
+  await page.reload()
+  await expect(
+    page.getByText('Round 6 · Lat Pulldown · 52.5 / 52.5 / 50 kg'),
+  ).toBeVisible()
+})

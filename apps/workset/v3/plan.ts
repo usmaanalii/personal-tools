@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { selection, getEquipmentStep } from './weights.ts'
 import {
   original,
   setupSchema,
@@ -12,6 +13,29 @@ import {
 const text = z.string().min(1)
 const load = z.number().positive()
 const count = z.int().positive()
+const once = z.strictObject({
+  cancelled: z.boolean().optional(),
+  previous: z.array(z.strictObject({ id: text, kg: load })).optional(),
+  selection: selection.optional(),
+  revision: count.optional(),
+  reason: text.optional(),
+  unit: z.literal('kg').optional(),
+  affected: z.array(text).optional(),
+  original: load,
+  kg: load,
+  slot: text,
+  source: text,
+  policy: z.enum(['resume_unadjusted', 'recalculate_from_actual']),
+})
+const ruleSchema = z.strictObject({
+  increment: z.enum(['Fixed weight', 'Equipment step']).optional(),
+  sides: z.enum(['Shared', 'Independent']).optional(),
+  version: count,
+  method: z.enum(['Double progression', 'Fixed', 'Linear']),
+  threshold: z.int().nonnegative().optional(),
+  scope: z.enum(['Together', 'Independently']),
+  step: load,
+})
 const plan = z.strictObject({
   id: text,
   name: text,
@@ -22,6 +46,8 @@ const plan = z.strictObject({
     z.strictObject({ slot: text, name: text, scheme: text, kg: load }),
   ),
   lift: z.strictObject({
+    adjustment: once.optional(),
+    suggestion: text.optional(),
     equipment: setupSchema.default(original),
     slot: text,
     prescription: text,
@@ -29,17 +55,25 @@ const plan = z.strictObject({
     setup: text,
     attachment: text,
     group: text,
-    rule: z.strictObject({
-      version: count,
-      method: z.literal('Double progression'),
-      scope: z.literal('Together'),
-      step: load,
-    }),
+    rule: ruleSchema,
+    groups: z
+      .array(
+        z.strictObject({ id: text, rule: ruleSchema, min: count, max: count }),
+      )
+      .optional(),
     min: count,
     max: count,
     targets: z
-      .array(z.strictObject({ id: text, side: z.literal('both'), kg: load }))
-      .length(3),
+      .array(
+        z.strictObject({
+          id: text,
+          group: text.optional(),
+          pair: text.optional(),
+          side: z.enum(['both', 'left', 'right']),
+          kg: load,
+        }),
+      )
+      .min(1),
   }),
 })
 
@@ -76,7 +110,7 @@ export const upper = plan.parse({
 })
 
 export function getScheme(lift: typeof upper.lift) {
-  return `${lift.targets.length} × ${lift.min}–${lift.max} · ${lift.targets[0]?.kg} kg`
+  return `${lift.targets.length} × ${lift.min}–${lift.max} · ${getLoads(lift.targets)}`
 }
 
 export function getRule(lift: typeof upper.lift) {
@@ -143,18 +177,24 @@ const revisionSchema = draftSchema.extend({
     state: z.literal('local'),
   }),
   recommendation: z.strictObject({
+    evidence: z
+      .strictObject({
+        algorithm: count,
+        source: text,
+        inventory: count,
+        rule: count,
+        key: text,
+      })
+      .optional(),
+    selections: z.array(selection).default([]),
+    decisions: z
+      .array(z.strictObject({ id: text, kg: load, reason: text }))
+      .default([]),
     targets: plan.shape.lift.shape.targets,
     reason: text,
   }),
 })
-const adjustment = z.strictObject({
-  slot: text,
-  source: text,
-  original: load,
-  kg: load,
-  policy: z.enum(['resume_unadjusted', 'recalculate_from_actual']),
-})
-export type Adjustment = z.infer<typeof adjustment>
+export type Adjustment = z.infer<typeof once>
 export const squat = {
   slot: 'lower-a:squat',
   kg: 100,
@@ -162,6 +202,17 @@ export const squat = {
   step: 2.5,
 }
 const snapshot = z.strictObject({
+  rules: z
+    .array(
+      z.strictObject({
+        slot: text,
+        group: text,
+        block: text.optional(),
+        round: count,
+        rule: plan.shape.lift.shape.rule,
+      }),
+    )
+    .default([]),
   configured: z
     .array(
       z.strictObject({
@@ -173,7 +224,7 @@ const snapshot = z.strictObject({
     )
     .default([]),
   version: z.int().nonnegative().default(0),
-  choices: z.array(adjustment).default([]),
+  choices: z.array(once).default([]),
   draft: draftSchema.nullable(),
   revisions: z.array(revisionSchema).default([]),
 })
@@ -257,7 +308,7 @@ export function getProfile(setup: Setup, sample?: Sample) {
   }
 }
 
-export function getPlanned(sample: Sample) {
+function getConfigured(sample: Sample) {
   const saved = sample.configured.at(-1)
 
   if (!saved) return upper
@@ -275,6 +326,40 @@ export function getPlanned(sample: Sample) {
       targets: upper.lift.targets.map((target) => ({ ...target, kg })),
     },
   }
+}
+
+export function getPlanned(sample: Sample) {
+  const base = getConfigured(sample)
+  const { lift } = base
+  const round = (sample.revisions.at(-1)?.plan.round ?? base.round - 1) + 1
+  const applicable = sample.rules.filter(
+    (row) =>
+      row.slot === lift.slot && row.group === lift.group && row.round <= round,
+  )
+  const selected =
+    applicable.findLast((row) => row.block === 'Base') ??
+    applicable.findLast((row) => !row.block)
+
+  const current = sample.revisions.at(-1)
+  const useSuggestion =
+    current &&
+    matches(current.plan.lift.equipment, lift.equipment) &&
+    sample.configured.at(-1)?.after !== current.operation.id
+  const targets = useSuggestion ? current.recommendation.targets : lift.targets
+  const suggestion = useSuggestion ? current.operation.id : undefined
+
+  return {
+    ...base,
+    id: `base:r${round}:upper-a`,
+    round,
+    lift: { ...lift, suggestion, targets, rule: selected?.rule ?? lift.rule },
+  }
+}
+
+export function getLoads(targets: typeof upper.lift.targets) {
+  const weights = targets.map((row) => row.kg)
+
+  return `${new Set(weights).size === 1 ? weights[0] : weights.join(' / ')} kg`
 }
 
 export function getEntry(draft: Draft) {
@@ -310,6 +395,14 @@ export function hasOtherSetup({ plan: { lift }, results }: Draft) {
   return results.some((row) => !matches(row.equipment, lift.equipment))
 }
 
+export function getThreshold(
+  lift: Pick<typeof upper.lift, 'rule' | 'min' | 'max'>,
+) {
+  if (lift.rule.method === 'Linear') return lift.rule.threshold ?? lift.min
+
+  return lift.max
+}
+
 function getHoldReason(draft: Draft) {
   const {
     plan: { lift },
@@ -318,6 +411,10 @@ function getHoldReason(draft: Draft) {
 
   if (hasOtherSetup(draft))
     return 'Hold · Different setups used. Only planned setups qualify.'
+
+  if (lift.rule.method === 'Fixed') return 'Hold · Fixed load.'
+
+  const threshold = getThreshold(lift)
 
   return lift.targets
     .map((target, index) => {
@@ -328,12 +425,30 @@ function getHoldReason(draft: Draft) {
 
       if (result.kg < target.kg) return `${set} was below ${target.kg} kg.`
 
-      if (result.reps < lift.max)
-        return `${set} missed the target of ${lift.max} reps.`
+      if (result.reps < threshold)
+        return `${set} missed the target of ${threshold} reps.`
 
       return undefined
     })
     .find((reason) => reason !== undefined)
+}
+
+function getSplitReason(lift: typeof upper.lift, targets: typeof lift.targets) {
+  const changes = lift.targets.map((row) =>
+    targets.some((next) => row.id === next.id && next.kg > row.kg),
+  )
+
+  if (!changes.includes(true) || !changes.includes(false)) return undefined
+
+  function getSetAction(increase: boolean) {
+    const numbers = changes.flatMap((changed, index) =>
+      changed === increase ? [index + 1] : [],
+    )
+
+    return `${increase ? 'Increase' : 'Hold'} ${numbers.length === 1 ? 'set' : 'sets'} ${numbers.join(', ')}.`
+  }
+
+  return `${getSetAction(true)} ${getSetAction(false)}`
 }
 
 export function buildRevision(draft: Draft, prior?: Revision): Revision {
@@ -341,13 +456,86 @@ export function buildRevision(draft: Draft, prior?: Revision): Revision {
   const { lift } = plan
   const number = (prior?.number ?? 0) + 1
   const hold = getHoldReason(draft)
-  const increment = hold ? 0 : lift.rule.step
-  const targets = lift.targets.map((target) => ({
-    ...target,
-    kg: target.kg + increment,
-  }))
-  const reason =
-    hold ?? `All sets reached ${lift.max} reps at the prescribed load.`
+  const complete = lift.targets.every((target) =>
+    results.some((row) => row.target === target.id),
+  )
+  const eligible = complete && !hasOtherSetup(draft)
+  const resume =
+    lift.adjustment?.policy === 'resume_unadjusted'
+      ? lift.adjustment.original
+      : undefined
+  const targets = lift.targets.map((target) => {
+    if (resume)
+      return {
+        ...target,
+        kg:
+          lift.adjustment?.previous?.find((item) => item.id === target.id)
+            ?.kg ?? resume,
+      }
+
+    const group = lift.groups?.find((item) => item.id === target.group) ?? lift
+    const { rule } = group
+    const peers = lift.targets.filter(
+      (row) =>
+        row.group === target.group &&
+        (rule.sides !== 'Independent' || row.side === target.side) &&
+        (rule.scope === 'Together' ||
+          (row.pair ?? row.id) === (target.pair ?? target.id)),
+    )
+    const earned =
+      eligible &&
+      rule.method !== 'Fixed' &&
+      peers.every((peer) =>
+        results.some(
+          (row) =>
+            row.target === peer.id &&
+            row.kg >= peer.kg &&
+            row.reps >= getThreshold(group),
+        ),
+      )
+
+    if (!earned) return target
+
+    const kg =
+      rule.increment === 'Equipment step'
+        ? getEquipmentStep(lift.equipment, target.kg)
+        : Number((target.kg + rule.step).toFixed(6))
+
+    return { ...target, kg }
+  })
+  const threshold = getThreshold(lift)
+  const success = threshold
+    ? `All sets reached ${threshold} reps at the prescribed load.`
+    : 'All sets completed at the prescribed load. No rep minimum.'
+  const outcome = getSplitReason(lift, targets) ?? hold ?? success
+  const prefix = lift.adjustment
+    ? `Recalculated from ${lift.adjustment.kg} kg. `
+    : ''
+  const reason = resume
+    ? `Resume ${getLoads(targets)} after a one-off adjustment.`
+    : prefix + outcome
+  const source = lift.suggestion ?? lift.prescription
+  const key = JSON.stringify([
+    plan.id,
+    source,
+    lift.rule,
+    lift.groups,
+    lift.adjustment,
+    lift.targets,
+    results.map(({ target, reps, kg, equipment }) => [
+      target,
+      reps,
+      kg,
+      equipment,
+    ]),
+  ])
+  const evidence = {
+    source,
+    key,
+    algorithm: 1,
+    inventory: 1,
+    rule: lift.rule.version,
+  }
 
   return {
     extras: draft.extras,
@@ -359,7 +547,13 @@ export function buildRevision(draft: Draft, prior?: Revision): Revision {
     number,
     finished: prior?.finished ?? Date.now(),
     status: 'partial',
-    recommendation: { targets, reason },
+    recommendation: {
+      targets,
+      reason,
+      decisions: [],
+      selections: [],
+      evidence,
+    },
     operation: { id: `${plan.id}:${number}`, base: number - 1, state: 'local' },
   }
 }
@@ -386,6 +580,27 @@ export function getSummary(results: typeof previous.results) {
   return `${first.kg} kg × ${results.map((row) => row.reps).join(' / ')}`
 }
 
-export function startWorkout(plan: typeof upper): Draft {
-  return draftSchema.parse({ plan, started: Date.now(), results: [] })
+export function getSource(lift: typeof upper.lift) {
+  return `${lift.suggestion ?? lift.prescription}:${lift.rule.version}`
+}
+
+export function startWorkout(plan: typeof upper, choice?: Adjustment): Draft {
+  const { lift } = plan
+  const previous = lift.targets.map(({ id, kg }) => ({ id, kg }))
+  const adjustment =
+    choice?.source === getSource(lift) &&
+    choice.slot === lift.slot &&
+    !choice.cancelled
+      ? { ...choice, previous }
+      : undefined
+  const targets = lift.targets.map((row) => ({
+    ...row,
+    kg: adjustment?.kg ?? row.kg,
+  }))
+
+  return draftSchema.parse({
+    plan: { ...plan, lift: { ...lift, targets, adjustment } },
+    started: Date.now(),
+    results: [],
+  })
 }

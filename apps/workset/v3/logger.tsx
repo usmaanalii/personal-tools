@@ -5,6 +5,8 @@ import {
   type Sample,
   type SwitchChoice,
   buildSwitchedDraft,
+  buildRevision,
+  getLoads,
   getEntry,
   getProfile,
   getSummary,
@@ -344,7 +346,6 @@ export function Logger({
             <Editor
               key={`${active.id}:${draft.switches.length}`}
               kg={active.kg}
-              maxKg={active.kg}
               step={stations[equipment.station].step}
               reps={entry.reps ?? lift.max}
               action={`Log set ${number}`}
@@ -352,6 +353,13 @@ export function Logger({
               submit={logSet}
               note={prior ? `Last time · ${prior}` : ''}
             />
+          )}
+
+          {!active && !dropping && !entry.id && (
+            <p className="rounded-xl bg-tint p-3 font-bold text-action">
+              Round {plan.round + 1} ·{' '}
+              {getLoads(buildRevision(draft).recommendation.targets)}
+            </p>
           )}
 
           {!active && !dropping && (

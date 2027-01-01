@@ -10,7 +10,11 @@ The [v3 sample](README.md#mobile-v3-sample) has a separate IndexedDB database. A
 
 Plan saves a new prescription with each confirmed setup. Starting freezes the prescription and the planned target IDs. Each switch stores its scope, affected IDs, original setup, chosen setup and work weight. The last switch affecting a target determines its pending setup. Each confirmed result keeps the equipment used. Separate exercises have their own targets and results. They cannot complete the planned group.
 
-The sample matches the physical station, exercise, role and variation independently of display names and fit cues. The Lat Pulldown editor offers the three sample stations and compatible grips from the walkthrough. Other exercise identities are covered by matching tests. The unresolved example in History is fictional. It supplies no load. The sample uses fixed station increments for entry. Irregular stack positions, supplementary plates and confirmation of feasible recommendations belong to step 3.
+The sample matches the physical station, exercise, role and variation independently of display names and fit cues. The Lat Pulldown editor offers the three sample stations and compatible grips from the walkthrough. Other exercise identities are covered by matching tests. The unresolved example in History is fictional. It supplies no load.
+
+The synthetic inventory uses the station steps with two exceptions. Cable 4 jumps from 30 to 37.5 kg. Tower 1 accepts an occasional 2.5 kg plate on its 5 kg stack. Review stores the calculated target, selected stack, addition and affected set IDs separately. The sample has no gym inventory editor.
+
+Plan versions the block override and cycle default. Start freezes the effective rule, the original targets and any valid one-off choice. Review applies the missing-set gate before calculating increases. Corrections keep previous revisions and ask again about higher results. The interactive example uses one bilateral group in kg. Tests also exercise multiple groups, separate sides, ordered bands, assistance, unknown labels and pound-based inventory.
 
 ## Archive ownership and access
 

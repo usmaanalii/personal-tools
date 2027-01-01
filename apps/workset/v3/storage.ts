@@ -52,7 +52,8 @@ export async function openSample() {
           return
         }
 
-        const { draft, revisions, choices, version, configured } = candidate
+        const { draft, revisions, choices, version, configured, rules } =
+          candidate
         const conflicts = [
           ...saved.conflicts,
           {
@@ -62,6 +63,7 @@ export async function openSample() {
             choices,
             version,
             configured,
+            rules,
           },
         ]
         store.put({ ...saved, conflicts }, 'sample')

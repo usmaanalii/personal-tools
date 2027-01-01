@@ -3,6 +3,7 @@ import {
   previous,
   getSummary,
   getRule,
+  getLoads,
   hasOtherSetup,
   type Revision,
 } from './plan.ts'
@@ -31,7 +32,7 @@ export function Why({ current }: { current: Revision }) {
         </button>
 
         <span id={loadId} className="text-action">
-          {next?.kg} kg
+          {getLoads(recommendation.targets)}
         </span>
       </div>
 
@@ -45,11 +46,36 @@ export function Why({ current }: { current: Revision }) {
 
           <p>{recommendation.reason}</p>
 
-          {first && next && next.kg > first.kg && (
-            <strong>
-              {first.kg} + {lift.rule.step} = {next.kg} kg
-            </strong>
+          {lift.adjustment && (
+            <p>
+              Adjusted once · {lift.adjustment.original} → {lift.adjustment.kg}{' '}
+              kg · {lift.adjustment.reason}
+            </p>
           )}
+
+          {recommendation.selections.map((item) => (
+            <p key={item.calculated}>
+              {item.addition
+                ? `${item.stack} kg stack + ${item.addition} kg plate`
+                : `Calculated ${item.calculated} kg · Selected ${item.stack} kg`}
+            </p>
+          ))}
+
+          {recommendation.decisions.map((row) => (
+            <p key={row.id}>
+              Set {lift.targets.findIndex((item) => item.id === row.id) + 1} ·{' '}
+              {row.reason}
+            </p>
+          ))}
+
+          {first &&
+            next &&
+            next.kg === first.kg + lift.rule.step &&
+            !recommendation.decisions.length && (
+              <strong>
+                {first.kg} + {lift.rule.step} = {next.kg} kg
+              </strong>
+            )}
 
           <ol aria-label="Next working sets">
             {recommendation.targets.map((target, index) => (

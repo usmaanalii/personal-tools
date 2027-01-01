@@ -1,4 +1,4 @@
-# Workset handoff · 31 December 2026
+# Workset handoff · 1 January 2027
 
 ## Resume v3 on draft #347
 
@@ -10,7 +10,9 @@ Continue on `feat/274-workset-v3` in the separate `workset-v3` worktree. Check t
 
 **Step 2 · equipment and variations.** Local checkpoint on top of [f8c09e5](https://github.com/usmaanalii/personal-tools/commit/f8c09e51ce2765abd55c7c1c78d17f9473218c22). The synthetic Lat Pulldown editor covers three stations, compatible attachments, independent grip settings, work weight and a setup cue. The logger records scoped switches and separate exercises. See [equipment checks](README.md#check-equipment-and-variations) and [matching and storage](DATA.md#equipment-in-the-v3-sample). The original step 1 checklist was marked complete by the tester. Step 2 needs its own phone and screen-reader check.
 
-**Next.** Confirm publication approval and compare the deployed revision with the worktree before reporting step 2 on #347. Check the protected preview in an authenticated browser. The local release checker expects a PR targeting main, while #347 targets #274. Preserve the stack. After review, step 3 covers progression choices, available loads and adjustments. Steps 4–5 cover complete logging and recovery, blocks and Freestyle. Steps 6–7 require a reviewed storage design, two-client migration and recovery rehearsal, then separate release approval. Never send this synthetic subset to the current save function.
+**Step 3 · progression and adjustments.** Local work builds on the published Step 2 revision `c601b4fe62e25e0077a794dd65bb1d7e1982cd21`. See [manual checks](README.md#check-progression-and-adjustments) and [sample scope](DATA.md#equipment-in-the-v3-sample). The local production build passed 115 Workset tests, strict TypeScript and seven Chromium journeys. Physical phone and spoken announcements remain open. The sample still ends at Lower A with a preview of the following Upper A.
+
+**Next.** Obtain approval before committing and pushing Step 3 to #347. Compare the protected preview against the pushed revision before updating the tracker. The local release checker expects a PR targeting main, while #347 targets #274. Preserve the stack. Before merging, reconcile the published Quran Reader header from #350 and recheck Pages. Steps 4–5 cover complete logging and recovery, blocks and Freestyle. Steps 6–7 require a reviewed storage design, two-client migration and recovery rehearsal, then separate release approval. Never send this synthetic subset to the current save function.
 
 **Recovery.** If another tab saved first, reload and check History for the copy marked **For review**. Reconciliation is manual. Keep the browser profile open while reviewing. The sample has no cloud queue, cross-device restore or production account access. Keep the parent settings and redirect unchanged. Leave the private Site alone.
 

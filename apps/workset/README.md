@@ -43,6 +43,18 @@ Use the v3 build containing **Switch**. If the button is missing after **Start w
 
 **Cleanup.** Close the private session to discard its sample.
 
+### Check progression and adjustments
+
+Start at `/workset/` on the v3 build with **Adjust once** on Today. Use a fresh private session for each check with browser storage enabled. Confirm **Sample data · Local only**, Upper A and warm-ups off. Stop if Workset asks for an account or an import.
+
+1. **Independent sets.** Choose Plan → Base → Upper A → Lat Pulldown → Progression. Set Progress sets to Independently → Done → Today → Start workout. Log sets 1 and 2 at 50 kg × 8. Decrease reps once and log set 3. Wait for the round 6 weights, reload and check 52.5 / 52.5 / 50 kg. Finish → Save & finish → Progress → Why this load? identifies the sets that increase.
+2. **Missing set.** Repeat the first check and tap Finish after set 2. Save & finish. Expect all three weights to hold at 50 kg.
+3. **Higher result.** Start workout → Increase kg once → Log set 1. Log the two remaining sets at 50 kg × 8. Finish → Progress from my result → Save & finish. Check 55 / 52.5 / 52.5 kg. A second heavier set also gives the All heavier sets option.
+4. **Plate confirmation.** Choose Lat Pulldown → Setup → Machine → Tower 1 → Use setup → Today. Start workout, log three 40 kg × 8 sets and finish. Check for 40 kg, 45 kg and Use 42.5 kg. Choose the last option. Save & finish → Progress → Why this load? shows a 40 kg stack and 2.5 kg plate.
+5. **Adjust once.** Choose Lat Pulldown → Setup. Set Work kg to 87.5 → Use setup → Today → Adjust once → Decrease kg once → Resume 87.5 kg → Save adjustment. Start workout, log 85 kg × 8 / 8 / 7 and finish. Save & finish shows 87.5 kg. Repeat with Recalculate from this workout to get 85 kg. With three eights, both policies give 87.5 kg.
+
+On a phone, repeat with VoiceOver or TalkBack. Check the selected rule, proposed loads and the decision required before saving. Close the private session to discard the sample.
+
 ## Log a workout
 
 1. Open **Log** and tap a recent exercise or search for a movement. **Prefill** starts a scheduled session, saved template or recent workout. Expand **Workout details** to change the gym, date, purpose or notes.

@@ -1,4 +1,7 @@
 import { useState } from 'react'
+import { ChooseLoad } from './review.tsx'
+import { getOptions } from './weights.ts'
+import { getPlanned } from './plan.ts'
 import { Bar, focusElement, primary, Row, shell } from './controls.tsx'
 import {
   matches,
@@ -73,7 +76,12 @@ export function SetupEditor(props: EditorProps) {
   const planning = 'save' in props
   const [setup, setSetup] = useState(initial)
   const [page, show] = useState<
-    'Setup' | 'Machine' | 'Attachment' | 'Change setup' | 'Separate exercise'
+    | 'Setup'
+    | 'Machine'
+    | 'Attachment'
+    | 'Change setup'
+    | 'Separate exercise'
+    | 'Available weights'
   >('Setup')
   const station = stations[setup.station]
   const [raw, setRaw] = useState(() =>
@@ -87,6 +95,7 @@ export function SetupEditor(props: EditorProps) {
   const choice = { to: setup, kg }
   const { last } = getProfile(setup, sample)
   const back = {
+    'Available weights': { label: 'Setup', action: () => show('Setup') },
     Setup: { label: 'Lat Pulldown', action: cancel },
     Machine: { label: 'Setup', action: () => show('Setup') },
     Attachment: { label: 'Setup', action: () => show('Setup') },
@@ -120,6 +129,25 @@ export function SetupEditor(props: EditorProps) {
 
   function content() {
     switch (page) {
+      case 'Available weights':
+        return (
+          <ChooseLoad
+            equipment={setup}
+            calculated={kg}
+            ids={(planning
+              ? getPlanned(sample).lift.targets
+              : props.pending
+            ).map((row) => row.id)}
+            choose={(item) => {
+              const selected = item.stack + item.addition
+
+              if ('save' in props) return props.save(setup, selected)
+
+              setRaw(String(selected))
+              show('Change setup')
+            }}
+          />
+        )
       case 'Separate exercise':
         if (!('apply' in props)) return null
 
@@ -299,6 +327,9 @@ export function SetupEditor(props: EditorProps) {
               className="flex grow flex-col gap-3"
               onSubmit={(event) => {
                 event.preventDefault()
+
+                if (getOptions(setup, kg).length)
+                  return show('Available weights')
 
                 if ('save' in props) return props.save(setup, kg)
 

@@ -4,10 +4,12 @@ import type { Adjustment, squat } from './plan.ts'
 
 export function Adjust({
   target,
+  original = `${target.kg} kg`,
   submit,
   cancel,
 }: {
   target: typeof squat
+  original?: string
   submit: (choice: Adjustment) => void
   cancel: () => void
 }) {
@@ -23,7 +25,8 @@ export function Adjust({
 
         if (!policy) return
 
-        const kg = Number(new FormData(event.currentTarget).get('kg'))
+        const fields = new FormData(event.currentTarget)
+        const kg = Number(fields.get('kg'))
 
         submit({
           slot: target.slot,
@@ -31,12 +34,21 @@ export function Adjust({
           original: target.kg,
           kg,
           policy,
+          reason: String(fields.get('reason')).trim() || 'One workout',
         })
       }}
     >
-      <p>Adjust once · Current target {target.kg} kg</p>
+      <p>Adjust once · Current target {original}</p>
 
       <Stepper unit="kg" initial={target.kg} step={target.step} />
+
+      <label>
+        Reason (optional)
+        <input
+          name="reason"
+          className="block min-h-11 w-full rounded-xl border border-line p-2"
+        />
+      </label>
 
       <strong>What happens the following time?</strong>
 
@@ -46,7 +58,7 @@ export function Adjust({
         aria-pressed={policy === 'resume_unadjusted'}
         onClick={() => choose('resume_unadjusted')}
       >
-        Resume {target.kg} kg
+        Resume {original}
       </button>
 
       <button
@@ -78,7 +90,7 @@ function Stepper({
   unit: 'kg' | 'reps'
   initial: number
   step: number
-  max?: number
+  max?: number | undefined
 }) {
   const [raw, setRaw] = useState(String(initial))
   const value = Number(raw)
@@ -95,8 +107,8 @@ function Stepper({
           inputMode={unit === 'kg' ? 'decimal' : 'numeric'}
           value={raw}
           required
-          min={step}
-          step={step}
+          min={unit === 'kg' ? 0.01 : step}
+          step={unit === 'kg' ? 0.01 : step}
           max={max}
           onChange={(event) => setRaw(event.target.value)}
         />
@@ -142,7 +154,7 @@ export function Editor({
   kg: number
   reps: number
   step: number
-  maxKg: number
+  maxKg?: number
   action: string
   note?: string
   focusAction?: boolean

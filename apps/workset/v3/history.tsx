@@ -9,6 +9,8 @@ import {
   type Draft,
 } from './plan.ts'
 import { Editor } from './editor.tsx'
+import { ReviewTargets } from './review.tsx'
+import { getOptions } from './weights.ts'
 import { Row, focusElement } from './controls.tsx'
 import { Why } from './progress.tsx'
 import { getDescription, stations } from './equipment.ts'
@@ -147,6 +149,7 @@ export function Evidence({
   correct: (revision: Revision) => Promise<boolean>
 }) {
   const [editing, setEditing] = useState<string>()
+  const [pending, setPending] = useState<Revision>()
   const [returnTo, setReturnTo] = useState<string>()
   const [expanded, setExpanded] = useState(false)
   const { results, plan } = current
@@ -162,8 +165,43 @@ export function Evidence({
     )
     const next = buildRevision({ ...current, results: updated }, current)
 
+    if (
+      lift.targets.some((target) =>
+        updated.some((row) => row.target === target.id && row.kg > target.kg),
+      ) ||
+      next.recommendation.targets.some(
+        (row) => getOptions(lift.equipment, row.kg).length,
+      )
+    )
+      return setPending(next)
+
     if (await correct(next)) setEditing(undefined)
   }
+
+  if (pending)
+    return (
+      <>
+        <button
+          type="button"
+          className="min-h-11 text-action"
+          onClick={() => setPending(undefined)}
+        >
+          Cancel
+        </button>
+
+        <ReviewTargets
+          draft={pending}
+          prior={current}
+          saving={false}
+          save={async (next) => {
+            if (!(await correct(next))) return
+
+            setPending(undefined)
+            setEditing(undefined)
+          }}
+        />
+      </>
+    )
 
   if (selected)
     return (
@@ -191,13 +229,6 @@ export function Evidence({
         <Editor
           action="Save & recalculate"
           kg={selected.kg}
-          maxKg={
-            current.switches.findLast((change) =>
-              change.targets.includes(selected.target),
-            )?.kg ??
-            lift.targets.find((target) => target.id === selected.target)?.kg ??
-            selected.kg
-          }
           step={stations[selected.equipment.station].step}
           reps={selected.reps}
           submit={recalculate}

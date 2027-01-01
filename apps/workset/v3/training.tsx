@@ -1,13 +1,16 @@
 import { useState } from 'react'
 import { Logger } from './logger.tsx'
+import { Rule } from './rule.tsx'
 import { SetupEditor } from './setup.tsx'
 import { getDescription, matches, stations } from './equipment.ts'
 import {
-  buildRevision,
+  type Revision,
   hasOtherSetup,
   getPlanned,
   getSummary,
   getRule,
+  getLoads,
+  getSource,
   getScheme,
   startWorkout,
   upper,
@@ -17,6 +20,8 @@ import {
   type Adjustment,
 } from './plan.ts'
 import { Adjust } from './editor.tsx'
+import { ReviewTargets, ChooseLoad } from './review.tsx'
+import { getOptions } from './weights.ts'
 import { SampleConflict } from './storage.ts'
 import { Evidence, History, SeparateExercises } from './history.tsx'
 import { Progress } from './progress.tsx'
@@ -44,6 +49,7 @@ type Page =
   | 'Progress'
   | 'Squat'
   | 'Target'
+  | 'Progression'
 
 export function Training({
   initial,
@@ -57,29 +63,40 @@ export function Training({
   )
   const { draft } = sample
   const current = sample.revisions.at(-1)
-  const lowerChoice = sample.choices.find(
+  const lowerChoice = sample.choices.findLast(
     (choice) => choice.slot === squat.slot,
-  )
-  const choice = sample.choices.find(
-    (item) => item.slot === current?.plan.lift.slot,
   )
   const planned = getPlanned(sample)
   const { lift } = planned
+  const lastChoice = sample.choices.findLast((item) => item.slot === lift.slot)
+  const consumed = current?.plan.lift.adjustment?.revision
+  const choice =
+    lastChoice?.cancelled || (consumed && consumed === lastChoice?.revision)
+      ? undefined
+      : lastChoice
   const changed =
     current &&
     (!matches(current.plan.lift.equipment, lift.equipment) ||
       sample.configured.at(-1)?.after === current.operation.id)
-  const source = changed ? lift.prescription : current?.operation.id
+  const source = getSource(lift)
   const stale = choice && choice.source !== source
-  const upcoming = changed
-    ? lift.targets.at(0)
-    : current?.recommendation.targets.at(0)
+  const upcoming =
+    changed || !current
+      ? lift.targets.at(0)
+      : current?.recommendation.targets.at(0)
   const nextSetup = changed ? `${getDescription(lift.equipment)} · ` : ''
   const nextLabel =
-    choice && !stale ? `${choice.kg} kg · Once` : `${upcoming?.kg} kg`
+    choice && !stale
+      ? `${choice.kg} kg · Once`
+      : getLoads(
+          changed
+            ? lift.targets
+            : (current?.recommendation.targets ?? lift.targets),
+        )
   const [page, go] = useState<Page>('Today')
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
+  const [pending, setPending] = useState<Adjustment>()
 
   async function commit(next: Sample) {
     if (saving) return false
@@ -117,8 +134,7 @@ export function Training({
   )
 
   if (draft && page === 'Review') {
-    const finish = async () => {
-      const revision = buildRevision(draft)
+    const finish = async (revision: Revision) => {
       const saved = await commit({
         ...sample,
         draft: null,
@@ -168,14 +184,7 @@ export function Training({
 
         {warning}
 
-        <button
-          type="button"
-          disabled={saving}
-          className={primary}
-          onClick={finish}
-        >
-          Save &amp; finish
-        </button>
+        <ReviewTargets draft={draft} saving={saving} save={finish} />
       </main>
     )
   }
@@ -229,29 +238,105 @@ export function Training({
     />
   )
 
+  const discard = choice && (
+    <button
+      type="button"
+      className="min-h-11 text-action"
+      onClick={() =>
+        commit({
+          ...sample,
+          choices: [
+            ...sample.choices,
+            { ...choice, cancelled: true, revision: sample.choices.length + 1 },
+          ],
+        })
+      }
+    >
+      Discard adjustment
+    </button>
+  )
+
   async function adjust(choice: Adjustment) {
+    if (
+      choice.slot === lift.slot &&
+      !choice.selection &&
+      getOptions(lift.equipment, choice.kg).length
+    )
+      return setPending(choice)
+
     const choices = [
-      ...sample.choices.filter((row) => row.slot !== choice.slot),
-      choice,
+      ...sample.choices,
+      {
+        ...choice,
+        revision: sample.choices.length + 1,
+        unit: 'kg',
+        affected:
+          choice.slot === lift.slot
+            ? lift.targets.map((row) => row.id)
+            : [squat.slot],
+      } satisfies Adjustment,
     ]
 
-    if (await commit({ ...sample, choices })) go('Today')
+    if (await commit({ ...sample, choices })) {
+      setPending(undefined)
+      go('Today')
+    }
   }
 
   function content() {
     switch (page) {
+      case 'Progression':
+        return (
+          <Rule
+            plan={planned}
+            cancel={() => go('Exercise')}
+            save={async (row) => {
+              const rule = { ...row.rule, version: sample.rules.length + 2 }
+              const rules = [...sample.rules, { ...row, rule }]
+
+              if (await commit({ ...sample, rules })) go('Exercise')
+            }}
+          />
+        )
       case 'Setup':
         return null
       case 'Target':
-        if (!current || !upcoming || !source) return null
+        if (!upcoming) return null
+
+        if (pending)
+          return (
+            <>
+              <ChooseLoad
+                ids={lift.targets.map((item) => item.id)}
+                equipment={lift.equipment}
+                calculated={pending.kg}
+                choose={(selection) =>
+                  adjust({
+                    ...pending,
+                    kg: selection.stack + selection.addition,
+                    selection,
+                  })
+                }
+              />
+
+              <button
+                type="button"
+                className="min-h-11 text-action"
+                onClick={() => setPending(undefined)}
+              >
+                Cancel
+              </button>
+            </>
+          )
 
         return (
           <>
             {choice && <p>Previous choice · {choice.kg} kg</p>}
 
             <Adjust
+              original={getLoads(lift.targets)}
               target={{
-                slot: current.plan.lift.slot,
+                slot: lift.slot,
                 kg: upcoming.kg,
                 step: stations[lift.equipment.station].step,
                 source,
@@ -332,7 +417,7 @@ export function Training({
               />
 
               <strong className="shrink-0 text-action">
-                {current.recommendation.targets[0]?.kg} kg
+                {getLoads(current.recommendation.targets)}
               </strong>
             </div>
 
@@ -390,12 +475,29 @@ export function Training({
 
             <Row title="Working sets" note={getScheme(lift)} />
 
-            <Row title="Progression" note={getRule(lift)} />
+            <Row
+              title="Progression"
+              note={getRule(lift)}
+              onClick={() => go('Progression')}
+            />
 
-            <p>
-              When all {lift.targets.length} sets reach {lift.max} reps, add{' '}
-              {lift.rule.step} kg to each set.
-            </p>
+            {lift.rule.method === 'Double progression' &&
+              lift.rule.increment === 'Equipment step' &&
+              lift.rule.scope === 'Together' && (
+                <p>
+                  At {lift.max} reps on all sets, use the next equipment
+                  position.
+                </p>
+              )}
+
+            {lift.rule.method === 'Double progression' &&
+              lift.rule.increment !== 'Equipment step' &&
+              lift.rule.scope === 'Together' && (
+                <p>
+                  When all {lift.targets.length} sets reach {lift.max} reps, add{' '}
+                  {lift.rule.step} kg to each set.
+                </p>
+              )}
           </>
         )
       case 'Today':
@@ -427,6 +529,8 @@ export function Training({
                   Review your {choice.kg} kg choice. The recommendation changed.
                 </p>
               )}
+
+              {discard}
             </>
           )
 
@@ -460,9 +564,26 @@ export function Training({
 
             <button
               type="button"
+              className="min-h-11 font-semibold text-action"
+              onClick={() => go('Target')}
+            >
+              Adjust once
+            </button>
+
+            {choice && !stale && <p>{nextLabel}</p>}
+
+            {stale && (
+              <p role="status">Review your adjustment. The plan changed.</p>
+            )}
+
+            {discard}
+
+            <button
+              type="button"
               className={primary}
+              disabled={!!stale || saving}
               onClick={() =>
-                commit({ ...sample, draft: startWorkout(planned) })
+                commit({ ...sample, draft: startWorkout(planned, choice) })
               }
             >
               Start workout
@@ -475,6 +596,7 @@ export function Training({
   }
 
   const titles = {
+    Progression: 'Progression',
     Setup: 'Setup',
     Squat: 'Squat',
     Target: lift.name,
@@ -531,7 +653,13 @@ export function Training({
 
       {content()}
 
-      <Navigation page={page} go={go} />
+      <Navigation
+        page={page}
+        go={(next) => {
+          setPending(undefined)
+          go(next)
+        }}
+      />
     </main>
   )
 }
