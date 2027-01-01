@@ -372,6 +372,37 @@ it('preserves explicit exclusions after reopening even when no mistakes remain',
   expect(reopened.hints).toEqual(session.hints)
 })
 
+it('shows both parts of the final printed word in the opening of As-Saffat 130', async () => {
+  const passage = buildPlan(
+    { surah: 37, fromAyah: 130, toAyah: 130 },
+    'qul-1405h',
+  )
+
+  const session = finishRead(
+    passage,
+    'qul-1405h',
+    0,
+    [],
+    {},
+    startClock(0),
+    9000,
+  )
+
+  const key = 'hifdh-companion:history:guest'
+  localStorage.setItem(key, JSON.stringify({ sessions: [session], rules: [] }))
+  onTestFinished(() => localStorage.removeItem(key))
+
+  const user = userEvent.setup()
+  render(<Companion />)
+
+  await user.click(screen.getByRole('button', { name: 'History & flags' }))
+  await user.click(screen.getByRole('button', { name: /9s Partial read/ }))
+
+  expect(
+    screen.getByRole('button', { name: 'Resume from سَلَـٰمٌ عَلَىٰٓ إِلْ يَاسِينَ' }),
+  ).toBeVisible()
+})
+
 it('keeps a partial read reviewable without Resume when its saved end precedes the start', async () => {
   const session = finishRead(plan, 'qul-1405h', 2, [], {}, startClock(0), 9000)
   const reads = session.reads.map((read) => ({
@@ -394,7 +425,7 @@ it('keeps a partial read reviewable without Resume when its saved end precedes t
   await user.click(screen.getByRole('button', { name: 'History & flags' }))
   await user.click(screen.getByRole('button', { name: /9s Partial read/ }))
 
-  expect(screen.getByText('Through word 3 of aayah 1')).toBeVisible()
+  expect(screen.getByRole('heading', { name: 'Al-Ikhlas · 1' })).toBeVisible()
   expect(
     screen.queryByRole('button', { name: /Resume/ }),
   ).not.toBeInTheDocument()
@@ -447,7 +478,7 @@ it('compares the latest covering passage and counts only its shared words on the
   ).toBeVisible()
   expect(screen.getByRole('row', { name: '604 0 2 —' })).toBeVisible()
   expect(
-    screen.getByRole('row', { name: 'Active time 9s 2–3 · word 1 12s 1–3 —' }),
+    screen.getByRole('row', { name: 'Active time 9s 2–3 · partial 12s 1–3 —' }),
   ).toBeVisible()
 })
 

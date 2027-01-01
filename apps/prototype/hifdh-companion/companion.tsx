@@ -335,7 +335,8 @@ function Recorder({ owner }: { readonly owner: string | undefined }) {
     setSession,
   ] = useState(() => initialSession(0))
   const [loaded, setLoaded] = useState<number>()
-  const atRestart = !exercise && resumed && progress.through === resumed.through
+  const atRestart =
+    !exercise && resumed && progress.through + 1 === resumed.restartAt
   const position =
     plan.words[atRestart ? progress.through + 1 : Math.max(0, progress.through)]
   const title =
@@ -432,7 +433,7 @@ function Recorder({ owner }: { readonly owner: string | undefined }) {
     const result = finishRead(
       plan,
       source.edition,
-      progress.through,
+      Math.max(progress.through, resumed?.savedThrough ?? -1),
       hints,
       boundaries,
       clock,
@@ -616,7 +617,7 @@ function Recorder({ owner }: { readonly owner: string | undefined }) {
         lastSpeech.current = now
         setSession({
           ...fresh,
-          progress: { through: resume.through, current: undefined },
+          progress: { through: resume.restartAt - 1, current: undefined },
           hints: resume.hints,
           mistakes: resume.manual,
           heard: resume.heard,

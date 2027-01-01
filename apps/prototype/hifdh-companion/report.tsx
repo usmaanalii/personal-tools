@@ -7,7 +7,11 @@ import {
   DialogClose,
 } from '@scratch-pages/ui'
 import type { Plan } from '../src/features/recitation/recall'
-import { chapters } from '../src/features/recitation/reference'
+import {
+  chapters,
+  getAayahs,
+  reference,
+} from '../src/features/recitation/reference'
 import { DeleteSession, DeletedSessions, sessionTitle } from './delete-session'
 import { Flags } from './flags'
 import type { useHistory } from './history'
@@ -152,11 +156,16 @@ function change(now: number, last: number, time = false) {
   return `${Math.abs(diff)} ${diff < 0 ? 'fewer' : 'more'}`
 }
 
+function getReadRange(read: Read) {
+  return read.from === read.to ? read.from : `${read.from}–${read.to}`
+}
+
 function TimeRange({ read }: { readonly read: Read }) {
   return (
     <span className="block text-xs font-normal text-stone-600">
-      {read.from}–{read.to}
-      {read.lastWord && ` · word ${read.lastWord}`}
+      {getReadRange(read)}
+
+      {read.lastWord && ' · partial'}
     </span>
   )
 }
@@ -348,19 +357,41 @@ export function ResumeSession({
   readonly resume: () => void
 }) {
   const description = useId()
-  const { from, to, word } = continuation
+  const { from, to, plan, restartAt } = continuation
+  const words = getAayahs(from.surah)[from.ayah - 1]?.[2]
+
+  if (!words) throw new Error('Missing resume aayah')
+
+  // A printed word can span two Tilawa tokens, as in As-Saffat 130.
+  const hasFourthWord = plan.words[restartAt + 3]?.startsWith(
+    `${from.surah}:${from.ayah}:`,
+  )
+  const opening = (hasFourthWord ? words.slice(0, 3) : words)
+    .map((id) => {
+      const text = reference.dict[id]?.[0]
+
+      if (!text) throw new Error('Missing resume word')
+
+      return text
+    })
+    .join(' ')
+  const excerpt = (
+    <bdi
+      lang="ar"
+      dir="rtl"
+      className="block font-serif text-2xl leading-loose"
+    >
+      {opening}
+    </bdi>
+  )
+
   const end =
     from.surah === to.surah ? to.ayah : `${chapters[to.surah - 1]} · ${to.ayah}`
-  const position = word === 1 ? '' : `, word ${word}`
   const range = from === to ? from.ayah : `${from.ayah}–${end}`
-  const surah = continuation.plan.passage ? '' : `${chapters[from.surah - 1]}, `
 
   return (
     <DialogRoot>
-      <DialogTrigger className={primary}>
-        Resume from {surah}aayah {from.ayah}
-        {position}
-      </DialogTrigger>
+      <DialogTrigger className={primary}>Resume from {excerpt}</DialogTrigger>
 
       <DialogContent
         aria-describedby={description}
@@ -375,10 +406,9 @@ export function ResumeSession({
             {chapters[from.surah - 1]} · {range}
           </strong>
 
-          <span>
-            Start at aayah {from.ayah}
-            {position}. Your marks and active time carry over.
-          </span>
+          <div className="text-center">{excerpt}</div>
+
+          <span>Your marks and active time carry over.</span>
         </div>
 
         {preparation ?? (
@@ -561,15 +591,9 @@ export function Report({
 
               <h2 className="my-1 font-ui-heading text-2xl text-green-950">
                 {read
-                  ? `${chapters[read.surah - 1]} · ${read.from}–${read.to}`
+                  ? `${chapters[read.surah - 1]} · ${getReadRange(read)}`
                   : 'No words tracked'}
               </h2>
-
-              {read?.lastWord && (
-                <p className="m-0 text-sm">
-                  Through word {read.lastWord} of aayah {read.to}
-                </p>
-              )}
             </div>
 
             <DeleteSession session={session} onDelete={onDelete} />

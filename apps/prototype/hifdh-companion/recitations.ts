@@ -109,7 +109,7 @@ export function getContinuation(session: Recitation) {
   )
   const to = plan.verses.at(-1)
 
-  if (!from || !to) return
+  if (!from || !to || !word) return
 
   const manual = checkpoint.manual.filter((ref) =>
     session.mistakes.includes(ref),
@@ -118,10 +118,10 @@ export function getContinuation(session: Recitation) {
 
   return {
     plan,
-    through: index - 1,
+    restartAt: index - word + 1,
+    savedThrough: index - 1,
     from,
     to,
-    word,
     heard: new Set(checkpoint.heard),
     boundaries: checkpoint.boundaries,
     hints,

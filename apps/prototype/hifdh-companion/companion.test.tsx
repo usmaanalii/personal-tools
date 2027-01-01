@@ -1200,7 +1200,24 @@ it('mutes the mic, holds the page and restarts a full hint delay after resuming'
   expect(screen.getByText(/^Partial read ·/)).toBeVisible()
 })
 
-it('resumes at the next word from history and updates one session with both marks and only active time', async () => {
+it('shows the aayah opening on the resume button and confirmation without a numbered position', async () => {
+  const phrase = 'قُلْ هُوَ ٱللَّهُ'
+  await startReciting()
+  hear(1)
+  click('Finish')
+  click('Summary')
+
+  expect(screen.queryByText(/Through word/)).not.toBeInTheDocument()
+
+  click(`Resume from ${phrase}`)
+
+  const dialog = within(screen.getByRole('dialog', { name: 'Resume session?' }))
+
+  expect(dialog.getByText(phrase)).toBeVisible()
+  expect(dialog.queryByText(/Start at aayah|word \d/i)).not.toBeInTheDocument()
+})
+
+it('restarts the unfinished aayah from history and updates one session with both marks and only active time', async () => {
   await startReciting()
   hear(1)
   click('Hint')
@@ -1211,7 +1228,7 @@ it('resumes at the next word from history and updates one session with both mark
   click('History & flags')
   fireEvent.click(screen.getByRole('button', { name: /Al-Ikhlas/ }))
 
-  click('Resume from aayah 1, word 3')
+  click('Resume from قُلْ هُوَ ٱللَّهُ')
 
   expect(screen.getByRole('dialog', { name: 'Resume session?' })).toBeVisible()
   expect(screen.getByText('Al-Ikhlas · 1–4')).toBeVisible()
@@ -1220,17 +1237,18 @@ it('resumes at the next word from history and updates one session with both mark
 
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
 
-  click('Resume from aayah 1, word 3')
+  click('Resume from قُلْ هُوَ ٱللَّهُ')
   await act(async () => click('Resume recitation'))
   click('Show page controls')
   advance(2000)
 
   expect(screen.getByText('00:05')).toBeVisible()
+  expect(screen.queryByText('قُلۡ')).not.toBeInTheDocument()
 
   click('Hint')
 
   expect(
-    screen.getByRole('button', { name: /Remove mark .*word 3/ }),
+    screen.getByRole('button', { name: /Remove mark .*word 1/ }),
   ).toBeVisible()
 
   click('Finish')
@@ -1254,9 +1272,10 @@ it('keeps excluded hints out of the mistake total after resuming', async () => {
   click('Back to review')
   click('Summary')
 
-  click('Resume from aayah 1, word 2')
+  click('Resume from قُلْ هُوَ ٱللَّهُ')
   await act(async () => click('Resume recitation'))
   click('Show page controls')
+  hear(1)
   click('Hint')
   click('Finish')
   click('Summary')
@@ -1275,7 +1294,7 @@ it('credits a full surah across resumed sittings and removes Resume at the selec
   click('Finish')
   click('Summary')
 
-  click('Resume from aayah 2')
+  click('Resume from ٱللَّهُ ٱلصَّمَدُ')
   await act(async () => click('Resume recitation'))
   click('Show page controls')
   hear(2, 2, 1, { ayah: 2, word: 1 })
@@ -1300,7 +1319,7 @@ it('keeps the first surah’s active time and full read when resuming on the nex
   hear(5, 4, 1, { ayah: 4, word: 1 })
   click('Finish')
 
-  click('Resume from Al-Falaq, aayah 1')
+  click('Resume from قُلْ أَعُوذُ بِرَبِّ')
   await act(async () => click('Resume recitation'))
   click('Show page controls')
   advance(2000)
@@ -1322,7 +1341,7 @@ it('offers preparation after reload and stops offering Resume when a short selec
 
   click('History & flags')
   fireEvent.click(screen.getByRole('button', { name: /Al-Ikhlas/ }))
-  click('Resume from aayah 2')
+  click('Resume from ٱللَّهُ ٱلصَّمَدُ')
 
   expect(screen.getByText('Al-Ikhlas · 2')).toBeVisible()
 
@@ -1356,7 +1375,7 @@ it('opens the next page and surah when resuming at a page boundary', async () =>
   recitePage602()
   click('Finish')
 
-  fireEvent.click(screen.getByRole('button', { name: /Resume from .*aayah 1/ }))
+  click('Resume from قُلْ يَـٰٓأَيُّهَا ٱلْكَـٰفِرُونَ')
   await act(async () => click('Resume recitation'))
   click('Show page controls')
 
@@ -1372,9 +1391,10 @@ it('keeps a manual mistake marked without offering hint practice after resume', 
   click('Finish')
   click('Summary')
 
-  click('Resume from aayah 1, word 2')
+  click('Resume from قُلْ هُوَ ٱللَّهُ')
   await act(async () => click('Resume recitation'))
   click('Show page controls')
+  hear(1)
 
   expect(
     screen.getByRole('button', { name: /Remove mark .*word 1/ }),

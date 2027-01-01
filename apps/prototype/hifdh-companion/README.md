@@ -89,13 +89,13 @@ The review header shows the page number. On narrow screens with multiple marked 
 ## Resume an unfinished passage
 
 1. Tap **Finish** before the end of a passage. Open **Summary** now or choose the session later in **History & flags**.
-2. Tap **Resume from…** and check the remaining passage. If you stopped mid-aayah, the button shows the next word. Tap **Cancel** to return to review without starting the microphone.
+2. Tap **Resume from** and check the Arabic opening words in the confirmation sheet. If you stopped mid-aayah, you’ll repeat that aayah from the beginning. If you finished it, you’ll start at the next aayah. Tap **Cancel** to return to review without starting the microphone.
 3. Tap **Prepare offline** if prompted, then **Resume recitation**. Continue to the original end or tap **Finish** early again. Companion updates the same history entry and keeps your marks, exclusions and active time. Time between sittings counts towards neither active time nor pauses.
 
 **Partial read** describes how much of the surah you recited. If you selected aayaat 36–48 and reached the end of 48, you finished your selection. Resume only appears when Companion recorded progress and knows there are words left. Older sessions without a saved selection remain available for review.
 
-<img src="screenshots/resume-review.png" width="250" alt="Session review for Al-Ahzab 36–48 with Resume from aayah 49">
-<img src="screenshots/resume-sheet.png" width="250" alt="Confirmation showing the remaining passage, Al-Ahzab 49–73, with Resume recitation and Cancel">
+<img src="screenshots/resume-review.png" width="250" alt="Session review with the opening words of Al-Ikhlas on the Resume from button">
+<img src="screenshots/resume-sheet.png" width="250" alt="Confirmation showing Al-Ikhlas 1–4 and the opening words above Resume recitation and Cancel">
 
 ## Compare full and partial reads
 
