@@ -52,6 +52,7 @@ export function DailyPages({
             <PagePreview
               record={record}
               read={read}
+              practiceDate={date === today ? today : undefined}
               dayLabel={`${formatBookDate(date, 'weekday')} · ${getStatus(date, today)}`}
             />
 

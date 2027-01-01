@@ -46,8 +46,8 @@ test('aligns weekly page numbers right to left and opens the preview from a reci
           {
             from_aayah: [17, 90],
             to_aayah: [17, 95],
-            recited_date: '2026-12-22',
-            recorded_at: '2026-12-22T12:30:00Z',
+            recited_date: '2026-12-23',
+            recorded_at: '2026-12-23T11:30:00Z',
           },
         ],
       },
@@ -101,7 +101,26 @@ test('aligns weekly page numbers right to left and opens the preview from a reci
 
   await first.getByText('×1').click()
 
-  await expect(page.getByRole('dialog')).toBeVisible()
+  const dialog = page.getByRole('dialog')
+  const passage = dialog.getByRole('button', { name: /Last practised/ })
+  const opening = passage.getByText(/وَقَالُواْ/).last()
+  const closing = passage.getByText(/رَّسُولٗا/).last()
+
+  await expect(passage).toHaveAttribute('aria-pressed', 'true')
+  await expect(opening).toBeVisible()
+  await expect(closing).toBeVisible()
+  expect((await closing.boundingBox())?.y).toBeGreaterThan(
+    (await opening.boundingBox())?.y ?? Infinity,
+  )
+
+  await dialog
+    .getByRole('button', { name: 'Practise selected passage' })
+    .click()
+  await expect(dialog.getByRole('heading', { name: '17:90–95' })).toBeVisible()
+  await dialog.getByRole('button', { name: 'Back to preview' }).click()
+  await expect(
+    dialog.getByRole('button', { name: 'Practise selected passage' }),
+  ).toBeFocused()
 })
 
 test('groups ten weekly pages under five surahs and wraps the sixth page below the first', async ({
@@ -219,6 +238,7 @@ test('tomorrow’s preview fits the phone and clears passage shading when the wh
     .click()
 
   const preview = page.getByRole('dialog')
+  await preview.getByRole('button', { name: /View on page/ }).click()
   await expect(preview.locator('[data-mistake="Mistake"]')).toHaveText('رَحۡمَةٗ')
   await expect(preview.locator('[data-mistake="Peek"]')).toHaveText('لَن')
   await expect(preview.locator('[data-mistake="Tashkeel"]')).toHaveText('بَيۡتٞ')
@@ -479,6 +499,7 @@ test('the former page 291 link opens the account book, records salah from the pr
     .getByRole('button', { name: /Preview page 291,/ })
     .click()
 
+  await preview.getByRole('button', { name: /View on page/ }).click()
   await expect(marks).toHaveText(['Mistake تَفۡجُرَ', 'Peek أَوۡ', 'Mistake ٱلۡأَرۡضِ'])
   await page.keyboard.press('Escape')
   await page.reload()
@@ -546,6 +567,8 @@ for (const { core, first, last } of [
         name: `Preview page ${core}, 17:${first}–${last}`,
       })
       .click()
+
+    await preview.getByRole('button', { name: /View on page/ }).click()
 
     for (const sheet of [page291, page292]) {
       const words = sheet.lines

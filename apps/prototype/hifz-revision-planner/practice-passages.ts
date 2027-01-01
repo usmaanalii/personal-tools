@@ -4,6 +4,7 @@ import { getAayahReference } from '../src/features/study/study-mushaf-location'
 import { parseReference } from '@prototype/src/features/quran/aayah-reference'
 import {
   containsWord,
+  type BookPage,
   type AayahRange,
   type Entry,
   type PracticeAttempt,
@@ -12,6 +13,13 @@ import { groupBy } from './practice'
 
 export function getAttemptRange(attempt: PracticeAttempt) {
   return { first_aayah: attempt.from_aayah, last_aayah: attempt.to_aayah }
+}
+
+export function getPageAttempts(record: BookPage) {
+  return [
+    ...(record.standalone ?? []),
+    ...record.completions.flatMap((read) => read.repeats ?? []),
+  ]
 }
 
 export function groupAttempts(attempts: readonly PracticeAttempt[]) {

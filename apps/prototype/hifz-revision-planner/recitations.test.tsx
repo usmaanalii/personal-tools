@@ -107,7 +107,9 @@ it('opens today’s page without submitting and returns focus to its number on E
   const preview = today.getByRole('button', { name: /Preview page 2,/ })
   await user.click(preview)
 
-  expect(await screen.findByRole('dialog', { name: '2:1–5' })).toBeVisible()
+  expect(
+    await screen.findByRole('dialog', { name: 'Page 2 البقرة' }),
+  ).toBeVisible()
 
   await user.keyboard('{Escape}')
 
@@ -154,9 +156,10 @@ it('previews only tomorrow’s scheduled reading by surah across a week boundary
   )
   expect(dialog.getByText('Mon 28 Dec · Upcoming')).toBeVisible()
   expect(
-    await dialog.findByRole('button', { name: 'Practise 2:1–5' }),
+    await dialog.findByRole('button', { name: 'Practise selected passage' }),
   ).toBeVisible()
   expect(dialog.queryByRole('button', { name: /Reading details/ })).toBeNull()
+  await user.click(dialog.getByRole('button', { name: /View on page/ }))
   expect(await dialog.findByRole('region', { name: 'Page 2' })).toBeVisible()
   expect(dialog.queryByText(/QUL 1405H · Page 2/)).toBeNull()
   expect(dialog.getByRole('button', { name: 'Reading settings' })).toBeVisible()

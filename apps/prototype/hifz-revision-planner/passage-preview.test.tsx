@@ -23,7 +23,6 @@ import {
 } from './test-utils/book'
 import { buildBookPage } from './test-utils/book-page'
 import type { AayahRange } from './enrolment'
-import { getAssignedPassage } from './practice-passages'
 import type { CurrentMark } from './practice'
 
 const voice = vi.hoisted(() => ({
@@ -145,9 +144,10 @@ async function openMarkedPage(
 
   await user.click(today.getByRole('button', { name: /Preview page 2,/ }))
   const dialog = within(
-    await screen.findByRole('dialog', { name: getAssignedPassage(range) }),
+    await screen.findByRole('dialog', { name: 'Page 2 البقرة' }),
   )
 
+  await user.click(await dialog.findByRole('button', { name: /View on page/ }))
   await dialog.findByRole('region', { name: 'Page 2' })
 
   const tap = async (name: string | RegExp) =>
@@ -309,6 +309,26 @@ it('shows the page total ahead and compares each partial attempt with the same v
 
   expect(today.getByText('Recited 2 times')).toBeVisible()
 
+  await user.click(today.getByRole('button', { name: /Preview page 2,/ }))
+  const compact = within(await screen.findByRole('dialog'))
+  expect(await compact.findByText('2 recitations · 2 today')).toBeVisible()
+  expect(
+    await compact.findByRole('button', { name: /Last practised.*ذَٰلِكَ.*يُنفِقُونَ/ }),
+  ).toHaveAttribute('aria-pressed', 'true')
+  await user.click(compact.getByText('Practice history'))
+  expect(
+    compact.getByText(/ذَٰلِكَ.*يُنفِقُونَ/, { selector: 'details span' }),
+  ).toBeVisible()
+  await user.click(
+    compact.getByRole('button', { name: 'Practise selected passage' }),
+  )
+  expect(await compact.findByRole('heading', { name: '2:2–3' })).toBeVisible()
+  await user.click(compact.getByRole('button', { name: 'Back to preview' }))
+  expect(
+    compact.getByRole('button', { name: 'Practise selected passage' }),
+  ).toHaveFocus()
+  await user.click(compact.getByRole('button', { name: 'Close preview' }))
+
   await user.click(screen.getByText('Reading results'))
 
   const results = within(
@@ -380,6 +400,24 @@ it('previews the marked span, switches to the whole page and cancels edits witho
   await tap('Practise 2:3–4')
   expect(dialog.getByRole('heading', { name: '2:3–4' })).toBeVisible()
   expect(attempts).toHaveLength(0)
+})
+
+it('returns to a selected Arabic excerpt for the confirmed custom passage and starts that exact range', async () => {
+  const { dialog, tap } = await openMarkedPage()
+
+  await tap('Custom range')
+  await tap('Earlier last aayah')
+  await tap('Use this range')
+  await tap('Back to passages')
+
+  expect(dialog.queryByRole('button', { name: 'Custom range' })).toBeNull()
+  expect(
+    await dialog.findByRole('button', { name: /Custom passage.*ذَٰلِكَ.*يُوقِنُونَ/ }),
+  ).toHaveAttribute('aria-pressed', 'true')
+
+  await tap('Practise selected passage')
+
+  expect(await dialog.findByRole('heading', { name: '2:2–4' })).toBeVisible()
 })
 
 it('keeps the sliders in order and tracks only the confirmed aayaat by voice', async () => {
@@ -684,7 +722,10 @@ async function openTodayPreview(sources: StudyDefaults = {}) {
   )
 
   await user.click(today.getByRole('button', { name: /Preview page 2,/ }))
-  const preview = within(await screen.findByRole('dialog', { name: '2:1–5' }))
+  const preview = within(
+    await screen.findByRole('dialog', { name: 'Page 2 البقرة' }),
+  )
+  await user.click(await preview.findByRole('button', { name: /View on page/ }))
   await preview.findByRole('region', { name: 'Page 2' })
 
   return { user, preview }
