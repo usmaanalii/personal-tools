@@ -56,6 +56,11 @@ export function buildOpenApiDocument(
     ...(full && {
       components: {
         securitySchemes: {
+          researchBearer: {
+            type: 'http',
+            scheme: 'bearer',
+            description: 'Private Hifz worker credential',
+          },
           userBearer: { type: 'http', scheme: 'bearer', bearerFormat: 'JWT' },
         },
       },

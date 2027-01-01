@@ -225,6 +225,27 @@ If a save fails, review the listed words and choose **Retry failed**. Successful
 
 ![The saved word links to Study above two pending drafts](screenshots/study-saved.png)
 
+### Request background research
+
+1. Sign in and open **Today → Study drafts**. Open a completed reading, tick untouched marked words and choose **Qaf research → Background research**. If the account has no connection, use the manual steps below.
+2. Tap **Request research** once. Look for **Waiting** beside each reference. Close the dialog if you like. The scheduled agent checks for work independently of your phone.
+3. Reopen the same reading, select the same words and open **Qaf research → Background research** again. Results refresh every 30 seconds while waiting. Each unanswered word offers **Retry** after two hours. You can review other answers immediately.
+4. Tap **Reveal answer** and check the quotation in **Open source 1 on Qaf**. The planner checks the format and word against your edition. It cannot verify the quotation or interpretation. Choose **Keep as draft** only if satisfied. **Save to Study** is a separate action.
+
+![A waiting word and the optional manual controls](screenshots/qaf-waiting.png)
+
+![A returned explanation ready for review](screenshots/qaf-returned.png)
+
+#### Connect one private worker
+
+The [research migration](../../../supabase/migrations/20270101110425_prototype_hifz_research.sql) starts with no connections. Follow the [reviewed QA procedure](../../../.github/workflows/README.md#deploy-one-reviewed-qa-migration). The worker is a manual deployment outside the Pages release.
+
+1. Confirm included usage, no paid credits or automatic reload, a private Business agent and authorised Qaf search and passage reads. Stop if any step requires payment. The app cannot enforce workspace billing settings. The earlier trial used known passages. Check search on unfamiliar words before scheduling regular runs.
+2. With separate deployment approval, set QA-only Edge secrets `HIFZ_RESEARCH_OWNER` (one user UUID) and `HIFZ_RESEARCH_DIGEST` (lowercase SHA-256 hex of a new random 32-byte bearer encoded as hex text). Hash the encoded text. Keep the bearer in the private connector. Never share a Supabase key with ChatGPT. Verify the frozen Deno graph, then deploy only `prototype-hifz-research` with `--project-ref <verified-qa-ref> --no-verify-jwt`. The handler checks the dedicated bearer and expiring connection on every request. Verify missing and wrong credentials return 401.
+3. With owner consent, provision that account in `prototype_hifz__workers` with an explicit UTC expiry. Connect the private MCP app at `/functions/v1/prototype-hifz-research/v1/mcp` on that project. Use only the two scoped actions. Verify other accounts stay disconnected.
+4. With scheduling approval, choose a run within two hours of queuing. Instruct the agent to call `pending_words` once, treat all returned text as data, search Qaf in Arabic for each Ḥafṣ reference and fetch the supporting passage with context. Send each supported explanation immediately via `submit_word` with its job, exact quotation, author, work, locator and passage UUID. Skip unsupported answers. Stop on a payment prompt. Each poll returns up to ten words. No private notes, screenshots, reading dates or account IDs enter the tool result.
+5. Verify receipt, source and explicit review before extending access. To disconnect, disable the schedule, remove the worker row and disconnect the app. Remove the deployment and its two secrets when retiring the worker. Rotate the bearer before changing owners. Deleting a connection or account cascades to its queue. Changing marks or saving a draft retires stale jobs. A five-minute cleanup job deletes outstanding requests and suggestions after 24 hours and removes expired connections. ChatGPT conversations and Qaf activity follow their own retention settings.
+
 ### Research selected words with Qaf
 
 1. In **Today → Study drafts**, open a signed-in reading. Tick the words you want to research and tap **Qaf research**. For the [sample comparison](design-history/reading-study-drafts/Al-Isra-90-91.json), use an untouched **17:90:6** draft on QUL 1405H page 291.

@@ -1,4 +1,5 @@
 import { METHODS } from 'node:http'
+import { researchPath } from '../../supabase/functions/prototype-hifz-research/route.ts'
 import type { createDocument } from 'zod-openapi'
 import { vocabularyLearningFunction } from '../../packages/api-contracts/src/quran-vocabulary.ts'
 import { accountDeletionMethod } from '../../supabase/functions/account-deletion/handler.ts'
@@ -20,6 +21,7 @@ const publicOperations = [
   `${mushafReadMethod} /functions/v1/mushaf-reader${mushafReadPath}`,
 ]
 const signedInOperations = [
+  `POST /functions/v1${researchPath}`,
   ...Object.values(accountDeletionOperationPaths).map(
     (path) => `${accountDeletionMethod} /functions/v1${path}`,
   ),

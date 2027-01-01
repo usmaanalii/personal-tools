@@ -18,10 +18,59 @@ from public.prototype_hifz_pages where user_id in ('31400000-0000-4000-8000-0000
 set local role authenticated;
 set local request.jwt.claim.sub = '31400000-0000-4000-8000-000000000001';
 
+select throws_ok(
+  $$insert into public.prototype_hifz__research
+    (edition,page,first_aayah,last_aayah,start_date,scheduled_date,ref,word)
+    select edition,page,first_aayah,last_aayah,start_date,scheduled_date,'2:2:6','هدى'
+    from public.prototype_hifz_completions$$,
+  '42501',null,'Disconnected learners cannot queue words'
+);
+
+reset role;
+insert into public.prototype_hifz__workers(user_id,expires)
+select id, now() + interval '1 day' from auth.users where id in
+  ('31400000-0000-4000-8000-000000000001','31400000-0000-4000-8000-000000000002');
+set local role authenticated;
+
+insert into public.prototype_hifz__research
+  (edition,page,first_aayah,last_aayah,start_date,scheduled_date,ref,word)
+select edition,page,first_aayah,last_aayah,start_date,scheduled_date,'2:2:6','هدى'
+from public.prototype_hifz_completions;
+
+select results_eq(
+  $$select ref, suggestion from public.prototype_hifz__research$$,
+  $$values ('2:2:6'::text, null::jsonb)$$,
+  'The learner queues a marked word without saving a draft'
+);
+
+set local request.jwt.claim.sub = '31400000-0000-4000-8000-000000000002';
+select is_empty('select job from public.prototype_hifz__research', 'Another account sees no queued words');
+set local request.jwt.claim.sub = '31400000-0000-4000-8000-000000000001';
+reset role;
+savepoint delivery;
+update public.prototype_hifz__research set suggestion = '{"answer":"first"}';
+select throws_ok($$update public.prototype_hifz__research set suggestion = '{"answer":"later"}'$$,
+  '40001',null,'A duplicate delivery cannot replace a suggestion');
+rollback to delivery;
+update public.prototype_hifz__research set deadline = now() - interval '1 second';
+select throws_ok($$update public.prototype_hifz__research set suggestion = '{"answer":"late"}'$$,
+  '40001',null,'An expired request refuses a late reply');
+rollback to delivery;
+set local role authenticated;
+
+savepoint original_marks;
+update public.prototype_hifz_completions set marks = '[{"ref":"2:2:5","kind":"Mistake"}]';
+select is_empty('select job from public.prototype_hifz__research',
+  'Correcting the marks retires the previous word request');
+rollback to original_marks;
+
 insert into public.prototype_hifz__drafts
   (user_id, edition, page, first_aayah, last_aayah, start_date, scheduled_date, ref, edits)
 select *, date '2026-12-21', '2:2:6', '{"question":"Which word?","answer":"هدى","personal_note":"My cue"}'::jsonb
 from public.prototype_hifz_pages;
+
+select is((select count(*) from public.prototype_hifz__research), 0::bigint,
+  'Keeping a draft invalidates the queued revision before another device can deliver');
 
 select results_eq(
   $$select ref, edits->>'personal_note' from public.prototype_hifz__drafts$$,
@@ -125,6 +174,15 @@ select results_eq(
   $$values ('31400000-0000-4000-8000-000000000001'::uuid)$$,
   'Deleting one account removes its dismissal and preserves the other account’s link'
 );
+
+select results_eq(
+  $$select user_id from public.prototype_hifz__workers where user_id in
+    ('31400000-0000-4000-8000-000000000001','31400000-0000-4000-8000-000000000002')$$,
+  $$values ('31400000-0000-4000-8000-000000000001'::uuid)$$,
+  'Account deletion removes only the deleted worker connection'
+);
+select ok(exists(select from cron.job where jobname = 'expire-hifz-research'
+  and command like '%prototype_hifz__research%'), 'Unkept research has a scheduled purge');
 
 select * from finish();
 rollback;

@@ -1,0 +1,282 @@
+import { useQuery } from '@tanstack/react-query'
+import { useContext, useState } from 'react'
+import { z } from 'zod'
+import { getSupabaseConfig } from '../src/app/supabase-config'
+import { useAccountQueryClient } from '../src/app/use-account-query-client'
+import { StudyAccount } from './reading-drafts'
+import { outlineButton } from './recitation-styles'
+import { entry, type BookPage } from './enrolment'
+import type { ReadingDrafts } from './reading-drafts'
+import type { useDraftWords } from './draft-words'
+import { currentMark } from './practice'
+import { checkAnswers } from './research-answers'
+
+const jobs = z.array(
+  z.object({
+    job: z.uuid(),
+    ref: currentMark.shape.ref,
+    deadline: z.iso.datetime({ offset: true }),
+    suggestion: z.json().nullable(),
+  }),
+)
+
+export function BackgroundResearch({
+  page,
+  words,
+  storage,
+  children,
+}: {
+  readonly children: (
+    results: Awaited<ReturnType<typeof checkAnswers>>,
+  ) => React.ReactNode
+  readonly page: BookPage
+  readonly words: NonNullable<ReturnType<typeof useDraftWords>['data']>
+  readonly storage: ReadingDrafts
+}) {
+  const [open, setOpen] = useState(false)
+  const [sending, setSending] = useState(false)
+  const [failed, setFailed] = useState(false)
+  const reading = {
+    ...entry.parse(page),
+    scheduled_date: storage.scheduled_date,
+  }
+  const account = useContext(StudyAccount)
+  const client = useAccountQueryClient()
+
+  async function request(
+    table: 'workers' | 'research',
+    signal: AbortSignal,
+    body?: unknown,
+    remove?: string,
+  ) {
+    const config = getSupabaseConfig()
+
+    if (!config || !account) throw new Error('Not connected')
+
+    const url = new URL(`/rest/v1/prototype_hifz__${table}`, config.supabaseUrl)
+    if (!body) url.searchParams.set('user_id', `eq.${account.accountId}`)
+    if (!body && table === 'research') {
+      for (const [name, value] of Object.entries(reading)) {
+        const filter = Array.isArray(value)
+          ? `{${value.join(',')}}`
+          : String(value)
+        url.searchParams.set(name, `eq.${filter}`)
+      }
+    }
+
+    if (remove) {
+      url.searchParams.set('job', `eq.${remove}`)
+      url.searchParams.set('suggestion', 'is.null')
+    }
+    const method = body ? 'POST' : 'GET'
+    const response = await fetch(url, {
+      cache: 'no-store',
+      signal: AbortSignal.any([signal, AbortSignal.timeout(15000)]),
+      method: remove ? 'DELETE' : method,
+      body: JSON.stringify(body),
+      headers: {
+        'Content-Type': 'application/json',
+        apikey: config.supabasePublishableKey,
+        authorization: `Bearer ${await account.getToken(account.accountId)}`,
+      },
+    })
+
+    if (!response.ok) throw new Error('Research unavailable')
+
+    return body || remove ? null : response.json()
+  }
+
+  const connection = useQuery(
+    {
+      queryKey: ['worker', account?.accountId],
+      enabled: open,
+      queryFn: async ({ signal }) =>
+        z
+          .array(z.object({ user_id: z.uuid() }))
+          .parse(await request('workers', signal))
+          .some((row) => row.user_id === account?.accountId),
+    },
+    client,
+  )
+
+  const queue = useQuery(
+    {
+      queryKey: ['research', account?.accountId, reading],
+      enabled: !!connection.data,
+      queryFn: async ({ signal }) =>
+        jobs.parse(await request('research', signal)),
+      refetchInterval: (query) =>
+        query.state.data?.some((job) => !job.suggestion) ? 30000 : false,
+    },
+    client,
+  )
+
+  const ready =
+    queue.data?.filter(
+      (job) => job.suggestion && words.some((word) => word.ref === job.ref),
+    ) ?? []
+  const results = useQuery(
+    {
+      queryKey: [
+        'answers',
+        account?.accountId,
+        reading,
+        ready.map((job) => job.job),
+      ],
+      enabled: !!ready.length,
+      queryFn: ({ signal }) =>
+        Promise.all(
+          ready.map(async (job, index) => {
+            const [result] = await checkAnswers(
+              JSON.stringify(job.suggestion),
+              page.edition,
+              [job.ref],
+              signal,
+            )
+
+            if (!result) throw new Error('Missing answer')
+
+            return { number: index + 1, item: result.item }
+          }),
+        ),
+    },
+    client,
+  )
+
+  const available = words.filter(
+    (word) => !storage.rows.some((row) => row.ref === word.ref),
+  )
+  const pending = available.filter(
+    (word) => !queue.data?.some((job) => job.ref === word.ref),
+  )
+
+  async function send(retry?: z.infer<typeof jobs>[number]) {
+    setSending(true)
+    setFailed(false)
+    const targets = retry
+      ? available.filter((word) => word.ref === retry.ref)
+      : pending
+    const outcome = await Promise.all(
+      targets.map(async ({ ref, text }) => {
+        try {
+          if (retry)
+            await request(
+              'research',
+              AbortSignal.timeout(15000),
+              undefined,
+              retry.job,
+            )
+
+          await request('research', AbortSignal.timeout(15000), {
+            ...reading,
+            ref,
+            word: text,
+          })
+          return true
+        } catch {
+          return false
+        }
+      }),
+    )
+
+    await queue.refetch()
+    setFailed(outcome.includes(false))
+    setSending(false)
+  }
+
+  if (!open)
+    return (
+      <button
+        type="button"
+        className={`${outlineButton} w-full`}
+        onClick={() => setOpen(true)}
+      >
+        Background research
+      </button>
+    )
+  if (connection.isError || connection.data === false)
+    return (
+      <p>No research connection. Copy a request or import answers below.</p>
+    )
+
+  if (queue.isError)
+    return (
+      <button
+        type="button"
+        className={outlineButton}
+        onClick={() => queue.refetch()}
+      >
+        Retry loading research
+      </button>
+    )
+  if (!queue.data) return <p role="status">Checking connection…</p>
+
+  const waiting = queue.data.filter(
+    (job) => !job.suggestion && available.some((word) => word.ref === job.ref),
+  )
+
+  return (
+    <section aria-label="Background research">
+      <p className="text-sm">
+        Your scheduled ChatGPT agent receives only the selected words,
+        references and request codes for Ḥafṣ research with Qaf. Return here
+        within 24 hours. ChatGPT and Qaf may retain their own history.
+      </p>
+
+      {!available.length && (
+        <p>Choose an untouched draft for background research.</p>
+      )}
+
+      {failed && (
+        <p role="alert">
+          Some requests weren’t confirmed. Check the waiting words before
+          retrying.
+        </p>
+      )}
+
+      {pending.length > 0 && (
+        <button
+          type="button"
+          className={`${outlineButton} w-full`}
+          disabled={sending}
+          onClick={() => send()}
+        >
+          Request research
+        </button>
+      )}
+
+      {waiting.some((job) => Date.parse(job.deadline) > Date.now()) && (
+        <p role="status">
+          No need to paste anything. You can close this and return to the same
+          words. Retry after two hours if needed.
+        </p>
+      )}
+
+      {waiting.map((job) =>
+        Date.parse(job.deadline) <= Date.now() ? (
+          <div key={job.job}>
+            Timed out{' '}
+            <button
+              type="button"
+              className={outlineButton}
+              disabled={sending}
+              onClick={() => send(job)}
+            >
+              Retry {job.ref}
+            </button>
+          </div>
+        ) : (
+          <p key={job.job}>{job.ref} · Waiting</p>
+        ),
+      )}
+
+      {results.data && (
+        <div key={ready.map((job) => job.job).join()}>
+          {children(results.data)}
+        </div>
+      )}
+
+      <strong className="mt-4 block font-book-slab">Manual option</strong>
+    </section>
+  )
+}

@@ -9,6 +9,7 @@ import {
 import { useEffect, useRef, useState } from 'react'
 import { checkAnswers, type ResearchAnswer } from './research-answers'
 import { ResearchEvidence } from './research-evidence'
+import { BackgroundResearch } from './background-research'
 import {
   coverWords,
   getTerms,
@@ -82,6 +83,16 @@ export function QafResearch({
             </span>
           ))}
         </div>
+
+        <BackgroundResearch page={page} words={words} storage={storage}>
+          {(results) => (
+            <CheckedAnswers
+              results={results}
+              storage={storage}
+              originals={originals}
+            />
+          )}
+        </BackgroundResearch>
 
         <CopyRequest words={words} />
 
@@ -168,7 +179,6 @@ function ImportAnswers({
     useState<Awaited<ReturnType<typeof checkAnswers>>>()
   const [checking, setChecking] = useState(false)
   const [error, setError] = useState(false)
-  const [active, setActive] = useState<number>()
   const request = useRef<AbortController>(null)
 
   useEffect(() => () => request.current?.abort(), [])
@@ -206,67 +216,107 @@ function ImportAnswers({
       </button>
     )
 
-  if (results) {
-    const pending = originals.flatMap(({ ref, text }) => [
-      { ref, text },
-      ...getDraftAnswers(
-        storage.rows.find((row) => row.ref === ref)?.edits,
-      ).map((answer) => ({ ref, text: answer })),
-    ])
-    const answers = results.flatMap(({ item }) =>
-      typeof item === 'string'
-        ? []
-        : getResearchWords(item.verified).map(({ text }) => ({
-            ref: item.target.start,
-            text,
-          })),
-    )
-    const protectedWords = [...pending, ...answers]
-    const all = getTerms(protectedWords.map((word) => word.text))
-
+  if (results)
     return (
-      <>
-        <p role="status" tabIndex={-1} ref={focusControl}>
-          Checked {results.length} {results.length === 1 ? 'answer' : 'answers'}
-          . Check each quotation against its source before keeping a draft.
-        </p>
+      <CheckedAnswers
+        results={results}
+        storage={storage}
+        originals={originals}
+        edit={() => setResults(undefined)}
+      />
+    )
 
-        {results.map(({ item, number }) =>
-          typeof item === 'string' ? (
-            <p key={number} className="text-sm text-book-mark">
-              Answer {number} · {item}
-            </p>
-          ) : (
-            <ResearchReview
-              key={number}
-              item={item}
-              storage={storage}
-              question={coverWords(item.verified.entry.question, all)}
-              terms={getTerms(
-                protectedWords
-                  .filter((word) => word.ref !== item.target.start)
-                  .map((word) => word.text),
-              )}
-              revealed={active === number}
-              onToggle={() => setActive(active === number ? undefined : number)}
-            />
-          ),
-        )}
+  return (
+    <PasteAnswers
+      raw={raw}
+      setRaw={setRaw}
+      checking={checking}
+      error={error}
+      check={check}
+    />
+  )
+}
 
-        <button
-          type="button"
-          className={backButton}
-          onClick={() => {
-            setActive(undefined)
-            setResults(undefined)
-          }}
-        >
+function CheckedAnswers({
+  results,
+  storage,
+  originals,
+  edit,
+}: {
+  readonly results: Awaited<ReturnType<typeof checkAnswers>>
+  readonly storage: ReadingDrafts
+  readonly originals: Words
+  readonly edit?: () => void
+}) {
+  const [active, setActive] = useState<number>()
+  const pending = originals.flatMap(({ ref, text }) => [
+    { ref, text },
+    ...getDraftAnswers(storage.rows.find((row) => row.ref === ref)?.edits).map(
+      (answer) => ({ ref, text: answer }),
+    ),
+  ])
+  const answers = results.flatMap(({ item }) =>
+    typeof item === 'string'
+      ? []
+      : getResearchWords(item.verified).map(({ text }) => ({
+          ref: item.target.start,
+          text,
+        })),
+  )
+  const protectedWords = [...pending, ...answers]
+  const all = getTerms(protectedWords.map((word) => word.text))
+
+  return (
+    <>
+      <p role="status" tabIndex={-1} ref={edit ? focusControl : undefined}>
+        Checked {results.length} {results.length === 1 ? 'answer' : 'answers'}.
+        Check each quotation against its source before keeping a draft.
+      </p>
+
+      {results.map(({ item, number }) =>
+        typeof item === 'string' ? (
+          <p key={number} className="text-sm text-book-mark">
+            Answer {number} · {item}
+          </p>
+        ) : (
+          <ResearchReview
+            key={number}
+            item={item}
+            storage={storage}
+            question={coverWords(item.verified.entry.question, all)}
+            terms={getTerms(
+              protectedWords
+                .filter((word) => word.ref !== item.target.start)
+                .map((word) => word.text),
+            )}
+            revealed={active === number}
+            onToggle={() => setActive(active === number ? undefined : number)}
+          />
+        ),
+      )}
+
+      {edit && (
+        <button type="button" className={backButton} onClick={edit}>
           Edit JSON
         </button>
-      </>
-    )
-  }
+      )}
+    </>
+  )
+}
 
+function PasteAnswers({
+  raw,
+  setRaw,
+  checking,
+  error,
+  check,
+}: {
+  readonly raw: string
+  readonly setRaw: (text: string) => void
+  readonly checking: boolean
+  readonly error: boolean
+  readonly check: (text: string) => void
+}) {
   return (
     <div className="mt-3 grid gap-2">
       <label className="grid gap-2 text-sm">

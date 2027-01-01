@@ -262,7 +262,7 @@ export function useReadingDrafts(account: BookAccount, enabled: boolean) {
       return 'saved'
     }
 
-    return { rows, keep, accept }
+    return { rows, keep, accept, scheduled_date }
   }
 
   return { forReading, query }
