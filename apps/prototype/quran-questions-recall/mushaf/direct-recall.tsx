@@ -31,6 +31,7 @@ export function DirectRecall({
   answer,
   revealed,
   onReveal,
+  onRetry,
   onRate,
   onNext,
   navigation,
@@ -44,6 +45,7 @@ export function DirectRecall({
   readonly answer: string | undefined
   readonly revealed: boolean
   readonly onReveal: () => void
+  readonly onRetry?: (() => void) | undefined
   readonly onRate: SaveRating
   readonly onNext?: (() => void) | undefined
   readonly navigation: ReactNode
@@ -114,7 +116,12 @@ export function DirectRecall({
           <Button
             ref={focusAction}
             variant={revealed ? 'outline' : 'primary'}
-            onClick={() => (revealed ? saveRating('again') : onReveal())}
+            onClick={() => {
+              if (!revealed) return onReveal()
+              if (onRetry) return onRetry()
+
+              saveRating('again')
+            }}
           >
             {revealed ? 'Try again' : 'Reveal answer'}
           </Button>

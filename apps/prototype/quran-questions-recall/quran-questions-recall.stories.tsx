@@ -30,6 +30,7 @@ import {
   comparison,
 } from './test-utils/saved-comparison'
 import { ProtectedPage } from './mushaf/protected-page'
+import { buildPageExamples } from './test-utils/page-practice'
 import { buildOccurrencesExample } from './test-utils/saved-occurrences'
 import { buildSequenceExample } from './test-utils/saved-sequence'
 import { ReadingComparison as ComparisonCue } from './mushaf/reading-comparison'
@@ -518,35 +519,52 @@ function getExampleReview(id: string, rating: StudyReview['rating']) {
   return { rating, dueOn: schedule?.dueOn }
 }
 
+export const PagePractice: Story = {
+  parameters: { layout: 'fullscreen' },
+  render: () => (
+    <ReaderExample
+      page={9}
+      questions={buildExampleQuestions(buildPageExamples())}
+    />
+  ),
+}
+
 export const OneAtATime: Story = {
   parameters: { layout: 'fullscreen' },
-  render: () => {
-    const source = createQulSource(import.meta.env.STORYBOOK_QUL_ASSETS)
-    const questions = [buildReadingExample(), buildExplanationExample()].map(
-      (example) => ({
-        ...example,
-        id: crypto.randomUUID(),
-        word: null,
-        edition: null,
-        page: null,
-        surah: null,
-        aayah: null,
-      }),
-    )
+  render: () => <PracticeExample />,
+}
 
-    return (
-      <div
-        className={`${studyShell} mx-auto box-border max-w-xl p-4 **:box-border`}
-      >
-        <ProtectedPage
-          questions={questions}
-          number={9}
-          source={source}
-          onRate={(_id, session, rating) => getExampleReview(session, rating)}
-        />
-      </div>
-    )
-  },
+function buildExampleQuestions(examples: ReturnType<typeof buildPageExamples>) {
+  return examples.map((example) => ({
+    ...example,
+    id: crypto.randomUUID(),
+    word: null,
+    edition: null,
+    page: null,
+    surah: null,
+    aayah: null,
+  }))
+}
+
+function PracticeExample() {
+  const source = createQulSource(import.meta.env.STORYBOOK_QUL_ASSETS)
+  const questions = buildExampleQuestions([
+    buildReadingExample(),
+    buildExplanationExample(),
+  ])
+
+  return (
+    <div
+      className={`${studyShell} mx-auto box-border max-w-xl p-4 **:box-border`}
+    >
+      <ProtectedPage
+        questions={questions}
+        number={9}
+        source={source}
+        onRate={(_id, session, rating) => getExampleReview(session, rating)}
+      />
+    </div>
+  )
 }
 
 export const ReadingComparison: Story = {
@@ -605,12 +623,21 @@ export const WordStudy: Story = {
   render: () => <WordStudyExample />,
 }
 
-function MistakeExample() {
+function ReaderExample({
+  page,
+  questions,
+}: {
+  readonly page: number
+  readonly questions: readonly StudyQuestion[]
+}) {
   const reading = useReadingControls('Quran Questions & Recall')
-  const mushaf = useStudyMushaf(1, () => {}, undefined)
+  const [source] = useState(() =>
+    createQulSource(import.meta.env.STORYBOOK_QUL_ASSETS),
+  )
+  const mushaf = useStudyMushaf(page, () => {}, undefined, source)
   const editor = useQuestionDraft({
     mushaf,
-    questions: [],
+    questions,
     lifetime: useRef(null),
     comparison: undefined,
     setComparison: () => {},
@@ -632,7 +659,7 @@ function MistakeExample() {
           visible
           reading={reading}
           mushaf={mushaf}
-          questions={[]}
+          questions={questions}
           editor={editor}
           renderNotes={() => null}
           readingNote={false}
@@ -669,7 +696,7 @@ export const MistakeHistory: Story = {
 
     return () => localStorage.removeItem(key)
   },
-  render: () => <MistakeExample />,
+  render: () => <ReaderExample page={1} questions={[]} />,
   play: async ({ canvas, canvasElement, userEvent }) => {
     await userEvent.click(
       await canvas.findByRole('button', { name: 'Page menu' }),
