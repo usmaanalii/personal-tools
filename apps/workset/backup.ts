@@ -46,7 +46,7 @@ const photo = z
 const link = text.pipe(
   z.union([z.literal(''), z.url({ protocol: /^https?$/, normalize: true })]),
 )
-const csv = z.object({ name: z.string(), text: z.string() }).nullable()
+export const csv = z.object({ name: z.string(), text: z.string() }).nullable()
 
 // Exact labels, including "__proto__", are valid keys. Building a plain object
 // from entries keeps them as own properties and avoids prototype setters.

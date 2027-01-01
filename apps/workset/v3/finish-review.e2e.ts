@@ -1,0 +1,134 @@
+import { expect, test, type Page } from '@playwright/test'
+import { z } from 'zod'
+import { enqueue, getTraining, journalSchema } from './journal.ts'
+import { buildRevision, startWorkout, upper } from './plan.ts'
+
+// WebKit can bypass Playwright's mocked sync route when a worker controls the page.
+test.use({ serviceWorkers: 'block' })
+
+const requestSchema = z.strictObject({
+  since: z.int().nonnegative(),
+  request: journalSchema.shape.pending.removeDefault().element.optional(),
+})
+
+async function openReview(page: Page, prescription = upper.lift.prescription) {
+  test.skip(
+    !process.env['WORKSET_REHEARSAL'],
+    'Requires the local rehearsal build',
+  )
+  const context = page.context()
+  const empty = journalSchema.parse({})
+  const draft = startWorkout(upper)
+  const started = enqueue(empty, { ...getTraining(empty), draft })
+  const saved = buildRevision({
+    ...draft,
+    plan: { ...draft.plan, lift: { ...draft.plan.lift, prescription } },
+    results: [
+      {
+        target: 'pull-a',
+        kg: 50,
+        reps: 8,
+        at: draft.started,
+        equipment: upper.lift.equipment,
+        drops: [],
+      },
+    ],
+  })
+
+  const remote = enqueue(started, { ...getTraining(empty), revisions: [saved] })
+  const events = [...started.pending]
+
+  await page.route('**/api/rehearsal', async (route) => {
+    const { since, request } = requestSchema.parse(
+      route.request().postDataJSON(),
+    )
+
+    if (request && since < events.length) return route.fulfill({ status: 409 })
+
+    if (request) events.push(request)
+
+    await route.fulfill({
+      json: {
+        events: events.slice(since),
+        receipt: request ? events.length : null,
+      },
+    })
+  })
+
+  const tap = (name: string) =>
+    page.getByRole('button', { name, exact: true }).click()
+
+  await page.goto('./')
+  await expect(page.getByText('Log set 1')).toBeVisible()
+  await context.setOffline(true)
+  events.push(...remote.pending.slice(started.pending.length))
+  await tap('Decrease reps')
+  await tap('Log set 1')
+  await tap('Finish')
+  await tap('Save & finish')
+  await expect(page.getByText('Pending sync')).toBeVisible()
+  await context.setOffline(false)
+  await expect(page.getByText('Conflict · Check History')).toBeVisible()
+  await tap('History')
+  await page.getByText('For review · 50 kg × 7').click()
+
+  return tap
+}
+
+test('a different prescription explains why only the synced finish can be kept', async ({
+  page,
+}) => {
+  await openReview(page, 'pull-v2')
+
+  await expect(
+    page.getByText('Different prescriptions. Both copies are saved.'),
+  ).toBeVisible()
+  await expect(
+    page.getByRole('button', { name: 'Use this device' }),
+  ).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Keep synced' })).toBeEnabled()
+})
+
+test('using this device replaces the synced eight reps with seven and leaves one session after reload', async ({
+  page,
+}) => {
+  const tap = await openReview(page)
+
+  await expect(page.getByText('Synced · 50 kg × 8')).toBeVisible()
+  await expect(page.getByText('This device · 50 kg × 7')).toBeVisible()
+  await tap('Use this device')
+  await expect(page.getByText('Synced', { exact: true })).toBeVisible()
+  await page.reload()
+  await expect(page.getByRole('heading', { name: 'Lower A' })).toBeVisible()
+  await tap('History')
+
+  await expect(page.getByText(/For review/)).toHaveCount(0)
+  await expect(
+    page.getByRole('button', { name: 'R5 · Upper A · Partial' }),
+  ).toHaveCount(1)
+  await expect(
+    page.getByText('Lat Pulldown · 50 kg × 7', { exact: true }),
+  ).toBeVisible()
+})
+
+test('keeping synced by keyboard returns focus to History and preserves eight reps after reload', async ({
+  page,
+}) => {
+  const tap = await openReview(page)
+  const keep = page.getByRole('button', { name: 'Keep synced' })
+
+  await expect(keep).toBeVisible()
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(320)
+  await keep.press('Enter')
+
+  await expect(page.getByRole('heading', { name: 'History' })).toBeFocused()
+  await expect(page.getByText('Synced', { exact: true })).toBeVisible()
+  await page.reload()
+  await tap('History')
+  await expect(page.getByText(/For review/)).toHaveCount(0)
+  await expect(
+    page.getByText('Lat Pulldown · 50 kg × 8', { exact: true }),
+  ).toBeVisible()
+})

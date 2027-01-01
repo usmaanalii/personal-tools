@@ -342,7 +342,9 @@ const snapshot = z.strictObject({
   revisions: z.array(revisionSchema).default([]),
 })
 export const sampleSchema = snapshot.extend({
-  conflicts: z.array(snapshot.extend({ id: text })).default([]),
+  conflicts: z
+    .array(snapshot.extend({ id: text, finishId: text.optional() }))
+    .default([]),
 })
 export type Revision = z.infer<typeof revisionSchema>
 export type Sample = z.infer<typeof sampleSchema>

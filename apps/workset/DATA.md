@@ -254,6 +254,18 @@ Use synthetic fixtures for the [design checks](#mobile-v2-integration-checks). F
 
 ## Synthetic sync rehearsal
 
+### Check finish choices without a database
+
+Build the rehearsal with the Vite command in step 3 below. From the workspace root run `WORKSET_REHEARSAL=1 pnpm --filter workset exec playwright test finish-review.e2e.ts --browser=all`. The [fixture](v3/finish-review.e2e.ts) uses a simulated sync endpoint and blocks service workers in these tests so WebKit sends requests to the fixture. Use the separate two-profile checks below for service-worker and database coverage.
+
+For a manual check, run the same test in Playwright debug mode with Chromium and pause after opening **For review** in History. Compare the synced eight reps with seven on this device at 50 kg. Choose **Use this device**. Reload and expect Lower A next and one partial Upper A showing seven reps. Repeat with a fresh scenario and choose **Keep synced** to retain eight reps. A different prescription only permits keeping the synced version. Close the test profiles and run `pnpm --filter workset build:v3` to restore the sample build.
+
+### Reconcile historical files
+
+The [import rehearsal](v3/migration.ts) compares ordered rows across files and holds renumbered copies and ambiguous matches for review. Each decision refers to one file digest, workout and prior review count. It records inclusion and the complete exercise mapping for that version. Exclusions preserve source rows. A stored mismatch still requires review, and unmatched stored workouts stay separate. [Recovery](v3/recovery.ts) saves the source files and decisions and replays them after checking the digests. These helpers run on synthetic fixtures only. Run `pnpm --filter workset test v3/migration.test.ts backup.test.ts` to check the round trip.
+
+### Check both profiles with a disposable database
+
 The [rehearsal SQL](v3/rehearsal/journal.sql) disables legacy writes in an empty disposable database. Keep it outside the deployment migrations. Never apply it to an existing archive. The [browser fixture](v3/sync.e2e.ts) binds two loopback servers on temporary ports. One sends a synthetic Auth token. The other supplies a test Site identity and a separate key. Each scenario has a fresh journal and separate browser storage.
 
 1. With approval, use a fresh local Supabase project on loopback port 54321. Apply the two original Workset migrations, then run the rehearsal SQL and [checks](v3/rehearsal/check.sql) with psql and `ON_ERROR_STOP=1`. The checks roll back their fixtures.

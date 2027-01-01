@@ -1,7 +1,14 @@
 import { createRoot } from 'react-dom/client'
 import { z } from 'zod'
 import { Training } from '../training.tsx'
-import { journalSchema, enqueue, receive, getTraining } from '../journal.ts'
+import {
+  journalSchema,
+  enqueue,
+  receive,
+  getTraining,
+  resolveFinish,
+  type FinishChoice,
+} from '../journal.ts'
 import type { Sample } from '../plan.ts'
 import '../style.css'
 
@@ -133,11 +140,22 @@ async function start(app: HTMLElement) {
     void sync()
   }
 
+  async function resolve(id: string, expected: string, choice: FinishChoice) {
+    const next = await update((journal) =>
+      resolveFinish(journal, id, expected, choice),
+    )
+    report('Pending sync')
+    void sync()
+
+    return getTraining(next)
+  }
+
   function render(journal: Journal) {
     root.render(
       <Training
         key={journal.conflicts.length}
         rehearsal
+        resolve={resolve}
         initial={getTraining(journal)}
         save={save}
       />,

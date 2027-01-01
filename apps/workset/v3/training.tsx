@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import type { FinishChoice } from './journal.ts'
 import { Logger } from './logger.tsx'
 import { Freestyle, action } from './freestyle.tsx'
 import { BlockDraft } from './blocks.tsx'
@@ -71,12 +72,18 @@ type Page =
 export function Training({
   offline,
   rehearsal,
+  resolve,
   initial,
   save,
 }: {
   initial?: Sample
   offline?: string
   rehearsal?: boolean
+  resolve?: (
+    id: string,
+    expected: string,
+    choice: FinishChoice,
+  ) => Promise<Sample>
   save?: (next: Sample) => Promise<void>
 }) {
   const [sample, setSample] = useState(
@@ -147,6 +154,24 @@ export function Training({
   const [saving, setSaving] = useState(false)
   const [pending, setPending] = useState<Adjustment>()
 
+  async function chooseFinish(
+    id: string,
+    expected: string,
+    choice: FinishChoice,
+  ) {
+    if (!resolve || saving) return
+
+    setSaving(true)
+    setError('')
+
+    try {
+      setSample(await resolve(id, expected, choice))
+    } catch {
+      setError('Couldn’t save that choice. Reload and check History.')
+    } finally {
+      setSaving(false)
+    }
+  }
   async function commit(next: Sample) {
     if (saving) return false
 
@@ -492,6 +517,8 @@ export function Training({
         return (
           <History
             sample={sample}
+            saving={saving}
+            choose={resolve && chooseFinish}
             open={(id) => {
               select(id)
               go('Workout')
@@ -1066,7 +1093,7 @@ export function Training({
 
       <div className="flex items-center justify-between">
         <h1
-          key={page}
+          key={page + sample.conflicts.length}
           ref={focusElement}
           tabIndex={-1}
           className="text-4xl font-bold tracking-tight outline-none"

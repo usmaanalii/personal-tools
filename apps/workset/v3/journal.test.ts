@@ -1,7 +1,140 @@
 import { expect, test } from 'vitest'
 import { buildRevision, startWorkout, upper } from './plan.ts'
 import { getPosition } from './rounds.ts'
-import { enqueue, getTraining, journalSchema, receive } from './journal.ts'
+import {
+  enqueue,
+  getTraining,
+  journalSchema,
+  receive,
+  resolveFinish,
+} from './journal.ts'
+
+test('choosing the offline copy cannot replace a different frozen prescription', () => {
+  const empty = journalSchema.parse({})
+  const initial = getTraining(empty)
+  const saved = buildRevision(startWorkout(upper))
+  const lift = { ...upper.lift, prescription: 'alternate' }
+  const other = buildRevision(startWorkout({ ...upper, lift }))
+  const a = enqueue(empty, { ...initial, revisions: [saved] })
+  const b = enqueue(empty, { ...initial, revisions: [other] })
+  const journal = receive(b, a.pending)
+  const conflict = journal.conflicts[0]
+
+  if (!conflict) throw new Error('Expected competing prescriptions')
+
+  expect(() =>
+    resolveFinish(journal, conflict.id, saved.operation.id, 'offline'),
+  ).toThrow(/prescription/i)
+})
+
+test('a settings conflict cannot turn a previously synced workout into a correction', () => {
+  const empty = journalSchema.parse({})
+  const saved = buildRevision(startWorkout(upper))
+  const first = enqueue(empty, { ...getTraining(empty), revisions: [saved] })
+  const shared = receive(empty, first.pending)
+  const initial = getTraining(shared)
+  const a = enqueue(shared, {
+    ...initial,
+    preferences: { ...initial.preferences, seconds: 120 },
+  })
+  const b = enqueue(shared, {
+    ...initial,
+    preferences: { ...initial.preferences, seconds: 60 },
+  })
+
+  const journal = receive(a, b.pending)
+  const conflict = journal.conflicts[0]
+
+  if (!conflict) throw new Error('Expected competing settings')
+
+  expect(() =>
+    resolveFinish(journal, conflict.id, saved.operation.id, 'offline'),
+  ).toThrow(/finish/i)
+})
+
+test('keeping the synced finish archives the offline snapshot without sending a second finish', () => {
+  const { saved, journal, conflict } = competingFinishes()
+
+  const resolved = resolveFinish(
+    journal,
+    conflict.id,
+    saved.operation.id,
+    'synced',
+  )
+  const restored = journalSchema.parse(JSON.parse(JSON.stringify(resolved)))
+
+  expect(restored.reviewed).toEqual([
+    { copy: conflict, choice: 'synced', expected: saved.operation.id },
+  ])
+  expect(restored.pending).toEqual([])
+  expect(getTraining(restored).revisions).toEqual([saved])
+  expect(getTraining(restored).conflicts).toEqual([])
+})
+
+test('a changed acknowledgement cannot discard a pending finish with the same receipt ID', () => {
+  const empty = journalSchema.parse({})
+  const revision = buildRevision(startWorkout(upper))
+  const queued = enqueue(empty, {
+    ...getTraining(empty),
+    revisions: [revision],
+  })
+  const changed = queued.pending.map(({ id, changes }) => ({
+    id,
+    changes: changes.map((item) => ({ ...item, value: null })),
+  }))
+
+  expect(() => receive(queued, changed)).toThrow(/receipt/i)
+  expect(getTraining(queued).revisions).toEqual([revision])
+})
+
+test('a delayed repeat of the same acknowledgement leaves the workout and cursor unchanged', () => {
+  const empty = journalSchema.parse({})
+  const revision = buildRevision(startWorkout(upper))
+  const queued = enqueue(empty, {
+    ...getTraining(empty),
+    revisions: [revision],
+  })
+  const saved = receive(queued, queued.pending)
+
+  const again = receive(saved, queued.pending)
+
+  expect(again).toEqual(saved)
+  expect(getTraining(again).revisions).toEqual([revision])
+})
+
+function competingFinishes() {
+  const empty = journalSchema.parse({})
+  const initial = getTraining(empty)
+  const draft = startWorkout(upper)
+  const saved = buildRevision(draft)
+  const other = buildRevision({ ...draft, restSeconds: 60 })
+  const a = enqueue(empty, { ...initial, revisions: [saved] })
+  const b = enqueue(empty, { ...initial, revisions: [other] })
+  const journal = receive(b, a.pending)
+  const conflict = journal.conflicts[0]
+
+  if (!conflict) throw new Error('Expected competing finishes')
+
+  return { saved, other, journal, conflict }
+}
+
+test('choosing the offline finish sends one correction and keeps the original without advancing twice', () => {
+  const { saved, other, journal, conflict } = competingFinishes()
+
+  const chosen = resolveFinish(
+    journal,
+    conflict.id,
+    saved.operation.id,
+    'offline',
+  )
+  const synced = receive(chosen, chosen.pending)
+  const remote = getTraining(receive(journalSchema.parse({}), synced.accepted))
+
+  expect(chosen.pending).toHaveLength(1)
+  expect(getTraining(synced).conflicts).toEqual([])
+  expect(remote.revisions).toEqual([saved, buildRevision(other, saved)])
+  expect(getPosition(remote).name).toBe('Lower A')
+})
 
 test('a second device resumes the frozen draft and the first sees new defaults after one finish', () => {
   const empty = journalSchema.parse({})

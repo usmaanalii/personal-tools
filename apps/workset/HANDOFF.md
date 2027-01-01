@@ -26,7 +26,11 @@ The synthetic build passed 150 tests and 51 browser checks in Chromium, WebKit a
 
 **Step 6 · local rehearsal.** See [setup and checks](DATA.md#synthetic-sync-rehearsal). Two browser profiles shared a disposable Supabase journal. Replaying eight operations twice into a second database returned the same eight receipts and identical ordered events. The old backup formats, device state, source reconciliation and SQL backfill have separate tests. No hosted archive or owner credentials were used.
 
-**Next.** Keep the rehearsal separate until review of the physical schema, server validation and calculation authority, owner access and offline unlock policy. Test the complete restored archive with both actual clients before requesting release approval. Historical mappings, editable conversion of dated plans, conflict resolution beyond retaining a copy and private recovery remain open. Never send a partial history to the legacy save function.
+**Step 6 follow-up.** The owner passed the single-device offline check on `dbeb143`. The local rehearsal now supports [reviewing competing finishes](DATA.md#check-finish-choices-without-a-database) for one occurrence. Keeping the synced finish archives the device copy locally. Choosing the device finish queues a correction against the saved revision. The import helpers preserve file-specific decisions and exercise mappings in recovery backups. No historical records were converted outside synthetic tests.
+
+Both finish choices passed against disposable Supabase in Chromium, Firefox and WebKit. With either reconnect order, both profiles reloaded with one seven-rep Upper A session and Lower A next.
+
+**Next.** Keep the rehearsal separate until review of the physical schema, server validation and calculation authority, owner access and offline unlock policy. Test recovery and rollback with both actual clients before requesting release approval. Editable conversion of dated plans, mapping review in the app, conflicts involving skips or multiple records and private recovery remain open. Never send a partial history to the legacy save function.
 
 **Recovery.** If another tab saved first, reload and check History for the copy marked **For review**. Reconciliation is manual. Keep the browser profile open while reviewing. The sample has no cloud queue, cross-device restore or production account access. Keep the parent settings and redirect unchanged. Leave the private Site alone.
 

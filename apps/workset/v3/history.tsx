@@ -1,5 +1,7 @@
 import { Fragment, useState } from 'react'
-import { TrialRows } from './freestyle.tsx'
+import { TrialRows, action } from './freestyle.tsx'
+import type { FinishChoice } from './journal.ts'
+import { equal } from '../sync.ts'
 import { getSessions, getOrder } from './rounds.ts'
 import { duration } from '../rest.ts'
 import {
@@ -19,12 +21,70 @@ import { Row, focusElement } from './controls.tsx'
 import { Why } from './progress.tsx'
 import { getDescription, stations } from './equipment.ts'
 
+function FinishReview({
+  local,
+  saved,
+  saving,
+  choose,
+}: {
+  local: Revision
+  saved: Revision
+  saving: boolean
+  choose: (choice: FinishChoice) => void
+}) {
+  const comparable = equal(local.plan, saved.plan)
+
+  return (
+    <fieldset className="mt-2 min-w-0" disabled={saving}>
+      <legend className="sr-only">
+        Choose which finish counts for {saved.plan.name}
+      </legend>
+
+      <p>Synced · {getSummary(saved.results)}</p>
+
+      <p>This device · {getSummary(local.results)}</p>
+
+      {!comparable && (
+        <p className="mt-2 text-sm">
+          Different prescriptions. Both copies are saved.
+        </p>
+      )}
+
+      <div className="mt-1 flex flex-wrap justify-between gap-x-3">
+        <button
+          type="button"
+          className={action}
+          onClick={() => choose('synced')}
+        >
+          Keep synced
+        </button>
+
+        {comparable && (
+          <button
+            type="button"
+            className={action}
+            onClick={() => choose('offline')}
+          >
+            Use this device
+          </button>
+        )}
+      </div>
+    </fieldset>
+  )
+}
+
 export function History({
   sample,
   open,
+  saving,
+  choose,
 }: {
   sample: Sample
   open: (id: string) => void
+  saving: boolean
+  choose:
+    | ((id: string, expected: string, choice: FinishChoice) => void)
+    | undefined
 }) {
   const entries = [
     ...getSessions(sample).map((row) => ({ ...row.plan, row })),
@@ -51,7 +111,13 @@ export function History({
   return (
     <div>
       {sample.conflicts.map((conflict) => {
-        const copy = conflict.draft ?? conflict.revisions.at(-1)
+        const local = conflict.revisions.findLast(
+          ({ plan }) => plan.id === conflict.finishId,
+        )
+        const saved = sample.revisions.findLast(
+          ({ plan }) => plan.id === conflict.finishId,
+        )
+        const copy = local ?? conflict.draft ?? conflict.revisions.at(-1)
 
         if (!copy) return null
 
@@ -62,8 +128,20 @@ export function History({
             </summary>
 
             <p>
-              From another tab · {copy.plan.lift.name} · {copy.plan.lift.setup}
+              {!choose && 'From another tab · '}
+              {copy.plan.lift.name} · {copy.plan.lift.setup}
             </p>
+
+            {choose && local && saved && (
+              <FinishReview
+                local={local}
+                saved={saved}
+                saving={saving}
+                choose={(choice) =>
+                  choose(conflict.id, saved.operation.id, choice)
+                }
+              />
+            )}
 
             {copy.results.flatMap((row) =>
               row.drops.map((drop) => (

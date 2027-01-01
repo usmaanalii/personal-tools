@@ -186,7 +186,7 @@ test('retrying after a lost acknowledgement restores one partial finish on a fre
   await other.close()
 })
 
-test('reconnecting divergent finishes keeps the losing set for review and advances once', async ({
+test('resolving divergent finishes leaves both profiles with one seven-rep session and Lower A next', async ({
   page,
   browser,
 }) => {
@@ -234,6 +234,31 @@ test('reconnecting divergent finishes keeps the losing set for review and advanc
   await expect(
     second.getByRole('button', { name: 'R5 · Upper A · Partial' }),
   ).toHaveCount(1)
+
+  await second.getByText(`For review · 50 kg × ${losingReps}`).click()
+  await tap(
+    second,
+    process.env['SITE_FIRST'] ? 'Keep synced' : 'Use this device',
+  )
+  await expect(second.getByText('Synced', { exact: true })).toBeVisible()
+
+  for (const profile of [first, second]) {
+    await profile.reload()
+    await expect(profile.getByText('Synced', { exact: true })).toBeVisible()
+    await expect(
+      profile.getByRole('heading', { name: 'Lower A' }),
+    ).toBeVisible()
+    await tap(profile, 'History')
+
+    await expect(profile.getByText(/For review/)).toHaveCount(0)
+    await expect(
+      profile.getByRole('button', { name: 'R5 · Upper A · Partial' }),
+    ).toHaveCount(1)
+    await expect(
+      profile.getByText('Lat Pulldown · 50 kg × 7', { exact: true }),
+    ).toBeVisible()
+  }
+
   await site.close()
 })
 
