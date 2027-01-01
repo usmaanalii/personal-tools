@@ -349,6 +349,12 @@ The daily bars use the reader’s sienna alongside numeric counts. Each group na
 
 **Range practice · [#265](https://github.com/usmaanalii/personal-tools/issues/265).** Preview pages 9–11 with eight questions. Update the count as the bounds change. A single page is valid. Distinguish invalid bounds, no eligible questions and unavailable pages. Cover current and later targets before the preview or the next page appears. Skip empty pages and duplicate links. Return from comparison to the same queue position. Pause covers the answer again. Resume, change range, repeat or finish without an extra rating.
 
+The [Range Practice story](./iframe.html?id=quran-questions-recall--range-practice&viewMode=story) starts with eight synthetic questions on QUL 1405H pages 9–11. Changing the first page to 10 leaves five. The preview uses the walkthrough’s covered page and paired bounds. **Start range** sits beside the page number because a fixed bottom action obscured the last lines on a phone.
+
+At 320, 390 and 1440 px, Chromium showed three covered openings on page 9, three on page 10 and two on page 11. Each target read “Missing word” at insertion and on the following frame. Revealing a word left the adjacent glyphs in place. Pausing after reveal removed the passage and kept the question number.
+
+{{evidence: range-preview-320, range-paused-1440}}
+
 ## Flags and review
 
 **Flagged recall and Review sample · [#266](https://github.com/usmaanalii/personal-tools/issues/266).** Flag before or after reveal. Undo without rating or advancing. Finish the sample with two of eight flagged, then jump from page 9 to 11, skipping 10. Recalled removes the item from the immediate retry queue. Keep flagged retains it for another pass. Offer a retry only when something remains.
