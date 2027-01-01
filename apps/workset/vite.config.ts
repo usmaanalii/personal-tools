@@ -9,7 +9,7 @@ export default defineConfig(({ mode }) => ({
   plugins: [
     react(),
     tailwindcss(),
-    mode === 'workset-v3' && {
+    (mode === 'workset-v3' || mode === 'workset-rehearsal') && {
       name: 'synthetic-workset',
       enforce: 'post',
       generateBundle(_, bundle) {
@@ -29,7 +29,13 @@ export default defineConfig(({ mode }) => ({
       },
       transformIndexHtml: {
         order: 'pre',
-        handler: (html) => html.replace('src="/app.tsx"', 'src="/v3/main.tsx"'),
+        handler: (html) =>
+          html.replace(
+            'src="/app.tsx"',
+            mode === 'workset-rehearsal'
+              ? 'src="/v3/rehearsal/main.tsx"'
+              : 'src="/v3/main.tsx"',
+          ),
       },
     },
   ],

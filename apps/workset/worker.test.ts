@@ -183,3 +183,21 @@ test('database errors and hidden rows return no sensitive details', async () => 
     expect(await result.text()).toBe('')
   }
 })
+
+test('the isolated sync Worker denies missing or unrelated Site identities and cross-origin writes', async () => {
+  const { rehearse } = await import('./v3/rehearsal/site.ts')
+  const owner = user['oai-authenticated-user-id']
+  const requests = [
+    put({}, { 'oai-authenticated-user-id': '' }),
+    put({}, { 'oai-authenticated-user-id': 'someone-else' }),
+    put({}, { Origin: 'https://other.example' }),
+  ]
+
+  const responses = await Promise.all(
+    requests.map((request) =>
+      rehearse(request, owner, async () => new Response()),
+    ),
+  )
+
+  expect(responses.map(({ status }) => status)).toEqual([403, 403, 403])
+})

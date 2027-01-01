@@ -239,6 +239,7 @@ export function parseGymHeroCsv(text: unknown, name = 'gym-hero-export.csv') {
 
   const workoutRows = new Map<string, SourceRow[]>()
   const rawRows: SourceRow[] = []
+  const rowNumbers = new Map<string, number[]>()
   for (let index = firstRow + 1; index < records.length; index++) {
     const cells = records[index]
     if (!cells?.some((cell) => cell !== '')) {
@@ -258,6 +259,7 @@ export function parseGymHeroCsv(text: unknown, name = 'gym-hero-export.csv') {
       throw new Error(`CSV record ${index + 1} is missing a workout number.`)
     }
     rawRows.push(row)
+    rowNumbers.set(id, [...(rowNumbers.get(id) ?? []), index + 1])
     const rows = workoutRows.get(id)
     if (rows) rows.push(row)
     else workoutRows.set(id, [row])
@@ -269,6 +271,7 @@ export function parseGymHeroCsv(text: unknown, name = 'gym-hero-export.csv') {
 
   return {
     workouts: [...workoutRows].map(([id, rows]) => buildWorkout(id, rows)),
+    rowNumbers: Object.fromEntries(rowNumbers),
     source: { name, headers, rows: rawRows.length, rawRows },
   }
 }

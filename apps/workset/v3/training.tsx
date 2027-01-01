@@ -70,11 +70,13 @@ type Page =
 
 export function Training({
   offline,
+  rehearsal,
   initial,
   save,
 }: {
   initial?: Sample
   offline?: string
+  rehearsal?: boolean
   save?: (next: Sample) => Promise<void>
 }) {
   const [sample, setSample] = useState(
@@ -1050,7 +1052,9 @@ export function Training({
         </strong>
 
         <div className="text-right text-sm text-muted">
-          <span>Sample data · Local only</span>
+          <span>
+            {rehearsal ? 'Synthetic rehearsal' : 'Sample data · Local only'}
+          </span>
 
           {offline && (
             <p role="status" className="text-xs">

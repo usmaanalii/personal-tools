@@ -1,0 +1,126 @@
+import { expect, test } from 'vitest'
+import { buildRevision, startWorkout, upper } from './plan.ts'
+import { getPosition } from './rounds.ts'
+import { enqueue, getTraining, journalSchema, receive } from './journal.ts'
+
+test('a second device resumes the frozen draft and the first sees new defaults after one finish', () => {
+  const empty = journalSchema.parse({})
+  const draft = { ...startWorkout(upper), restSeconds: 120 }
+  const start = enqueue(empty, { ...getTraining(empty), draft })
+  const second = receive(empty, start.pending)
+  const preferences = { warmups: 'Off', rest: 'Custom', seconds: 90 } as const
+  const changed = enqueue(second, { ...getTraining(second), preferences })
+
+  const resumed = getTraining(changed)
+
+  expect(resumed.draft).toEqual(draft)
+
+  const revision = buildRevision(draft)
+  const finished = enqueue(changed, {
+    ...resumed,
+    draft: null,
+    revisions: [revision],
+  })
+  const synced = receive(start, [...start.pending, ...finished.pending])
+  const next = getTraining(synced)
+
+  expect(next.preferences).toEqual(preferences)
+  expect(next.draft).toBeNull()
+  expect(next.revisions).toEqual([revision])
+  expect(getPosition(next).name).toBe('Lower A')
+  expect(synced.pending).toEqual([])
+})
+
+test('a remote skip keeps the competing offline finish for review and advances only once', () => {
+  const empty = journalSchema.parse({})
+  const initial = getTraining(empty)
+  const draft = startWorkout(upper)
+  const finish = buildRevision(draft)
+  const local = enqueue(empty, { ...initial, revisions: [finish] })
+  const { id, name, round } = upper
+  const skip = {
+    id,
+    name,
+    round,
+    at: draft.started,
+    date: '2026-01-01',
+    zone: 'UTC',
+  }
+  const remote = enqueue(empty, { ...initial, skips: [skip] })
+
+  const reconciled = receive(local, remote.pending)
+  const current = getTraining(reconciled)
+
+  expect(current.skips).toEqual([skip])
+  expect(current.revisions).toEqual([])
+  expect(current.conflicts.map((copy) => copy.revisions)).toEqual([[finish]])
+  expect(getPosition(current).name).toBe('Lower A')
+  expect(reconciled.pending).toEqual([])
+})
+
+test('two offline finishes retain both versions and still replay independent settings', () => {
+  const empty = journalSchema.parse({})
+  const draft = startWorkout(upper)
+  const initial = getTraining(empty)
+  const first = buildRevision(draft)
+  const other = buildRevision({ ...draft, restSeconds: 60 })
+  const a = enqueue(empty, { ...initial, revisions: [first] })
+  const b = enqueue(empty, { ...initial, revisions: [other] })
+  const preferences = { ...initial.preferences, warmups: 'Use plan' } as const
+  const edited = enqueue(b, { ...getTraining(b), preferences })
+
+  const result = getTraining(receive(edited, a.pending))
+
+  expect(result.revisions).toEqual([first])
+  expect(result.conflicts.map((copy) => copy.revisions)).toEqual([[other]])
+  expect(result.preferences).toEqual(preferences)
+})
+
+test('starting a block clears its draft and restores the saved days after replay', () => {
+  const empty = journalSchema.parse({})
+  const initial = getTraining(empty)
+  const draft = {
+    id: 'strength',
+    name: 'Strength',
+    effective: 1,
+    target: 8,
+    days: [{ id: 'a', name: 'Upper', lifts: [upper.lift] }],
+  }
+  const planned = enqueue(empty, { ...initial, next: draft })
+
+  const started = enqueue(planned, { ...initial, blocks: [draft] })
+  const restored = getTraining(receive(empty, started.pending))
+
+  expect(restored.next).toBeUndefined()
+  expect(restored.blocks).toEqual([draft])
+})
+
+test('editing only B preserves A until an explicit deletion, with the prior revision still recoverable', () => {
+  const empty = journalSchema.parse({})
+  const initial = getTraining(empty)
+  const a = buildRevision(startWorkout(upper))
+  const b = buildRevision(startWorkout({ ...upper, id: 'B' }))
+  const saved = enqueue(empty, { ...initial, revisions: [a, b] })
+  const correction = buildRevision({ ...b, restSeconds: 75 }, b)
+
+  const changed = enqueue(saved, { ...initial, revisions: [correction] })
+
+  expect(getTraining(changed).revisions).toEqual([a, b, correction])
+
+  const deleted = enqueue(changed, getTraining(changed), a.plan.id)
+
+  expect(getTraining(deleted).revisions).toEqual([b, correction])
+  expect(getTraining(changed).revisions[0]).toEqual(a)
+})
+
+test('a corrupt backup cannot use a repeated receipt to apply the same workout twice', () => {
+  const empty = journalSchema.parse({})
+  const revision = buildRevision(startWorkout(upper))
+  const first = enqueue(empty, { ...getTraining(empty), revisions: [revision] })
+
+  const restored = journalSchema.safeParse({
+    accepted: [...first.pending, ...first.pending],
+  })
+
+  expect(restored.success).toBe(false)
+})

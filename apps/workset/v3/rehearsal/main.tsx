@@ -1,0 +1,161 @@
+import { createRoot } from 'react-dom/client'
+import { z } from 'zod'
+import { Training } from '../training.tsx'
+import { journalSchema, enqueue, receive, getTraining } from '../journal.ts'
+import type { Sample } from '../plan.ts'
+import '../style.css'
+
+const responseSchema = z.strictObject({
+  receipt: z.int().positive().nullable(),
+  events: journalSchema.shape.accepted.removeDefault(),
+})
+type Journal = z.output<typeof journalSchema>
+class AccessDenied extends Error {}
+
+async function start(app: HTMLElement) {
+  const root = createRoot(app)
+  const db = await new Promise<IDBDatabase>((resolve, reject) => {
+    const open = indexedDB.open('workset-rehearsal-v3', 1)
+    open.onupgradeneeded = () => open.result.createObjectStore('training')
+    open.onerror = () => reject(open.error)
+    open.onsuccess = () => resolve(open.result)
+  })
+  const status = document.getElementById('toast')
+
+  function report(message: string) {
+    if (status) status.textContent = message
+  }
+
+  function update(change?: (journal: Journal) => Journal) {
+    return new Promise<Journal>((resolve, reject) => {
+      const tx = db.transaction('training', 'readwrite')
+      const store = tx.objectStore('training')
+      const read = store.get('journal')
+      tx.onabort = () => reject(tx.error)
+
+      read.onsuccess = () => {
+        const current = journalSchema.parse(read.result ?? {})
+        const next = change ? change(current) : current
+
+        if (change) store.put(next, 'journal')
+
+        tx.oncomplete = () => resolve(next)
+      }
+    })
+  }
+
+  async function send(current: Journal, refresh = false): Promise<Journal> {
+    const request = refresh ? undefined : current.pending[0]
+    const since = current.accepted.length
+    const response = await fetch('/api/rehearsal', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ since, request }),
+      redirect: 'error',
+    })
+
+    if (response.status === 409 && request) return send(current, true)
+
+    if (response.status === 401 || response.status === 403)
+      throw new AccessDenied()
+
+    if (!response.ok) throw new Error('Sync failed')
+
+    const { events, receipt } = responseSchema.parse(await response.json())
+
+    if (refresh && !events.length) throw new Error('Unresolved conflict')
+
+    if (request && (!receipt || events[receipt - since - 1]?.id !== request.id))
+      throw new Error('Missing receipt')
+
+    return update((latest) => {
+      const next = receive(latest, events)
+      getTraining(next)
+
+      return next
+    })
+  }
+
+  let reconnect: number | undefined
+
+  function checkConnection() {
+    window.clearTimeout(reconnect)
+
+    if (navigator.onLine) return void sync()
+
+    reconnect = window.setTimeout(checkConnection, 2000)
+  }
+
+  async function sync() {
+    return navigator.locks.request('workset-rehearsal', async () => {
+      const current = await update()
+
+      try {
+        if (!navigator.onLine) {
+          report('Pending sync')
+          checkConnection()
+
+          return current
+        }
+
+        let next = await send(current)
+
+        while (next.pending.length) next = await send(next)
+
+        if (next.conflicts.length > current.conflicts.length) render(next)
+
+        report(next.conflicts.length ? 'Conflict · Check History' : 'Synced')
+
+        return next
+      } catch (error) {
+        if (error instanceof AccessDenied) {
+          root.render(<p role="alert">Access denied</p>)
+          report('')
+
+          return null
+        }
+
+        report('Pending sync')
+
+        return update()
+      }
+    })
+  }
+
+  async function save(candidate: Sample) {
+    await update((journal) => {
+      if (getTraining(journal).version + 1 !== candidate.version)
+        throw new Error('Stale workout')
+
+      return enqueue(journal, candidate)
+    })
+    report('Pending sync')
+    void sync()
+  }
+
+  function render(journal: Journal) {
+    root.render(
+      <Training
+        key={journal.conflicts.length}
+        rehearsal
+        initial={getTraining(journal)}
+        save={save}
+      />,
+    )
+  }
+
+  const initial = await sync()
+
+  if (initial) render(initial)
+
+  window.addEventListener('online', checkConnection)
+  await navigator.serviceWorker.register('./offline.js')
+}
+
+const app = document.getElementById('app')
+
+if (app && location.hostname === '127.0.0.1') {
+  start(app).catch(() => {
+    app.textContent = 'Could not open the rehearsal.'
+  })
+}

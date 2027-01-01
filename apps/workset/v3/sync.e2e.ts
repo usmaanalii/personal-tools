@@ -1,0 +1,328 @@
+import { test, expect, type Page } from '@playwright/test'
+import { createServer } from 'node:http'
+import { text } from 'node:stream/consumers'
+import { rehearse } from './rehearsal/site.ts'
+
+function tap(page: Page, name: string) {
+  return page.getByRole('button', { name, exact: true }).click()
+}
+
+function createSession(secret = 'synthetic-site') {
+  const scenario = crypto.randomUUID()
+
+  return async function connect(page: Page, site: boolean, dropFinish = false) {
+    const token = process.env['REHEARSAL_TOKEN']
+    const apikey = process.env['REHEARSAL_KEY']
+
+    if (!token || !apikey) throw new Error('Missing synthetic credentials')
+
+    const server = createServer(async (request, reply) => {
+      const path = request.url ?? ''
+
+      if (path.startsWith('/workset/')) {
+        const file = await fetch('http://127.0.0.1:48176' + path, {
+          redirect: 'error',
+        })
+        reply.writeHead(file.status, {
+          'Content-Type': file.headers.get('Content-Type') ?? 'text/plain',
+        })
+
+        return reply.end(new Uint8Array(await file.arrayBuffer()))
+      }
+
+      if (
+        path !== '/api/rehearsal' ||
+        request.method !== 'POST' ||
+        request.headers.origin !== origin
+      )
+        return reply.writeHead(403).end()
+
+      const body = await text(request)
+      const headers = site
+        ? { apikey, 'X-Workset-Key': secret }
+        : { apikey, Authorization: 'Bearer ' + token }
+      const forward = () =>
+        fetch('http://127.0.0.1:54321/rest/v1/rpc/workset_rehearse', {
+          method: 'POST',
+          headers: {
+            ...headers,
+            'Content-Type': 'application/json',
+            'X-Workset-Rehearsal': scenario,
+          },
+          body,
+          redirect: 'error',
+        })
+      const owner = 'synthetic-owner'
+      const incoming = new Request(origin + path, {
+        method: 'POST',
+        headers: {
+          Origin: request.headers.origin,
+          'oai-authenticated-user-id': owner,
+        },
+      })
+      const response = await (site
+        ? rehearse(incoming, owner, forward)
+        : forward())
+
+      if (dropFinish && response.ok && body.includes('"key":"workout:')) {
+        dropFinish = false
+
+        return reply.writeHead(502).end()
+      }
+
+      reply.writeHead(response.status, {
+        'Content-Type': 'application/json',
+        'Cache-Control': 'no-store',
+      })
+      return reply.end(await response.text())
+    })
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+    page.once('close', () => server.close())
+    const address = server.address()
+
+    if (!address || typeof address === 'string')
+      throw new Error('No local port')
+
+    const origin = 'http://127.0.0.1:' + address.port
+    await page.goto(origin + '/workset/')
+    await page.evaluate(() => navigator.serviceWorker.ready.then(() => true))
+  }
+}
+
+test('a rejected Site credential blocks access instead of opening an empty plan', async ({
+  page,
+}) => {
+  test.skip(!process.env['REHEARSAL_TOKEN'], 'Requires isolated local Supabase')
+  const connect = createSession('invalid')
+
+  await connect(page, true)
+
+  await expect(page.getByText('Access denied')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Start workout' })).toHaveCount(
+    0,
+  )
+})
+
+test('two profiles resume the original rest and share one offline finish and the next defaults', async ({
+  page,
+  browser,
+}) => {
+  test.skip(!process.env['REHEARSAL_TOKEN'], 'Requires isolated local Supabase')
+  const site = await browser.newPage({ viewport: { width: 390, height: 844 } })
+  const connect = createSession()
+
+  await connect(page, false)
+  await expect(page.getByText('Synced')).toBeVisible()
+  await tap(page, 'Settings')
+  await page.getByLabel('Warm-ups').selectOption('Use plan')
+  await tap(page, 'Save defaults')
+  await tap(page, 'Start workout')
+  await tap(page, 'Log warm-up 1')
+  await tap(page, 'Log warm-up 2')
+  await tap(page, 'Log set 1')
+  await expect(page.getByText('1 logged')).toBeVisible()
+  await expect(page.getByText('Synced')).toBeVisible()
+
+  await connect(site, true)
+
+  await expect(site.getByText('1 logged')).toBeVisible()
+  await expect(site.getByText('Rest · 120 seconds')).toBeVisible()
+  await tap(site, 'Resume later')
+  await tap(site, 'Settings')
+  await site.getByLabel('Warm-ups').selectOption('Off')
+  await site.getByLabel('Rest timer').selectOption('Custom')
+  await site.getByLabel('Seconds').fill('90')
+  await tap(site, 'Save defaults')
+  await tap(site, 'Resume workout')
+  await expect(site.getByText('Rest · 120 seconds')).toBeVisible()
+  await expect(site.getByText('End rest')).toBeVisible()
+  await expect(site.getByText('Synced')).toBeVisible()
+  await site.context().setOffline(true)
+  await tap(site, 'Finish')
+  await tap(site, 'Save & finish')
+  await expect(site.getByText('Pending sync')).toBeVisible()
+  await site.reload()
+  await expect(site.getByRole('heading', { name: 'Lower A' })).toBeVisible()
+  await site.context().setOffline(false)
+  await expect(site.getByText('Synced')).toBeVisible()
+  await page.reload()
+
+  await expect(page.getByRole('heading', { name: 'Lower A' })).toBeVisible()
+  await tap(page, 'Start workout')
+  await expect(page.getByText('Rest · 90 seconds')).toBeVisible()
+  await expect(page.getByText('Log set 1')).toBeVisible()
+  await site.close()
+})
+
+test('retrying after a lost acknowledgement restores one partial finish on a fresh device', async ({
+  page,
+  browser,
+}) => {
+  test.skip(!process.env['REHEARSAL_TOKEN'], 'Requires isolated local Supabase')
+  const connect = createSession()
+  await connect(page, false, true)
+  await tap(page, 'Start workout')
+  await tap(page, 'Log set 1')
+  await expect(page.getByText('Synced')).toBeVisible()
+  await tap(page, 'Finish')
+  const failed = page.waitForResponse(
+    (response) =>
+      response.url().endsWith('/api/rehearsal') && response.status() === 502,
+  )
+  await tap(page, 'Save & finish')
+  await failed
+  await expect(page.getByText('Pending sync')).toBeVisible()
+
+  await page.reload()
+
+  await expect(page.getByText('Synced')).toBeVisible()
+  const other = await browser.newPage()
+  await connect(other, true)
+  await expect(other.getByRole('heading', { name: 'Lower A' })).toBeVisible()
+  await tap(other, 'History')
+  await expect(
+    other.getByRole('button', { name: 'R5 · Upper A · Partial' }),
+  ).toHaveCount(1)
+  await other.close()
+})
+
+test('reconnecting divergent finishes keeps the losing set for review and advances once', async ({
+  page,
+  browser,
+}) => {
+  test.skip(!process.env['REHEARSAL_TOKEN'], 'Requires isolated local Supabase')
+  const site = await browser.newPage()
+  const connect = createSession()
+  await connect(page, false)
+  await tap(page, 'Start workout')
+  await expect(page.getByText('Log set 1')).toBeVisible()
+  await expect(page.getByText('Synced')).toBeVisible()
+  await connect(site, true)
+  await expect(site.getByText('Log set 1')).toBeVisible()
+  await Promise.all([
+    page.context().setOffline(true),
+    site.context().setOffline(true),
+  ])
+  await tap(site, 'Decrease reps')
+
+  for (const profile of [page, site]) {
+    await tap(profile, 'Log set 1')
+    await tap(profile, 'Finish')
+    await tap(profile, 'Save & finish')
+    await expect(profile.getByText('Pending sync')).toBeVisible()
+  }
+
+  const [first, second] = process.env['SITE_FIRST']
+    ? [site, page]
+    : [page, site]
+  await first.context().setOffline(false)
+  await expect(first.getByText('Synced')).toBeVisible()
+  await second.context().setOffline(false)
+
+  await expect(second.getByText('Conflict · Check History')).toBeVisible()
+  await expect(second.getByRole('heading', { name: 'Lower A' })).toBeVisible()
+  await tap(second, 'History')
+  const losingReps = process.env['SITE_FIRST'] ? 8 : 7
+  await expect(
+    second.getByText(`For review · 50 kg × ${losingReps}`),
+  ).toHaveCount(1)
+  await second.reload()
+  await tap(second, 'History')
+  await expect(
+    second.getByText(`For review · 50 kg × ${losingReps}`),
+  ).toHaveCount(1)
+  await expect(
+    second.getByRole('button', { name: 'R5 · Upper A · Partial' }),
+  ).toHaveCount(1)
+  await site.close()
+})
+
+test('an aborted local finish reopens the same draft with its logged set', async ({
+  page,
+}) => {
+  test.skip(!process.env['REHEARSAL_TOKEN'], 'Requires isolated local Supabase')
+  const connect = createSession()
+  await connect(page, false)
+  await tap(page, 'Start workout')
+  await tap(page, 'Log set 1')
+  await expect(page.getByText('Synced')).toBeVisible()
+  await tap(page, 'Finish')
+  await page.evaluate(() => {
+    const put = IDBObjectStore.prototype.put
+    IDBObjectStore.prototype.put = function (value, key) {
+      const request = put.call(this, value, key)
+
+      if (!JSON.stringify(value).includes('"key":"workout:')) return request
+
+      IDBObjectStore.prototype.put = put
+      this.transaction.abort()
+
+      return request
+    }
+  })
+
+  await tap(page, 'Save & finish')
+
+  await expect(page.getByRole('alert')).toContainText(
+    'Your workout is still open',
+  )
+  await page.reload()
+  await expect(page.getByText('1 logged')).toBeVisible()
+  await expect(page.getByText('Log set 2')).toBeVisible()
+})
+
+test('the Site resumes a one-set machine switch and the owner receives the saved block and freestyle trial', async ({
+  page,
+  browser,
+}) => {
+  test.skip(!process.env['REHEARSAL_TOKEN'], 'Requires isolated local Supabase')
+  const connect = createSession()
+  const site = await browser.newPage()
+  await connect(page, false)
+  await tap(page, 'Lat Pulldown')
+  await tap(page, 'Progression')
+  await page.getByLabel('Progress sets').selectOption('Independently')
+  await tap(page, 'Done')
+  await tap(page, 'Today')
+  await tap(page, 'Start workout')
+  await tap(page, 'Log set 1')
+  await tap(page, 'Switch')
+  await tap(page, 'Machine')
+  await tap(page, 'Tower 1')
+  await tap(page, 'Continue')
+  await tap(page, 'This set only')
+  await expect(page.getByLabel('Weight in kg')).toHaveValue('40')
+  await expect(page.getByText('Synced')).toBeVisible()
+
+  await connect(site, true)
+
+  await expect(site.getByLabel('Weight in kg')).toHaveValue('40')
+  await tap(site, 'Log set 2')
+  await expect(site.getByLabel('Weight in kg')).toHaveValue('50')
+  await tap(site, 'Log set 3')
+  await tap(site, 'Finish')
+  await tap(site, 'Save & finish')
+  await tap(site, 'Plan')
+  await tap(site, 'Finish Base')
+  await tap(site, 'Finish & enter freestyle')
+  await tap(site, 'Start freestyle')
+  await tap(site, 'Add exercise')
+  await site.getByLabel('Exercise', { exact: true }).fill('Bench Press')
+  await site.getByLabel('Station').selectOption({ label: 'Rack' })
+  await site.getByLabel('Weight (kg)').fill('75')
+  await site.getByLabel('Reps').fill('8')
+  await tap(site, 'Log trial')
+  await tap(site, 'Save freestyle')
+  await tap(site, 'Add next block')
+  await tap(site, 'Save draft')
+  await tap(site, 'Start Strength')
+  await expect(site.getByText('Strength · Round 1 of 8')).toBeVisible()
+  await expect(site.getByText('Synced')).toBeVisible()
+
+  await page.reload()
+
+  await expect(page.getByText('Strength · Round 1 of 8')).toBeVisible()
+  await tap(page, 'History')
+  await expect(page.getByText('Bench Press · Rack · 75 kg × 8')).toBeVisible()
+  await site.close()
+})

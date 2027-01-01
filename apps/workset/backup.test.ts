@@ -302,3 +302,58 @@ test('requires every historical machine to belong to the selected gym', () => {
   setup.gymId = ''
   expect(() => validateRecords(record)).toThrow(/historical workout setup/)
 })
+
+test('restores both legacy formats alongside the device draft and merge base after a v3 round trip', async () => {
+  const { buildRecovery, restoreRecovery } = await import('./v3/recovery.ts')
+  const { createDraft } = await import('./draft.ts')
+  const draft = createDraft('gym:1')
+  const base = validateBackup(legacyBackup())
+  const device = { draft, sync: { revision: 7, dirty: true, base } }
+
+  for (const backup of [legacyBackup(), modernBackup()]) {
+    const snapshot = buildRecovery(backup, device)
+    const restored = restoreRecovery(JSON.parse(JSON.stringify(snapshot)))
+
+    expect(restored).toEqual({
+      version: 3,
+      records: validateBackup(backup),
+      device,
+    })
+  }
+})
+
+test('recovery retains the protected source, accepted receipt and pending draft edit together', async () => {
+  const { buildRecovery, restoreRecovery } = await import('./v3/recovery.ts')
+  const { enqueue, getTraining, journalSchema, receive } = await import(
+    './v3/journal.ts'
+  )
+  const { startWorkout, upper } = await import('./v3/plan.ts')
+  const empty = journalSchema.parse({})
+  const draft = startWorkout(upper)
+  const started = enqueue(empty, { ...getTraining(empty), draft })
+  const synced = receive(empty, started.pending)
+  const edited = enqueue(synced, {
+    ...getTraining(synced),
+    draft: { ...draft, restSeconds: 90 },
+  })
+  const archive = {
+    singleton: {
+      revision: 2,
+      settings: { preferredUnit: 'kg' },
+      seed: 'synthetic-gzip',
+    },
+    imported: [
+      {
+        id: 'gym-hero:7',
+        position: 1,
+        record: { title: 'Rest', exercises: [] },
+      },
+    ],
+    journal: edited,
+  }
+
+  const copy = buildRecovery(modernBackup(), { draft: null }, archive)
+  const restored = restoreRecovery(JSON.parse(JSON.stringify(copy)))
+
+  expect(restored.archive).toEqual(archive)
+})

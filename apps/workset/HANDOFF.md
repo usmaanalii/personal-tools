@@ -22,7 +22,11 @@ Continue on `feat/274-workset-v3` in the separate `workset-v3` worktree. Check t
 
 The synthetic build passed 150 tests and 51 browser checks in Chromium, WebKit and Firefox. Offline QA covered trial recovery, deferral, keeping and tweaking the plan, adding a trial, starting Strength and reopening History. The 320 px Chromium scan found no axe violations or horizontal overflow on eight screens. Physical phone and spoken feedback remain unverified for Step 5.
 
-**Next.** Wait for approval to commit and push Step 5 to #347. Check the protected preview before phone QA. The local release checker expects a PR targeting main, while #347 targets #274. Preserve the stack. Before merging, reconcile the published Quran Reader header from #350 and recheck Pages. Steps 6–7 require a reviewed storage design, two-client migration and recovery rehearsal, then separate release approval. Never send this synthetic subset to the current save function.
+**Step 5 phone QA passed.** Main and the Workset lockfile repair reached draft #347 at `0891e56b293a4a60331c5e6cc3cef9262463a80a`. The previously failing Pages contract check passed. The protected preview still uses the local sample. Keep #274 open.
+
+**Step 6 · local rehearsal.** See [setup and checks](DATA.md#synthetic-sync-rehearsal). Two browser profiles shared a disposable Supabase journal. Replaying eight operations twice into a second database returned the same eight receipts and identical ordered events. The old backup formats, device state, source reconciliation and SQL backfill have separate tests. No hosted archive or owner credentials were used.
+
+**Next.** Keep the rehearsal separate until review of the physical schema, server validation and calculation authority, owner access and offline unlock policy. Test the complete restored archive with both actual clients before requesting release approval. Historical mappings, editable conversion of dated plans, conflict resolution beyond retaining a copy and private recovery remain open. Never send a partial history to the legacy save function.
 
 **Recovery.** If another tab saved first, reload and check History for the copy marked **For review**. Reconciliation is manual. Keep the browser profile open while reviewing. The sample has no cloud queue, cross-device restore or production account access. Keep the parent settings and redirect unchanged. Leave the private Site alone.
 

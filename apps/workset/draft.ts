@@ -49,7 +49,7 @@ const exerciseSchema = z.object({
   custom: z.string().optional(),
   search: z.string().optional(),
 })
-const draftSchema = z.object({
+export const draftSchema = z.object({
   id: z.string(),
   title: z.string(),
   date: z.string(),

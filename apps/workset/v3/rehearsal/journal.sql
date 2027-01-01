@@ -1,0 +1,104 @@
+-- Disposable rehearsal only. Never install over a provisioned archive.
+begin;
+do $$
+begin
+  if exists (select from public.prototype_workset__sync) then
+    raise exception 'Requires an empty Workset database';
+  end if;
+end $$;
+
+revoke execute on function public.prototype_workset__save(bigint,jsonb) from public, anon, authenticated;
+revoke insert, update, delete on public.prototype_workset__sync, public.prototype_workset__workouts
+  from public, anon, authenticated;
+
+create table if not exists public.workset_rehearsal_events (
+  scenario text not null,
+  cursor_id bigint not null,
+  operation jsonb not null,
+  operation_id text generated always as (operation->>'id') stored not null,
+  primary key (scenario, cursor_id),
+  unique (scenario, operation_id)
+);
+alter table public.workset_rehearsal_events enable row level security;
+revoke all on public.workset_rehearsal_events from public, anon, authenticated;
+
+create or replace function public.workset_rehearse(since bigint, request jsonb default null)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare
+  accepted public.workset_rehearsal_events;
+  run_id text := coalesce(nullif(current_setting('request.headers',true),'')::jsonb->>'x-workset-rehearsal','default');
+begin
+  perform from public.prototype_workset__sync
+    where (current_setting('role') = 'authenticated' and owner_id = auth.uid())
+       or (current_setting('role') = 'anon' and key_digest = encode(sha256(convert_to(
+          nullif(current_setting('request.headers',true)::jsonb->>'x-workset-key',''),'UTF8')), 'hex'))
+    for update;
+  if not found then raise insufficient_privilege; end if;
+
+  if request is not null then
+    if jsonb_typeof(request->'changes') is distinct from 'array'
+       or coalesce(request->>'id','') = '' then
+      raise sqlstate 'PT400' using message = 'Invalid operation';
+    end if;
+    if jsonb_array_length(request->'changes') = 0 or
+       jsonb_array_length(request->'changes') <> (
+         select count(distinct item->>'key') from jsonb_array_elements(request->'changes') item
+         where item ?& array['key','base','value']
+       ) then
+      raise sqlstate 'PT400' using message = 'Invalid changes';
+    end if;
+    select * into accepted from public.workset_rehearsal_events
+      where scenario = run_id and operation_id = request->>'id';
+    if found and accepted.operation <> request then
+      raise sqlstate 'PT409' using message = 'Changed retry';
+    end if;
+    if not found then
+      if exists (
+        select from jsonb_array_elements(request->'changes') change
+        where (change->>'base') is distinct from (
+          select operation_id from public.workset_rehearsal_events
+          where scenario = run_id and operation->'changes' @> jsonb_build_array(jsonb_build_object('key',change->>'key'))
+          order by cursor_id desc limit 1
+        )
+      ) then
+        raise sqlstate 'PT409' using message = 'Record changed';
+      end if;
+      insert into public.workset_rehearsal_events(scenario,cursor_id, operation)
+        select run_id,coalesce(max(cursor_id),0)+1, request from public.workset_rehearsal_events where scenario = run_id
+        returning * into accepted;
+    end if;
+  end if;
+
+  return jsonb_build_object('receipt',accepted.cursor_id,'events',
+    (select coalesce(jsonb_agg(operation order by cursor_id),'[]')
+       from public.workset_rehearsal_events where scenario = run_id and cursor_id > since));
+end $$;
+revoke all on function public.workset_rehearse(bigint,jsonb) from public;
+grant execute on function public.workset_rehearse(bigint,jsonb) to anon, authenticated;
+notify pgrst, 'reload schema';
+create table if not exists public.workset_recovery_rows (
+  id text primary key,
+  source text not null,
+  position integer not null,
+  record jsonb not null
+);
+alter table public.workset_recovery_rows enable row level security;
+revoke all on public.workset_recovery_rows from public, anon, authenticated;
+
+create or replace function public.workset_backfill()
+returns void language plpgsql security invoker set search_path = '' as $$
+begin
+  lock table public.prototype_workset__workouts in share mode;
+  insert into public.workset_recovery_rows(id,source,position,record)
+    select id,source,position,record from public.prototype_workset__workouts
+    on conflict (id) do nothing;
+  if exists (
+    select id,source,position,record from public.workset_recovery_rows
+    except select id,source,position,record from public.prototype_workset__workouts
+  ) then
+    raise sqlstate 'PT409' using message = 'History differs from snapshot';
+  end if;
+end
+$$;
+revoke all on function public.workset_backfill() from public, anon, authenticated;
+commit;
