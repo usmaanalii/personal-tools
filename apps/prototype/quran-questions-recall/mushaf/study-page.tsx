@@ -50,6 +50,7 @@ export function StudyPage({
   readonly capturing?: boolean
   readonly questions?: readonly StudyQuestion[] | undefined
   readonly tools?: {
+    readonly flagCount?: number | undefined
     readonly menu: RefObject<HTMLDivElement | null>
     readonly recordMistake: (word: MushafWordActivation) => void
     readonly onRate: Rate
@@ -272,6 +273,16 @@ export function StudyPage({
                           <Icon name="history" />
                           Recall
                         </a>
+
+                        {tools.flagCount !== undefined && (
+                          <a
+                            className="flex min-h-11 items-center gap-2"
+                            href={`${studyPath}?view=flags&page=${number}`}
+                          >
+                            <Icon name="bookmark" />
+                            Saved flags ({tools.flagCount})
+                          </a>
+                        )}
 
                         <DialogClose asChild>
                           <Button

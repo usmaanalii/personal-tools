@@ -11,6 +11,9 @@ import '@digitalkhatt/text-component'
 import { flushSync } from 'react-dom'
 import type { useWordDescriptions } from './use-word-descriptions'
 import type { MushafPageProps } from './mushaf-page'
+import { pageTimeoutMs } from './mushaf-resources'
+import { MushafSkeleton } from './mushaf-skeleton'
+import type { useAdaptiveReadiness } from './use-adaptive-readiness'
 import type { getReadingBlocks } from './reading-blocks'
 import type { MushafToken, WordReference } from './mushaf-source'
 import { getTouchedWord, getWordTargets } from './word-targets'
@@ -46,40 +49,64 @@ type Interaction = Pick<
 }
 
 export default function AdaptiveText({
+  adaptiveReady,
+  onAdaptiveReady,
   blocks,
+  number,
   zoom,
   ...interaction
-}: Interaction & {
-  readonly blocks: ReturnType<typeof getReadingBlocks>
-  readonly zoom: number
-}) {
+}: Interaction &
+  ReturnType<typeof useAdaptiveReadiness> & {
+    readonly blocks: ReturnType<typeof getReadingBlocks>
+    readonly number: number
+    readonly zoom: number
+  }) {
+  const [loading, setLoading] = useState(() =>
+    blocks.some(({ type }) => type === 'ayah'),
+  )
+  const reveal = useCallback(
+    (rendered: boolean) => {
+      setLoading(false)
+
+      if (rendered) onAdaptiveReady()
+    },
+    [onAdaptiveReady],
+  )
+
   return (
-    <div
-      lang="ar"
-      dir="rtl"
-      className="space-y-3 px-2 py-3 leading-loose"
-      style={{ fontSize: `${zoom * 0.015}rem` }}
-    >
-      {blocks.map(({ type, text, tokens }, index) => {
-        if (type === 'ayah')
+    <div className="relative">
+      {loading && (
+        <AdaptiveLoading number={number} statusOnly={adaptiveReady} />
+      )}
+
+      <div
+        lang="ar"
+        dir="rtl"
+        className={`space-y-3 px-2 py-3 leading-loose ${loading ? 'invisible absolute inset-x-0 top-0' : ''}`}
+        style={{ fontSize: `${zoom * 0.015}rem` }}
+      >
+        {blocks.map(({ type, text, tokens }, index) => {
+          if (type === 'ayah')
+            return (
+              <AdaptivePassage
+                key={tokens[0]?.ref ?? text}
+                onSettled={reveal}
+                text={text}
+                tokens={tokens}
+                {...interaction}
+              />
+            )
+
+          const key =
+            type === 'basmallah' ? `opening-${blocks[index - 1]?.text}` : text
+
           return (
-            <AdaptivePassage
-              key={tokens[0]?.ref ?? text}
-              text={text}
-              tokens={tokens}
-              {...interaction}
-            />
+            <div className="text-center" key={key}>
+              {text}
+            </div>
           )
-
-        const key =
-          type === 'basmallah' ? `opening-${blocks[index - 1]?.text}` : text
-
-        return (
-          <div className="text-center" key={key}>
-            {text}
-          </div>
-        )
-      })}
+        })}
+      </div>
     </div>
   )
 }
@@ -129,8 +156,45 @@ function PassageHighlight({
   })
 }
 
+function AdaptiveLoading({
+  number,
+  statusOnly,
+}: {
+  readonly number: number
+  readonly statusOnly: boolean
+}) {
+  const [slow, setSlow] = useState(false)
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setSlow(true), pageTimeoutMs)
+
+    return () => window.clearTimeout(timer)
+  }, [])
+
+  if (!slow)
+    return (
+      <MushafSkeleton
+        number={number}
+        statusOnly={statusOnly}
+        label="Loading adaptive text…"
+      />
+    )
+
+  return (
+    <span
+      className="block py-3 text-center text-base"
+      role="status"
+      lang="en"
+      dir="ltr"
+    >
+      Still loading adaptive text. You can switch to Strict Mushaf.
+    </span>
+  )
+}
+
 function AdaptivePassage({
   concealedWords,
+  onSettled,
   renderAdaptiveWord,
   text,
   tokens,
@@ -145,6 +209,7 @@ function AdaptivePassage({
   onWordActivate,
   onWordElement,
 }: Interaction & {
+  readonly onSettled: (rendered: boolean) => void
   readonly text: string
   readonly tokens: readonly MushafToken[]
 }) {
@@ -171,7 +236,10 @@ function AdaptivePassage({
         try {
           const next = getWordTargets(element, tokens)
 
-          flushSync(() => setTargets(next))
+          flushSync(() => {
+            setTargets(next)
+            onSettled(true)
+          })
         } catch {
           setFailed(true)
         }
@@ -182,12 +250,15 @@ function AdaptivePassage({
 
       return () => element.removeEventListener('dk-layout', layout)
     },
-    [tokens],
+    [tokens, onSettled],
   )
 
   useEffect(() => {
-    if (failed) onUnavailable?.(true)
-  }, [failed, onUnavailable])
+    if (!failed) return
+
+    onSettled(false)
+    onUnavailable?.(true)
+  }, [failed, onSettled, onUnavailable])
 
   if (failed)
     return (
@@ -230,9 +301,9 @@ function AdaptivePassage({
           block: '',
           ref: draw,
           'data-conceal': mask?.includes('1') ? mask : undefined,
-          'aria-hidden': targets.length || mask ? 'true' : undefined,
+          'aria-hidden': 'true',
         },
-        text,
+        <span className="invisible">{text}</span>,
       )}
 
       {targets.map(({ key, ref, text, style, tokenIndex }, index) => {

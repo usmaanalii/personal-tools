@@ -88,13 +88,16 @@ async function loadPassage(
 
 type Passage = Awaited<ReturnType<typeof loadPassage>>
 
-export function getExcerptSpans(words: Passage['words'], text: string) {
+export function getExcerptSpans(
+  words: Passage['words'],
+  text: string,
+  matches = (term: string, source: string) => term === normalizeExcerpt(source),
+) {
   const terms = normalizeExcerpt(text).split(/\s+/u)
 
   return words.flatMap((_, offset) =>
     terms.every(
-      (term, i) =>
-        term && term === normalizeExcerpt(words[offset + i]?.text ?? ''),
+      (term, i) => term && matches(term, words[offset + i]?.text ?? ''),
     )
       ? [words.slice(offset, offset + terms.length)]
       : [],

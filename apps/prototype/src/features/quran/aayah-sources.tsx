@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { type ComponentType, type ReactNode, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Button } from '@scratch-pages/ui'
 import { StudyOptions, StudySelect } from './study-select'
@@ -99,12 +99,31 @@ function Source({
   )
 }
 
-function StudyText({
+export type StudyEntryProps = {
+  readonly title: string
+  readonly children: ReactNode
+}
+
+function StudyArticle({ title, children }: StudyEntryProps) {
+  return (
+    <article className="mt-3">
+      <h2 dir="auto" className="my-1 text-base font-semibold">
+        {title}
+      </h2>
+
+      {children}
+    </article>
+  )
+}
+
+export function StudyText({
+  Entry = StudyArticle,
   view,
   ayah,
   label,
   commentary,
 }: {
+  readonly Entry?: ComponentType<StudyEntryProps>
   readonly view: string
   readonly ayah: string
   readonly label: string
@@ -149,11 +168,7 @@ function StudyText({
         const noteText = notes.map((note) => note.text).join(' ')
 
         return (
-          <article key={item.id} className="mt-3">
-            <h2 dir="auto" className="my-1 text-base font-semibold">
-              {item.title}
-            </h2>
-
+          <Entry key={item.id} title={item.title}>
             {item.from && (
               <span className="text-ui-muted">
                 {item.to && item.to !== item.from
@@ -193,7 +208,7 @@ function StudyText({
                 </ol>
               </details>
             )}
-          </article>
+          </Entry>
         )
       })}
     </>

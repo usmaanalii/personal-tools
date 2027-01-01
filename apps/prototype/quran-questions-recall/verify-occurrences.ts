@@ -2,6 +2,7 @@ import { aayahCounts } from '../src/features/mushaf/aayah-counts'
 import type { Occurrences } from '../src/features/study/qaf-comparison'
 import {
   getAayahReference,
+  getPassagePages,
   getRangePages,
 } from '../src/features/study/study-mushaf-location'
 import {
@@ -15,6 +16,26 @@ import {
   CaptureInputError,
   type ImportAttempt,
 } from '../src/features/study/import-attempt'
+
+function matchesContextWord(term: string, source: string) {
+  const spelling = term.replace(/^آ/u, 'ءا')
+
+  return (
+    spelling === normalizeExcerpt(source) ||
+    spelling === normalizeExcerpt(source.replace(/(?<![اوى])\u0670/gu, 'ا'))
+  )
+}
+
+function getContextSpans(
+  words: Parameters<typeof getExcerptSpans>[0],
+  context: string,
+) {
+  const exact = getExcerptSpans(words, context)
+
+  if (exact.length) return exact
+
+  return getExcerptSpans(words, context, matchesContextWord)
+}
 
 export function occurrenceMatcher(data: Occurrences['data']) {
   const phrases = (data.queries ?? [data.query ?? '']).map((phrase, index) => {
@@ -91,13 +112,30 @@ export async function verifyOccurrences(
     })
   const interval = new Set(references)
 
-  const range = getRangePages(
-    source,
-    [from.surah, from.start],
-    [to.surah, to.start],
-    signal,
-  )
-  const pages = await attempt.resolveRange(range)
+  const cited = new Set(data.matches.map(({ ref }) => ref))
+  const required =
+    data.coverage === 'complete'
+      ? references
+      : references.filter((ref) => cited.has(ref))
+
+  const range =
+    data.coverage === 'complete'
+      ? getRangePages(
+          source,
+          [from.surah, from.start],
+          [to.surah, to.start],
+          signal,
+        )
+      : Promise.all(
+          required.map((ref) =>
+            getPassagePages(
+              source,
+              parseImportReference(ref, 'matches'),
+              signal,
+            ),
+          ),
+        ).then((ranges) => ranges.flat())
+  const pages = [...new Set(await attempt.resolveRange(range))]
   const tokens = await Promise.all(
     pages.map(async (page) => {
       const words = await source.loadWords(page, { signal })
@@ -110,13 +148,6 @@ export async function verifyOccurrences(
   signal.throwIfAborted()
   const printed = tokens.flat()
   const groups = Object.groupBy(printed, (word) => getAayahReference(word.ref))
-
-  const required =
-    data.coverage === 'complete'
-      ? references
-      : data.matches
-          .map((match) => match.ref)
-          .filter((ref) => interval.has(ref))
 
   const incomplete = required.find(
     (ref) =>
@@ -136,7 +167,7 @@ export async function verifyOccurrences(
   }
 
   const spansByRef = new Map(
-    [...new Set(required)].map((ref) => [ref, findSpans(groups[ref] ?? [])]),
+    required.map((ref) => [ref, findSpans(groups[ref] ?? [])]),
   )
 
   const evidence = data.matches.map(({ ref, context }, index) => {
@@ -146,8 +177,15 @@ export async function verifyOccurrences(
       throw new CaptureInputError(`${field}.ref · Outside the search interval.`)
 
     const words = groups[ref] ?? []
-    const [excerpt, another] = getExcerptSpans(words, context)
-    const [span, repeat] = (spansByRef.get(ref) ?? []).filter((span) =>
+    const [excerpt, another] = getContextSpans(words, context)
+    const candidates = spansByRef.get(ref) ?? []
+
+    if (!excerpt && candidates.length)
+      throw new CaptureInputError(
+        `${field}.context · Check the spelling and order of the words against this aayah.`,
+      )
+
+    const [span, repeat] = candidates.filter((span) =>
       span.every((word) => excerpt?.includes(word)),
     )
 

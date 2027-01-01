@@ -10,8 +10,8 @@ import {
   DialogRoot,
   DialogTitle,
   IconButton,
-  Skeleton,
 } from '@scratch-pages/ui'
+import { MushafSkeleton } from './mushaf-skeleton'
 import { surahNames } from './surah-names'
 import { SurahHeading } from './surah-heading'
 import {
@@ -68,6 +68,14 @@ export type MushafPageProps = {
   /** Enable the built-in aayah dialog when no activation handler is supplied. */
   readonly showAyahDetails?: boolean
   readonly onAyahTap?: ((marker: MushafAyahActivation) => void) | undefined
+  readonly getMarkerAction?:
+    | ((ayah: string) =>
+        | {
+            readonly label: string
+            readonly onSelect: (trigger: HTMLButtonElement) => void
+          }
+        | undefined)
+    | undefined
   readonly onAyahActivate?:
     | ((selection: MushafAyahActivation) => void)
     | undefined
@@ -110,6 +118,7 @@ export type MushafPageProps = {
   /** Optional focus restoration for a consumer that owns a stable heading. */
   readonly onRetry?: (() => void) | undefined
   readonly onPageReady?: ((page: FittedPage) => void) | undefined
+  readonly showLoadingSkeleton?: boolean
   readonly recoveryActions?: ReactNode
 }
 
@@ -129,6 +138,8 @@ export function MushafPage({
   renderHighlightedWord,
   renderAdaptiveWord,
   reading,
+  showLoadingSkeleton = reading?.layout !== 'adaptive' ||
+    !reading.adaptiveReady,
   number,
   assetBaseUrl,
   source,
@@ -144,6 +155,7 @@ export function MushafPage({
   practiceWords,
   showKnownHighlights,
   showAyahDetails = true,
+  getMarkerAction,
   onAyahTap,
   onAyahActivate,
   onWordActivate,
@@ -212,6 +224,7 @@ export function MushafPage({
         renderHighlightedWord={renderHighlightedWord}
         renderAdaptiveWord={renderAdaptiveWord}
         reading={reading}
+        showLoadingSkeleton={showLoadingSkeleton}
         key={JSON.stringify([selected.id, number])}
         number={number}
         source={selected}
@@ -227,6 +240,7 @@ export function MushafPage({
         showKnownHighlights={showKnownHighlights}
         arrowKeyNavigation={arrowKeyNavigation}
         showAyahDetails={showAyahDetails}
+        getMarkerAction={getMarkerAction}
         onAyahTap={onAyahTap}
         onAyahActivate={onAyahActivate}
         onWordActivate={onWordActivate}
@@ -264,6 +278,7 @@ function PageContent({
   renderHighlightedWord,
   renderAdaptiveWord,
   reading,
+  showLoadingSkeleton,
   number,
   source,
   onRetry,
@@ -278,6 +293,7 @@ function PageContent({
   showKnownHighlights,
   arrowKeyNavigation,
   showAyahDetails,
+  getMarkerAction,
   onAyahTap,
   onAyahActivate,
   onWordActivate,
@@ -285,6 +301,7 @@ function PageContent({
 }: Pick<
   MushafPageProps,
   | 'reading'
+  | 'showLoadingSkeleton'
   | 'renderAdaptiveWord'
   | 'renderHighlightedWord'
   | 'number'
@@ -296,6 +313,7 @@ function PageContent({
   | 'showKnownHighlights'
   | 'arrowKeyNavigation'
   | 'showAyahDetails'
+  | 'getMarkerAction'
   | 'onAyahTap'
   | 'onAyahActivate'
   | 'onWordActivate'
@@ -339,6 +357,8 @@ function PageContent({
   }, [state, onPageReady])
 
   const adaptive = reading?.layout === 'adaptive'
+  const adaptivePageClassName =
+    'relative pointer-events-none px-2 pb-8 has-[button[aria-pressed=true]]:pb-28'
   const blocks = useMemo(
     () =>
       adaptive && state.status === 'ready'
@@ -368,19 +388,8 @@ function PageContent({
   return (
     <>
       {state.status === 'loading' && (
-        <div className={linesClassName} role="status">
-          <span className="sr-only">Loading page {number}…</span>
-
-          {Array.from({ length: number <= 2 ? 8 : 15 }, (_, index) => (
-            <div
-              className={lineClassName}
-              aria-hidden="true"
-              // biome-ignore lint/suspicious/noArrayIndexKey: Placeholder lines have fixed positions.
-              key={index}
-            >
-              <Skeleton className="h-[3cqi] w-full" />
-            </div>
-          ))}
+        <div className={adaptive ? adaptivePageClassName : 'contents'}>
+          <MushafSkeleton number={number} statusOnly={!showLoadingSkeleton} />
         </div>
       )}
 
@@ -409,9 +418,7 @@ function PageContent({
         <section
           ref={ref}
           className={
-            adaptive
-              ? 'relative pointer-events-none px-2 pb-8 has-[button[aria-pressed=true]]:pb-28'
-              : `${linesClassName} relative`
+            adaptive ? adaptivePageClassName : `${linesClassName} relative`
           }
           aria-label={`Page ${number}`}
           onKeyDown={
@@ -444,12 +451,16 @@ function PageContent({
           {blocks && reading ? (
             <Suspense
               fallback={
-                <span role="status" lang="en">
-                  Loading adaptive text…
-                </span>
+                <MushafSkeleton
+                  number={number}
+                  label="Loading adaptive text…"
+                />
               }
             >
               <AdaptiveText
+                number={number}
+                adaptiveReady={reading.adaptiveReady}
+                onAdaptiveReady={reading.onAdaptiveReady}
                 concealedWords={concealedWords}
                 renderAdaptiveWord={renderAdaptiveWord}
                 blocks={blocks}
@@ -476,6 +487,7 @@ function PageContent({
                   return (
                     <AayahMarker
                       key={key}
+                      action={getMarkerAction?.(ayah)}
                       style={style}
                       arrowKeyNavigation={Boolean(arrowKeyNavigation)}
                       ayah={ayah}
@@ -497,6 +509,7 @@ function PageContent({
                 data-centered={line.centered}
               >
                 <MushafLineContent
+                  getMarkerAction={getMarkerAction}
                   renderHighlightedWord={renderHighlightedWord}
                   edition={source.edition}
                   line={line}
@@ -576,6 +589,7 @@ function getMarkerAyah(
 }
 
 function AayahMarker({
+  action,
   style,
   onAyahTap,
   arrowKeyNavigation,
@@ -586,6 +600,7 @@ function AayahMarker({
   activate,
 }: {
   readonly arrowKeyNavigation: boolean
+  readonly action: ReturnType<NonNullable<MushafPageProps['getMarkerAction']>>
   readonly ayah: string
   readonly text: string
   readonly glyph: string
@@ -609,15 +624,16 @@ function AayahMarker({
     <button
       type="button"
       lang="en"
-      aria-label={`Aayah ${ayah}`}
-      tabIndex={arrowKeyNavigation ? -1 : undefined}
+      aria-label={action?.label ?? `Aayah ${ayah}`}
+      aria-haspopup={action ? 'dialog' : undefined}
+      tabIndex={arrowKeyNavigation && !action ? -1 : undefined}
       aria-pressed={selected}
       style={style}
-      className={`${style ? 'absolute box-border bg-clip-content hover:bg-ui-primary/10! aria-pressed:bg-ui-primary/20!' : wordClassName} pointer-events-auto cursor-pointer select-none [-webkit-touch-callout:none] rounded-full border-0 bg-transparent p-0 text-inherit hover:bg-ui-border aria-pressed:bg-ui-primary aria-pressed:text-ui-on-primary focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ui-focus`}
+      className={`${style ? 'absolute box-border bg-clip-content hover:bg-ui-primary/10! aria-pressed:bg-ui-primary/20!' : wordClassName} pointer-events-auto cursor-pointer select-none [-webkit-touch-callout:none] rounded-full border-0 bg-transparent p-0 text-inherit hover:bg-ui-border aria-pressed:bg-ui-primary aria-pressed:text-ui-on-primary focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ui-focus aria-[haspopup=dialog]:bg-ui-primary/15! aria-[haspopup=dialog]:ring-1 aria-[haspopup=dialog]:ring-ui-primary`}
       onPointerDown={(event) => {
         cancelHold()
         press.current = null
-        if (!activate) return
+        if (!activate || action) return
 
         press.current =
           event.pointerType === 'touch' || (onAyahTap && event.button === 0)
@@ -663,6 +679,8 @@ function AayahMarker({
         if (press.current) event.preventDefault()
       }}
       onClick={(event) => {
+        if (action) return action.onSelect(event.currentTarget)
+
         const keyboard = event.detail === 0
 
         if (press.current && !keyboard) return
@@ -679,6 +697,7 @@ function AayahMarker({
 }
 
 function MushafLineContent({
+  getMarkerAction,
   edition,
   line,
   renderHighlightedWord,
@@ -698,6 +717,7 @@ function MushafLineContent({
   onWordElement,
 }: {
   readonly line: MushafLine
+  readonly getMarkerAction: MushafPageProps['getMarkerAction']
   readonly renderHighlightedWord: MushafPageProps['renderHighlightedWord']
   readonly edition: MushafSource['edition']
   readonly highlightedWords: readonly WordReference[] | undefined
@@ -759,6 +779,7 @@ function MushafLineContent({
         return (
           <AayahMarker
             key={ayah}
+            action={getMarkerAction?.(ayah)}
             arrowKeyNavigation={Boolean(onWordFocus && onWordActivate)}
             ayah={ayah}
             text={text}

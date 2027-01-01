@@ -3,10 +3,13 @@ import { within } from '@testing-library/dom'
 import { useRef, useState } from 'react'
 import { Button } from '@scratch-pages/ui'
 import type { StudyQuestion } from '../src/features/study/study-question-client'
+import { getReviewSchedule, type StudyReview } from './study-review-schedule'
 import QuranQuestionsRecallPage, {
   studyShell,
 } from './quran-questions-recall-page'
 import { StudyHistoryForm } from './study-history-form'
+import { StudyRecallSession } from './recall/recall-session'
+import { flagKey, useSavedFlags } from './recall/saved-flags'
 import { StudyQuestionEditor } from './study-question-editor'
 import { SavedAnswerText } from './qaf-answer'
 import history from './test-utils/qaf-history.json'
@@ -28,10 +31,12 @@ import {
   comparison,
 } from './test-utils/saved-comparison'
 import { ProtectedPage } from './mushaf/protected-page'
+import { buildPageExamples } from './test-utils/page-practice'
 import { buildOccurrencesExample } from './test-utils/saved-occurrences'
 import { buildSequenceExample } from './test-utils/saved-sequence'
 import { ReadingComparison as ComparisonCue } from './mushaf/reading-comparison'
 import { createQulSource } from '../src/features/mushaf/mushaf-pages'
+import { getQulPassagePage } from '../src/features/mushaf/qul-passage-page'
 import { MushafPage } from '../src/features/mushaf/mushaf-page'
 
 const meta = {
@@ -276,6 +281,132 @@ export const Sequence: Story = {
   ),
 }
 
+function buildOpening(surah: number, aayah: number): StudyQuestion {
+  const word: StudyQuestion['word'] = `${surah}:${aayah}:1`
+
+  return {
+    id: crypto.randomUUID(),
+    edition: 'qul-1405h',
+    page: getQulPassagePage(word),
+    surah,
+    aayah,
+    word,
+    question: `Which word opens ${surah}:${aayah}?`,
+    answer: `Check the highlighted opening of ${surah}:${aayah}.`,
+  }
+}
+
+const savedExamples = [
+  buildOpening(2, 58),
+  buildOpening(2, 70),
+  buildOpening(17, 59),
+  buildOpening(19, 65),
+]
+
+function RecallExample({
+  range = false,
+  savedReview = false,
+}: {
+  readonly range?: boolean
+  readonly savedReview?: boolean
+}) {
+  const reading = useReadingControls('Quran Questions & Recall')
+  const passages = range ? [58, 59, 60, 62, 63, 64, 70, 71] : [58, 62, 70]
+  const [questions] = useState(() =>
+    savedReview
+      ? savedExamples
+      : passages.map((aayah) => buildOpening(2, aayah)),
+  )
+
+  const saved = useSavedFlags('storybook-flagged', questions)
+
+  return (
+    <main
+      className={`${studyShell} mx-auto box-border min-h-svh max-w-xl p-4 **:box-border`}
+    >
+      <StudyRecallSession
+        saved={saved}
+        savedReview={savedReview}
+        reading={reading}
+        accountId="storybook-flagged"
+        questionId={undefined}
+        questions={questions}
+        returnHref={`${import.meta.env.STORYBOOK_PROTOTYPE_BASE_URL}quran-questions-recall/?page=9`}
+      />
+    </main>
+  )
+}
+
+function prepareRecallExample() {
+  function clearExample() {
+    sessionStorage.removeItem('study-recall:storybook-flagged:library')
+    Object.keys(localStorage)
+      .filter(
+        (key) =>
+          key.startsWith('study-review:storybook-flagged:') ||
+          key.startsWith('study-flag:storybook-flagged:') ||
+          key.startsWith('study-recall-difficult:storybook-flagged:'),
+      )
+      .forEach((key) => {
+        localStorage.removeItem(key)
+      })
+  }
+
+  clearExample()
+
+  return clearExample
+}
+
+export const SavedFlags: Story = {
+  parameters: { layout: 'fullscreen' },
+  beforeEach: () => {
+    const cleanup = prepareRecallExample()
+
+    for (const { id } of savedExamples) {
+      localStorage.setItem(flagKey('storybook-flagged', id), '1')
+    }
+
+    return cleanup
+  },
+  render: () => <RecallExample savedReview />,
+}
+
+export const FlaggedRecall: Story = {
+  parameters: { layout: 'fullscreen' },
+  beforeEach: prepareRecallExample,
+  render: () => <RecallExample />,
+  play: async ({ canvas, userEvent }) => {
+    const press = (name: string) =>
+      userEvent.click(canvas.getByRole('button', { name }))
+
+    await userEvent.click(canvas.getByRole('radio', { name: 'Missing word' }))
+    await press('Start recall')
+    await press('Flag question')
+    await press('Reveal answer')
+    await press('Recalled')
+    await press('Reveal answer')
+    await press('Recalled')
+    await press('Flag question')
+    await press('Reveal answer')
+    await press('Recalled')
+  },
+}
+
+export const RangePractice: Story = {
+  parameters: { layout: 'fullscreen' },
+  beforeEach: prepareRecallExample,
+  render: () => <RecallExample range />,
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.selectOptions(
+      canvas.getByLabelText('Choose questions'),
+      'Page range',
+    )
+    await userEvent.type(canvas.getByLabelText('From page'), '9')
+    await userEvent.type(canvas.getByLabelText('To page'), '11')
+    await canvas.findByRole('button', { name: 'Start range' })
+  },
+}
+
 export const SequenceRecall: Story = {
   parameters: { layout: 'fullscreen' },
   render: () => (
@@ -294,7 +425,7 @@ export const SequenceRecall: Story = {
         ]}
         number={310}
         source={createQulSource(import.meta.env.STORYBOOK_QUL_ASSETS)}
-        onRate={() => {}}
+        onRate={(_id, session, rating) => getExampleReview(session, rating)}
       />
     </div>
   ),
@@ -330,7 +461,7 @@ export const OccurrenceRecall: Story = {
         ]}
         number={288}
         source={createQulSource(import.meta.env.STORYBOOK_QUL_ASSETS)}
-        onRate={() => {}}
+        onRate={(_id, session, rating) => getExampleReview(session, rating)}
       />
     </div>
   ),
@@ -440,33 +571,58 @@ export const ComparisonEvidence: Story = {
   ),
 }
 
+function getExampleReview(id: string, rating: StudyReview['rating']) {
+  const schedule = getReviewSchedule([{ id, rating, ratedOn: '2026-12-29' }])
+
+  return { rating, dueOn: schedule?.dueOn }
+}
+
+export const PagePractice: Story = {
+  parameters: { layout: 'fullscreen' },
+  render: () => (
+    <ReaderExample
+      page={9}
+      questions={buildExampleQuestions(buildPageExamples())}
+    />
+  ),
+}
+
 export const OneAtATime: Story = {
   parameters: { layout: 'fullscreen' },
-  render: () => {
-    const source = createQulSource(import.meta.env.STORYBOOK_QUL_ASSETS)
-    const questions = [buildReadingExample(), buildExplanationExample()].map(
-      (example) => ({
-        ...example,
-        id: crypto.randomUUID(),
-        word: null,
-        edition: null,
-        page: null,
-        surah: null,
-        aayah: null,
-      }),
-    )
+  render: () => <PracticeExample />,
+}
 
-    return (
-      <div className="mx-auto box-border max-w-xl p-4 **:box-border">
-        <ProtectedPage
-          questions={questions}
-          number={9}
-          source={source}
-          onRate={() => {}}
-        />
-      </div>
-    )
-  },
+function buildExampleQuestions(examples: ReturnType<typeof buildPageExamples>) {
+  return examples.map((example) => ({
+    ...example,
+    id: crypto.randomUUID(),
+    word: null,
+    edition: null,
+    page: null,
+    surah: null,
+    aayah: null,
+  }))
+}
+
+function PracticeExample() {
+  const source = createQulSource(import.meta.env.STORYBOOK_QUL_ASSETS)
+  const questions = buildExampleQuestions([
+    buildReadingExample(),
+    buildExplanationExample(),
+  ])
+
+  return (
+    <div
+      className={`${studyShell} mx-auto box-border max-w-xl p-4 **:box-border`}
+    >
+      <ProtectedPage
+        questions={questions}
+        number={9}
+        source={source}
+        onRate={(_id, session, rating) => getExampleReview(session, rating)}
+      />
+    </div>
+  )
 }
 
 export const ReadingComparison: Story = {
@@ -476,10 +632,12 @@ export const ReadingComparison: Story = {
     const question = buildReadingExample()
 
     return (
-      <div className="mx-auto box-border max-w-xl p-4 **:box-border">
+      <div
+        className={`${studyShell} mx-auto box-border max-w-xl p-4 **:box-border`}
+      >
         <ComparisonCue
           question={question}
-          onRecalled={() => {}}
+          onRate={getExampleReview}
           comparison={question.capture_details.comparison}
           origins={['2:58']}
           page={9}
@@ -523,12 +681,21 @@ export const WordStudy: Story = {
   render: () => <WordStudyExample />,
 }
 
-function MistakeExample() {
+function ReaderExample({
+  page,
+  questions,
+}: {
+  readonly page: number
+  readonly questions: readonly StudyQuestion[]
+}) {
   const reading = useReadingControls('Quran Questions & Recall')
-  const mushaf = useStudyMushaf(1, () => {}, undefined)
+  const [source] = useState(() =>
+    createQulSource(import.meta.env.STORYBOOK_QUL_ASSETS),
+  )
+  const mushaf = useStudyMushaf(page, () => {}, undefined, source)
   const editor = useQuestionDraft({
     mushaf,
-    questions: [],
+    questions,
     lifetime: useRef(null),
     comparison: undefined,
     setComparison: () => {},
@@ -550,7 +717,7 @@ function MistakeExample() {
           visible
           reading={reading}
           mushaf={mushaf}
-          questions={[]}
+          questions={questions}
           editor={editor}
           renderNotes={() => null}
           readingNote={false}
@@ -587,7 +754,7 @@ export const MistakeHistory: Story = {
 
     return () => localStorage.removeItem(key)
   },
-  render: () => <MistakeExample />,
+  render: () => <ReaderExample page={1} questions={[]} />,
   play: async ({ canvas, canvasElement, userEvent }) => {
     await userEvent.click(
       await canvas.findByRole('button', { name: 'Page menu' }),

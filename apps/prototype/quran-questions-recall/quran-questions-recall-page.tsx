@@ -16,6 +16,7 @@ import { z } from 'zod'
 import { Button, Icon, IconButton } from '@scratch-pages/ui'
 import {
   type ComponentProps,
+  useEffect,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -39,6 +40,7 @@ import { studyPath } from '@prototype/src/features/study/study-question-client'
 import { UndoRemoval, useQuestionRemoval } from './questions/question-removal'
 import { StudyQuestionList } from './study-question-list'
 import { StudyRecallSession } from './recall/recall-session'
+import { useSavedFlags } from './recall/saved-flags'
 import { type StudySelection, useStudyMushaf } from './mushaf/use-study-mushaf'
 
 export const studyShell = `${prototypeShellClassName} font-ui-body text-ui-foreground [body:has(&)]:[--theme-background:#fdf7eb] [body:has(&)]:[--theme-surface:var(--theme-background)] [body:has(&)]:[--theme-foreground:#191410] [body:has(&)]:[--theme-primary:#893615] [body:has(&)]:[--theme-primary-hover:#66270e] [body:has(&)]:[--theme-focus:var(--theme-primary)] [body:has(&)]:[--theme-border:#cdbba7] [body:has(&)]:[--theme-muted:#66564b]`
@@ -113,8 +115,9 @@ function AccountStudy({
   readonly getAccessToken: (accountId: string) => Promise<string>
   readonly page: number
 }) {
-  const recall =
-    new URLSearchParams(window.location.search).get('view') === 'recall'
+  const view = new URLSearchParams(window.location.search).get('view')
+  const savedReview = view === 'flags'
+  const recall = view === 'recall' || savedReview
   const {
     questions,
     loadFailed,
@@ -125,6 +128,7 @@ function AccountStudy({
     reload,
     operations,
   } = useStudyQuestions(accountId, getAccessToken, 'library')
+  const saved = useSavedFlags(accountId, questions)
   const [requestedQuestion] = useState(
     () =>
       z
@@ -152,12 +156,35 @@ function AccountStudy({
     ? questions?.find(({ id }) => id === openedId)
     : directQuestion
   const detailId = detail?.id
+  const pageKey = `study-page:${accountId}`
+  const [savedPage] = useState(() => {
+    try {
+      return Number(localStorage.getItem(pageKey))
+    } catch {
+      return undefined
+    }
+  })
+  const [pageUnavailable, setPageUnavailable] = useState(
+    savedPage === undefined,
+  )
+  const restore = !new URLSearchParams(window.location.search).has('page')
   const mushaf = useStudyMushaf(
-    initialPage,
+    restore && savedPage && validPage(savedPage) ? savedPage : initialPage,
     leaveLibrary,
     detailId,
     initialSource,
   )
+
+  useEffect(() => {
+    if (recall || library || directView) return
+
+    try {
+      localStorage.setItem(pageKey, String(mushaf.shownPage))
+    } catch {
+      setPageUnavailable(true)
+    }
+  }, [pageKey, mushaf.shownPage, recall, library, directView])
+
   const {
     page,
     shownPage,
@@ -336,14 +363,23 @@ function AccountStudy({
     </>
   )
 
+  const warning = (pageUnavailable || saved.unavailable) && (
+    <p role="status">Changes may only last for this visit.</p>
+  )
+
   if (recall) {
     return (
       <>
         {navigation}
 
+        {warning}
+
         {questions && (
           <StudyRecallSession
+            savedReview={savedReview}
+            saved={saved}
             reading={reading}
+            returnHref={`${studyPath}?page=${shownPage}`}
             accountId={accountId}
             questionId={requestedQuestion}
             questions={questions}
@@ -397,7 +433,10 @@ function AccountStudy({
         <p role="status">Loading your questions…</p>
       )}
 
+      {warning}
+
       <StudyReader
+        flagCount={questions && saved.flags.length}
         readingNote={Boolean(detail)}
         reading={reading}
         questions={questions}

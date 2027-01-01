@@ -311,7 +311,9 @@ function MatchedPage({
   source,
   reading,
   questions,
-  onRate,
+  onRate = () => {
+    throw new Error('Rating unavailable')
+  },
 }: SimilarWordsProps & { readonly match: VerifiedMatch }) {
   const [activeWord, setActiveWord] = useState(match.selected.ref)
   const openingFocus = useRef<Element | null>(null)
@@ -327,7 +329,7 @@ function MatchedPage({
         source={source}
         reading={reading}
         questions={questions}
-        onRate={onRate ?? (() => {})}
+        onRate={onRate}
         highlightedWords={[activeWord]}
         arrowKeyNavigation
         onWordActivate={({ ref }) => setActiveWord(ref)}

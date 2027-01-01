@@ -19,8 +19,22 @@ import { defaultQulEdition } from '@prototype/src/features/mushaf/mushaf-source'
 import { acquirePage } from '@prototype/src/features/mushaf/mushaf-resources'
 import { getQulPassagePage } from '@prototype/src/features/mushaf/qul-passage-page'
 import { verifySequence } from '../verify-sequence'
+import {
+  PageChoices,
+  getPageQueue,
+  getQuestionCount,
+  getPrompt,
+  wouldReveal,
+  type Queue,
+} from './page-choices'
+import { focusHeading } from '../focus-heading'
 import { SequenceControls } from '../sequence-study'
 import { ReferenceButton } from '../reference-button'
+import {
+  DirectRecall,
+  recallPassageClass,
+  type SaveRating,
+} from './direct-recall'
 import {
   getReferencedWords,
   getAayahReference,
@@ -34,12 +48,13 @@ import {
   getRecallTargets,
   getExplanationTargets,
   getOccurrenceTargets,
-  exposesAnswer,
-  exposesOccurrence,
 } from './recall-targets'
 
 type Questions = readonly StudyQuestion[] | undefined
-export type Rate = (questionId: string, sessionId: string) => void
+export type Rate = (
+  questionId: string,
+  ...review: Parameters<SaveRating>
+) => ReturnType<SaveRating>
 
 export function getProtectedReferences(
   questions: Questions,
@@ -85,14 +100,59 @@ export function getProtectedReferences(
   return [...new Set(references)]
 }
 
-async function verifyPage(
+function getComparisonReferences(
+  questions: Questions,
+  edition: MushafSource['edition'],
+  number: number,
+) {
+  return (
+    questions?.flatMap((question) => {
+      const comparison = question.capture_details?.comparison
+
+      if (!comparison) return []
+
+      const { left, right } = comparison.entry.data
+
+      return [left, right].filter((reference) =>
+        question.passages?.some(
+          ({ surah, start, location }) =>
+            `${surah}:${start}` === reference &&
+            location?.edition === edition &&
+            location.page === number,
+        ),
+      )
+    }) ?? []
+  )
+}
+
+export function isEligibleForRecall(question: StudyQuestion) {
+  const saved = getSavedAnswer(question)
+
+  if (!saved) return Boolean(question.answer?.trim())
+
+  return (
+    saved.entry.answer === question.answer &&
+    !saved.entry.details.some(isDisputed) &&
+    !question.capture_details?.unlinked_references?.length
+  )
+}
+
+export async function verifyPage(
   questions: Questions,
   source: MushafSource,
   number: number,
   reload: boolean,
   signal: AbortSignal,
+  additionalReferences: readonly string[] = getComparisonReferences(
+    questions,
+    source.edition,
+    number,
+  ),
 ) {
-  const references = getProtectedReferences(questions, source.edition, number)
+  const references = new Set([
+    ...getProtectedReferences(questions, source.edition, number),
+    ...additionalReferences,
+  ])
   const lease = acquirePage(number, source, reload)
 
   try {
@@ -123,11 +183,15 @@ async function verifyPage(
       ),
     )
 
-    const pageReferences = references.filter(
-      (ref) => source.edition !== 'foundation-1441h' || visible.has(ref),
-    )
+    const pageReferences = [...visible].filter((ref) => references.has(ref))
 
-    return await Promise.all(
+    if (
+      source.edition !== 'foundation-1441h' &&
+      pageReferences.length !== references.size
+    )
+      throw new Error('Missing linked aayah')
+
+    const groups = await Promise.all(
       pageReferences.map(async (reference) => {
         const words = printed
           .filter(({ ref }) => getAayahReference(ref) === reference)
@@ -159,11 +223,7 @@ async function verifyPage(
 
         const prompts = await Promise.all(
           items.map(async ({ question, saved }) => {
-            const { entry } = saved
-            const eligible =
-              entry.answer === question.answer &&
-              !entry.details.some(isDisputed) &&
-              !question.capture_details?.unlinked_references?.length
+            const eligible = isEligibleForRecall(question)
 
             if ('hits' in saved)
               return {
@@ -174,7 +234,7 @@ async function verifyPage(
               }
 
             if ('matches' in saved) {
-              const { refs } = await getRecallTargets(
+              const { refs, prompt } = await getRecallTargets(
                 saved,
                 question.passages,
                 source,
@@ -192,6 +252,7 @@ async function verifyPage(
                 question,
                 saved,
                 eligible,
+                prompt,
                 refs: refs.filter(
                   (ref) => getAayahReference(ref) === reference,
                 ),
@@ -221,13 +282,21 @@ async function verifyPage(
         return { reference, prompts, words }
       }),
     )
+
+    return { groups, printed }
   } finally {
     lease.release()
   }
 }
 
-type Groups = Awaited<ReturnType<typeof verifyPage>>
+export type Groups = Awaited<ReturnType<typeof verifyPage>>['groups']
 type CoveredWords = NonNullable<MushafPageProps['concealedWords']>
+
+function getCoveredWords(groups: Groups) {
+  return groups.flatMap((group) =>
+    group.prompts.flatMap((prompt) => prompt.refs),
+  )
+}
 
 export function ProtectedPage({
   questions,
@@ -248,13 +317,15 @@ export function ProtectedPage({
   readonly onRate: Rate
 }) {
   const { number, source } = page
+  const edition = source?.edition ?? defaultQulEdition
+  const protectedRefs = getProtectedReferences(questions, edition, number)
   const needed =
-    getProtectedReferences(
-      questions,
-      source?.edition ?? defaultQulEdition,
-      number,
-    ).length > 0
+    protectedRefs.length > 0 ||
+    getComparisonReferences(questions, edition, number).length > 0
+  const [trigger, setTrigger] = useState<HTMLButtonElement>()
   const [result, setResult] = useState<{
+    number: number
+    edition: MushafSource['edition']
     questions: Questions
     groups: Groups | null
   }>()
@@ -272,22 +343,30 @@ export function ProtectedPage({
       attempt > 0,
       controller.signal,
     )
-      .then((groups) => {
-        if (!controller.signal.aborted) setResult({ questions, groups })
+      .then(({ groups }) => {
+        if (!controller.signal.aborted)
+          setResult({ questions, groups, number, edition })
       })
       .catch(() => {
-        if (!controller.signal.aborted) setResult({ questions, groups: null })
+        if (!controller.signal.aborted)
+          setResult({ questions, groups: null, number, edition })
       })
 
     return () => controller.abort()
-  }, [questions, source, number, needed, attempt])
+  }, [questions, source, number, needed, attempt, edition])
 
-  function renderWithNotes(content: ReactNode, covered: CoveredWords | null) {
+  function renderWithNotes(
+    content: ReactNode,
+    covered: CoveredWords | null,
+    dialog?: ReactNode,
+  ) {
     return (
       <>
         {content}
 
         {renderNotes?.(covered)}
+
+        {dialog}
       </>
     )
   }
@@ -295,7 +374,27 @@ export function ProtectedPage({
   if (!needed)
     return renderWithNotes(renderPage(page), page.concealedWords ?? [])
 
-  const groups = result?.questions === questions ? result?.groups : undefined
+  const groups =
+    result?.number === number &&
+    result.edition === edition &&
+    result.questions === questions
+      ? result.groups
+      : undefined
+
+  if (!groups && !protectedRefs.length)
+    return renderWithNotes(
+      renderPage(
+        page,
+        groups === null ? (
+          <p role="alert">
+            Could not verify page practice. Check the saved comparisons.
+          </p>
+        ) : (
+          <p role="status">Checking page questions…</p>
+        ),
+      ),
+      page.concealedWords ?? [],
+    )
 
   if (groups === null)
     return renderWithNotes(
@@ -319,17 +418,42 @@ export function ProtectedPage({
       null,
     )
 
-  const covered = groups.flatMap((group) =>
-    group.prompts.flatMap((prompt) => prompt.refs),
+  const direct = groups.filter((group) =>
+    protectedRefs.includes(group.reference),
   )
-
+  const covered = getCoveredWords(direct)
+  const queue = getPageQueue(groups)
   const content = renderPage(
-    { ...page, concealedWords: covered },
-    groups.length > 0 && (
-      <div className="flex flex-wrap items-center gap-x-2 text-sm">
-        <span className="text-ui-muted">Recall</span>
+    {
+      ...page,
+      concealedWords: covered,
+      getMarkerAction: (ayah) => {
+        const count = groups
+          .find((group) => group.reference === ayah)
+          ?.prompts.filter((prompt) => prompt.eligible).length
 
-        {groups.map(({ reference, prompts }) => (
+        if (!count) return
+
+        return {
+          label: `Aayah ${ayah} · ${getQuestionCount(count)}`,
+          onSelect: setTrigger,
+        }
+      },
+    },
+    (direct.length > 0 || queue.length > 0) && (
+      <div className="flex flex-wrap items-center gap-x-2 text-sm">
+        {queue.length > 0 && (
+          <ReferenceButton
+            aria-haspopup="dialog"
+            onClick={(event) => setTrigger(event.currentTarget)}
+          >
+            {getQuestionCount(queue.length)} on page {number}
+          </ReferenceButton>
+        )}
+
+        {direct.length > 0 && <span className="text-ui-muted">Recall</span>}
+
+        {direct.map(({ reference, prompts }) => (
           <DialogRoot key={reference}>
             <DialogTrigger asChild>
               <ReferenceButton
@@ -365,10 +489,116 @@ export function ProtectedPage({
     ),
   )
 
-  return renderWithNotes(content, covered)
+  return renderWithNotes(
+    content,
+    covered,
+    trigger && (
+      <DialogRoot
+        defaultOpen
+        onOpenChange={(open) => {
+          if (!open) setTrigger(undefined)
+        }}
+      >
+        <DialogContent
+          onCloseAutoFocus={(event) => {
+            event.preventDefault()
+            trigger.focus({ preventScroll: true })
+          }}
+          className="grid max-h-dvh! w-full! max-w-5xl grid-rows-[minmax(0,1fr)_auto] overflow-hidden! **:box-border lg:grid-cols-[36rem_1fr] lg:grid-rows-1"
+        >
+          <PageRun
+            groups={groups}
+            number={number}
+            source={source}
+            reading={page.reading}
+            onRate={onRate}
+            queue={queue}
+          />
+        </DialogContent>
+      </DialogRoot>
+    ),
+  )
+}
+
+type PracticeProps = Pick<MushafPageProps, 'number' | 'source' | 'reading'> & {
+  readonly groups: Groups
+  readonly onRate: Rate
+}
+
+function PageRun({
+  queue,
+  ...props
+}: PracticeProps & {
+  readonly queue: Queue
+}) {
+  const [scope, start] = useState<Queue>()
+  const [position, setPosition] = useState(0)
+  const [skipped, setSkipped] = useState(0)
+  const { groups, number, onRate } = props
+
+  if (!scope)
+    return (
+      <PageChoices
+        groups={groups}
+        number={number}
+        queue={queue}
+        start={start}
+      />
+    )
+
+  const current = scope[position]
+
+  if (!current)
+    return (
+      <>
+        <div className="mx-auto w-full max-w-xl overflow-y-auto px-4">
+          <MushafPage
+            reading={props.reading}
+            source={props.source}
+            number={number}
+            concealedWords={getCoveredWords(groups)}
+          />
+        </div>
+
+        <div className="grid content-start justify-items-center gap-3 border-t border-ui-border p-4 lg:border-s lg:border-t-0">
+          <DialogTitle tabIndex={-1} ref={focusHeading} className="m-0 text-xl">
+            {position - skipped} of {scope.length} recalled
+          </DialogTitle>
+
+          <DialogClose asChild>
+            <Button>Return to page {number}</Button>
+          </DialogClose>
+        </div>
+      </>
+    )
+
+  return (
+    <Practice
+      {...props}
+      key={current.prompt.question.id}
+      reference={current.reference}
+      prompts={[current.prompt]}
+      progress={{
+        position: position + 1,
+        total: scope.length,
+        skip: () => {
+          setSkipped(skipped + 1)
+          setPosition(position + 1)
+        },
+      }}
+      onRate={(...args) => {
+        const result = onRate(...args)
+
+        setPosition(position + 1)
+
+        return result
+      }}
+    />
+  )
 }
 
 function Practice({
+  progress,
   reading,
   reference,
   prompts,
@@ -377,12 +607,16 @@ function Practice({
   source,
   onRate,
 }: Pick<Groups[number], 'reference' | 'prompts'> &
-  Pick<MushafPageProps, 'number' | 'source' | 'reading'> & {
-    readonly groups: Groups
-    readonly onRate: Rate
+  PracticeProps & {
+    readonly progress?: {
+      readonly position: number
+      readonly total: number
+      readonly skip: () => void
+    }
   }) {
   const choices = prompts.filter((prompt) => prompt.eligible)
   const [selected, select] = useState(choices[0])
+  const [both, setBoth] = useState(false)
   const [mode, setMode] = useState<
     'covered' | 'reading' | 'study' | 'revealed'
   >('covered')
@@ -431,77 +665,210 @@ function Practice({
   const pending = targets.filter(
     (prompt) => prompt.question.id !== selected.question.id,
   )
-  const words = groups.flatMap((group) => group.words)
 
-  function wouldReveal(text: string, protectedPrompts: typeof targets) {
-    return exposesAnswer(
-      text,
-      words.filter((word) =>
-        protectedPrompts.some((prompt) => prompt.refs.includes(word.ref)),
-      ),
-      protectedPrompts.map((prompt) => prompt.saved.entry.recall.reveal),
+  const answer = step?.opening.text ?? selected.saved.entry.recall.reveal
+  const blocked = wouldReveal(answer, groups, pending)
+  const skip = progress && revealed && blocked && (
+    <Button variant="outline" onClick={progress.skip}>
+      Skip question
+    </Button>
+  )
+  const ordered = Boolean(steps || 'hits' in selected.saved)
+  const questionId = selected.question.id
+
+  const passage = (
+    <div
+      className={`mx-auto w-full max-w-xl overflow-y-auto px-4 ${ordered ? '' : recallPassageClass}`}
+    >
+      <MushafPage
+        reading={reading}
+        source={source}
+        number={number}
+        concealedWords={concealed}
+        highlightedWords={active}
+      />
+    </div>
+  )
+
+  const navigation = (
+    <div className="flex flex-wrap items-center justify-between gap-x-2">
+      {ordered ? (
+        <DialogTitle className="m-0 text-base font-semibold">
+          <span className="sr-only">Recall</span> {step?.to ?? reference}
+        </DialogTitle>
+      ) : (
+        <bdi className="font-semibold">{reference}</bdi>
+      )}
+
+      <span className="text-sm" aria-live="polite">
+        Active {positions.length === 1 ? 'word' : 'words'} {range}
+      </span>
+
+      <div className="flex">
+        {reading && <ReadingSheet controls={reading} page={number} />}
+
+        <DialogClose asChild>
+          <IconButton icon="close" label="Close practice" />
+        </DialogClose>
+      </div>
+    </div>
+  )
+
+  const canPractiseBoth =
+    choices.length === 2 &&
+    choices.every(
+      (choice) =>
+        ('spans' in choice.saved || 'matches' in choice.saved) &&
+        !wouldReveal(
+          choice.saved.entry.recall.reveal,
+          groups,
+          targets.filter((target) => target !== choice),
+        ),
+    )
+  const switcher = choices.length > 1 && !both && (
+    <div className="flex flex-wrap gap-2">
+      {choices.map((choice, index) => {
+        const prompt = getPrompt(choice, groups)
+
+        return (
+          <Button
+            key={choice.question.id}
+            className="min-w-11"
+            size="compact"
+            variant="ghost"
+            aria-label={`Question ${index + 1} · ${prompt}`}
+            title={prompt}
+            aria-pressed={selected === choice}
+            onClick={() => {
+              select(choice)
+              setIndex(0)
+              setMode('covered')
+              setFailed(false)
+            }}
+          >
+            {index + 1}
+          </Button>
+        )
+      })}
+
+      {canPractiseBoth && (
+        <Button
+          size="compact"
+          variant="outline"
+          onClick={() => {
+            select(choices[0])
+            setMode('covered')
+            setBoth(true)
+          }}
+        >
+          Practise both
+        </Button>
+      )}
+    </div>
+  )
+
+  const readingActions = (
+    <div className="flex flex-wrap gap-2">
+      <Button
+        variant="outline"
+        size="compact"
+        onClick={() => setMode(mode === 'reading' ? 'covered' : 'reading')}
+      >
+        {mode === 'reading' ? 'Cover phrase' : 'Read phrase'}
+      </Button>
+
+      <Button
+        variant="ghost"
+        size="compact"
+        onClick={() => setMode(mode === 'study' ? 'covered' : 'study')}
+      >
+        {mode === 'study' ? 'Close study' : 'Study'}
+      </Button>
+    </div>
+  )
+  const study =
+    mode === 'study' &&
+    (wouldReveal(
+      JSON.stringify([
+        selected.saved,
+        selected.question.answer,
+        selected.question.answer_support,
+      ]),
+      groups,
+      pending,
+    ) ? (
+      <p role="status">
+        Study details would reveal another question. Open the full answer in
+        Library.
+      </p>
+    ) : (
+      <>
+        <p dir="auto">{selected.question.answer}</p>
+
+        <ComparisonAnswer
+          comparison={selected.saved}
+          initialReference={reference}
+          support={selected.question.answer_support}
+        />
+      </>
+    ))
+
+  if (!ordered) {
+    const position = choices.indexOf(selected) + 1
+    const next = both && choices[position]
+
+    function nextQuestion() {
+      if (!next) return
+
+      select(next)
+      setMode('covered')
+    }
+
+    return (
+      <>
+        {passage}
+
+        <DirectRecall
+          key={JSON.stringify([questionId, both])}
+          prompt={getPrompt(selected, groups)}
+          onRetry={progress ? () => setMode('covered') : undefined}
+          position={progress?.position ?? position}
+          total={progress?.total ?? choices.length}
+          page={number}
+          answer={blocked ? undefined : answer}
+          revealed={revealed}
+          onReveal={() => setMode('revealed')}
+          onRate={(id, rating) => onRate(questionId, id, rating)}
+          onNext={next ? nextQuestion : undefined}
+          navigation={navigation}
+          switcher={switcher}
+        >
+          {!blocked && mode !== 'covered' && readingActions}
+
+          {skip}
+
+          {study}
+        </DirectRecall>
+      </>
     )
   }
 
-  const answer = step?.opening.text ?? selected.saved.entry.recall.reveal
-  const blocked = wouldReveal(answer, pending)
-
   return (
     <>
-      <div className="mx-auto w-full max-w-xl overflow-y-auto px-4">
-        <MushafPage
-          reading={reading}
-          source={source}
-          number={number}
-          concealedWords={concealed}
-          highlightedWords={active}
-        />
-      </div>
+      {passage}
 
       <div className="max-h-[48dvh] min-w-0 space-y-2 overflow-y-auto border-t border-ui-border px-3 pb-3 wrap-anywhere lg:max-h-none lg:border-s lg:border-t-0 lg:p-4">
-        <div className="flex items-center justify-between">
-          <DialogTitle className="m-0 text-base font-semibold">
-            <span className="sr-only">Recall</span> {step?.to ?? reference}
-          </DialogTitle>
+        {navigation}
 
-          <span className="text-sm" aria-live="polite">
-            Active {positions.length === 1 ? 'word' : 'words'} {range}
+        {switcher}
+
+        {progress && (
+          <span aria-live="polite">
+            {progress.position} of {progress.total}
           </span>
+        )}
 
-          <div className="flex">
-            {reading && <ReadingSheet controls={reading} page={number} />}
-
-            <DialogClose asChild>
-              <IconButton icon="close" label="Close practice" />
-            </DialogClose>
-          </div>
-        </div>
-
-        {(!steps || choices.length > 1) &&
-          choices.map((choice, index) => (
-            <Button
-              key={choice.question.id}
-              className="w-full justify-start! text-start aria-pressed:border-ui-primary aria-pressed:ring-1 aria-pressed:ring-inset aria-pressed:ring-ui-primary"
-              size="compact"
-              icon={selected === choice ? 'check' : undefined}
-              variant="outline"
-              aria-pressed={selected === choice}
-              onClick={() => {
-                select(choice)
-                setIndex(0)
-                setMode('covered')
-                setFailed(false)
-              }}
-            >
-              <bdi dir="auto">
-                {'steps' in choice ||
-                ('hits' in choice.saved && exposesOccurrence(choice.saved)) ||
-                wouldReveal(choice.saved.entry.recall.prompt, targets)
-                  ? `Question ${index + 1} · Prompt hidden`
-                  : choice.saved.entry.recall.prompt}
-              </bdi>
-            </Button>
-          ))}
+        {!steps && <p dir="auto">{getPrompt(selected, groups)}</p>}
 
         {revealed && blocked && (
           <p role="status">
@@ -510,13 +877,17 @@ function Practice({
           </p>
         )}
 
+        {skip}
+
         {steps && (
           <SequenceControls
             steps={steps}
             index={index}
             revealed={revealed}
             blocked={blocked}
-            cueBlocked={Boolean(step && wouldReveal(step.ending.text, pending))}
+            cueBlocked={Boolean(
+              step && wouldReveal(step.ending.text, groups, pending),
+            )}
             onChange={(position, show) => {
               setIndex(position)
               setMode(show ? 'revealed' : 'covered')
@@ -535,6 +906,7 @@ function Practice({
           {!steps && (
             <Button
               size="compact"
+              variant={revealed ? 'outline' : 'primary'}
               onClick={() => {
                 setMode(revealed ? 'covered' : 'revealed')
                 setFailed(false)
@@ -544,34 +916,16 @@ function Practice({
             </Button>
           )}
 
-          {!steps && !revealed && (
-            <Button
-              variant="outline"
-              size="compact"
-              onClick={() =>
-                setMode(mode === 'reading' ? 'covered' : 'reading')
-              }
-            >
-              {mode === 'reading' ? 'Cover phrase' : 'Read phrase'}
-            </Button>
-          )}
-
-          {!steps && !revealed && (
-            <Button
-              variant="ghost"
-              size="compact"
-              onClick={() => setMode(mode === 'study' ? 'covered' : 'study')}
-            >
-              {mode === 'study' ? 'Close study' : 'Study'}
-            </Button>
-          )}
+          {!steps && !revealed && readingActions}
 
           {revealed && !blocked && (!steps || index === steps.length - 1) && (
             <DialogClose asChild>
               <Button
                 onClick={(event) => {
+                  if (progress) event.preventDefault()
+
                   try {
-                    onRate(selected.question.id, session)
+                    onRate(selected.question.id, session, 'recalled')
                   } catch {
                     event.preventDefault()
                     setFailed(true)
@@ -590,17 +944,7 @@ function Practice({
           </p>
         )}
 
-        {mode === 'study' && (
-          <>
-            <p dir="auto">{selected.question.answer}</p>
-
-            <ComparisonAnswer
-              comparison={selected.saved}
-              initialReference={reference}
-              support={selected.question.answer_support}
-            />
-          </>
-        )}
+        {study}
       </div>
     </>
   )

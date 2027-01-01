@@ -23,6 +23,9 @@
 @source "../../../apps/prototype/quran/";
 @source "../../../apps/prototype/quran-vocabulary-tracker/";
 @source "../../../apps/prototype/recitation-library/";
+@source "../../../apps/prototype/recitation-trial/";
+@source not "../../../apps/prototype/recitation-trial/**/*.test.*";
+@source not "../../../apps/prototype/recitation-trial/**/*.stories.*";
 @source not "../../../apps/prototype/recitation-library/**/*.test.*";
 @source not "../../../apps/prototype/recitation-library/**/*.stories.*";
 @source "../../../apps/prototype/hifz-revision-planner/";

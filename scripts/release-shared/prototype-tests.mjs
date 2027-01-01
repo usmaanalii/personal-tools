@@ -6,6 +6,7 @@ const root = 'apps/prototype/'
 const browserRoot = `${root}tests/prototypes/`
 const routes = [
   'recitation-library',
+  'recitation-trial',
   'digitalkhatt',
   'hifz-revision-planner',
   'mushaf-reader',
@@ -28,12 +29,15 @@ const studyConsumers = [
 ]
 const mushafConsumers = routes.filter(
   (route) =>
-    route !== 'quran-word-root-coverage' && route !== 'recitation-library',
+    route !== 'quran-word-root-coverage' &&
+    route !== 'recitation-library' &&
+    route !== 'recitation-trial',
 )
 const journeys = new Map([
   ['tilawa-lab.e2e.ts', ['tilawa-lab']],
   ['hifdh-companion.e2e.ts', ['hifdh-companion', 'tilawa-lab']],
   ['quran/recitation-library.e2e.ts', ['recitation-library']],
+  ['quran/recitation-trial.e2e.ts', ['recitation-trial']],
   ['qul-resource-browser.e2e.ts', ['qul-resource-browser']],
   ['quran/reader-auth.e2e.ts', routes],
   [

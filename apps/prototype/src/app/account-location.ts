@@ -29,6 +29,7 @@ const prototypePaths = new Set(
   [
     'privacy',
     'tilawa-lab',
+    'recitation-trial',
     'hifdh-companion',
     'quran-word-root-coverage',
     'terms',
