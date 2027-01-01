@@ -18,10 +18,12 @@ import {
   saveStudyReview,
 } from '../study-review-schedule'
 import { RecallCard } from './recall-card'
+import { RangeSetup, RangeCard, getRangeQuestions } from './range-practice'
 import type { ReadingControls } from '@prototype/src/features/mushaf/reading-controls'
 import { getRecallLocation } from './recall-location'
 import {
   type Rating,
+  type PageRange,
   type RecallMode,
   type RecallSession,
   readSession,
@@ -30,7 +32,14 @@ import {
   writeSession,
 } from './session-storage'
 
-const selectionSchema = z.enum(['all', 'surah', 'topic', 'random', 'difficult'])
+const selectionSchema = z.enum([
+  'all',
+  'surah',
+  'topic',
+  'random',
+  'difficult',
+  'range',
+])
 
 function getReviewStatus(dueCount: number, nextReview: string | undefined) {
   if (dueCount === 1) return '1 question due for review.'
@@ -74,6 +83,7 @@ export function StudyRecallSession({
   const storageKey = `study-recall:${accountId}:${questionId ?? 'library'}`
   const [session, setSession] = useState(() => readSession(storageKey))
   const [paused, setPaused] = useState(false)
+  const [initialRange, setInitialRange] = useState<RecallSession['range']>()
   const [saveFailed, setSaveFailed] = useState(false)
   const [selection, setSelection] =
     useState<z.infer<typeof selectionSchema>>('all')
@@ -144,7 +154,9 @@ export function StudyRecallSession({
   const nextReview = scheduledQuestions[0]?.dueOn
   const missingWord = session?.mode === 'missing-word'
   const queue = session?.queue ?? []
-  const available = missingWord ? wordQuestions : answered
+  const range = session?.range
+  const pool = missingWord ? wordQuestions : answered
+  const available = range ? getRangeQuestions(pool, range) : pool
   const flagged = queue.filter(
     (item) =>
       item.flagged &&
@@ -202,6 +214,15 @@ export function StudyRecallSession({
     }
 
     setSession(next)
+  }
+
+  function startRange(bounds: PageRange, entries: readonly StudyQuestion[]) {
+    saveSession({
+      range: bounds,
+      mode: 'explanation',
+      id: crypto.randomUUID(),
+      queue: entries.map(({ id }) => ({ id })),
+    })
   }
 
   function startSession(mode: RecallMode, entries: readonly StudyQuestion[]) {
@@ -323,6 +344,27 @@ export function StudyRecallSession({
         </p>
       )}
 
+      {paused && session?.range && (
+        <>
+          <p>
+            Pages {session.range.from}–{session.range.to} · Question {index + 1}{' '}
+            of {queue.length}
+          </p>
+
+          <Button
+            variant="outline"
+            onClick={() => {
+              setInitialRange(session.range)
+              setSelection('range')
+              setPaused(false)
+              saveSession(undefined)
+            }}
+          >
+            Change range
+          </Button>
+        </>
+      )}
+
       {paused && (
         <Button
           className="justify-self-start"
@@ -335,17 +377,31 @@ export function StudyRecallSession({
 
       {!paused && current && session && pending && (
         <>
-          <RecallCard
-            reading={reading}
-            key={current.id}
-            current={current}
-            protectedQuestions={protectedQuestions}
-            mode={session.mode}
-            position={index + 1}
-            total={queue.length}
-            retryFlagged={Boolean(session.retryFlagged)}
-            onRate={finishQuestion}
-          />
+          {session.range ? (
+            <RangeCard
+              key={current.id}
+              reading={reading}
+              range={session.range}
+              retryFlagged={Boolean(session.retryFlagged)}
+              current={current}
+              pending={protectedQuestions}
+              position={index + 1}
+              total={queue.length}
+              onRate={finishQuestion}
+            />
+          ) : (
+            <RecallCard
+              reading={reading}
+              key={current.id}
+              current={current}
+              protectedQuestions={protectedQuestions}
+              mode={session.mode}
+              position={index + 1}
+              total={queue.length}
+              retryFlagged={Boolean(session.retryFlagged)}
+              onRate={finishQuestion}
+            />
+          )}
 
           <div className="flex flex-wrap gap-2">
             {!session.retryFlagged && (
@@ -463,15 +519,24 @@ export function StudyRecallSession({
             </div>
           )}
 
-          <Button
-            icon="reset"
-            size="compact"
-            variant="ghost"
-            className="justify-self-start"
-            onClick={() => saveSession(undefined)}
-          >
-            Practise again
-          </Button>
+          {range ? (
+            <Button
+              disabled={!available.length}
+              onClick={() => startRange(range, available)}
+            >
+              Repeat range
+            </Button>
+          ) : (
+            <Button
+              icon="reset"
+              size="compact"
+              variant="ghost"
+              className="justify-self-start"
+              onClick={() => saveSession(undefined)}
+            >
+              Practise again
+            </Button>
+          )}
         </>
       )}
 
@@ -487,7 +552,7 @@ export function StudyRecallSession({
 
       {queue.length === 0 && answered.length > 0 && (
         <>
-          {!questionId && reviews && (
+          {!questionId && reviews && selection !== 'range' && (
             <div className="grid gap-2">
               <p id={dueStatusId} aria-live="polite">
                 {getReviewStatus(dueQuestions.length, nextReview)}
@@ -520,6 +585,8 @@ export function StudyRecallSession({
                   }
                 >
                   <option value="all">All answered questions</option>
+
+                  <option value="range">Page range</option>
 
                   <option value="surah">By Surah</option>
 
@@ -565,6 +632,19 @@ export function StudyRecallSession({
             </div>
           )}
 
+          {selection === 'range' && (
+            <RangeSetup
+              initial={initialRange}
+              questions={answered}
+              reading={reading}
+              onStart={startRange}
+            />
+          )}
+        </>
+      )}
+
+      {queue.length === 0 && answered.length > 0 && selection !== 'range' && (
+        <>
           <p role="status">{availability}</p>
 
           {eligibleWords.length > 0 && (

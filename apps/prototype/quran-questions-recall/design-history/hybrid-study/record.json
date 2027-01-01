@@ -2143,6 +2143,32 @@
       "file": "evidence/flagged-retry-1440.png",
       "alt": "The first of two flagged questions opens on page 9 with the first word of 2:58 covered.",
       "publication": "local"
+    },
+    {
+      "id": "range-preview-320",
+      "kind": "screenshot",
+      "phase": "final",
+      "capturedAt": "2027-01-01T01:24:02Z",
+      "revision": "13d81bb60ea0c2e03238fb12ce8551c954c316dd",
+      "state": "Range practice · Covered preview",
+      "viewport": "320 × 844 px",
+      "fixture": "Chromium · Range Practice story · eight synthetic questions on QUL 1405H · local #265 changes on the recorded base",
+      "file": "evidence/range-preview-320.png",
+      "alt": "Pages 9–11 contain eight questions. Three opening words on page 9 are covered.",
+      "publication": "local"
+    },
+    {
+      "id": "range-paused-1440",
+      "kind": "screenshot",
+      "phase": "final",
+      "capturedAt": "2027-01-01T01:24:06Z",
+      "revision": "13d81bb60ea0c2e03238fb12ce8551c954c316dd",
+      "state": "Range practice · Pause after reveal",
+      "viewport": "1440 × 844 px",
+      "fixture": "Chromium · Range Practice story · eight synthetic questions on QUL 1405H · local #265 changes on the recorded base",
+      "file": "evidence/range-paused-1440.png",
+      "alt": "Question four of eight is paused with the passage and answer hidden.",
+      "publication": "local"
     }
   ]
 }

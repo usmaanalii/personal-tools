@@ -239,6 +239,18 @@ To add missing screenshots, import the new file and select the same turns again.
 ![Missing word selected with one Start recall button](screenshots/recall-method.png)
 ![The opening word revealed, with rating, cover, flag and pause controls](screenshots/reveal.png)
 
+## Practise a page range
+
+1. In **Recall → Choose questions**, select **Page range**. Enter **From page** and **To page**. Use the same number twice for one page. The count includes each eligible question once, even when it links to several pages in your selected edition.
+2. Check the covered preview and tap **Start range**. If there are no questions, widen the range. If a page fails to load, tap **Retry**.
+3. Tap **Reveal answer**. **Try again** covers the same question without rating it. **Recalled** saves one rating and advances past any empty pages. For comparisons, switch between the two aayah references without leaving the question.
+4. Tap **Pause** to hide the page and answer. **Resume** returns to the covered question. **Change range** reopens the bounds. Refreshing the same tab also recovers the covered question when browser storage is available.
+5. Choose **Repeat range** after the last question or **Finish and return to reading** to leave. Neither action rates an answer.
+
+![Eight questions on pages 9–11 with the first three words covered](screenshots/range-preview.png)
+![Question four starts on page 10 with three covered targets](screenshots/range-turn.png)
+![Paused on question four with Change range and Resume](screenshots/range-pause.png)
+
 ## Practise only flagged questions
 
 1. In **Recall**, choose a group and start a session. Tap **Flag** before or after revealing an answer. Tap **Flagged** to undo. For a comparison, tap either aayah reference to see the covered passage. Both references share one flag.

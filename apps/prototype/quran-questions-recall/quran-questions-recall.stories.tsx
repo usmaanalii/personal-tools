@@ -34,6 +34,7 @@ import { buildOccurrencesExample } from './test-utils/saved-occurrences'
 import { buildSequenceExample } from './test-utils/saved-sequence'
 import { ReadingComparison as ComparisonCue } from './mushaf/reading-comparison'
 import { createQulSource } from '../src/features/mushaf/mushaf-pages'
+import { getQulPassagePage } from '../src/features/mushaf/qul-passage-page'
 import { MushafPage } from '../src/features/mushaf/mushaf-page'
 
 const meta = {
@@ -278,19 +279,20 @@ export const Sequence: Story = {
   ),
 }
 
-function FlaggedExample() {
+function RecallExample({ range = false }: { readonly range?: boolean }) {
   const reading = useReadingControls('Quran Questions & Recall')
+  const passages = range ? [58, 59, 60, 62, 63, 64, 70, 71] : [58, 62, 70]
   const [questions] = useState(() =>
-    [58, 62, 70].map(
-      (aayah, index): StudyQuestion => ({
+    passages.map(
+      (aayah): StudyQuestion => ({
         id: crypto.randomUUID(),
         edition: 'qul-1405h',
-        page: 9 + index,
+        page: getQulPassagePage(`2:${aayah}:1`),
         surah: 2,
         aayah,
         word: `2:${aayah}:1`,
         question: `Which word opens 2:${aayah}?`,
-        answer: 'Check the opening word in the passage.',
+        answer: `Check the highlighted opening of 2:${aayah}.`,
       }),
     ),
   )
@@ -310,27 +312,29 @@ function FlaggedExample() {
   )
 }
 
+function prepareRecallExample() {
+  function clearExample() {
+    sessionStorage.removeItem('study-recall:storybook-flagged:library')
+    Object.keys(localStorage)
+      .filter(
+        (key) =>
+          key.startsWith('study-review:storybook-flagged:') ||
+          key.startsWith('study-recall-difficult:storybook-flagged:'),
+      )
+      .forEach((key) => {
+        localStorage.removeItem(key)
+      })
+  }
+
+  clearExample()
+
+  return clearExample
+}
+
 export const FlaggedRecall: Story = {
   parameters: { layout: 'fullscreen' },
-  beforeEach: () => {
-    function clearExample() {
-      sessionStorage.removeItem('study-recall:storybook-flagged:library')
-      Object.keys(localStorage)
-        .filter(
-          (key) =>
-            key.startsWith('study-review:storybook-flagged:') ||
-            key.startsWith('study-recall-difficult:storybook-flagged:'),
-        )
-        .forEach((key) => {
-          localStorage.removeItem(key)
-        })
-    }
-
-    clearExample()
-
-    return clearExample
-  },
-  render: () => <FlaggedExample />,
+  beforeEach: prepareRecallExample,
+  render: () => <RecallExample />,
   play: async ({ canvas, userEvent }) => {
     const press = (name: string) =>
       userEvent.click(canvas.getByRole('button', { name }))
@@ -345,6 +349,21 @@ export const FlaggedRecall: Story = {
     await press('Flag question')
     await press('Reveal answer')
     await press('Recalled')
+  },
+}
+
+export const RangePractice: Story = {
+  parameters: { layout: 'fullscreen' },
+  beforeEach: prepareRecallExample,
+  render: () => <RecallExample range />,
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.selectOptions(
+      canvas.getByLabelText('Choose questions'),
+      'Page range',
+    )
+    await userEvent.type(canvas.getByLabelText('From page'), '9')
+    await userEvent.type(canvas.getByLabelText('To page'), '11')
+    await canvas.findByRole('button', { name: 'Start range' })
   },
 }
 
