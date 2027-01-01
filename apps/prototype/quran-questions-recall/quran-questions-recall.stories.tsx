@@ -8,6 +8,7 @@ import QuranQuestionsRecallPage, {
   studyShell,
 } from './quran-questions-recall-page'
 import { StudyHistoryForm } from './study-history-form'
+import { StudyRecallSession } from './recall/recall-session'
 import { StudyQuestionEditor } from './study-question-editor'
 import { SavedAnswerText } from './qaf-answer'
 import history from './test-utils/qaf-history.json'
@@ -275,6 +276,76 @@ export const Sequence: Story = {
       />
     </div>
   ),
+}
+
+function FlaggedExample() {
+  const reading = useReadingControls('Quran Questions & Recall')
+  const [questions] = useState(() =>
+    [58, 62, 70].map(
+      (aayah, index): StudyQuestion => ({
+        id: crypto.randomUUID(),
+        edition: 'qul-1405h',
+        page: 9 + index,
+        surah: 2,
+        aayah,
+        word: `2:${aayah}:1`,
+        question: `Which word opens 2:${aayah}?`,
+        answer: 'Check the opening word in the passage.',
+      }),
+    ),
+  )
+
+  return (
+    <main
+      className={`${studyShell} mx-auto box-border min-h-svh max-w-xl p-4 **:box-border`}
+    >
+      <StudyRecallSession
+        reading={reading}
+        accountId="storybook-flagged"
+        questionId={undefined}
+        questions={questions}
+        returnHref={`${import.meta.env.STORYBOOK_PROTOTYPE_BASE_URL}quran-questions-recall/?page=9`}
+      />
+    </main>
+  )
+}
+
+export const FlaggedRecall: Story = {
+  parameters: { layout: 'fullscreen' },
+  beforeEach: () => {
+    function clearExample() {
+      sessionStorage.removeItem('study-recall:storybook-flagged:library')
+      Object.keys(localStorage)
+        .filter(
+          (key) =>
+            key.startsWith('study-review:storybook-flagged:') ||
+            key.startsWith('study-recall-difficult:storybook-flagged:'),
+        )
+        .forEach((key) => {
+          localStorage.removeItem(key)
+        })
+    }
+
+    clearExample()
+
+    return clearExample
+  },
+  render: () => <FlaggedExample />,
+  play: async ({ canvas, userEvent }) => {
+    const press = (name: string) =>
+      userEvent.click(canvas.getByRole('button', { name }))
+
+    await userEvent.click(canvas.getByRole('radio', { name: 'Missing word' }))
+    await press('Start recall')
+    await press('Flag question')
+    await press('Reveal answer')
+    await press('Recalled')
+    await press('Reveal answer')
+    await press('Recalled')
+    await press('Flag question')
+    await press('Reveal answer')
+    await press('Recalled')
+  },
 }
 
 export const SequenceRecall: Story = {

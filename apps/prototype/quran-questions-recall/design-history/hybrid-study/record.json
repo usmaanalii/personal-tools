@@ -2117,6 +2117,32 @@
       "file": "evidence/d4-page-390.png",
       "alt": "The first word of 17:62 selected on QUL 1405H page 288.",
       "publication": "local"
+    },
+    {
+      "id": "flagged-summary-390",
+      "kind": "screenshot",
+      "phase": "final",
+      "capturedAt": "2026-12-31T20:01:54Z",
+      "revision": "24c28e4aad9fbd1ebaffaab103a86f067f259262",
+      "state": "Flagged recall · Selection complete",
+      "viewport": "390 × 844 px",
+      "fixture": "Chromium · Flagged Recall story · synthetic questions on QUL 1405H pages 9 to 11 · local #266 changes on the recorded base",
+      "file": "evidence/flagged-summary-390.png",
+      "alt": "Three questions practised and two flagged. Practise flagged appears above the review dates.",
+      "publication": "local"
+    },
+    {
+      "id": "flagged-retry-1440",
+      "kind": "screenshot",
+      "phase": "final",
+      "capturedAt": "2026-12-31T20:02:12Z",
+      "revision": "24c28e4aad9fbd1ebaffaab103a86f067f259262",
+      "state": "Flagged recall · First retry",
+      "viewport": "1440 × 844 px",
+      "fixture": "Chromium · Flagged Recall story · synthetic questions on QUL 1405H pages 9 to 11 · local #266 changes on the recorded base",
+      "file": "evidence/flagged-retry-1440.png",
+      "alt": "The first of two flagged questions opens on page 9 with the first word of 2:58 covered.",
+      "publication": "local"
     }
   ]
 }

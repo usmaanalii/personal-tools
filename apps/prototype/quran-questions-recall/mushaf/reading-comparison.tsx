@@ -26,7 +26,7 @@ import { getQulPassagePage } from '@prototype/src/features/mushaf/qul-passage-pa
 import { getMatchingWords } from '../study-comparison-text'
 import { ReferenceButton } from '../reference-button'
 import { ComparisonAnswer, isDisputed } from '../comparison-answer'
-import { getRecallTargets } from './recall-targets'
+import { getComparisonMatch, getRecallTargets } from './recall-targets'
 import {
   DirectRecall,
   recallPassageClass,
@@ -38,12 +38,6 @@ import {
 } from '@prototype/src/features/mushaf/mushaf-page'
 import type { SavedComparison } from '@prototype/src/features/study/qaf-comparison'
 import type { StudyQuestion } from '@prototype/src/features/study/study-question-client'
-
-function getMatch(comparison: SavedComparison, reference: string) {
-  const side = reference === comparison.entry.data.left ? 'left' : 'right'
-
-  return comparison.matches.find((pair) => pair[side])?.[side]
-}
 
 function getExcerptWords(text: string | undefined) {
   return text?.split(' ').map((word, ref) => ({ text: word, ref })) ?? []
@@ -221,7 +215,7 @@ function ComparisonPanel({
   const [printed, setPrinted] = useState<MushafPageAssets>()
   const sheet = useRef<HTMLDivElement>(null)
   const { left, right } = comparison.entry.data
-  const match = getMatch(comparison, selected)
+  const match = getComparisonMatch(comparison, selected)
   const recalling = action === 'Recall'
   const [revealed, setRevealed] = useState(false)
   const [targets, setTargets] = useState<Awaited<
@@ -260,7 +254,7 @@ function ComparisonPanel({
       return
     }
 
-    const target = getMatch(comparison, reference)
+    const target = getComparisonMatch(comparison, reference)
     const edition = source?.edition ?? defaultQulEdition
     const saved = question.passages?.find(
       ({ surah, start }) => `${surah}:${start}` === reference,

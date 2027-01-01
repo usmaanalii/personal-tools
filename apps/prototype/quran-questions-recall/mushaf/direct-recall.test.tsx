@@ -123,6 +123,8 @@ it.each([
     await user.click(cue)
 
     const panel = within(await screen.findByRole('dialog'))
+    await panel.findByRole('region', { name: 'Page 9' })
+
     await user.click(panel.getByRole('button', { name: '7:161' }))
     await panel.findByRole('region', { name: 'Page 171' })
     await user.click(panel.getByRole('button', { name: 'Reveal answer' }))
