@@ -7,6 +7,10 @@ import {
   questions,
 } from './test-utils/quran-questions-recall-testing'
 import { buildQuestion } from './test-utils/study-recall-testing'
+import { saveImportedQuestion } from '../src/features/study/import-attempt'
+import { act, renderHook } from '@testing-library/react'
+import { useQuestionDraft } from './questions/use-question-draft'
+import { useStudyMushaf } from './mushaf/use-study-mushaf'
 
 function openQuestions() {
   vi.stubEnv('VITE_SUPABASE_URL', new URL(questions).origin)
@@ -17,6 +21,105 @@ function openQuestions() {
 
   return createStudyQuestionClient(accountId, async () => 'account-token')
 }
+
+it('gives a failed import save a local reference independent of the saved question and retries without a report', async () => {
+  const client = openQuestions()
+  const question = buildQuestion({ answer: 'private-marker' })
+  const signal = new AbortController().signal
+  server.use(
+    http.post(
+      questions,
+      () => HttpResponse.text('private-marker', { status: 503 }),
+      { once: true },
+    ),
+    http.post(questions, () => new HttpResponse(null, { status: 201 })),
+  )
+
+  const failed = await saveImportedQuestion(client, question, signal)
+
+  expect(failed?.summary).toContain('Operation save-import\nReason save-failed')
+  expect(failed?.summary).toContain('Timeline study-service failed')
+  expect(failed?.summary).toMatch(/^Reference [a-f0-9-]{36}$/m)
+  expect(failed?.summary).not.toContain(question.id)
+  expect(failed?.summary).not.toContain(accountId)
+  expect(failed?.summary).not.toMatch(
+    /private-marker|account-token|https?:|Request /,
+  )
+
+  await expect(
+    saveImportedQuestion(client, question, signal),
+  ).resolves.toBeUndefined()
+})
+
+it('reports an expired save deadline without cancelling the caller', async () => {
+  const client = openQuestions()
+  const caller = new AbortController()
+  const deadline = new AbortController()
+  const timeout = vi
+    .spyOn(AbortSignal, 'timeout')
+    .mockReturnValue(deadline.signal)
+  onTestFinished(() => timeout.mockRestore())
+
+  server.use(
+    http.post(questions, () => {
+      deadline.abort(new DOMException('private-marker', 'TimeoutError'))
+
+      return HttpResponse.error()
+    }),
+  )
+
+  const failure = await saveImportedQuestion(
+    client,
+    buildQuestion(),
+    caller.signal,
+  )
+
+  expect(caller.signal.aborted).toBe(false)
+  expect(failure?.summary).toContain('Operation save-import\nReason timeout')
+})
+
+it('clears the failed import save report when the learner prepares a new preview', async () => {
+  const client = openQuestions()
+  const lifetime = { current: new AbortController() }
+  server.use(
+    http.post(questions, () => new HttpResponse(null, { status: 503 })),
+  )
+
+  const { result } = renderHook(() =>
+    useQuestionDraft({
+      client,
+      lifetime,
+      questions: [],
+      comparison: undefined,
+      setComparison: vi.fn(),
+      onStartDraft: vi.fn(),
+      onExpired: vi.fn(),
+      reload: async () => [],
+      mushaf: useStudyMushaf(1, vi.fn(), undefined),
+    }),
+  )
+
+  act(() =>
+    result.current.startDraft(document.createElement('button'), {
+      importing: true,
+    }),
+  )
+  const { question, answer, id } = buildQuestion()
+
+  await act(async () => {
+    await result.current.form.reviewQuestion({ question, answer }, false, id)
+  })
+
+  expect(result.current.form.saveDiagnostic?.summary).toContain(
+    'Operation save-import',
+  )
+  expect(result.current.form.saveFailed).toBe(true)
+
+  act(() => result.current.form.clearSaveError())
+
+  expect(result.current.form.saveDiagnostic).toBeUndefined()
+  expect(result.current.form.saveFailed).toBe(false)
+})
 
 it('returns the requested question for the current account', async () => {
   const client = openQuestions()

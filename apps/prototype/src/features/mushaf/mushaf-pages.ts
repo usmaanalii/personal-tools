@@ -50,11 +50,14 @@ async function loadPageData(
   if (!validPage(number)) throw new Error('Invalid Mushaf page number')
 
   const response = await fetch(new URL(`p${number}.json`, directory), options)
-  if (!response.ok) throw new Error('Mushaf page data unavailable')
+  if (!response.ok)
+    throw new Error('Mushaf page data unavailable', { cause: 'missing-asset' })
 
   const page = qulPageSchema.parse(await response.json())
   if (page.page !== number)
-    throw new RangeError('Mushaf page does not match its URL')
+    throw new RangeError('Mushaf page does not match its URL', {
+      cause: 'wrong-identity',
+    })
 
   const refs = page.lines.flatMap((line) =>
     line.type === 'ayah'

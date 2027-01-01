@@ -52,7 +52,7 @@ For `type: "occurrences"`, follow the [Qaf export instructions](occurrence-instr
 
 The interval includes both endpoints. Each `ref` needs a consecutive `context` that occurs once in the aayah and identifies one match. The reader compares whole words after removing vowel marks, tatweel and recitation marks and mapping ٱ to ا. Equivalent alternatives and repeated evidence count once. Distinct alternatives sharing a word position in a checked aayah cause a validation error.
 
-The reader checks the interval against local chapter lengths audited against both QUL editions. It loads and validates the selected edition’s pages without requesting the live chapter catalogue. A page or word-reference error blocks saving. Keep the draft and retry. If it persists, report the edition, page or reference and message without sharing credentials.
+The reader checks the interval against local chapter lengths audited against both QUL editions. It loads and validates the selected edition’s pages without requesting the live chapter catalogue. A page or word-reference error blocks saving. Keep the draft and [retry the passage check](README.md#retry-a-passage-check-or-save). If it still fails, use **Copy diagnostics** to share the local report. Leave out the pasted JSON, page numbers and word references.
 
 Use `examples` for one or more selected matches. With `complete`, the reader checks every aayah and asks for any missing contexts. An empty list is valid only when the complete search finds nothing. The original JSON, parsed entry and verified contexts stay together in `capture_details.occurrences`. Each passage points to the first word of its match. All links share the question’s review history.
 

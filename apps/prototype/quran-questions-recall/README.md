@@ -108,6 +108,16 @@ If **Related questions** appears when you save a draft, choose **Open existing**
 3. Check the matches. For version 1, open **Answer, sources and visuals** to edit the explanation or attach images. If a reference cannot be verified, use **Edit capture JSON** to correct it or tick **Keep unverified references unlinked** before saving.
 4. Tap **Save imported answer**. If saving fails, your edits stay in the preview. Focus returns to **Save imported answer** unless you moved elsewhere. Try again or use **Edit capture JSON** to return to the original text.
 
+### Retry a passage check or save
+
+1. If a passage check fails, keep the pasted text in place. Focus moves to **Preview answer** unless you moved elsewhere.
+2. To report the failure, tap **Copy diagnostics**. The report includes the full reference, build and failed step. It excludes your answer and passage references. Nothing is uploaded. If the browser blocks copying, select the report and copy it manually.
+3. Tap **Preview answer** to check the passage again. Preview never saves the answer. If saving later fails, use the new reference and retry **Save imported answer**.
+
+Preview and save each have a 30-second deadline. Occurrence searches use bundled chapter counts and the selected edition’s word data. Comparisons and explanations also check the Reader chapter catalogue.
+
+![Preview answer has focus after a passage check fails. The local reference and Copy diagnostics appear below it.](screenshots/import-recovery.png)
+
 ## Import one Qaf comparison
 
 1. In **Library**, tap **Paste a ChatGPT answer**. Paste the [sample comparison](test-utils/comparison.json) into **Capture JSON** and tap **Preview answer**.

@@ -1,11 +1,10 @@
 import { Button, Input } from '@scratch-pages/ui'
 import type { SavedAnswer } from '../src/features/study/qaf-comparison'
-import {
-  verifyComparison,
-  verifyExplanation,
-} from '../src/features/study/verify-comparison'
-import { verifyOccurrences } from './verify-occurrences'
-import { verifySequence } from './verify-sequence'
+import { prepareImport } from './prepare-import'
+import { DiagnosticReport } from '../src/app/diagnostic-report'
+import { getRecoveryStyles } from '../src/app/recovery-styles'
+import { useRetryFocus } from './questions/editor-section'
+import type { ImportAttempt } from '../src/features/study/import-attempt'
 import { ComparisonPreview } from './comparison-answer'
 import { useReadingEdition } from '../src/app/reading-settings'
 import { useEffect, useRef, useState } from 'react'
@@ -13,11 +12,8 @@ import { StudyAnswerSources, StudyQafEvidence } from './study-answer-sources'
 import {
   captureInstruction,
   captureSample,
-  getImportId,
-  getImportPositions,
   type ImportEntry,
   type ImportPosition,
-  parseCapture,
 } from './study-import'
 import {
   describeStudyLocation,
@@ -54,22 +50,34 @@ type Preview =
       readonly positions: readonly ImportPosition[]
     }
 
-function getPreviewError(error: unknown) {
-  if (error instanceof SyntaxError) return 'Paste one valid JSON object.'
-  if (error instanceof Error) return error.message
+export function ImportReport({
+  diagnostic,
+}: {
+  readonly diagnostic: ImportAttempt['failure']
+}) {
+  if (!diagnostic) return null
 
-  return 'Could not prepare the answer. Try again.'
+  return (
+    <DiagnosticReport
+      key={diagnostic.reference}
+      diagnostic={diagnostic}
+      styles={getRecoveryStyles('library')}
+      notice="Diagnostics stay on this device. Your answer isn’t included."
+    />
+  )
 }
 
 export function StudyImportForm({
   busy,
   saveFailed,
+  saveDiagnostic,
   onPrepare,
   onSave,
   onCancel,
 }: {
   readonly busy: boolean
   readonly saveFailed: boolean
+  readonly saveDiagnostic: ImportAttempt['failure']
   readonly onPrepare: () => void
   readonly onSave: (
     content: QuestionContent,
@@ -85,6 +93,8 @@ export function StudyImportForm({
   const edition = useReadingEdition()
   const [preview, setPreview] = useState<Preview>()
   const [preparing, setPreparing] = useState(false)
+  const [problem, setProblem] = useState<Pick<ImportAttempt, 'failure'>>()
+  const retry = useRetryFocus(Boolean(problem) && !preparing)
   const [errors, setErrors] = useState<readonly string[]>([])
   const [copyStatus, setCopyStatus] = useState('')
   const [attachments, setAttachments] = useState<
@@ -113,6 +123,8 @@ export function StudyImportForm({
     return () => preparation.current?.abort()
   }, [])
   useEffect(() => {
+    if (problem || preparing) return
+
     const active = document.activeElement
 
     if (active !== document.body && !jsonInput.current?.form?.contains(active))
@@ -125,7 +137,7 @@ export function StudyImportForm({
 
     const target = questionInput.current ?? comparisonHeading.current
     target?.focus()
-  }, [preview, errors])
+  }, [preview, errors, problem, preparing])
 
   useEffect(() => {
     if (saveFailed && !busy && document.activeElement === document.body)
@@ -135,92 +147,25 @@ export function StudyImportForm({
   async function prepare(raw: string) {
     onPrepare()
     setPreview(undefined)
+    setProblem(undefined)
     setErrors([])
     setAttachments({})
     setKeepUnlinked(false)
     setImageError('')
+    preparation.current?.abort()
     const controller = new AbortController()
     preparation.current = controller
 
     try {
-      const value: unknown = JSON.parse(raw)
-      const parsed = parseCapture(value)
-      if (!parsed.success) {
-        setErrors(
-          parsed.error.issues.map(
-            ({ path, message }) =>
-              `${path.join('.') || 'Capture'} · ${message}`,
-          ),
-        )
-        return
-      }
+      const result = await prepareImport(raw, edition, controller.signal)
+      if (controller.signal.aborted) return
+      if (result.preview) return setPreview(result.preview)
 
-      const entry = parsed.data
-      if (entry.version === 2 && entry.type === 'sequence') {
-        const [id, { passages }] = await Promise.all([
-          getImportId(entry),
-          verifySequence(entry, edition, controller.signal),
-        ])
+      if (result.errors) return setErrors(result.errors)
 
-        controller.signal.throwIfAborted()
-        setPreview({ id, verified: { original: raw, entry }, passages })
-        return
-      }
-
-      if (entry.version === 2 && entry.type === 'occurrences') {
-        const [id, { hits, passages }] = await Promise.all([
-          getImportId(entry),
-          verifyOccurrences(entry, edition, controller.signal),
-        ])
-        controller.signal.throwIfAborted()
-        setPreview({ id, verified: { original: raw, entry, hits }, passages })
-        return
-      }
-
-      if (entry.version === 2 && entry.type === 'explanation') {
-        const [id, { spans, passages }] = await Promise.all([
-          getImportId(entry),
-          verifyExplanation(entry, edition, controller.signal),
-        ])
-        controller.signal.throwIfAborted()
-        setPreview({ id, verified: { original: raw, entry, spans }, passages })
-        return
-      }
-
-      if (entry.version === 2) {
-        const [id, { matches, passages }] = await Promise.all([
-          getImportId(entry),
-          verifyComparison(entry, edition, controller.signal),
-        ])
-        controller.signal.throwIfAborted()
-        setPreview({
-          id,
-          verified: { original: raw, entry, matches },
-          passages,
-        })
-        return
-      }
-
-      const [id, positions] = await Promise.all([
-        getImportId(entry),
-        getImportPositions(entry, controller.signal, edition),
-      ])
-      controller.signal.throwIfAborted()
-      setPreview({
-        id,
-        entry,
-        positions,
-        support: {
-          quotation: entry.quotation,
-          memory_cue: entry.memoryCue,
-          sources: entry.sources.map((source) => ({
-            ...source,
-            id: crypto.randomUUID(),
-          })),
-        },
-      })
-    } catch (error) {
-      if (!controller.signal.aborted) setErrors([getPreviewError(error)])
+      setProblem(result)
+    } catch {
+      if (!controller.signal.aborted) setProblem({ failure: undefined })
     } finally {
       if (!controller.signal.aborted) setPreparing(false)
     }
@@ -376,6 +321,7 @@ export function StudyImportForm({
             }
             onChange={() => {
               setPreview(undefined)
+              setProblem(undefined)
 
               if (errors.length) setErrors([])
             }}
@@ -390,12 +336,24 @@ export function StudyImportForm({
             </ul>
           )}
 
-          <Button type="submit" disabled={busy || preparing || readingImage}>
+          {problem && (
+            <p role="alert" className="my-1 font-semibold text-ui-primary">
+              Couldn’t check the passage. Select Preview answer to retry.
+            </p>
+          )}
+
+          <Button
+            ref={retry}
+            type="submit"
+            disabled={busy || preparing || readingImage}
+          >
             Preview answer
           </Button>
 
           {preparing && <p role="status">Checking passages…</p>}
         </form>
+
+        <ImportReport diagnostic={problem?.failure} />
       </div>
 
       {preview && (
@@ -535,6 +493,8 @@ export function StudyImportForm({
           <Button ref={saveButton} type="submit" disabled={!canSave}>
             Save imported answer
           </Button>
+
+          <ImportReport diagnostic={saveDiagnostic} />
 
           <Button
             variant="ghost"

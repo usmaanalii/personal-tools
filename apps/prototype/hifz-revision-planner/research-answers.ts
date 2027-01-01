@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { startImportAttempt } from '../src/features/study/import-attempt'
 import {
   comparisonSchema,
   explanationSchema,
@@ -46,9 +47,10 @@ async function verify(
   signal: AbortSignal,
 ) {
   const original = JSON.stringify(entry)
+  const attempt = startImportAttempt(edition)
 
   if (entry.type === 'explanation') {
-    const { spans, passages } = await verifyExplanation(entry, edition, signal)
+    const { spans, passages } = await verifyExplanation(entry, attempt, signal)
     const [target, ambiguous] =
       spans.length === 1
         ? spans
@@ -59,7 +61,7 @@ async function verify(
     return { target, passages, verified: { entry, original, spans } }
   }
 
-  const { matches, passages } = await verifyComparison(entry, edition, signal)
+  const { matches, passages } = await verifyComparison(entry, attempt, signal)
   const target = matches[0]?.left
 
   if (
