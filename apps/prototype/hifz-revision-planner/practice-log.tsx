@@ -53,46 +53,72 @@ export function PracticeLog({
       )
       const latest = entries.at(-1)
       const source = latest?.recited_date === today ? latest : undefined
+      const undo = salah && source
+      const attempt = source?.attempt_id
+      const target = `for ${getAssignedPassage(range)}, Page ${page.page}, started ${page.start_date}, scheduled ${read.scheduled_date}`
       const failed =
         save.isError &&
+        !save.variables.passage.marks &&
         save.variables.table === table &&
         pageKey(save.variables.page) === pageKey(page) &&
         matchesSalah(save.variables.passage, passage)
-      const title = failed
-        ? salah
-          ? 'Retry salah'
-          : 'Retry repetition'
-        : source
-          ? `Undo ${kind}`
-          : salah
-            ? 'Recited in salah'
-            : kind
+      const retry = salah ? 'Retry salah' : 'Retry repetition'
+      const label = salah ? 'Recited in salah' : kind
+      const title = undo ? `Undo ${kind}` : label
+      const icon = salah ? 'bookmark' : 'retry'
+      const text = salah ? kind : `Repeated × ${entries.length}`
+      const button = undo ? 'Undo' : text
+
       return (
         <div className="grid content-start gap-1">
           <button
             type="button"
             className={outlineButton}
-            aria-pressed={Boolean(source)}
+            aria-pressed={salah ? Boolean(source) : undefined}
             aria-disabled={save.isPending}
-            aria-label={`${title} for ${getAssignedPassage(range)}, Page ${page.page}, started ${page.start_date}, scheduled ${read.scheduled_date}`}
+            aria-label={`${failed ? retry : title} ${target}${salah ? '' : ', × ' + entries.length}`}
             onClick={() => {
               if (save.isPending) return
+
+              if (failed) return save.mutate(save.variables)
+
               save.mutate({
                 page,
                 table,
-                scheduled: source?.scheduled ?? read.scheduled_date,
+                scheduled: undo ? undo.scheduled : read.scheduled_date,
                 passage: {
                   ...passage,
-                  recited_date: source?.recited_date ?? getToday(),
+                  ...(!salah && { attempt_id: crypto.randomUUID() }),
+                  recited_date: undo ? undo.recited_date : getToday(),
                 },
-                action: source ? 'undo' : 'record',
+                action: undo ? 'undo' : 'record',
               })
             }}
           >
-            <Icon name={source ? 'check' : salah ? 'bookmark' : 'retry'} />
+            <Icon name={undo ? 'check' : icon} />
 
-            {failed ? title : source ? 'Undo' : kind}
+            {failed ? retry : button}
           </button>
+
+          {!salah && attempt && !failed && (
+            <button
+              type="button"
+              className="min-h-11 cursor-pointer border-0 bg-transparent text-sm text-book-mark hover:underline"
+              aria-label={`Undo Repeated ${target}`}
+              disabled={save.isPending}
+              onClick={() =>
+                save.mutate({
+                  page,
+                  table,
+                  scheduled: source.scheduled,
+                  passage: { ...passage, attempt_id: attempt },
+                  action: 'undo',
+                })
+              }
+            >
+              Undo latest
+            </button>
+          )}
 
           <small role="status" className="text-book-muted">
             {latest &&

@@ -92,7 +92,7 @@ it('stores actual recitation time independently from save time and corrects the 
   expect(saved).toHaveLength(1)
 })
 
-it('logs and undoes a repeat several days into a gap without removing salah', async () => {
+it('counts two repeats and undoes just the latest without removing salah', async () => {
   setToday('2026-12-25')
   const page = buildBookPage()
   const practice = {
@@ -102,32 +102,40 @@ it('logs and undoes a repeat several days into a gap without removing salah', as
     recorded_at: '2026-12-25T09:00:00Z',
   }
   const url = `${backend}/rest/v1/prototype_hifz__repeats`
-  let repeated = false
+  let attempts: unknown[] = []
+
   server.use(
     http.get(endpoint, () =>
       bookResponse([
         {
           ...page,
-          completions: [
-            { ...read, salah: [practice], repeats: repeated ? [practice] : [] },
-          ],
+          completions: [{ ...read, salah: [practice], repeats: attempts }],
         },
       ]),
     ),
     http.post(url, async ({ request }) => {
-      expect(await request.json()).toMatchObject({
+      const body = await request.json()
+
+      expect(body).toMatchObject({
         user_id: account,
         scheduled_date: day,
         recited_date: practice.recited_date,
       })
-      repeated = true
+      attempts = [...attempts, Object.assign({}, body, practice)]
+
       return new HttpResponse(null, { status: 201 })
     }),
     http.delete(url, ({ request }) => {
       expect(new URL(request.url).searchParams.get('recited_date')).toBe(
         'eq.2026-12-25',
       )
-      repeated = false
+      expect(attempts.at(-1)).toMatchObject({
+        attempt_id: new URL(request.url).searchParams
+          .get('attempt_id')
+          ?.slice(3),
+      })
+      attempts = attempts.slice(0, -1)
+
       return new HttpResponse(null, { status: 204 })
     }),
   )
@@ -136,10 +144,14 @@ it('logs and undoes a repeat several days into a gap without removing salah', as
   await user.click(screen.getByText('Earlier readings'))
   await user.click(await screen.findByRole('button', { name: /^Repeated for/ }))
   expect(await screen.findByText('Repeated · 25 Dec')).toBeVisible()
+
+  await user.click(screen.getByRole('button', { name: /^Repeated for/ }))
+
+  expect(await screen.findByText('Repeated × 2')).toBeVisible()
+
   await user.click(screen.getByRole('button', { name: /Undo Repeated/ }))
-  expect(
-    await screen.findByRole('button', { name: /^Repeated for/ }),
-  ).toHaveAttribute('aria-pressed', 'false')
+
+  expect(await screen.findByText('Repeated × 1')).toBeVisible()
   expect(screen.getByText('Recited in salah · 25 Dec')).toBeVisible()
 })
 

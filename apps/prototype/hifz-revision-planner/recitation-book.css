@@ -83,15 +83,10 @@
   color: var(--color-book-ink);
 }
 
-.book-practice [data-concealed="true"],
-.book-practice .bg-ui-border {
-  background-color: color-mix(in srgb, var(--color-book-rule) 18%, transparent);
-  box-shadow: inset 0 -1px var(--color-book-rule);
-}
-
 .book-practice [data-highlighted="true"],
-.book-practice [data-active-mask="true"] {
-  background-color: var(--color-book-wash);
+.book-practice button[aria-pressed="true"] {
+  color: var(--color-book-ink);
+  background-color: color-mix(in srgb, var(--color-book-mark) 14%, transparent);
   box-shadow: inset 0 -2px var(--color-book-mark);
 }
 

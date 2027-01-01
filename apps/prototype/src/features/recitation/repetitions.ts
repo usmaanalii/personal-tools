@@ -3,11 +3,10 @@ import type { Plan, Progress } from './recall'
 export const repetitionCounts = [2, 3, 4, 5]
 export const defaultRepetitions = 3
 
-export const aayahRounds = [
-  '1 of 3 · Read aloud',
-  '2 of 3 · Fill the gaps',
-  '3 of 3 · Recite from memory',
-]
+export const aayahSteps = ['Read aloud', 'Fill the gaps', 'Recite from memory']
+export const aayahRounds = aayahSteps.map(
+  (step, index) => `${index + 1} of ${aayahSteps.length} · ${step}`,
+)
 
 export function isGap(round: number, marked: boolean) {
   return round === 3 || (round === 2 && marked)

@@ -57,6 +57,7 @@ function usePreviewReading() {
 }
 
 type PreviewProps = {
+  readonly record?: BookPage | undefined
   readonly page?: number
   readonly children?: React.ReactNode
   readonly range: AayahRange
@@ -73,16 +74,28 @@ export function PagePreview({ record }: { readonly record: BookPage }) {
     marks.length > 0 ||
     record.completions.some((read) => (read.mistakes ?? 0) > 0)
 
+  const count = record.completions.flatMap((read) => read.repeats ?? []).length
+
   return (
-    <PassagePreview
-      range={record}
-      page={record.page}
-      practiceMarks={hasMistakes ? marks : undefined}
-    />
+    <span className="inline-grid">
+      <PassagePreview
+        record={record}
+        range={record}
+        page={record.page}
+        practiceMarks={hasMistakes ? marks : undefined}
+      />
+
+      {count > 0 && (
+        <small className="font-normal text-book-muted">
+          Recited {count} {count === 1 ? 'time' : 'times'}
+        </small>
+      )}
+    </span>
   )
 }
 
 export function PassagePreview({
+  record,
   range,
   page,
   practiceMarks,
@@ -118,7 +131,11 @@ export function PassagePreview({
         overlayClassName="bg-book-ink/70!"
         className="book-panel @container flex h-fit max-h-[calc(100dvh-0.75rem)]! w-[min(calc(100%-0.75rem),44rem)]! flex-col"
       >
-        <PreviewPages range={range} practiceMarks={practiceMarks}>
+        <PreviewPages
+          range={range}
+          record={record}
+          practiceMarks={practiceMarks}
+        >
           {children}
         </PreviewPages>
       </DialogContent>
@@ -160,7 +177,12 @@ function paintPassage(
     })
 }
 
-function PreviewPages({ range, practiceMarks, children }: PreviewProps) {
+function PreviewPages({
+  range,
+  record,
+  practiceMarks,
+  children,
+}: PreviewProps) {
   const [practice, setPractice] = useState<'preview' | 'practice' | 'finished'>(
     'preview',
   )
@@ -266,7 +288,7 @@ function PreviewPages({ range, practiceMarks, children }: PreviewProps) {
         {!practising && ready && !unavailable && practiceMarks && (
           <button
             type="button"
-            className={`${primaryButton} px-2! text-sm!`}
+            className="min-h-11 cursor-pointer border-0 bg-transparent px-1 font-book-slab text-sm font-bold text-book-mark hover:underline"
             aria-label="Practise passage"
             ref={practice === 'finished' ? focusPractice : undefined}
             onClick={() => setPractice('practice')}
@@ -328,21 +350,27 @@ function PreviewPages({ range, practiceMarks, children }: PreviewProps) {
 
       {practising && page && assigned && !assignment.isError && (
         <PassagePractice
+          record={record}
           range={range}
           marks={marks}
-          words={assigned.map(({ ref }) => ref)}
+          assigned={assigned}
           onFinish={() => setPractice('finished')}
         >
-          {(concealed, position, highlighted) => (
-            <div
-              className={`${pageStyle} book-practice`}
-              key={assigned[position]?.number}
-            >
+          {({ visible, pageNumber, highlighted, toggle }) => (
+            <div className={`${pageStyle} book-practice`} key={pageNumber}>
               <MushafPage
-                number={assigned[position]?.number ?? page}
+                number={pageNumber ?? page}
                 source={source}
                 reading={reading}
-                concealedWords={concealed}
+                recall={visible && { visible, hidePlaceholders: true }}
+                onWordActivate={toggle && (({ ref }) => toggle(ref))}
+                renderHighlightedWord={
+                  toggle
+                    ? undefined
+                    : (_ref, _text, content) => (
+                        <mark data-highlighted="true">{content}</mark>
+                      )
+                }
                 highlightedWords={highlighted}
               />
             </div>

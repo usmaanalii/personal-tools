@@ -271,20 +271,23 @@ Table
 | <code>from_aayah</code> | <code>integer[]</code> | — | No |
 | <code>to_aayah</code> | <code>integer[]</code> | — | No |
 | <code>recorded_at</code> | <code>timestamp with time zone</code> | <code>clock_timestamp()</code> | No |
+| <code>attempt_id</code> | <code>uuid</code> | <code>gen_random_uuid()</code> | No |
+| <code>marks</code> | <code>jsonb</code> | — | Yes |
 
 ### Constraints
 
 | Name | Definition |
 | --- | --- |
 | <code>assigned_portion</code> | <code>CHECK ((public.hifz_valid_aayah(from_aayah) AND public.hifz_valid_aayah(to_aayah) AND (first_aayah &lt;= from_aayah) AND (from_aayah &lt;= to_aayah) AND (to_aayah &lt;= last_aayah)))</code> |
-| <code>prototype_hifz__repeats_pkey</code> | <code>PRIMARY KEY (user_id, edition, page, first_aayah, last_aayah, start_date, recited_date, from_aayah, to_aayah)</code> |
+| <code>prototype_hifz__repeats_marks_check</code> | <code>CHECK ((jsonb_typeof(marks) = &#x27;array&#x27;::text))</code> |
+| <code>prototype_hifz__repeats_pkey</code> | <code>PRIMARY KEY (user_id, edition, page, first_aayah, last_aayah, start_date, recited_date, from_aayah, to_aayah, attempt_id)</code> |
 | <code>source_reading</code> | <code>FOREIGN KEY (user_id, edition, page, first_aayah, last_aayah, start_date, scheduled_date) REFERENCES public.prototype_hifz_completions(user_id, edition, page, first_aayah, last_aayah, start_date, scheduled_date) ON DELETE CASCADE</code> |
 
 ### Indexes
 
 | Name | Definition |
 | --- | --- |
-| <code>prototype_hifz__repeats_pkey</code> | <code>CREATE UNIQUE INDEX prototype_hifz__repeats_pkey ON public.prototype_hifz__repeats USING btree (user_id, edition, page, first_aayah, last_aayah, start_date, recited_date, from_aayah, to_aayah)</code> |
+| <code>prototype_hifz__repeats_pkey</code> | <code>CREATE UNIQUE INDEX prototype_hifz__repeats_pkey ON public.prototype_hifz__repeats USING btree (user_id, edition, page, first_aayah, last_aayah, start_date, recited_date, from_aayah, to_aayah, attempt_id)</code> |
 
 ### Row level security
 

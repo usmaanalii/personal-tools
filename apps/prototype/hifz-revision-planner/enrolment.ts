@@ -35,6 +35,13 @@ const salah = z.object({
 
 export type Salah = z.infer<typeof salah>
 
+const attempt = salah.extend({
+  attempt_id: z.uuid().optional(),
+  marks: currentMark.array().nullish(),
+})
+
+export type PracticeAttempt = z.infer<typeof attempt>
+
 export const periods = ['Morning', 'Afternoon', 'Evening', 'Night'] as const
 export const timing = z.object({
   recited_at: z.iso.datetime({ offset: true }).nullish(),
@@ -46,7 +53,7 @@ export type Timing = z.infer<typeof timing>
 export const completion = timing.extend({
   image_added_at: z.iso.datetime({ offset: true }).nullish(),
   full_page: z.boolean().nullish(),
-  repeats: salah.array().optional(),
+  repeats: attempt.array().optional(),
   scheduled_date: z.iso.date(),
   completed_date: z.iso.date(),
   mistakes: z.int32().nonnegative().nullable(),
@@ -94,7 +101,7 @@ async function requestPages(
     url.searchParams.set('user_id', `eq.${accountId}`)
     url.searchParams.set(
       'select',
-      `${Object.keys(entry.shape).join(',')},completions:prototype_hifz_completions(${Object.keys(completion.omit({ salah: true, repeats: true }).shape).join(',')},repeats:prototype_hifz__repeats(${Object.keys(salah.shape).join(',')}),salah:prototype_hifz__salah(${Object.keys(salah.shape).join(',')}))`,
+      `${Object.keys(entry.shape).join(',')},completions:prototype_hifz_completions(${Object.keys(completion.omit({ salah: true, repeats: true }).shape).join(',')},repeats:prototype_hifz__repeats(${Object.keys(attempt.shape).join(',')}),salah:prototype_hifz__salah(${Object.keys(salah.shape).join(',')}))`,
     )
     url.searchParams.set(
       'order',
@@ -126,7 +133,7 @@ export type SalahChange = {
   readonly table: 'salah' | 'repeats'
   readonly page: BookPage
   readonly scheduled: string
-  readonly passage: Omit<Salah, 'recorded_at'>
+  readonly passage: Omit<PracticeAttempt, 'recorded_at'>
   readonly action: 'record' | 'undo'
 }
 

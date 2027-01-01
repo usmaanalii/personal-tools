@@ -49,6 +49,7 @@ export function eventsFor(page: BookPage) {
       ...(read.salah ?? []).map((event) => ({
         ...event,
         kind: 'In salah',
+        attempt_id: undefined,
         scheduled: read.scheduled_date,
       })),
       ...(read.repeats ?? []).map((event) => ({

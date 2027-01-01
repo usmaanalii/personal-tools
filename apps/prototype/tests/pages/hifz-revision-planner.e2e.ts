@@ -66,11 +66,8 @@ test('the sample passage still offers manual repetitions when voice preparation 
 
   await dialog.getByRole('button', { name: 'Practise manually' }).click()
 
-  await expect(dialog.getByText('1 of 3')).toBeVisible()
   await expect(dialog.getByRole('alert')).toHaveCount(0)
-  await expect(
-    dialog.getByRole('button', { name: 'Next repetition' }),
-  ).toBeInViewport()
+  await expect(dialog.getByRole('button', { name: 'Finish' })).toBeInViewport()
   await expect(
     dialog.getByRole('button', { name: 'Close preview' }),
   ).toBeInViewport()
@@ -80,9 +77,36 @@ test('the sample passage still offers manual repetitions when voice preparation 
     ),
   ).toBe(true)
 
+  await dialog.getByRole('button', { name: 'Finish' }).click()
+  await expect(
+    dialog.getByRole('button', { name: 'Practise again' }),
+  ).toBeVisible()
   await dialog.getByRole('button', { name: 'Back to preview' }).click()
 
   await expect(practise).toBeFocused()
+})
+
+test('Adaptive practice conceals the printed words and aayah markers until a hint', async ({
+  page,
+}) => {
+  await openAdaptivePassage(page)
+  const dialog = page.getByRole('dialog')
+
+  await dialog.getByRole('button', { name: 'Practise passage' }).click()
+  await dialog.getByRole('button', { name: 'Practise manually' }).click()
+
+  await expect(dialog.locator('dk-text').first()).toHaveAttribute(
+    'data-conceal',
+    /^1+$/,
+  )
+  await expect(dialog.getByText('Missing word')).toHaveCount(0)
+
+  await dialog.getByRole('button', { name: 'Hint' }).click()
+
+  await expect(dialog.locator('dk-text').first()).toHaveAttribute(
+    'data-conceal',
+    /^1+01+$/,
+  )
 })
 
 async function openAdaptivePassage(page: Page) {

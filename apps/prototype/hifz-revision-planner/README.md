@@ -43,15 +43,16 @@ Use **Menu → Reading settings** to choose a layout before opening a preview. T
 
 ## Practise in the preview
 
-Open the recommended passage above or tap a page with past mistakes. Tap **Practise** beside the passage reference and choose two to five repetitions. If you marked individual words, you can pick a marked aayah instead. Read it aloud, fill the gaps, then recite it from memory.
+Open the recommended passage above or tap a page with past mistakes. Tap **Practise** beside the passage reference. Keep the whole passage or choose the first and last aayah. If you marked individual words, you can pick a marked aayah instead. Read it aloud, fill the gaps, then recite it from memory.
 
 You can browse to another page and check an aayah’s sources first. Practice starts at the assigned passage. When you finish, the preview returns to the page you were browsing.
 
-![The planner offers three repetitions, voice tracking and manual practice.](screenshots/practice-setup.png)
+![First and last aayah selectors with voice and manual practice options.](screenshots/practice-setup.png)
 
 1. Tap **Prepare voice tracking** to load the speech models. Tap **Start reciting** and allow microphone access. Recognition runs on your device. You can pause and resume.
-2. Recite from the start of the passage. Words appear as the tracker recognises them. Use **Hint** for the next word if you get stuck. For a single aayah, use **Show aayah** and **Hide aayah** during the last two rounds.
-3. Tap **Next repetition** when you finish each round. **Finish** returns to the preview. **Back to preview** stops practice early. Neither changes your schedule or records a review.
+2. The page starts blank, including the aayah numbers. Words appear as the tracker recognises them. **Hint** reveals the next word and marks it as a mistake. Tap a marked word to clear it. Tap **Check words** to see the selected passage and mark any mistakes you missed. Use **Check page** for a passage that spans two pages. In the guided exercise, use **Next step**, **Show aayah** and **Hide aayah**.
+3. Tap **Finish** to see your mistakes. Choose **Practise again** for another attempt or **Back to preview** to return. Leaving before Finish discards that attempt. Practice leaves the schedule and original review unchanged.
+4. In a signed-in book, expand the range under **Reading results** to compare each attempt with the latest reading for that page. A partial comparison needs located marks or a recorded zero. The sample book does not save attempts.
 
 You can also choose **Practise manually** before loading the models. Use the same reveal controls to check your recitation without a microphone.
 
@@ -206,7 +207,7 @@ Tap a section heading to open or close it. The planner remembers your choices fo
 ## Review mistakes and log practice
 
 1. Open **Reading results**. Compare the count with the previous reading. Open **Marked words** for excerpts. A single mark appears directly. Use **Earlier readings** for older results.
-2. From the latest result or page details, check the practice range. Tap **Change passage** to adjust it within the assignment. Tap **In salah** or **Repeated** to log today’s date. You can record both independently and undo either today. Each action records a range once per day and leaves the schedule unchanged.
+2. From the latest result or page details, check the practice range. Tap **Change passage** to adjust it within the assignment. **Repeated** shows the count for that exact range. Tap it once per extra recitation or **Undo latest** to remove today's most recent attempt for the range. Manual entries have no mistake assessment. The page total includes all ranges for that enrolment. **In salah** stays separate and records a range once per day.
 3. Open the reading’s **History**. **By reading** groups all marks in each aayah. **By aayah** lists the most frequently marked aayaat first. Each word shows its latest mark type. Tap the reading count for dates and details.
 4. In the **Mistake history** dialog, expand **Practice history** to see practice between readings and the next comparable result. A manual count covers the whole assignment. Smaller ranges need located marks or a recorded zero. If order or counts are uncertain, the comparison is omitted.
 
@@ -239,6 +240,6 @@ Each range includes the aayah before and after a mistake where the assignment al
 
 ## Database and rollout
 
-Apply the [salah migration](../../../supabase/migrations/20261229143527_prototype_hifz_salah.sql) and [reading details migration](../../../supabase/migrations/20261230112900_prototype_hifz_reading_details.sql) in order. Follow the [database guide](../../../docs/database/README.md) for QA and obtain approval for the production migration before merging. GitHub Pages deploys the client separately.
+Apply the [salah migration](../../../supabase/migrations/20261229143527_prototype_hifz_salah.sql), [reading details migration](../../../supabase/migrations/20261230112900_prototype_hifz_reading_details.sql) and [practice attempts migration](../../../supabase/migrations/20270101083910_hifz_practice_attempts.sql) in order. Follow the [database guide](../../../docs/database/README.md) for QA and obtain approval for the production migration before merging. GitHub Pages deploys the client separately. Refresh older clients before using Undo. Older versions delete by date and passage, which can now match multiple attempts.
 
 The browser recognises images locally. Only the marks, count and metadata are saved. The planner distinguishes image selection (`image_added_at`), optional recitation time (`recited_at` or `recited_period`, with zone and source) and the original server save (`recorded_at`). Corrections update the existing reading. Historical times remain unknown until supplied. The database checks full-page coverage against the edition’s bounds. Owner-only dated practice entries reference the original reading and cascade on deletion. Legacy repetition totals stay separate.

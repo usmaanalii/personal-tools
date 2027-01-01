@@ -46,11 +46,16 @@ export function useVoicePractice(
     }
   }
 
-  async function start() {
+  function stop() {
     round.current?.abort()
     microphone.current = undefined
-    setProgress(initialProgress)
+    setStatus('')
     setError('')
+  }
+
+  async function start() {
+    stop()
+    setProgress(initialProgress)
 
     if (!listen) return
 
@@ -111,6 +116,7 @@ export function useVoicePractice(
     error,
     ready: !!listen,
     prepare,
+    stop,
     start,
     togglePause,
     hint,

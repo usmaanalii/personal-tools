@@ -14,6 +14,7 @@ import { server } from '../src/test-server'
 import type { StudyDefaults } from '../src/features/quran/study-works'
 import { serveOpeningStudy } from '../src/features/quran/test-utils/study'
 import {
+  backend,
   bookResponse,
   endpoint,
   openBook,
@@ -103,7 +104,33 @@ async function openMarkedPage(
     ],
   })
 
-  server.use(http.get(endpoint, () => bookResponse([page])))
+  const attempts: unknown[] = []
+  server.use(
+    http.get(endpoint, () =>
+      bookResponse([
+        {
+          ...page,
+          completions: page.completions.map((read) => ({
+            ...read,
+            repeats: attempts,
+          })),
+        },
+      ]),
+    ),
+    http.post(
+      `${backend}/rest/v1/prototype_hifz__repeats`,
+      async ({ request }) => {
+        const body = await request.json()
+        if (!body || typeof body !== 'object')
+          return new HttpResponse(null, { status: 400 })
+
+        attempts.push({ ...body, recorded_at: new Date().toISOString() })
+
+        return new HttpResponse(null, { status: 201 })
+      },
+    ),
+  )
+
   const { user } = openBook(page.edition)
   server.use(
     http.get(getQulAssetUrl('p2.json'), () =>
@@ -126,37 +153,180 @@ async function openMarkedPage(
   const tap = async (name: string) =>
     user.click(await dialog.findByRole('button', { name }))
 
-  return { user, dialog, tap }
+  return { user, dialog, tap, attempts }
 }
 
-it('hides the assigned words again for the second repetition and returns to the preview on Finish', async () => {
+it('keeps one attempt identifier and the hinted word when retrying an unconfirmed save', async () => {
+  const { dialog, tap, attempts } = await openMarkedPage()
+  let first: unknown
+  server.use(
+    http.post(
+      `${backend}/rest/v1/prototype_hifz__repeats`,
+      async ({ request }) => {
+        first = await request.json()
+
+        return new HttpResponse(null, { status: 503 })
+      },
+      { once: true },
+    ),
+  )
+
+  await tap('Practise passage')
+  await tap('Practise manually')
+  await tap('Hint')
+  await tap('Finish')
+
+  expect(await dialog.findByRole('alert')).toHaveTextContent('Couldn’t confirm')
+
+  await tap('Retry save')
+
+  expect(
+    await dialog.findByRole('button', { name: 'Practise again' }),
+  ).toBeVisible()
+  expect(attempts).toMatchObject([first])
+  expect(first).toMatchObject({ marks: [{ ref: '2:2:1', kind: 'Mistake' }] })
+})
+
+it('saves each finished portion with its own marks on the source reading without counting an abandoned attempt', async () => {
+  const { user, dialog, tap, attempts } = await openMarkedPage()
+
+  await tap('Practise passage')
+  await user.selectOptions(dialog.getByLabelText('Last aayah'), '2:3')
+  await tap('Practise manually')
+  await tap('Hint')
+  await tap('Finish')
+  await tap('Practise again')
+  await tap('Finish')
+  await tap('Practise again')
+  await tap('Back to preview')
+
+  const portion = {
+    scheduled_date: '2026-12-21',
+    recited_date: '2026-12-22',
+    from_aayah: [2, 2],
+    to_aayah: [2, 3],
+    attempt_id: expect.any(String),
+  }
+
+  expect(attempts).toEqual([
+    expect.objectContaining({
+      ...portion,
+      marks: [{ ref: '2:2:1', kind: 'Mistake' }],
+    }),
+    expect.objectContaining({ ...portion, marks: [] }),
+  ])
+})
+
+it('shows the page total ahead and compares each partial attempt with the same verses on the original reading', async () => {
+  const { user, dialog, tap } = await openMarkedPage(undefined, [
+    { ref: '2:5:1', kind: 'Mistake' },
+  ])
+
+  await tap('Practise passage')
+  await user.selectOptions(dialog.getByLabelText('Last aayah'), '2:3')
+  await tap('Practise manually')
+  await tap('Hint')
+  await tap('Finish')
+  await tap('Practise again')
+  await tap('Finish')
+  await dialog.findByRole('button', { name: 'Practise again' })
+  await tap('Close preview')
+
+  const today = within(screen.getByRole('region', { name: 'Recitations' }))
+
+  expect(today.getByText('Recited 2 times')).toBeVisible()
+
+  await user.click(screen.getByText('Reading results'))
+
+  const results = within(
+    screen.getByRole('region', { name: 'Reading results' }),
+  )
+
+  await user.click(results.getByText('2:2–3 × 2'))
+
+  expect(results.getByText('Reading · 0 mistakes')).toBeVisible()
+  expect(results.getByText('Practice 1 · 22 Dec · 1 mistake')).toBeVisible()
+  expect(results.getByText('Practice 2 · 22 Dec · 0 mistakes')).toBeVisible()
+  expect(results.getByRole('region', { name: '2:2' })).toBeVisible()
+})
+
+it('marks a hint, removes it on tap and counts a missed mistake added while checking the passage', async () => {
+  const { dialog, tap, user } = await openMarkedPage()
+
+  await tap('Practise passage')
+  await tap('Practise manually')
+  await tap('Hint')
+
+  const hint = dialog.getByRole('button', { name: /ذَٰلِكَ/ })
+
+  expect(hint).toHaveAttribute('aria-pressed', 'true')
+
+  await user.click(hint)
+
+  expect(hint).toHaveAttribute('aria-pressed', 'false')
+
+  await tap('Check words')
+  const missed = dialog.getByRole('button', { name: /ٱلۡكِتَٰبُ/ })
+  await user.click(missed)
+
+  expect(missed).toHaveAttribute('aria-pressed', 'true')
+
+  await tap('Finish')
+
+  expect(dialog.getByText('Practice · 1 mistake')).toBeVisible()
+  expect(dialog.getByRole('mark')).toHaveTextContent('ٱلۡكِتَٰبُ')
+})
+
+it('limits voice tracking to the chosen aayaat and excludes reversed ranges', async () => {
+  const { startMemorization } = setupVoice()
+  const { user, dialog, tap } = await openMarkedPage()
+
+  await tap('Practise passage')
+  await user.selectOptions(dialog.getByLabelText('First aayah'), '2:3')
+  const last = dialog.getByLabelText('Last aayah')
+
+  expect(within(last).queryByRole('option', { name: '2:2' })).toBeNull()
+
+  await user.selectOptions(last, '2:4')
+  await tap('Prepare voice tracking')
+  await tap('Start reciting')
+
+  expect(await dialog.findByText('Listening')).toBeVisible()
+  expect(startMemorization).toHaveBeenCalledWith({
+    from: { surah: 2, ayah: 3 },
+    to: { surah: 2, ayah: 4 },
+  })
+})
+
+it('offers another attempt only after finishing and resets the revealed words', async () => {
   const { user, dialog } = await openMarkedPage()
   const button = (name: string) => dialog.getByRole('button', { name })
 
   await user.click(
     await dialog.findByRole('button', { name: 'Practise passage' }),
   )
-  await user.selectOptions(
-    dialog.getByRole('combobox', { name: 'Repetitions' }),
-    '2',
-  )
+  expect(dialog.queryByRole('combobox', { name: 'Repetitions' })).toBeNull()
+
   await user.click(button('Practise manually'))
 
-  expect(dialog.getByText('1 of 2')).toBeVisible()
+  expect(dialog.queryByRole('button', { name: 'Practise again' })).toBeNull()
   expect(dialog.queryByText('ذَٰلِكَ')).toBeNull()
-  expect(dialog.getByText('الٓمٓ')).toBeInTheDocument()
+  expect(dialog.queryByText('الٓمٓ')).toBeNull()
+  expect(dialog.queryByText('١')).toBeNull()
+  expect(dialog.queryByText('Missing word')).toBeNull()
 
   await user.click(button('Hint'))
 
   expect(dialog.getByText('ذَٰلِكَ')).toBeInTheDocument()
   expect(dialog.queryByText('ٱلۡكِتَٰبُ')).toBeNull()
 
-  await user.click(button('Next repetition'))
+  await user.click(button('Finish'))
+  await user.click(button('Practise again'))
 
-  expect(dialog.getByText('2 of 2')).toBeVisible()
   expect(dialog.queryByText('ذَٰلِكَ')).toBeNull()
 
   await user.click(button('Finish'))
+  await user.click(button('Back to preview'))
 
   expect(button('Practise passage')).toHaveFocus()
   expect(dialog.getByText('ذَٰلِكَ')).toBeInTheDocument()
@@ -190,9 +360,13 @@ it('follows the selected passage by voice across pause, resume and a fresh repet
   expect(track.enabled).toBe(true)
   expect(dialog.getByText('ٱلۡكِتَٰبُ')).toBeInTheDocument()
 
-  await tap('Next repetition')
+  await tap('Finish')
 
-  expect(await dialog.findByText('2 of 3')).toBeVisible()
+  expect(release).toHaveBeenCalledOnce()
+
+  await tap('Practise again')
+
+  expect(await dialog.findByText('Listening')).toBeVisible()
   expect(dialog.queryByText('ذَٰلِكَ')).toBeNull()
 
   recite(1)
@@ -225,11 +399,11 @@ it('offers manual practice in the same round when microphone access is denied', 
   await tap('Hint')
 
   expect(dialog.getByText('ذَٰلِكَ')).toBeInTheDocument()
-  expect(dialog.getByText('1 of 3')).toBeVisible()
 
-  await tap('Next repetition')
+  await tap('Finish')
+  await tap('Practise again')
 
-  expect(dialog.getByText('2 of 3')).toBeVisible()
+  expect(dialog.queryByText('ذَٰلِكَ')).toBeNull()
   expect(dialog.queryByRole('alert')).toBeNull()
   expect(release).toHaveBeenCalledOnce()
 })
@@ -256,8 +430,8 @@ it('practises the assignment after browsing away and returns to the browsed page
   expect(dialog.getByRole('button', { name: 'Next page' })).toBeEnabled()
 })
 
-it('starts each repetition on the first assigned page and follows hints onto the next page', async () => {
-  const { dialog, tap } = await openMarkedPage({
+it('follows hints across pages, lets the reader check either page and restarts on the first', async () => {
+  const { dialog, tap, user } = await openMarkedPage({
     first_aayah: [2, 5],
     last_aayah: [2, 6],
   })
@@ -282,7 +456,17 @@ it('starts each repetition on the first assigned page and follows hints onto the
   expect(dialog.getByText('إِنَّ')).toBeInTheDocument()
   expect(dialog.queryByText('سَوَآءٌ')).toBeNull()
 
-  await tap('Next repetition')
+  await tap('Check words')
+  await user.selectOptions(dialog.getByLabelText('Check page'), '2')
+
+  expect(await dialog.findByRole('region', { name: 'Page 2' })).toBeVisible()
+
+  await user.selectOptions(dialog.getByLabelText('Check page'), '3')
+
+  expect(await dialog.findByRole('region', { name: 'Page 3' })).toBeVisible()
+
+  await tap('Finish')
+  await tap('Practise again')
 
   expect(await dialog.findByRole('region', { name: 'Page 2' })).toBeVisible()
 })
@@ -299,18 +483,18 @@ it('changes a marked aayah from read aloud to gaps to memory with a reversible r
   )
   await tap('Practise manually')
 
-  expect(dialog.getByText('1 of 3 · Read aloud')).toBeVisible()
+  expect(dialog.getByText('Read aloud')).toBeVisible()
   expect(dialog.getByText('ٱلۡكِتَٰبُ')).toBeInTheDocument()
 
-  await tap('Next repetition')
+  await tap('Next step')
 
-  expect(dialog.getByText('2 of 3 · Fill the gaps')).toBeVisible()
+  expect(dialog.getByText('Fill the gaps')).toBeVisible()
   expect(dialog.getByText('ذَٰلِكَ')).toBeInTheDocument()
   expect(dialog.queryByText('ٱلۡكِتَٰبُ')).toBeNull()
 
-  await tap('Next repetition')
+  await tap('Next step')
 
-  expect(dialog.getByText('3 of 3 · Recite from memory')).toBeVisible()
+  expect(dialog.getByText('Recite from memory')).toBeVisible()
   expect(dialog.queryByText('ذَٰلِكَ')).toBeNull()
 
   await tap('Show aayah')

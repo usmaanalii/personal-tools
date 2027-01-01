@@ -112,10 +112,12 @@ export function AccountBook({ accountId, getToken }: BookAccount) {
           (item) => pageKey(item) === pageKey(change.page),
         )
         const read = page && getCompletion(page, change.scheduled)
-        const saved = page?.completions.some((item) =>
-          item[change.table]?.some((value) =>
-            matchesSalah(value, change.passage),
-          ),
+        const saved = read?.[change.table]?.some(
+          (value) =>
+            matchesSalah(value, change.passage) &&
+            (!change.passage.attempt_id ||
+              ('attempt_id' in value &&
+                value.attempt_id === change.passage.attempt_id)),
         )
 
         if (!read?.[change.table] || saved !== (change.action === 'record'))
@@ -238,6 +240,7 @@ export function AccountBook({ accountId, getToken }: BookAccount) {
   const content = (
     <ReadingActions
       value={{
+        savePractice: salah.mutateAsync,
         edit,
         start: (page, date) => {
           starting.current = true

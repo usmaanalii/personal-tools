@@ -10,7 +10,9 @@ import {
   pageKey,
   hasRepeatedPassage,
 } from './enrolment'
-import { mistakeLabel } from './practice'
+import { groupBy, mistakeLabel } from './practice'
+import { countMistakes } from './salah-history'
+import type { Reading, PracticeAttempt } from './enrolment'
 import { getAssignedPassage } from './practice-passages'
 import { PracticeLog, type PracticeSave } from './practice-log'
 import { AayahRows, PassageHistory } from './passage-history'
@@ -27,6 +29,67 @@ import {
   disclosure,
 } from './recitation-styles'
 import { getCalendarDate, getGraduation } from './schedule'
+
+function getAttemptRange(attempt: PracticeAttempt) {
+  return { first_aayah: attempt.from_aayah, last_aayah: attempt.to_aayah }
+}
+
+function PracticeResults({
+  page,
+  read,
+}: {
+  readonly page: BookPage
+  readonly read: Reading
+}) {
+  const attempts = [...(read.repeats ?? [])].sort(
+    (a, b) => Date.parse(a.recorded_at) - Date.parse(b.recorded_at),
+  )
+  const groups = groupBy(attempts, (attempt) =>
+    getAssignedPassage(getAttemptRange(attempt)),
+  )
+
+  if (!attempts.length) return null
+
+  return (
+    <section aria-label="Practice results" className="grid gap-1 text-sm">
+      <strong>Practice · {attempts.length}</strong>
+
+      {[...groups].map(([label, items]) => {
+        const first = items[0]
+
+        if (!first) return null
+
+        return (
+          <details key={label}>
+            <summary className={disclosure}>
+              {label} × {items.length}
+            </summary>
+
+            <div className="grid gap-2 py-2">
+              <strong>
+                Reading ·{' '}
+                {mistakeLabel(
+                  countMistakes(page, read, getAttemptRange(first)),
+                )}
+              </strong>
+
+              {items.map((item, index) => (
+                <div key={item.attempt_id ?? item.recorded_at}>
+                  <span>
+                    Practice {index + 1} · {formatBookDate(item.recited_date)} ·{' '}
+                    {mistakeLabel(item.marks?.length ?? null)}
+                  </span>
+
+                  {item.marks && <AayahRows page={page} marks={item.marks} />}
+                </div>
+              ))}
+            </div>
+          </details>
+        )
+      })}
+    </section>
+  )
+}
 
 export function ReadingResults({
   pages,
@@ -143,11 +206,12 @@ export function ReadingResults({
               {practice.map((item) => (
                 <span
                   key={
+                    item.attempt_id ??
                     item.kind +
-                    item.recited_date +
-                    item.from_aayah +
-                    '-' +
-                    item.to_aayah
+                      item.recited_date +
+                      item.from_aayah +
+                      '-' +
+                      item.to_aayah
                   }
                 >
                   {item.kind} · {formatBookDate(item.recited_date)}
@@ -171,6 +235,8 @@ export function ReadingResults({
               </BookDetails>
             )
           )}
+
+          <PracticeResults page={page} read={read} />
 
           <div className="flex flex-wrap justify-between">
             <PassageHistory page={page} selected={read} />

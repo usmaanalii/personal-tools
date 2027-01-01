@@ -80,7 +80,7 @@ it('shows both enrolments when the book loads one at a time', async () => {
         query.get('order') !==
           'start_date.desc,page.asc,edition.asc,first_aayah.asc,last_aayah.asc' ||
         query.get('select') !==
-          'edition,page,first_aayah,last_aayah,start_date,completions:prototype_hifz_completions(recited_at,recited_timezone,recited_period,time_source,image_added_at,full_page,scheduled_date,completed_date,mistakes,marks,repetitions,recorded_at,repeats:prototype_hifz__repeats(recited_date,from_aayah,to_aayah,recorded_at),salah:prototype_hifz__salah(recited_date,from_aayah,to_aayah,recorded_at))' ||
+          'edition,page,first_aayah,last_aayah,start_date,completions:prototype_hifz_completions(recited_at,recited_timezone,recited_period,time_source,image_added_at,full_page,scheduled_date,completed_date,mistakes,marks,repetitions,recorded_at,repeats:prototype_hifz__repeats(recited_date,from_aayah,to_aayah,recorded_at,attempt_id,marks),salah:prototype_hifz__salah(recited_date,from_aayah,to_aayah,recorded_at))' ||
         query.get('limit') !== '100' ||
         request.headers.get('prefer') !== 'count=exact' ||
         !records[offset]
