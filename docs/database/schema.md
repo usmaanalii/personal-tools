@@ -16,29 +16,33 @@ flowchart TB
   relation_0["account_deletion.audit"]
   relation_1["account_deletion.intents"]
   relation_2["auth.users"]
-  relation_3["public.prototype_hifz__repeats"]
-  relation_4["public.prototype_hifz__salah"]
-  relation_5["public.prototype_hifz_completions"]
-  relation_6["public.prototype_hifz_pages"]
-  relation_7["public.prototype_quran_questions_recall__questions"]
-  relation_8["public.prototype_quran_questions_recall__word_links"]
-  relation_9["public.prototype_quran_vocabulary__known_words"]
-  relation_10["public.prototype_workset__sync"]
-  relation_11["public.quran_reader_dictionary_flags"]
-  relation_12["public.quran_reader_hans_wehr"]
+  relation_3["public.prototype_hifdh_companion__sessions"]
+  relation_4["public.prototype_hifdh_companion__thresholds"]
+  relation_5["public.prototype_hifz__repeats"]
+  relation_6["public.prototype_hifz__salah"]
+  relation_7["public.prototype_hifz_completions"]
+  relation_8["public.prototype_hifz_pages"]
+  relation_9["public.prototype_quran_questions_recall__questions"]
+  relation_10["public.prototype_quran_questions_recall__word_links"]
+  relation_11["public.prototype_quran_vocabulary__known_words"]
+  relation_12["public.prototype_workset__sync"]
+  relation_13["public.quran_reader_dictionary_flags"]
+  relation_14["public.quran_reader_hans_wehr"]
   relation_1 -->|"intents_account_id_fkey"| relation_2
   relation_1 -->|"intents_audit_id_fkey"| relation_0
-  relation_3 -->|"source_reading"| relation_5
-  relation_4 -->|"source_reading"| relation_5
-  relation_5 -->|"enrolled_passage"| relation_6
-  relation_6 -->|"prototype_hifz_pages_user_id_fkey"| relation_2
-  relation_7 -->|"prototype_study_questions_user_id_fkey"| relation_2
-  relation_7 -->|"study_question_parent"| relation_7
-  relation_8 -->|"prototype_study_word_links_user_id_question_id_fkey"| relation_7
-  relation_9 -->|"prototype_quran_vocabulary__known_words_user_id_fkey"| relation_2
-  relation_10 -->|"prototype_workset__sync_owner_id_fkey"| relation_2
-  relation_11 -->|"quran_reader_dictionary_flags_owner_id_fkey"| relation_2
-  relation_12 -->|"quran_reader_hans_wehr_owner_id_fkey"| relation_2
+  relation_3 -->|"prototype_hifdh_companion__sessions_user_id_fkey"| relation_2
+  relation_4 -->|"prototype_hifdh_companion__thresholds_user_id_fkey"| relation_2
+  relation_5 -->|"source_reading"| relation_7
+  relation_6 -->|"source_reading"| relation_7
+  relation_7 -->|"enrolled_passage"| relation_8
+  relation_8 -->|"prototype_hifz_pages_user_id_fkey"| relation_2
+  relation_9 -->|"prototype_study_questions_user_id_fkey"| relation_2
+  relation_9 -->|"study_question_parent"| relation_9
+  relation_10 -->|"prototype_study_word_links_user_id_question_id_fkey"| relation_9
+  relation_11 -->|"prototype_quran_vocabulary__known_words_user_id_fkey"| relation_2
+  relation_12 -->|"prototype_workset__sync_owner_id_fkey"| relation_2
+  relation_13 -->|"quran_reader_dictionary_flags_owner_id_fkey"| relation_2
+  relation_14 -->|"quran_reader_hans_wehr_owner_id_fkey"| relation_2
 ```
 
 </details>
@@ -47,6 +51,8 @@ flowchart TB
 | --- | --- | --- |
 | <code>account_deletion.intents</code> | <code>auth.users</code> | <code>intents_account_id_fkey</code> |
 | <code>account_deletion.intents</code> | <code>account_deletion.audit</code> | <code>intents_audit_id_fkey</code> |
+| <code>public.prototype_hifdh_companion__sessions</code> | <code>auth.users</code> | <code>prototype_hifdh_companion__sessions_user_id_fkey</code> |
+| <code>public.prototype_hifdh_companion__thresholds</code> | <code>auth.users</code> | <code>prototype_hifdh_companion__thresholds_user_id_fkey</code> |
 | <code>public.prototype_hifz__repeats</code> | <code>public.prototype_hifz_completions</code> | <code>source_reading</code> |
 | <code>public.prototype_hifz__salah</code> | <code>public.prototype_hifz_completions</code> | <code>source_reading</code> |
 | <code>public.prototype_hifz_completions</code> | <code>public.prototype_hifz_pages</code> | <code>enrolled_passage</code> |
@@ -172,6 +178,84 @@ Enabled: Yes. Forced for owner: No.
 | --- | --- | --- | --- | --- | --- |
 | <code>design_history_decisions_owner_publish</code> | <code>PERMISSIVE</code> | <code>INSERT</code> | <code>authenticated</code> | — | <code>(((( SELECT auth.jwt() AS jwt) -&gt; &#x27;app_metadata&#x27;::text) -&gt; &#x27;design_review_owner&#x27;::text) = &#x27;true&#x27;::jsonb)</code> |
 | <code>design_history_decisions_public_read</code> | <code>PERMISSIVE</code> | <code>SELECT</code> | <code>anon, authenticated</code> | <code>true</code> | — |
+
+## <code>public.prototype_hifdh_companion__sessions</code>
+
+Table
+
+| Column | Type | Default or generation | Nullable |
+| --- | --- | --- | --- |
+| <code>user_id</code> | <code>uuid</code> | — | No |
+| <code>id</code> | <code>uuid</code> | — | No |
+| <code>edition</code> | <code>text</code> | — | No |
+| <code>started_at</code> | <code>timestamp with time zone</code> | — | No |
+| <code>ended_at</code> | <code>timestamp with time zone</code> | — | No |
+| <code>active_ms</code> | <code>bigint</code> | — | No |
+| <code>reads</code> | <code>jsonb</code> | — | No |
+| <code>hints</code> | <code>text[]</code> | <code>&#x27;{}&#x27;::text[]</code> | No |
+| <code>mistakes</code> | <code>text[]</code> | <code>&#x27;{}&#x27;::text[]</code> | No |
+| <code>deleted_at</code> | <code>timestamp with time zone</code> | — | Yes |
+
+### Constraints
+
+| Name | Definition |
+| --- | --- |
+| <code>prototype_hifdh_companion__sessions_active_ms_check</code> | <code>CHECK ((active_ms &gt;= 0))</code> |
+| <code>prototype_hifdh_companion__sessions_check</code> | <code>CHECK (((active_ms)::numeric &lt;= (EXTRACT(epoch FROM (ended_at - started_at)) * (1000)::numeric)))</code> |
+| <code>prototype_hifdh_companion__sessions_check1</code> | <code>CHECK ((mistakes &lt;@ hints))</code> |
+| <code>prototype_hifdh_companion__sessions_edition_check</code> | <code>CHECK ((edition = ANY (ARRAY[&#x27;qul-1405h&#x27;::text, &#x27;qul-1421h&#x27;::text, &#x27;foundation-1441h&#x27;::text])))</code> |
+| <code>prototype_hifdh_companion__sessions_pkey</code> | <code>PRIMARY KEY (user_id, id)</code> |
+| <code>prototype_hifdh_companion__sessions_reads_check</code> | <code>CHECK (((jsonb_typeof(reads) = &#x27;array&#x27;::text) AND (jsonb_array_length(reads) &lt;= 114)))</code> |
+| <code>prototype_hifdh_companion__sessions_user_id_fkey</code> | <code>FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE</code> |
+
+### Indexes
+
+| Name | Definition |
+| --- | --- |
+| <code>hifdh_session_history</code> | <code>CREATE INDEX hifdh_session_history ON public.prototype_hifdh_companion__sessions USING btree (user_id, edition, ended_at DESC, id)</code> |
+| <code>prototype_hifdh_companion__sessions_pkey</code> | <code>CREATE UNIQUE INDEX prototype_hifdh_companion__sessions_pkey ON public.prototype_hifdh_companion__sessions USING btree (user_id, id)</code> |
+
+### Row level security
+
+Enabled: Yes. Forced for owner: No.
+
+| Policy | Mode | Command | Roles | Using | With check |
+| --- | --- | --- | --- | --- | --- |
+| <code>own_sessions</code> | <code>PERMISSIVE</code> | <code>ALL</code> | <code>authenticated</code> | <code>(user_id = ( SELECT auth.uid() AS uid))</code> | <code>(user_id = ( SELECT auth.uid() AS uid))</code> |
+
+## <code>public.prototype_hifdh_companion__thresholds</code>
+
+Table
+
+| Column | Type | Default or generation | Nullable |
+| --- | --- | --- | --- |
+| <code>user_id</code> | <code>uuid</code> | — | No |
+| <code>surah</code> | <code>smallint</code> | — | No |
+| <code>threshold</code> | <code>smallint</code> | — | Yes |
+
+### Constraints
+
+| Name | Definition |
+| --- | --- |
+| <code>prototype_hifdh_companion__thresholds_check</code> | <code>CHECK (((surah &lt;&gt; 0) OR (threshold IS NOT NULL)))</code> |
+| <code>prototype_hifdh_companion__thresholds_pkey</code> | <code>PRIMARY KEY (user_id, surah)</code> |
+| <code>prototype_hifdh_companion__thresholds_surah_check</code> | <code>CHECK (((surah &gt;= 0) AND (surah &lt;= 114)))</code> |
+| <code>prototype_hifdh_companion__thresholds_threshold_check</code> | <code>CHECK (((threshold &gt;= 0) AND (threshold &lt;= 999)))</code> |
+| <code>prototype_hifdh_companion__thresholds_user_id_fkey</code> | <code>FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE</code> |
+
+### Indexes
+
+| Name | Definition |
+| --- | --- |
+| <code>prototype_hifdh_companion__thresholds_pkey</code> | <code>CREATE UNIQUE INDEX prototype_hifdh_companion__thresholds_pkey ON public.prototype_hifdh_companion__thresholds USING btree (user_id, surah)</code> |
+
+### Row level security
+
+Enabled: Yes. Forced for owner: No.
+
+| Policy | Mode | Command | Roles | Using | With check |
+| --- | --- | --- | --- | --- | --- |
+| <code>own_thresholds</code> | <code>PERMISSIVE</code> | <code>ALL</code> | <code>authenticated</code> | <code>(user_id = ( SELECT auth.uid() AS uid))</code> | <code>(user_id = ( SELECT auth.uid() AS uid))</code> |
 
 ## <code>public.prototype_hifz__repeats</code>
 
@@ -834,6 +918,28 @@ Direct grants to roles other than the object owner, including defaults for PUBLI
 | <code>Relation</code> | <code>public.design_history__decisions</code> | <code>service_role</code> | <code>postgres</code> | <code>TRIGGER</code> | No |
 | <code>Relation</code> | <code>public.design_history__decisions</code> | <code>service_role</code> | <code>postgres</code> | <code>TRUNCATE</code> | No |
 | <code>Relation</code> | <code>public.design_history__decisions</code> | <code>service_role</code> | <code>postgres</code> | <code>UPDATE</code> | No |
+| <code>Relation</code> | <code>public.prototype_hifdh_companion__sessions</code> | <code>authenticated</code> | <code>postgres</code> | <code>INSERT</code> | No |
+| <code>Relation</code> | <code>public.prototype_hifdh_companion__sessions</code> | <code>authenticated</code> | <code>postgres</code> | <code>SELECT</code> | No |
+| <code>Relation</code> | <code>public.prototype_hifdh_companion__sessions</code> | <code>authenticated</code> | <code>postgres</code> | <code>UPDATE</code> | No |
+| <code>Relation</code> | <code>public.prototype_hifdh_companion__sessions</code> | <code>service_role</code> | <code>postgres</code> | <code>DELETE</code> | No |
+| <code>Relation</code> | <code>public.prototype_hifdh_companion__sessions</code> | <code>service_role</code> | <code>postgres</code> | <code>INSERT</code> | No |
+| <code>Relation</code> | <code>public.prototype_hifdh_companion__sessions</code> | <code>service_role</code> | <code>postgres</code> | <code>MAINTAIN</code> | No |
+| <code>Relation</code> | <code>public.prototype_hifdh_companion__sessions</code> | <code>service_role</code> | <code>postgres</code> | <code>REFERENCES</code> | No |
+| <code>Relation</code> | <code>public.prototype_hifdh_companion__sessions</code> | <code>service_role</code> | <code>postgres</code> | <code>SELECT</code> | No |
+| <code>Relation</code> | <code>public.prototype_hifdh_companion__sessions</code> | <code>service_role</code> | <code>postgres</code> | <code>TRIGGER</code> | No |
+| <code>Relation</code> | <code>public.prototype_hifdh_companion__sessions</code> | <code>service_role</code> | <code>postgres</code> | <code>TRUNCATE</code> | No |
+| <code>Relation</code> | <code>public.prototype_hifdh_companion__sessions</code> | <code>service_role</code> | <code>postgres</code> | <code>UPDATE</code> | No |
+| <code>Relation</code> | <code>public.prototype_hifdh_companion__thresholds</code> | <code>authenticated</code> | <code>postgres</code> | <code>INSERT</code> | No |
+| <code>Relation</code> | <code>public.prototype_hifdh_companion__thresholds</code> | <code>authenticated</code> | <code>postgres</code> | <code>SELECT</code> | No |
+| <code>Relation</code> | <code>public.prototype_hifdh_companion__thresholds</code> | <code>authenticated</code> | <code>postgres</code> | <code>UPDATE</code> | No |
+| <code>Relation</code> | <code>public.prototype_hifdh_companion__thresholds</code> | <code>service_role</code> | <code>postgres</code> | <code>DELETE</code> | No |
+| <code>Relation</code> | <code>public.prototype_hifdh_companion__thresholds</code> | <code>service_role</code> | <code>postgres</code> | <code>INSERT</code> | No |
+| <code>Relation</code> | <code>public.prototype_hifdh_companion__thresholds</code> | <code>service_role</code> | <code>postgres</code> | <code>MAINTAIN</code> | No |
+| <code>Relation</code> | <code>public.prototype_hifdh_companion__thresholds</code> | <code>service_role</code> | <code>postgres</code> | <code>REFERENCES</code> | No |
+| <code>Relation</code> | <code>public.prototype_hifdh_companion__thresholds</code> | <code>service_role</code> | <code>postgres</code> | <code>SELECT</code> | No |
+| <code>Relation</code> | <code>public.prototype_hifdh_companion__thresholds</code> | <code>service_role</code> | <code>postgres</code> | <code>TRIGGER</code> | No |
+| <code>Relation</code> | <code>public.prototype_hifdh_companion__thresholds</code> | <code>service_role</code> | <code>postgres</code> | <code>TRUNCATE</code> | No |
+| <code>Relation</code> | <code>public.prototype_hifdh_companion__thresholds</code> | <code>service_role</code> | <code>postgres</code> | <code>UPDATE</code> | No |
 | <code>Relation</code> | <code>public.prototype_hifz__repeats</code> | <code>authenticated</code> | <code>postgres</code> | <code>DELETE</code> | No |
 | <code>Relation</code> | <code>public.prototype_hifz__repeats</code> | <code>authenticated</code> | <code>postgres</code> | <code>INSERT</code> | No |
 | <code>Relation</code> | <code>public.prototype_hifz__repeats</code> | <code>authenticated</code> | <code>postgres</code> | <code>SELECT</code> | No |

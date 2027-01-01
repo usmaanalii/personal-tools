@@ -1,5 +1,6 @@
 import { Button, Input } from '@scratch-pages/ui'
 import { useEffect, useId, useRef, useState } from 'react'
+import { pageCount } from '@prototype/src/features/mushaf/mushaf-pages'
 import { z } from 'zod'
 import { surahNames } from '../../src/features/mushaf/surah-names'
 import { focusHeading } from '../focus-heading'
@@ -13,27 +14,34 @@ import {
   difficultyKey,
   getNextReviewMidnight,
   getReviewSchedule,
-  readStudyReviews,
+  tryReadStudyReviews,
+  reviewDateFormatter,
   saveStudyReview,
 } from '../study-review-schedule'
 import { RecallCard } from './recall-card'
+import type { useSavedFlags } from './saved-flags'
+import { RangeSetup, RangeCard, getRangeSelection } from './range-practice'
 import type { ReadingControls } from '@prototype/src/features/mushaf/reading-controls'
 import { getRecallLocation } from './recall-location'
 import {
   type Rating,
+  type PageRange,
   type RecallMode,
   type RecallSession,
   readSession,
+  recallMethods,
   sessionLimit,
   writeSession,
 } from './session-storage'
 
-const selectionSchema = z.enum(['all', 'surah', 'topic', 'random', 'difficult'])
-
-const reviewDateFormatter = new Intl.DateTimeFormat('en-GB', {
-  dateStyle: 'long',
-  timeZone: 'UTC',
-})
+const selectionSchema = z.enum([
+  'all',
+  'surah',
+  'topic',
+  'random',
+  'difficult',
+  'range',
+])
 
 function getReviewStatus(dueCount: number, nextReview: string | undefined) {
   if (dueCount === 1) return '1 question due for review.'
@@ -41,14 +49,6 @@ function getReviewStatus(dueCount: number, nextReview: string | undefined) {
   if (!nextReview) return 'No questions are scheduled yet.'
 
   return `Next review is ${reviewDateFormatter.format(new Date(nextReview))}.`
-}
-
-function readReviews(accountId: string) {
-  try {
-    return readStudyReviews(accountId)
-  } catch {
-    return undefined
-  }
 }
 
 function getRandomQuestions(
@@ -70,26 +70,37 @@ function getRandomQuestions(
 }
 
 export function StudyRecallSession({
+  saved,
+  savedReview = false,
   reading,
+  returnHref,
   accountId,
   questionId,
   questions,
 }: {
   readonly accountId: string
+  readonly saved: ReturnType<typeof useSavedFlags>
+  readonly savedReview?: boolean
   readonly questionId: string | undefined
   readonly reading: ReadingControls
+  readonly returnHref: string
   readonly questions: readonly StudyQuestion[]
 }) {
   const storageKey = `study-recall:${accountId}:${questionId ?? 'library'}`
-  const [session, setSession] = useState(() => readSession(storageKey))
+  const [session, setSession] = useState(() =>
+    savedReview ? undefined : readSession(storageKey),
+  )
+  const [paused, setPaused] = useState(false)
+  const [initialRange, setInitialRange] = useState<RecallSession['range']>()
   const [saveFailed, setSaveFailed] = useState(false)
   const [selection, setSelection] =
     useState<z.infer<typeof selectionSchema>>('all')
   const [surah, setSurah] = useState('')
   const [topic, setTopic] = useState('')
+  const [method, setMethod] = useState<RecallMode>('explanation')
   const [difficultIds, setDifficultIds] = useState<readonly string[]>()
   const [difficultyUnavailable, setDifficultyUnavailable] = useState(false)
-  const [reviews, setReviews] = useState(() => readReviews(accountId))
+  const [reviews, setReviews] = useState(() => tryReadStudyReviews(accountId))
   const [today, setToday] = useState(() => getLocalReviewDate(new Date()))
   const topicInputId = useId()
   const dueStatusId = useId()
@@ -124,6 +135,7 @@ export function StudyRecallSession({
   const eligibleWords = wordQuestions.filter((question) =>
     eligible.includes(question),
   )
+  const practiceMethod = eligibleWords.length ? method : 'explanation'
   const questionLabel = eligible.length === 1 ? 'question' : 'questions'
   const availability =
     selection === 'difficult' && !difficultIds
@@ -149,12 +161,33 @@ export function StudyRecallSession({
     .map(({ question }) => question)
   const nextReview = scheduledQuestions[0]?.dueOn
   const missingWord = session?.mode === 'missing-word'
+  const savedIds = new Set(saved.flags.map(({ id }) => id))
   const queue = session?.queue ?? []
+  const range = session?.range
+  const pool = missingWord ? wordQuestions : answered
+  const queueIds = new Set(queue.map(({ id }) => id))
+  const rangePool = savedReview
+    ? pool.filter(({ id }) => queueIds.has(id))
+    : pool
+  const rangeSelection = range && getRangeSelection(rangePool, range)
+  const available = rangeSelection?.questions ?? pool
+  const flagged = queue.filter(
+    (item) =>
+      savedIds.has(item.id) &&
+      item.rating !== 'skipped' &&
+      available.some(({ id }) => id === item.id),
+  )
 
   const index = queue.findIndex(({ rating }) => !rating)
   const pending = queue[index]
-  const current = (missingWord ? wordQuestions : answered).find(
-    ({ id }) => id === pending?.id,
+  const current = available.find(({ id }) => id === pending?.id)
+  const protectedQuestions = available.filter(({ id }) =>
+    queue.some(
+      (item) =>
+        item.id === id &&
+        id !== pending?.id &&
+        (!item.rating || savedIds.has(id)),
+    ),
   )
 
   useEffect(() => {
@@ -188,6 +221,10 @@ export function StudyRecallSession({
   }
 
   function saveSession(next: RecallSession | undefined) {
+    setSession(next)
+
+    if (savedReview) return
+
     try {
       writeSession(storageKey, next)
 
@@ -195,8 +232,16 @@ export function StudyRecallSession({
     } catch {
       setSaveFailed(true)
     }
+  }
 
-    setSession(next)
+  function startRange(bounds: PageRange, entries: readonly StudyQuestion[]) {
+    saveSession({
+      range: bounds,
+      retryFlagged: savedReview,
+      mode: 'explanation',
+      id: crypto.randomUUID(),
+      queue: entries.map(({ id }) => ({ id })),
+    })
   }
 
   function startSession(mode: RecallMode, entries: readonly StudyQuestion[]) {
@@ -235,7 +280,7 @@ export function StudyRecallSession({
         new Date(),
       )
 
-      setReviews(readReviews(accountId))
+      setReviews(tryReadStudyReviews(accountId))
 
       return saved
     } catch {
@@ -245,16 +290,33 @@ export function StudyRecallSession({
     }
   }
 
+  function updateQuestion(next: RecallSession['queue'][number]) {
+    if (!session) return
+
+    saveSession({
+      ...session,
+      queue: queue.map((item) => (item.id === next.id ? next : item)),
+    })
+  }
+
   function finishQuestion(submitted: Rating) {
     if (!session || !pending) return
 
+    if (session.retryFlagged) {
+      if (submitted !== 'skipped')
+        saved.setFlag(pending.id, submitted === 'again')
+
+      updateQuestion({
+        ...pending,
+        rating: submitted,
+      })
+
+      return
+    }
+
     const rating = recordRating(pending.id, session.id, submitted)
-    saveSession({
-      ...session,
-      queue: queue.map((item) =>
-        item.id === pending.id ? { ...item, rating } : item,
-      ),
-    })
+
+    updateQuestion({ ...pending, rating })
 
     if (rating === 'skipped') return
 
@@ -275,11 +337,77 @@ export function StudyRecallSession({
     )
   }
 
+  if (savedReview && range && !pending) {
+    const inside = getRangeSelection(saved.flags, range).questions.length
+    const total = getRangeSelection(saved.flags, {
+      ...range,
+      from: 1,
+      to: pageCount,
+    }).questions.length
+
+    return (
+      <section className="grid gap-3">
+        <h2
+          ref={focusHeading}
+          tabIndex={-1}
+          className="m-0 font-ui-heading text-xl font-bold"
+        >
+          Review complete
+        </h2>
+
+        <p>
+          {total
+            ? `${inside} still flagged in this range · ${total - inside} outside`
+            : 'No flags left in this edition.'}
+        </p>
+
+        <Button onClick={() => saveSession(undefined)}>Saved flags</Button>
+
+        <a
+          href={returnHref}
+          className="inline-flex min-h-11 items-center justify-self-start text-ui-primary underline"
+        >
+          Finish and return to reading
+        </a>
+      </section>
+    )
+  }
+
+  if (savedReview && !session) {
+    return (
+      <section className="grid gap-3" aria-labelledby="saved-flags-title">
+        <h2
+          id="saved-flags-title"
+          ref={focusHeading}
+          tabIndex={-1}
+          className="m-0 font-ui-heading text-xl font-bold"
+        >
+          Saved flags ({saved.flags.length})
+        </h2>
+
+        <a
+          href={returnHref}
+          className="inline-flex min-h-11 items-center justify-self-start text-ui-primary underline"
+        >
+          Read without rating
+        </a>
+
+        <RangeSetup
+          savedReview
+          initial={undefined}
+          questions={saved.flags}
+          reading={reading}
+          onStart={startRange}
+        />
+      </section>
+    )
+  }
+
   return (
     <section className="grid gap-3" aria-labelledby="study-recall-title">
       <h2
         id="study-recall-title"
-        className="font-ui-heading text-xl font-bold"
+        className="mb-0 font-ui-heading text-xl font-bold"
         ref={session ? undefined : focusHeading}
         tabIndex={-1}
       >
@@ -303,19 +431,94 @@ export function StudyRecallSession({
         </p>
       )}
 
-      {current && session && (
-        <RecallCard
-          reading={reading}
-          key={current.id}
-          current={current}
-          mode={session.mode}
-          position={index + 1}
-          total={queue.length}
-          onRate={finishQuestion}
-        />
+      {paused && session?.range && (
+        <>
+          <p>
+            Pages {session.range.from}–{session.range.to} · Question {index + 1}{' '}
+            of {queue.length}
+          </p>
+
+          <Button
+            variant="outline"
+            onClick={() => {
+              setInitialRange(session.range)
+              setSelection('range')
+              setPaused(false)
+              saveSession(undefined)
+            }}
+          >
+            Change range
+          </Button>
+        </>
       )}
 
-      {pending && !current && (
+      {paused && (
+        <Button
+          className="justify-self-start"
+          ref={(button) => button?.focus()}
+          onClick={() => setPaused(false)}
+        >
+          Resume
+        </Button>
+      )}
+
+      {!paused && current && session && pending && (
+        <>
+          {session.range ? (
+            <RangeCard
+              reviewPages={savedReview ? rangeSelection?.pages : undefined}
+              key={current.id}
+              reading={reading}
+              range={session.range}
+              retryFlagged={Boolean(session.retryFlagged)}
+              current={current}
+              pending={protectedQuestions}
+              position={index + 1}
+              total={queue.length}
+              onRate={finishQuestion}
+            />
+          ) : (
+            <RecallCard
+              reading={reading}
+              key={current.id}
+              current={current}
+              protectedQuestions={protectedQuestions}
+              mode={session.mode}
+              position={index + 1}
+              total={queue.length}
+              retryFlagged={Boolean(session.retryFlagged)}
+              onRate={finishQuestion}
+            />
+          )}
+
+          <div className="flex flex-wrap gap-2">
+            {!session.retryFlagged && (
+              <Button
+                size="compact"
+                variant="ghost"
+                icon="bookmark"
+                aria-label="Flag question"
+                aria-pressed={savedIds.has(pending.id)}
+                onClick={() =>
+                  saved.setFlag(pending.id, !savedIds.has(pending.id))
+                }
+              >
+                {savedIds.has(pending.id) ? 'Flagged' : 'Flag'}
+              </Button>
+            )}
+
+            <Button
+              variant="ghost"
+              size="compact"
+              onClick={() => setPaused(true)}
+            >
+              Pause
+            </Button>
+          </div>
+        </>
+      )}
+
+      {!paused && pending && !current && (
         <>
           <h3 className="font-semibold" tabIndex={-1} ref={focusHeading}>
             Question {index + 1} of {queue.length}
@@ -335,55 +538,109 @@ export function StudyRecallSession({
         </>
       )}
 
-      {queue.length > 0 && !pending && (
+      {session && queue.length > 0 && !pending && (
         <>
-          <h3 className="font-semibold" tabIndex={-1} ref={focusHeading}>
+          <h3 className="m-0 font-semibold" tabIndex={-1} ref={focusHeading}>
             Session summary
           </h3>
 
-          <p>
-            Recalled:{' '}
-            {queue.filter(({ rating }) => rating === 'recalled').length}
-          </p>
+          <div className="flex flex-wrap gap-x-4 font-semibold">
+            <span>
+              Practised:{' '}
+              {queue.filter(({ rating }) => rating !== 'skipped').length}
+            </span>
 
-          <p>
-            Try again: {queue.filter(({ rating }) => rating === 'again').length}
-          </p>
+            <span>Flagged: {flagged.length}</span>
+          </div>
 
-          <p>
-            Skipped: {queue.filter(({ rating }) => rating === 'skipped').length}
-          </p>
+          {flagged.length > 0 && (
+            <Button
+              icon="bookmark"
+              className="justify-self-start"
+              onClick={() =>
+                saveSession({
+                  ...session,
+                  retryFlagged: true,
+                  queue: flagged.map(({ id }) => ({ id })),
+                })
+              }
+            >
+              Practise flagged
+            </Button>
+          )}
 
-          {queue.map(({ id, rating }, index) => {
-            const schedule = schedules.get(id)
-            if (!schedule || rating === 'skipped') return null
+          {!session.retryFlagged && (
+            <div className="grid gap-2 text-sm text-ui-muted">
+              <div className="flex flex-wrap gap-x-4">
+                <span>
+                  Recalled:{' '}
+                  {queue.filter(({ rating }) => rating === 'recalled').length}
+                </span>
 
-            const reason =
-              schedule.rating === 'recalled' ? 'Recalled' : 'Try again'
-            const date = reviewDateFormatter.format(new Date(schedule.dueOn))
+                <span>
+                  Try again:{' '}
+                  {queue.filter(({ rating }) => rating === 'again').length}
+                </span>
 
-            return (
-              <p key={id}>
-                Question {index + 1} is due {date} after {reason}.
-              </p>
-            )
-          })}
+                <span>
+                  Skipped:{' '}
+                  {queue.filter(({ rating }) => rating === 'skipped').length}
+                </span>
+              </div>
 
-          <Button
-            icon="reset"
-            size="compact"
-            variant="ghost"
-            className="justify-self-start"
-            onClick={() => saveSession(undefined)}
-          >
-            Practise again
-          </Button>
+              {queue.map(({ id, rating }, index) => {
+                const schedule = schedules.get(id)
+                if (!schedule || rating === 'skipped') return null
+
+                const reason =
+                  schedule.rating === 'recalled' ? 'Recalled' : 'Try again'
+                const date = reviewDateFormatter.format(
+                  new Date(schedule.dueOn),
+                )
+
+                return (
+                  <p key={id} className="m-0">
+                    Question {index + 1} is due {date} after {reason}.
+                  </p>
+                )
+              })}
+            </div>
+          )}
+
+          {range ? (
+            <Button
+              disabled={!available.length}
+              onClick={() => startRange(range, available)}
+            >
+              Repeat range
+            </Button>
+          ) : (
+            <Button
+              icon="reset"
+              size="compact"
+              variant="ghost"
+              className="justify-self-start"
+              onClick={() => saveSession(undefined)}
+            >
+              Practise again
+            </Button>
+          )}
         </>
+      )}
+
+      {queue.length > 0 && (
+        <a
+          href={returnHref}
+          className="inline-flex min-h-11 items-center justify-self-start text-ui-primary underline"
+          onClick={() => saveSession(undefined)}
+        >
+          Finish and return to reading
+        </a>
       )}
 
       {queue.length === 0 && answered.length > 0 && (
         <>
-          {!questionId && reviews && (
+          {!questionId && reviews && selection !== 'range' && (
             <div className="grid gap-2">
               <p id={dueStatusId} aria-live="polite">
                 {getReviewStatus(dueQuestions.length, nextReview)}
@@ -416,6 +673,8 @@ export function StudyRecallSession({
                   }
                 >
                   <option value="all">All answered questions</option>
+
+                  <option value="range">Page range</option>
 
                   <option value="surah">By Surah</option>
 
@@ -461,28 +720,58 @@ export function StudyRecallSession({
             </div>
           )}
 
+          {selection === 'range' && (
+            <RangeSetup
+              initial={initialRange}
+              questions={answered}
+              reading={reading}
+              onStart={startRange}
+            />
+          )}
+        </>
+      )}
+
+      {queue.length === 0 && answered.length > 0 && selection !== 'range' && (
+        <>
           <p role="status">{availability}</p>
+
+          {eligibleWords.length > 0 && (
+            <fieldset className="m-0 grid gap-2 border-0 p-0">
+              <legend className="font-semibold">Recall method</legend>
+
+              {recallMethods.map((option) => (
+                <label
+                  key={option}
+                  className="flex min-h-11 items-center gap-3"
+                >
+                  <input
+                    type="radio"
+                    name="method"
+                    className="size-5 accent-ui-primary focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ui-focus"
+                    checked={method === option}
+                    onChange={() => setMethod(option)}
+                  />
+
+                  {option === 'explanation' ? 'Explanation' : 'Missing word'}
+                </label>
+              ))}
+            </fieldset>
+          )}
 
           <div className="flex flex-wrap gap-2">
             <Button
               icon="play"
               size="compact"
               disabled={eligible.length === 0}
-              onClick={() => startManualRecall('explanation', eligible)}
+              onClick={() =>
+                startManualRecall(
+                  practiceMethod,
+                  practiceMethod === 'missing-word' ? eligibleWords : eligible,
+                )
+              }
             >
               Start recall
             </Button>
-
-            {eligibleWords.length > 0 && (
-              <Button
-                icon="play"
-                size="compact"
-                variant="ghost"
-                onClick={() => startManualRecall('missing-word', eligibleWords)}
-              >
-                Start missing-word recall
-              </Button>
-            )}
 
             {selection !== 'all' && (
               <Button

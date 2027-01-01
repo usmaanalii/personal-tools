@@ -128,6 +128,13 @@ owners:
       transition: apps/prototype/src/features/design-history/design-review-store.ts
       removeWhen: The store has migrated or retired.
       tables: [public.design_history__decisions]
+  hifdh_companion:
+    kind: active
+    source: apps/prototype/hifdh-companion
+    purpose: Compare private recitations and configure per-surah page flags.
+    tables:
+      - public.prototype_hifdh_companion__sessions
+      - public.prototype_hifdh_companion__thresholds
   hifz:
     kind: active
     source: apps/prototype/hifz-revision-planner

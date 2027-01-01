@@ -123,6 +123,7 @@ function preparePractice(stream: MediaStream) {
 
 export function Practice({
   children,
+  confirmation,
   autoStart,
   label,
   engine,
@@ -132,6 +133,7 @@ export function Practice({
 }: Passage & {
   readonly label: string
   readonly children?: ReactNode
+  readonly confirmation?: ReactNode
   readonly autoStart?: boolean
   readonly engine?: Tilawa | undefined
   readonly microphone?: RefObject<MediaStream | null>
@@ -262,6 +264,8 @@ export function Practice({
         <DialogTitle className="m-0 font-ui-heading text-2xl">
           {chapters[Number(chapter) - 1]} · Aayah {number}
         </DialogTitle>
+
+        {confirmation}
 
         {unavailable && (
           <p role="alert">

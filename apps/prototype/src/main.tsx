@@ -3,6 +3,7 @@ import { createPrototypeRoot } from './app/tool-recovery'
 import App, { getPrototypeRoute } from './app/app'
 import { takeAuthCallback } from '@scratch-pages/auth'
 import { getSupabaseConfig } from './app/supabase-config'
+import { getPrototypeTool } from './app/prototype-home'
 import {
   getSignInHref,
   getSignInReturn,
@@ -15,6 +16,33 @@ const rootElement = document.getElementById('root')
 if (!rootElement) throw new Error('The app root element was not found.')
 
 const root = createPrototypeRoot(rootElement)
+
+window.navigation?.addEventListener('navigate', (event) => {
+  const { destination, signal } = event
+
+  if (
+    destination.sameDocument ||
+    !destination.url ||
+    event.downloadRequest !== null
+  )
+    return
+
+  const url = new URL(destination.url)
+
+  if (url.origin !== window.location.origin || !getPrototypeTool(url.pathname))
+    return
+
+  // A 204 can leave the outgoing document in place without an abort event.
+  const restorePage = () => {
+    window.clearTimeout(timeout)
+    rootElement.inert = false
+  }
+
+  const timeout = window.setTimeout(restorePage, 15_000)
+  rootElement.inert = true
+  signal.addEventListener('abort', restorePage, { once: true })
+  window.addEventListener('pageshow', restorePage, { once: true, signal })
+})
 
 const route = getPrototypeRoute()
 const incoming =

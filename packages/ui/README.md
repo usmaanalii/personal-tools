@@ -17,6 +17,8 @@ pnpm test:catalogue
 
 Install Chromium before testing with `pnpm --filter prototype exec playwright install --with-deps chromium`. The dev catalogue runs on port 6006. Browser checks serve the standalone build on 5174. Rebuild after changes and after a combined Pages build.
 
+Before running `pnpm test:catalogue`, rebuild standalone Storybook with `STORYBOOK_DESIGN_HISTORY_PREVIEW` unset. Private Design History previews omit the decision controls that the catalogue checks expect.
+
 **Prototypes** links to the public tools in standalone mode and sibling routes in the embedded build. **Themes** groups foundations and components. The Docs addon builds prop references from `autodocs` stories. Keep fixtures free of credentials. For [MushafPage](../../docs/prototype/mushaf.md#compose-a-mushaf-page), standalone Storybook serves its own QUL pairs and the embedded catalogue shares Prototype's assets.
 
 The catalogue suite discovers every story from the standalone build's `index.json` and runs axe's automated WCAG 2.2 A and AA checks in Chromium. The semantic-theme comparison uses the `axe-best-practices` tag to add axe's best-practice checks to that scan. New stories are picked up on the next build. Each scan runs after Storybook finishes rendering and any `play` function completes. Use a story or a `play` function to expose additional states such as an open dialog. MDX documentation pages are outside this sweep. Keep targeted application checks for full-page and interaction coverage, and review keyboard and screen-reader behaviour manually.

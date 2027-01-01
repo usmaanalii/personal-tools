@@ -57,6 +57,12 @@ const investigations = [
       'Look up an Arabic word and compare grammar, dictionaries, translations and tafsir.',
   },
   {
+    path: 'recitation-trial/',
+    logo: 'trial',
+    title: 'Recitation Trial',
+    description: 'Try offline passage suggestions on one Voice Memo.',
+  },
+  {
     path: 'tilawa-lab/',
     logo: 'tilawa',
     title: 'Tilawa Lab',
@@ -137,7 +143,7 @@ export function PrototypeHome() {
           </h1>
         </PrototypeTitleRow>
 
-        <p className="mt-4 mb-6 max-w-[32rem] text-base leading-relaxed text-ui-muted">
+        <p className="mt-4 mb-6 max-w-[32rem] text-base leading-relaxed text-balance text-ui-muted">
           A small collection of ideas and experiments. Choose a page to explore.
         </p>
 

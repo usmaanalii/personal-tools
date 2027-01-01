@@ -19,6 +19,8 @@ A reader sees the passage. A lifter sees the current exercise and today's sets. 
 
 For a new tool or redesign, [choose an independent design, selected principles or a direct match](../../docs/design/review.md#choose-the-direction). An existing tool keeps its approved identity through every state. The tokens above describe the [shared light theme](../../packages/design-tokens/src/styles.css). They are a starting point when no local direction exists.
 
+Before a tool opens, use the [shared opening screen](README.md#opening-a-tool). Centre the Prototypes mark above a short moving line. Show **Opening…** in place of motion for reduced motion and forced colours. Once the tool appears, keep its content in place while individual sections load.
+
 **Key characteristics**
 
 - Recognisable content at first glance.
@@ -57,6 +59,7 @@ Shared fields and buttons use the small radius. Larger grouped surfaces use the 
 Use the [shared controls](../../packages/ui/README.md#compose-controls) for common behaviour. Keep these choices consistent within the host theme.
 
 - **Actions.** Reserve the filled button for the next decision. Use outline for an alternative and ghost for a quiet action. Use a link for navigation and a disclosure for more of the same content. The [quiet toolbar](../../packages/ui/src/design-history/quiet-toolbar/decision.md) shows when a label earns its space.
+  Avoid clusters of chunky, bold, boxed buttons. Use lightweight selectors, understated secondary actions and compact typography. Preserve generous touch targets without giving every control a large visual footprint. Review the combined appearance of controls in every state.
 - **Fields.** Match the shared 2.75rem field height and 0.75rem horizontal inset. Keep a visible label, a clear focus outline and the error beside the field. Style the file trigger to fit the tool and retain the native picker.
 - **States.** Darken the primary action on hover. Keep the focus outline visible and distinguish pressed, busy and disabled states. The shared colour transition takes 150ms and drops to zero for reduced motion. Reserve the incoming content's space during a wait.
 
@@ -65,6 +68,7 @@ Use the [shared controls](../../packages/ui/README.md#compose-controls) for comm
 ### Do
 
 - **Do** put a 20px search icon in a 44px target beside its field and give it an accessible name.
+- **Do** review controls together in every state, keeping selectors light, secondary actions understated, labels compact and touch targets at least 44px.
 - **Do** show the matching words with enough surrounding text to recognise the result.
 - **Do** keep choices people compare one tap away. Label the route to infrequent options.
 - **Do** check the [screen review](../../docs/design/review.md#review-the-screen) with real content and a return journey.
@@ -72,6 +76,7 @@ Use the [shared controls](../../packages/ui/README.md#compose-controls) for comm
 ### Don't
 
 - **Don't** give every secondary action a full-width filled button or hide the main action in More.
+- **Don't** cluster chunky, bold, boxed buttons or give a selected option as much visual weight as the primary action.
 - **Don't** make a person decode a record number, raw payload or unexplained stage code.
 - **Don't** let a status message move a drag handle, cover the selected word or replace the whole task.
 - **Don't** reuse another tool's colours simply because its components are shared.

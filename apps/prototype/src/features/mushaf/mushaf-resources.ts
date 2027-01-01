@@ -12,8 +12,26 @@ type Entry = {
 }
 
 const maxCachedPages = 5
+export const pageTimeoutMs = 10_000
 const staticPages = new WeakMap<FontFaceSet, Map<string, Entry>>()
 const pendingReads = new WeakMap<FontFaceSet, Map<string, Entry>>()
+
+function loadPageWithTimeout(
+  source: MushafSource,
+  number: number,
+  signal: AbortSignal,
+  reload: boolean,
+) {
+  const request = source.load(number, signal, reload)
+
+  return new Promise<MushafPageAssets>((resolve, reject) => {
+    const timer = window.setTimeout(() => {
+      reject(new DOMException('Mushaf page timed out', 'TimeoutError'))
+    }, pageTimeoutMs)
+
+    void request.finally(() => window.clearTimeout(timer)).then(resolve, reject)
+  })
+}
 
 function trimCache(cache: Map<string, Entry>) {
   for (const [key, entry] of cache) {
@@ -22,6 +40,20 @@ function trimCache(cache: Map<string, Entry>) {
 
     cache.delete(key)
     entry.abort.abort()
+  }
+}
+
+export function preloadAdjacentPages(number: number, source: MushafSource) {
+  if (source.reuse !== 'static') return
+
+  for (const adjacent of [number + 1, number - 1]) {
+    if (adjacent < 1 || adjacent > source.pageCount) continue
+
+    const lease = acquirePage(adjacent, source, false)
+
+    // Keep the cached request without registering an offscreen font.
+    lease.release()
+    void lease.ready.catch(() => {})
   }
 }
 
@@ -45,7 +77,7 @@ export function acquirePage(
     abort,
     users: 0,
     request: Promise.resolve()
-      .then(() => source.load(number, abort.signal, reload))
+      .then(() => loadPageWithTimeout(source, number, abort.signal, reload))
       .then((page) => {
         if (source.reuse === 'in-flight') remove()
         return page

@@ -27,6 +27,7 @@ import { getPassagePages } from '@prototype/src/features/study/study-mushaf-loca
 import type { StudyPassage } from '@prototype/src/features/study/study-passages'
 import { StudySimilarPassages } from '../study-similar-passages'
 import { WordActions } from './word-actions'
+import type { Rate } from './protected-page'
 import { PrototypePageMenu } from '@prototype/src/app/prototype-layout'
 import { PrototypeLogo } from '@prototype/src/app/prototype-logo'
 import { ReadingPage } from '@prototype/src/features/mushaf/reading-page'
@@ -49,8 +50,10 @@ export function StudyPage({
   readonly capturing?: boolean
   readonly questions?: readonly StudyQuestion[] | undefined
   readonly tools?: {
+    readonly flagCount?: number | undefined
     readonly menu: RefObject<HTMLDivElement | null>
     readonly recordMistake: (word: MushafWordActivation) => void
+    readonly onRate: Rate
     readonly onToolChange: (tool: StudyTool | undefined) => void
   }
   readonly onPageChange: (number: number) => void
@@ -105,6 +108,8 @@ export function StudyPage({
           word={word}
           questions={questions}
           recordMistake={tools?.recordMistake}
+          reading={page.reading}
+          onRate={tools?.onRate}
           source={source}
           onAsk={page.onWordActivate}
           onClose={() => {
@@ -268,6 +273,16 @@ export function StudyPage({
                           <Icon name="history" />
                           Recall
                         </a>
+
+                        {tools.flagCount !== undefined && (
+                          <a
+                            className="flex min-h-11 items-center gap-2"
+                            href={`${studyPath}?view=flags&page=${number}`}
+                          >
+                            <Icon name="bookmark" />
+                            Saved flags ({tools.flagCount})
+                          </a>
+                        )}
 
                         <DialogClose asChild>
                           <Button

@@ -14,6 +14,7 @@ import {
   buildFontResponse,
 } from '../src/features/mushaf/mushaf.test-data'
 import { server } from '../src/test-server'
+import { questionSchema } from '../src/features/study/study-question-client'
 import {
   accountId,
   questions,
@@ -36,8 +37,22 @@ async function previewSequence(steps = entry.data.steps, destination = maryam) {
   server.use(
     http.get(questions, () => HttpResponse.json([])),
     http.post(questions, async ({ request }) => {
-      const saved = await request.json()
-      server.use(http.get(questions, () => HttpResponse.json([saved])))
+      const saved = questionSchema.parse(await request.json())
+
+      server.use(
+        http.get(questions, () => HttpResponse.json([saved])),
+        http.patch(questions, async ({ request }) => {
+          const changes = await request.json()
+
+          if (new URL(request.url).searchParams.get('id') !== `eq.${saved.id}`)
+            return new HttpResponse(null, { status: 400 })
+
+          if (!changes || typeof changes !== 'object')
+            return new HttpResponse(null, { status: 400 })
+
+          return HttpResponse.json([{ ...saved, ...changes }])
+        }),
+      )
 
       return new HttpResponse(null, { status: 201 })
     }),
@@ -129,6 +144,8 @@ it('keeps the next opening covered when a comparison reaches its page from 7:161
   await openStudyTool(user, 'Compare and recall')
   await user.click(await screen.findByRole('button', { name: 'Recall 7:161' }))
   const panel = within(await screen.findByRole('dialog'))
+  await panel.findByRole('region', { name: 'Page 171' })
+
   await user.click(panel.getByRole('button', { name: '2:58' }))
   const page = await panel.findByRole('region', { name: 'Page 9' })
 
@@ -250,8 +267,7 @@ it('withholds recall when the printed page has a different opening from the save
   expect(screen.queryByRole('region', { name: 'Page 310' })).toBeNull()
 })
 
-it('covers both openings on direct load, uncovers one at a time, retries and returns focus after one rating', async () => {
-  onTestFinished(() => localStorage.clear())
+async function openSavedSequencePage() {
   mockPageFontAndGetRegistry()
   await saveSequence()
   server.use(
@@ -261,9 +277,45 @@ it('covers both openings on direct load, uncovers one at a time, retries and ret
     http.get(getQulAssetUrl('p310.woff2'), buildFontResponse),
   )
 
-  const { user } = renderQuranQuestionsRecallPage(
-    '/quran-questions-recall/?page=310',
+  return renderQuranQuestionsRecallPage('/quran-questions-recall/?page=310')
+}
+
+it('keeps the three words of a protected opening covered in the Page notes excerpt', async () => {
+  const { user } = await openSavedSequencePage()
+  await screen.findByRole('region', { name: 'Page 310' })
+
+  await openStudyTool(user, 'Page notes')
+
+  const notes = await screen.findByRole('region', { name: 'Page notes' })
+
+  expect(
+    within(notes).getByRole('link', { name: entry.question }),
+  ).toBeVisible()
+  expect(notes).toHaveTextContent('وَمَا بَيۡنَهُمَا')
+  expect(notes).not.toHaveTextContent(/رَّبُّ|ٱلسَّمَٰوَٰتِ|وَٱلۡأَرۡضِ/u)
+  expect(within(notes).getAllByText('Missing word')).toHaveLength(3)
+})
+
+it('restores focus to a protected page note after marking the question as a favourite', async () => {
+  const { user } = await openSavedSequencePage()
+  await screen.findByRole('region', { name: 'Page 310' })
+  await openStudyTool(user, 'Page notes')
+  await user.click(await screen.findByRole('link', { name: entry.question }))
+
+  await user.click(
+    screen.getByRole('button', { name: 'Favourite', pressed: false }),
   )
+  await screen.findByRole('button', { name: 'Favourite', pressed: true })
+  await user.click(screen.getByRole('button', { name: 'Close question' }))
+
+  expect(
+    await screen.findByRole('link', { name: entry.question }),
+  ).toHaveFocus()
+})
+
+it('covers both openings on direct load, uncovers one at a time, retries and returns focus after one rating', async () => {
+  onTestFinished(() => localStorage.clear())
+  const { user } = await openSavedSequencePage()
 
   const printed = await screen.findByRole('region', { name: 'Page 310' })
 
@@ -388,7 +440,7 @@ it('shows a verification error for a truncated destination', async () => {
   await previewSequence(steps, incomplete)
 
   expect(await screen.findByRole('alert')).toHaveTextContent(
-    'Could not check the sequence.',
+    'Couldn’t check the passage. Select Preview answer to retry.',
   )
 })
 

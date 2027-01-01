@@ -13,6 +13,7 @@ import {
 } from '@prototype/src/features/study/study-passages'
 import { findRelatedQuestions } from '../study-search'
 import type { EditorLocation } from './location-picker'
+import { saveImportedQuestion } from '../import-attempt'
 
 export type DraftComparison = {
   readonly content: QuestionContent
@@ -72,7 +73,10 @@ export function useQuestionDraft({
   const locationPageInput = useRef<HTMLInputElement>(null)
   const addLocationButton = useRef<HTMLButtonElement>(null)
   const [saving, setSaving] = useState(false)
-  const [saveFailed, setSaveFailed] = useState(false)
+  const [saveFailure, setSaveFailure] = useState<{
+    readonly diagnostic?: Awaited<ReturnType<typeof saveImportedQuestion>>
+  }>()
+  const saveFailed = Boolean(saveFailure)
   const comparisonHeading = useRef<HTMLHeadingElement>(null)
   const comparisonTrigger = useRef<HTMLElement>(null)
   const comparisonOpen = Boolean(comparison)
@@ -95,7 +99,7 @@ export function useQuestionDraft({
     } = {},
   ) {
     onStartDraft()
-    setSaveFailed(false)
+    setSaveFailure(undefined)
     setDraft({
       id: crypto.randomUUID(),
       trigger,
@@ -201,7 +205,7 @@ export function useQuestionDraft({
       matches,
       lookupFailed: !rows,
     })
-    setSaveFailed(false)
+    setSaveFailure(undefined)
 
     return 'review' as const
   }
@@ -221,24 +225,31 @@ export function useQuestionDraft({
       ...(content.passages ?? []),
     ]
     setSaving(true)
-    setSaveFailed(false)
+    setSaveFailure(undefined)
 
     try {
-      await client.save(
-        {
-          id: importId ?? draft.id,
-          ...content,
-          ...(parentId && { parent_id: parentId }),
-          ...(passages.length > 0 && { passages }),
-          page: draft.origin?.page ?? null,
-          edition: draft.origin?.edition ?? null,
-          surah: surah ?? null,
-          aayah: aayah ?? null,
-          word: wholeAayah ? null : (draft.word?.ref ?? null),
-        },
-        signal,
-      )
+      const question = {
+        id: importId ?? draft.id,
+        ...content,
+        ...(parentId && { parent_id: parentId }),
+        ...(passages.length > 0 && { passages }),
+        page: draft.origin?.page ?? null,
+        edition: draft.origin?.edition ?? null,
+        surah: surah ?? null,
+        aayah: aayah ?? null,
+        word: wholeAayah ? null : (draft.word?.ref ?? null),
+      }
+
+      const diagnostic = importId
+        ? await saveImportedQuestion(client, question, signal)
+        : await client.save(question, signal)
+
       if (signal.aborted) return
+      if (diagnostic) {
+        setSaveFailure({ diagnostic })
+        return
+      }
+
       await reload()
       if (signal.aborted) return
 
@@ -256,7 +267,7 @@ export function useQuestionDraft({
       if (signal.aborted) return
 
       if (error instanceof StudySessionExpiredError) onExpired()
-      else setSaveFailed(true)
+      else setSaveFailure({})
     } finally {
       if (!signal.aborted) setSaving(false)
     }
@@ -303,7 +314,7 @@ export function useQuestionDraft({
 
   function returnToDraft() {
     setComparison(undefined)
-    setSaveFailed(false)
+    setSaveFailure(undefined)
 
     requestAnimationFrame(() => {
       if (document.activeElement === document.body)
@@ -368,7 +379,8 @@ export function useQuestionDraft({
       draft,
       saving,
       saveFailed,
-      clearSaveError: () => setSaveFailed(false),
+      saveDiagnostic: comparison ? undefined : saveFailure?.diagnostic,
+      clearSaveError: () => setSaveFailure(undefined),
       reviewQuestion,
       closeDraft,
       addingLocation,
@@ -383,6 +395,7 @@ export function useQuestionDraft({
       comparisonHeading,
       saving,
       saveFailed,
+      saveDiagnostic: saveFailure?.diagnostic,
       openMatch,
       saveComparedQuestion,
       returnToDraft,

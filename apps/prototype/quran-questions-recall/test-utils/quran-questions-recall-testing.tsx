@@ -19,6 +19,15 @@ export async function openStudyTool(
   await user.click(screen.getByRole('button', { name }))
 }
 
+export async function openQuestionTools(
+  user: ReturnType<typeof userEvent.setup>,
+  view: Pick<typeof screen, 'findByRole'> = screen,
+) {
+  await user.click(
+    await view.findByRole('button', { name: 'Study tools', expanded: false }),
+  )
+}
+
 export function deferChapterRequest() {
   const pending = Promise.withResolvers<Response>()
   onTestFinished(() => pending.resolve(HttpResponse.error()))
@@ -36,6 +45,7 @@ export function deferChapterRequest() {
 export function renderQuranQuestionsRecallPage(
   url: string,
   edition?: import('../../src/features/mushaf/mushaf-source').MushafSource['edition'],
+  learnerId = accountId,
 ) {
   vi.stubEnv('VITE_SUPABASE_URL', backend)
   vi.stubEnv('VITE_SUPABASE_PUBLISHABLE_KEY', 'public-key')
@@ -60,7 +70,7 @@ export function renderQuranQuestionsRecallPage(
           observeSession(listener) {
             listener({
               status: 'authenticated',
-              identity: { id: accountId, label: 'Learner' },
+              identity: { id: learnerId, label: 'Learner' },
             })
 
             return () => {}

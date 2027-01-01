@@ -15,7 +15,6 @@ export function WordSourcesHeader({
     <header className="mb-4">
       <PrototypeTitleRow
         {...menu}
-        showLibrary={false}
         links={
           <>
             {children}

@@ -13,10 +13,42 @@ import {
 } from '../test-utils/vocabulary-reader'
 import { mockVocabularyPage } from '../test-utils/vocabulary-learning'
 import userEvent from '@testing-library/user-event'
-import { http } from 'msw'
-import { server } from '../../src/test-server'
+import { http, HttpResponse } from 'msw'
+import { chapterCatalogueEndpoint, server } from '../../src/test-server'
 
 afterEach(() => window.history.replaceState({}, '', '/'))
+
+test('offers chapter diagnostics in the Search Quran tab of Find', async () => {
+  const user = userEvent.setup()
+  mockNativeDialog()
+  mockPageFontAndGetRegistry()
+  onTestFinished(() => {
+    vi.unstubAllGlobals()
+    Reflect.deleteProperty(document, 'fonts')
+  })
+
+  server.use(
+    http.get(getQulAssetUrl('p1.json'), buildQulPageResponse),
+    http.get(chapterCatalogueEndpoint, () => HttpResponse.error()),
+  )
+
+  window.history.replaceState(
+    {},
+    '',
+    `${import.meta.env.BASE_URL}quran-vocabulary-tracker/?page=1`,
+  )
+
+  render(<App />)
+  await user.click(await screen.findByRole('button', { name: 'Show controls' }))
+  await user.click(screen.getByRole('button', { name: 'Find' }))
+  await user.click(
+    await screen.findByRole('button', { name: 'Search Quran tab' }),
+  )
+
+  expect(
+    await screen.findByRole('button', { name: 'Copy diagnostics' }),
+  ).toBeVisible()
+})
 
 test('shows Find as a dialog trigger in the reader controls', async () => {
   mockVocabularyPage({ meanings: {} })

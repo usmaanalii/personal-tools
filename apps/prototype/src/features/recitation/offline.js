@@ -38,7 +38,10 @@ self.addEventListener('activate', (event) => {
             .map((key) => caches.delete(key)),
         ),
       )
-      .then(() => self.clients.claim()),
+      .then(() => {
+        // The trial can keep playing the open memo. Take control on the next navigation.
+        if (self.route !== 'recitation-trial') return self.clients.claim()
+      }),
   )
 })
 

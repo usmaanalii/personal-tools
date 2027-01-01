@@ -1,5 +1,5 @@
 import { Button } from '@scratch-pages/ui'
-import { StudyImportForm } from '../study-import-form'
+import { ImportReport, StudyImportForm } from '../study-import-form'
 import { StudyQuestionForm } from '../study-question-form'
 import type { useQuestionDraft } from './use-question-draft'
 
@@ -31,6 +31,7 @@ export function DraftForm({
       <StudyImportForm
         busy={saving}
         saveFailed={saveFailed}
+        saveDiagnostic={form.saveDiagnostic}
         onPrepare={form.clearSaveError}
         onSave={(content, id) => reviewQuestion(content, false, id)}
         onCancel={closeDraft}
@@ -156,6 +157,8 @@ export function QuestionComparison({
           Return to draft
         </Button>
       </div>
+
+      <ImportReport diagnostic={review.saveDiagnostic} />
     </section>
   )
 }

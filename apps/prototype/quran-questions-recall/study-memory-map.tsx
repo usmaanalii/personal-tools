@@ -133,11 +133,12 @@ export function StudyMemoryMap({
   const rangeDescription = error === 'range' ? 'map-error' : undefined
   const surahs = sections?.map(({ passage }) => chapterNames[passage.surah - 1])
 
-  return (
+  const summaryClass =
+    'min-h-11 cursor-pointer py-2 font-serif text-lg font-semibold text-ui-primary focus-visible:outline-2 focus-visible:outline-ui-focus'
+
+  const map = (
     <details className="min-w-0 wrap-anywhere">
-      <summary className="min-h-11 cursor-pointer py-2 font-ui-heading text-lg font-semibold text-ui-primary focus-visible:outline-2 focus-visible:outline-ui-focus">
-        Memorisation map
-      </summary>
+      <summary className={summaryClass}>Memorisation map</summary>
 
       {sections === null ? (
         <p role="alert">Could not read this map in this browser.</p>
@@ -261,16 +262,26 @@ export function StudyMemoryMap({
           )}
         </>
       )}
+    </details>
+  )
+
+  return (
+    <>
+      {map}
 
       {question.answer?.trim() && !adding && (
-        <StudyTransitions
-          accountId={accountId}
-          questionId={question.id}
-          adding={editor === 'transition'}
-          onToggle={() => setEditor(editor ? undefined : 'transition')}
-        />
+        <details className="min-w-0 wrap-anywhere">
+          <summary className={summaryClass}>Practise transitions</summary>
+
+          <StudyTransitions
+            accountId={accountId}
+            questionId={question.id}
+            adding={editor === 'transition'}
+            onToggle={() => setEditor(editor ? undefined : 'transition')}
+          />
+        </details>
       )}
-    </details>
+    </>
   )
 }
 

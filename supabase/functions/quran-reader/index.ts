@@ -21,6 +21,7 @@ const credentials = resolveQuranCredentials({
 
 const handler = createQuranHandler({
   ...credentials,
+  deploymentId: Deno.env.get('DENO_DEPLOYMENT_ID'),
   origins: resolveQuranOrigins(Deno.env.get('QF_ALLOWED_ORIGINS')),
   readMorphology: createBundledMorphologyReader(Deno.readFile),
   lane,

@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { delay, http, HttpResponse } from 'msw'
 import { server } from '../../tests/server'
 import { createQuranHandler } from '../handler'
@@ -55,7 +55,10 @@ describe('Quran content proxy', () => {
     expect(tokenCount()).toBe(1)
   })
 
-  it('reuses a refreshed token when a delayed request rejects the old token', async () => {
+  it('returns both catalogues without logging a failure after one token refresh', async () => {
+    const log = vi.spyOn(console, 'error')
+    onTestFinished(() => log.mockRestore())
+
     const delayedRequestStarted = Promise.withResolvers<void>()
     const releaseDelayedRequest = Promise.withResolvers<void>()
     const chapterContent = buildChapterContent(2)
@@ -102,6 +105,7 @@ describe('Quran content proxy', () => {
     expect(await recovered.json()).toMatchObject({ items: [{ id: 2 }] })
     expect(staleRequests).toBe(2)
     expect(issuedTokens).toBe(2)
+    expect(log).not.toHaveBeenCalled()
   })
 
   it('renews the token when less than 30 seconds remain', async () => {

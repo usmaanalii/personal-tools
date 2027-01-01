@@ -1,5 +1,3 @@
-import { createEditionSource } from '../src/features/mushaf/edition-source'
-import { getChapters } from '../src/features/quran/quran-api'
 import type {
   Comparison,
   Explanation,
@@ -8,7 +6,21 @@ import {
   getAayahReference,
   getPassagePages,
 } from '../src/features/study/study-mushaf-location'
-import { confirmPassages } from '../src/features/study/study-passages'
+import {
+  confirmPassages,
+  parseStudyPassage,
+} from '../src/features/study/study-passages'
+import { aayahCounts } from '../src/features/mushaf/aayah-counts'
+import { CaptureInputError, type ImportAttempt } from './import-attempt'
+
+export function parseImportReference(reference: string, field: string) {
+  const passage = parseStudyPassage(reference)
+
+  if (!passage || passage.end > (aayahCounts[passage.surah - 1] ?? 0))
+    throw new CaptureInputError(`${field} · Enter a valid aayah such as 17:68.`)
+
+  return passage
+}
 
 export function normalizeExcerpt(text: string) {
   return text
@@ -18,16 +30,40 @@ export function normalizeExcerpt(text: string) {
     .trim()
 }
 
-async function loadPassage(
+export async function confirmImportPassage(
   reference: string,
-  source: ReturnType<typeof createEditionSource>,
-  catalogue: ReturnType<typeof getChapters>,
+  attempt: ImportAttempt,
+  catalogue: ReturnType<ImportAttempt['loadChapters']>,
   signal: AbortSignal,
 ) {
-  const [passage] = await confirmPassages(reference, signal, catalogue)
+  return confirmPassages(reference, signal, catalogue).catch(
+    (error: unknown) => {
+      if (error instanceof RangeError && error.cause === 'missing-chapter')
+        attempt.fail('references', error, 'missing-chapter')
+
+      throw error
+    },
+  )
+}
+
+async function loadPassage(
+  reference: string,
+  attempt: ImportAttempt,
+  catalogue: ReturnType<ImportAttempt['loadChapters']>,
+  signal: AbortSignal,
+) {
+  const { source } = attempt
+  const [passage] = await confirmImportPassage(
+    reference,
+    attempt,
+    catalogue,
+    signal,
+  )
+
   if (!passage) throw new Error('Missing passage.')
 
-  const pages = await getPassagePages(source, passage, signal)
+  const range = getPassagePages(source, passage, signal)
+  const pages = await attempt.resolveRange(range)
   const words = (
     await Promise.all(
       pages.map(async (page) => {
@@ -45,21 +81,32 @@ async function loadPassage(
   if (
     !words.length ||
     words.some(({ ref }, index) => ref !== `${reference}:${index + 1}`)
-  )
-    throw new Error('Incomplete aayah.')
+  ) {
+    const error = new Error('Incomplete aayah.')
+    attempt.fail(
+      'references',
+      error,
+      words.length ? 'discontinuous-references' : 'missing-group',
+    )
+
+    throw error
+  }
 
   return { passage, words }
 }
 
 type Passage = Awaited<ReturnType<typeof loadPassage>>
 
-export function getExcerptSpans(words: Passage['words'], text: string) {
+export function getExcerptSpans(
+  words: Passage['words'],
+  text: string,
+  matches = (term: string, source: string) => term === normalizeExcerpt(source),
+) {
   const terms = normalizeExcerpt(text).split(/\s+/u)
 
   return words.flatMap((_, offset) =>
     terms.every(
-      (term, i) =>
-        term && term === normalizeExcerpt(words[offset + i]?.text ?? ''),
+      (term, i) => term && matches(term, words[offset + i]?.text ?? ''),
     )
       ? [words.slice(offset, offset + terms.length)]
       : [],
@@ -75,17 +122,23 @@ export function matchExcerpt(
   const spans = getExcerptSpans(words, excerpt ?? other ?? '')
 
   if (excerpt === null && spans.length)
-    throw new Error(`${field} · The excerpt occurs here. Check both aayahs.`)
+    throw new CaptureInputError(
+      `${field} · The excerpt occurs here. Check both aayahs.`,
+    )
 
   if (excerpt === null) return null
 
   if (spans.length > 1)
-    throw new Error(`${field} · Use a wider excerpt to identify one match.`)
+    throw new CaptureInputError(
+      `${field} · Use a wider excerpt to identify one match.`,
+    )
 
   const [span] = spans
 
   if (!span)
-    throw new Error(`${field} · Use consecutive whole words from this aayah.`)
+    throw new CaptureInputError(
+      `${field} · Use consecutive whole words from this aayah.`,
+    )
 
   return describeSpan(span)
 }
@@ -106,25 +159,27 @@ export function describeSpan(span: Passage['words']) {
 
 export async function verifyExplanation(
   { data }: Explanation,
-  edition: Parameters<typeof createEditionSource>[0],
+  attempt: ImportAttempt,
   signal: AbortSignal,
 ) {
+  parseImportReference(data.ref, 'data.ref')
+
   const { passage, words } = await loadPassage(
     data.ref,
-    createEditionSource(edition),
-    getChapters(signal),
+    attempt,
+    attempt.loadChapters(signal),
     signal,
   )
   const spans = getExcerptSpans(words, data.phrase).map(describeSpan)
   const [first] = spans
 
   if (!first)
-    throw new Error(
+    throw new CaptureInputError(
       'data.phrase · Use consecutive whole words from this aayah.',
     )
 
   const location = {
-    edition,
+    edition: attempt.source.edition,
     page: first.page,
     occurrence:
       spans.length === 1 ? Number(first.start.split(':')[2]) : undefined,
@@ -135,27 +190,18 @@ export async function verifyExplanation(
 
 export async function verifyComparison(
   { data }: Comparison,
-  edition: Parameters<typeof createEditionSource>[0],
+  attempt: ImportAttempt,
   signal: AbortSignal,
 ) {
-  const source = createEditionSource(edition)
-  const catalogue = getChapters(signal)
+  parseImportReference(data.left, 'data.left')
+  parseImportReference(data.right, 'data.right')
 
-  async function resolve(side: 'left' | 'right') {
-    try {
-      return await loadPassage(data[side], source, catalogue, signal)
-    } catch (error) {
-      signal.throwIfAborted()
-      const reason =
-        error instanceof RangeError
-          ? error.message
-          : `Could not load ${data[side]}. Try again.`
+  const catalogue = attempt.loadChapters(signal)
 
-      throw new Error(`data.${side} · ${reason}`)
-    }
-  }
-
-  const [left, right] = await Promise.all([resolve('left'), resolve('right')])
+  const [left, right] = await Promise.all([
+    loadPassage(data.left, attempt, catalogue, signal),
+    loadPassage(data.right, attempt, catalogue, signal),
+  ])
   const matches = data.differences.map((pair, index) => ({
     left: matchExcerpt(
       left,
@@ -179,7 +225,7 @@ export async function verifyComparison(
     return {
       ...passage,
       location: {
-        edition,
+        edition: attempt.source.edition,
         page: match.page,
         occurrence: Number(match.start.split(':')[2]),
       },

@@ -1,26 +1,34 @@
 import { PassageLink } from '../reference-button'
 import type { StudyQuestion } from '@prototype/src/features/study/study-question-client'
-import { StudyPassageComparison } from '../study-passage-comparison'
-import { StudyMemoryMap } from '../study-memory-map'
 import {
   type StudyPassage,
-  getConfirmedPassages,
   studyPassageKey,
 } from '@prototype/src/features/study/study-passages'
 
 export function QuestionPassages({
-  accountId,
   detail,
   opening,
   openPassage,
 }: {
-  readonly accountId: string
   readonly detail: StudyQuestion
   readonly opening: boolean
   readonly openPassage: (passage: StudyPassage) => void
 }) {
+  const primary =
+    detail.surah && detail.aayah ? `${detail.surah}:${detail.aayah}` : undefined
+  const hasPrimaryLink = detail.passages?.some(
+    ({ surah, start, end }) =>
+      surah === detail.surah && start === detail.aayah && end === start,
+  )
+
   return (
-    <>
+    <div className="flex flex-wrap items-center justify-end gap-x-2">
+      {!hasPrimaryLink && (primary || !detail.passages?.length) && (
+        <bdi className="text-sm font-semibold text-ui-primary">
+          {primary ?? 'Unlinked'}
+        </bdi>
+      )}
+
       {Boolean(detail.capture_details?.unlinked_references?.length) && (
         <ul aria-label="Unlinked references" className="grid gap-2">
           {detail.capture_details?.unlinked_references?.map(
@@ -46,7 +54,7 @@ export function QuestionPassages({
         Boolean(detail.passages?.length) && (
           <ul
             aria-label="Confirmed passages"
-            className="m-0 flex list-none flex-wrap gap-x-4 p-0"
+            className="m-0 flex min-w-0 list-none flex-wrap justify-end gap-x-2 p-0"
           >
             {detail.passages?.map((passage) => (
               <li key={studyPassageKey(passage)}>
@@ -60,18 +68,6 @@ export function QuestionPassages({
             ))}
           </ul>
         )}
-
-      <StudyPassageComparison
-        key={`comparison:${detail.id}`}
-        passages={getConfirmedPassages(detail)}
-      />
-
-      <StudyMemoryMap
-        key={`map:${detail.id}`}
-        accountId={accountId}
-        question={detail}
-        onOpen={openPassage}
-      />
-    </>
+    </div>
   )
 }

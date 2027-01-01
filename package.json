@@ -16,6 +16,7 @@
     "test": "pnpm --filter prototype test",
     "test:e2e": "pnpm --filter prototype test:e2e",
     "scan:design": "pnpm --filter prototype scan:design",
+    "scan:design:linux": "bash scripts/prototype-e2e/scan-linux.sh",
     "typecheck": "pnpm --filter prototype typecheck",
     "dev:next": "pnpm --filter next-vercel-supabase-app dev",
     "check:next": "pnpm --filter next-vercel-supabase-app check",

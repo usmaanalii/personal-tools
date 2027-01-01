@@ -9,11 +9,10 @@ import {
   parseStudyPassage,
   type StudyPassage,
 } from '@prototype/src/features/study/study-passages'
-import { normalizePassageText } from '@prototype/src/features/study/study-search-text'
 
 export const suggestionLimit = 5
-const firstSuggestedSurah = 17
-type SearchScope = 'focused' | 'all'
+export const firstSuggestedSurah = 17
+export type SearchScope = 'focused' | 'all'
 
 type Suggestions = {
   readonly passages: Awaited<ReturnType<typeof loadSuggestions>>
@@ -22,17 +21,9 @@ type Suggestions = {
 }
 
 export async function loadSuggestions(query: string) {
-  const { passageIndex } = await import('./study-passage-index')
-  const phrase = normalizePassageText(query === 'ضيزا' ? 'ضيزى' : query)
+  const { getSuggestions } = await import('./study-passage-index')
 
-  return passageIndex.flatMap(({ reference, normalized, arabic }) => {
-    if (!normalized.includes(phrase)) return []
-
-    const passage = parseStudyPassage(reference)
-    if (!passage) throw new Error('Invalid passage reference')
-
-    return [{ passage, arabic, normalized, phrase }]
-  })
+  return getSuggestions(query)
 }
 
 function HighlightedAayah({

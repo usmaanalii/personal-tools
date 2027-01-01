@@ -15,6 +15,7 @@ import { comparisonSchema } from '@prototype/src/features/study/qaf-comparison'
 import { Excerpts } from './reading-comparison'
 import { WordSheet } from './word-sheet'
 import { SimilarWords } from './similar-words'
+import type { Rate } from './protected-page'
 import type { ComparisonSource } from '../study-comparison-text'
 import { getSignInHref } from '@prototype/src/app/account-location'
 import type {
@@ -30,6 +31,8 @@ export function WordActions({
   word,
   source,
   questions,
+  reading,
+  onRate,
   recordMistake,
   onAsk,
   onClose,
@@ -37,6 +40,8 @@ export function WordActions({
   readonly word: MushafWordActivation
   readonly source: ComparisonSource
   readonly questions: readonly StudyQuestion[] | undefined
+  readonly reading: MushafPageProps['reading']
+  readonly onRate: Rate | undefined
   readonly recordMistake: MushafPageProps['onWordActivate']
   readonly onAsk: MushafPageProps['onWordActivate']
   readonly onClose: () => void
@@ -45,7 +50,16 @@ export function WordActions({
   const reference = getAayahReference(word.ref)
 
   if (action === 'find')
-    return <SimilarWords word={word} source={source} onClose={onClose} />
+    return (
+      <SimilarWords
+        word={word}
+        source={source}
+        onClose={onClose}
+        reading={reading}
+        questions={questions}
+        onRate={onRate}
+      />
+    )
 
   if (action === 'more') {
     const items = questions?.filter((question) => {

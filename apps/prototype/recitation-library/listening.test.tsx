@@ -348,6 +348,33 @@ it('moves focus to the aayah input when a surah opens and restores the chosen ro
   expect(screen.getByRole('button', { name: /Al-Baqarah/ })).toHaveFocus()
 })
 
+it('offers selectable diagnostics with unknown status when the network and clipboard are unavailable', async () => {
+  const user = userEvent.setup()
+  const write = vi
+    .spyOn(navigator.clipboard, 'writeText')
+    .mockRejectedValue(new Error('private clipboard error'))
+
+  onTestFinished(() => write.mockRestore())
+
+  server.use(http.get(chapterCatalogueEndpoint, () => HttpResponse.error()))
+
+  renderAtPath(`${path}?ref=2:255`)
+  await user.click(
+    await screen.findByRole('button', { name: 'Copy diagnostics' }),
+  )
+
+  const report = await screen.findByRole('textbox', {
+    name: 'Copy the text below manually.',
+  })
+
+  expect(report).toHaveAttribute('readonly')
+  const summary = write.mock.calls[0]?.[0]
+
+  expect(report).toHaveValue(summary)
+  expect(summary).toContain('Reason no-response\nStatus unknown')
+  expect(summary).not.toMatch(/Request |2:255|private clipboard error/)
+})
+
 it('keeps the page menu available on a catalogue failure and restores the reference on retry', async () => {
   const user = userEvent.setup()
   server.use(

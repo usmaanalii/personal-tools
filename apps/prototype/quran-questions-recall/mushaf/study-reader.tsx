@@ -12,8 +12,17 @@ import type { StudyQuestion } from '@prototype/src/features/study/study-question
 import { getAayahReference } from '@prototype/src/features/study/study-mushaf-location'
 import { ReadingComparison } from './reading-comparison'
 import { ProtectedPage, getProtectedReferences } from './protected-page'
-import { difficultyKey, saveStudyReview } from '../study-review-schedule'
-import type { MushafWordActivation } from '@prototype/src/features/mushaf/mushaf-page'
+import {
+  difficultyKey,
+  getReviewSchedule,
+  tryReadStudyReviews,
+  saveStudyReview,
+  type StudyReview,
+} from '../study-review-schedule'
+import type {
+  MushafPageProps,
+  MushafWordActivation,
+} from '@prototype/src/features/mushaf/mushaf-page'
 import { pageCount } from '@prototype/src/features/mushaf/mushaf-pages'
 import type { useQuestionDraft } from '../questions/use-question-draft'
 import {
@@ -25,7 +34,8 @@ import {
 import type { useStudyMushaf } from './use-study-mushaf'
 
 export function StudyReader({
-  notes,
+  flagCount,
+  renderNotes,
   readingNote,
   reading,
   questions,
@@ -35,7 +45,10 @@ export function StudyReader({
   editor,
 }: {
   readonly accountId: string
-  readonly notes: ReactNode
+  readonly flagCount?: number | undefined
+  readonly renderNotes: (
+    concealedWords: MushafPageProps['concealedWords'],
+  ) => ReactNode
   readonly readingNote: boolean
   readonly reading: ReadingControls
   readonly questions: readonly StudyQuestion[] | undefined
@@ -118,9 +131,31 @@ export function StudyReader({
     shownPage,
   )
 
-  function rate(questionId: string, sessionId: string) {
-    saveStudyReview(accountId, questionId, sessionId, 'recalled', new Date())
-    localStorage.removeItem(difficultyKey(accountId, questionId))
+  function rate(
+    questionId: string,
+    sessionId: string,
+    rating: StudyReview['rating'],
+  ) {
+    const saved = saveStudyReview(
+      accountId,
+      questionId,
+      sessionId,
+      rating,
+      new Date(),
+    )
+    const key = difficultyKey(accountId, questionId)
+
+    if (saved === 'again') localStorage.setItem(key, '1')
+    else localStorage.removeItem(key)
+
+    const history = tryReadStudyReviews(accountId)?.filter(
+      (review) => review.questionId === questionId,
+    )
+
+    return {
+      rating: saved,
+      dueOn: history && getReviewSchedule(history)?.dueOn,
+    }
   }
 
   function recordMistake(word: MushafWordActivation) {
@@ -173,7 +208,7 @@ export function StudyReader({
           question={question}
           questions={questions}
           comparison={comparison}
-          onRecalled={(sessionId) => rate(question.id, sessionId)}
+          onRate={(sessionId, rating) => rate(question.id, sessionId, rating)}
           origins={origins}
           page={shownPage}
           source={alternate?.source}
@@ -238,6 +273,13 @@ export function StudyReader({
   return (
     <div className="relative flex flex-col gap-3">
       <ProtectedPage
+        renderNotes={(covered) =>
+          tool === 'Page notes' &&
+          toolPanel(
+            tool,
+            renderNotes(covered ?? mushaf.visibleWords.map(({ ref }) => ref)),
+          )
+        }
         renderPage={(props, cues) => (
           <div
             className={
@@ -250,7 +292,13 @@ export function StudyReader({
               {...props}
               reading={reading}
               questions={questions}
-              tools={{ menu, recordMistake, onToolChange: changeTool }}
+              tools={{
+                flagCount,
+                menu,
+                recordMistake,
+                onToolChange: changeTool,
+                onRate: rate,
+              }}
               capturing={logging || Boolean(draft || mistake)}
               onPageChange={(number) => {
                 changeTool(undefined)
@@ -408,8 +456,6 @@ export function StudyReader({
           onReturn={() => setMistakeReturn(undefined)}
         />
       )}
-
-      {tool === 'Page notes' && toolPanel(tool, notes)}
 
       {tool === 'Mistake history' &&
         toolPanel(

@@ -1,6 +1,5 @@
 import { Button } from '@scratch-pages/ui'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
-import type { Rating } from './recall/session-storage'
 import { useReadingEdition } from '../src/app/reading-settings'
 import type { Sequence } from '../src/features/study/qaf-comparison'
 import { verifySequence } from './verify-sequence'
@@ -8,7 +7,6 @@ import type { StudyPassage } from '../src/features/study/study-passages'
 
 type SequenceStudyProps = {
   readonly entry: Sequence
-  readonly onRate?: (rating: Rating) => void
   readonly children?: ReactNode
   readonly renderLocation?: ((passage: StudyPassage) => ReactNode) | undefined
 }
@@ -28,7 +26,6 @@ export function SequenceStudy(props: SequenceStudyProps) {
 
 function SequenceAttempt({
   entry,
-  onRate,
   children,
   renderLocation,
   onRetry,
@@ -80,16 +77,6 @@ function SequenceAttempt({
       />
 
       {complete && children}
-
-      {onRate && complete && (
-        <div className="flex flex-wrap gap-2">
-          <Button onClick={() => onRate('recalled')}>Recalled</Button>
-
-          <Button variant="outline" onClick={() => onRate('again')}>
-            Review tomorrow
-          </Button>
-        </div>
-      )}
     </>
   )
 }

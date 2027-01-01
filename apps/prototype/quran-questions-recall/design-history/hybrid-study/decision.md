@@ -103,7 +103,27 @@ The longer exploration also tried a contents list, previous and next sections, c
 
 **One at a time.** Try both orders with a comparison and an explanation on 2:58. Cover both from the first frame, including accessible text. Distinguish the active target from muted blanks. Reveal one, switch and cover it again. Keep shared words and quotations protected while they could disclose a sibling answer. Resize the passage and change reading mode. Covers must follow the right words. Rate one prompt, then return to the original line with the other still pending.
 
-{{evidence: recall}}
+### Rendered direct recall
+
+Compare the middle and right panels with [One at a time](https://usmaanalii.github.io/personal-tools/storybook/iframe.html?id=quran-questions-recall--one-at-a-time&viewMode=story). The interactive story uses the verified QUL 1405H text on page 9. The first question covers words 10–15 of 2:58. The second covers word 6. The numbered buttons switch prompts without displaying the other question’s wording. **Practise both** offers the second question after the first saved result.
+
+{{evidence: recall, d3-covered-390, d3-completed-390}}
+
+The original story used the catalogue’s green palette. The new view carries the reader’s ivory page and near-black Arabic into the dialog. Sienna outlines distinguish active covers from muted ones. An apricot tint and underline mark the revealed words. **Read phrase** and **Study** follow the ratings so the covered view has one main action.
+
+{{evidence: d3-before-390, d3-before-reveal-390, d3-revealed-390}}
+
+At 320 px, progress shares a row with the question buttons. The prompt and Reveal fit together. The panel scrolls for longer answers. Desktop puts the controls beside the page to keep more lines in view.
+
+{{evidence: d3-before-320, d3-covered-320, d3-completed-320}}
+
+{{evidence: d3-before-reveal-320, d3-revealed-320}}
+
+{{evidence: d3-before-1440, d3-covered-1440, d3-completed-1440}}
+
+{{evidence: d3-before-reveal-1440, d3-revealed-1440}}
+
+Chromium captures use the same synthetic questions on base `ab4b61aa` before and after the local #278 changes. Storybook simulates a review on 29 December 2026. The app uses the learner’s local date and includes reading settings. The new controls measured at least 44 × 44 px. Keyboard focus returned to the starting reference. Browser accessibility checks covered the neutral cues and revealed text. Listening with a screen reader remains open.
 
 ## D4 Search and comparison
 
@@ -113,7 +133,37 @@ From one match, open All matches. Lead with the Arabic excerpt and make the refe
 
 Compare two labelled passages. Hide and reveal differences. Open the exact word in the Mushaf, then go back to the same result and scroll position. A partial list, no matches and a failed lookup need different messages. A retry keeps the phrase.
 
-{{evidence: search}}
+### From the preview to both occurrences
+
+In the [Word Study story](https://usmaanalii.github.io/personal-tools/storybook/iframe.html?id=quran-questions-recall--word-study&viewMode=story), select **ٱلۡبَابَ** in 2:58 on QUL 1405H page 9. Choose **Find similar → All matches**. The preview stays beside the original line. The list takes the full height so each result has room for Arabic and a smaller reference. The old row linked to 12:25 once. The new list separates words 2 and 10 and skips the original aayah.
+
+{{evidence: search, d4-results-390, d4-compare-390}}
+
+The left and middle panels guide the hierarchy. The results use excerpts from the verified passage index. Compare checks the words against the reader’s edition and shows both complete aayaat, stacked on phones and side by side on desktop. The reader’s near-black text on ivory and sienna references carry through. An underline marks the exact word even when the apricot tint is hard to see.
+
+{{evidence: d4-before-320, d4-preview-320, d4-all-320}}
+
+{{evidence: d4-before-390, d4-preview-390, d4-all-390}}
+
+{{evidence: d4-before-1440, d4-preview-1440, d4-all-1440}}
+
+### Search, retry and return
+
+Search for **قال**. **Filters** opens the range control. Limit the search to Al-Isrāʾ through An-Nās, load more, switch to the whole Qur’an and switch back. The count shows how much of each list is visible. **Reset** stays beside Filters so the reader can clear the phrase and range in one tap.
+
+Select **17:62**. These examples delay the page request and then interrupt it once. **Retry** checks the same words in place. The empty example uses **ٱلۡبَابَ** in the limited range after the full index has loaded.
+
+{{evidence: d4-empty-390, d4-loading-390, d4-recovery-390}}
+
+{{evidence: d4-results-320, d4-recovery-320, d4-compare-320}}
+
+{{evidence: d4-results-1440, d4-recovery-1440, d4-compare-1440}}
+
+Choose **Compare**, show the differences, hide them and reveal them again. **Open in Mushaf** selects **قَالَ** on page 288. Back restores the list and focuses 17:62. Close returns to 2:58.
+
+{{evidence: d4-hidden-390, d4-page-390}}
+
+Local Chromium checks covered both reading layouts at 320, 390 and 1440 px. Search and comparison controls measured at least 44 px in both dimensions. Keyboard focus had a visible outline. The accessibility tree kept both references and replaced concealed words with “Hidden word”. Spoken output still needs a screen reader check. A short viewport test also checked the exact result and original word positions after opening word 10 of 12:25.
 
 ## D5 Page notes and Library
 
@@ -123,7 +173,55 @@ Page notes shows this page. Library searches all saved questions. Try a referenc
 
 Open a question. Keep its current answer prominent. Expand Study tools to compare, memorise or practise transitions. Group management actions separately. Preserve follow-ups, corrections and undo removal. Back restores the selected row, filters and scroll. Returning to the reader restores its passage. Changing accounts must never show someone else’s entries.
 
-{{evidence: library}}
+### From the page to the answer
+
+The **Navigation and Library** board shows Study, Library and Question. In the app, Study keeps the shared menu over the reader, including its green navigation labels and sienna icons. Page notes opens over the lower part of the page on phones and beside the page on desktop. Questions at the same location share one excerpt from the displayed edition. The marked word distinguishes a word link from a whole aayah.
+
+{{evidence: library, d5-after-390-study, d5-after-390-library, d5-after-390-question, d5-after-390-tools}}
+
+Library keeps the ivory background, fine dividers and smaller sienna references. Its Arabic comes from the verified QUL passage index. A reference search shows that aayah even within a longer range. The plus button creates an unlinked question. Named paste and import buttons wrap onto two lines at 320 px. Search stays above the results while scrolling. Reset remains available when Filters is closed.
+
+The current answer appears before Study tools, as agreed in the walkthrough. The menu and favourite remain available at the top. Questions with an original page keep a direct route back to it. At 320 px, scroll down through Study to reach Manage. The question used to sit below the results with study actions above its answer. There was no separate expanded state.
+
+### Try the saved question
+
+The [Saved Questions story](./iframe.html?id=quran-questions-recall--saved-questions&viewMode=story) starts with `opening`. Replace it with `1:1`, open the result and expand **Study tools**. Choose **Remove question** and **Undo removal**. Reset returns focus to search. Reload to reset the examples. Use the app for reader navigation, importing and follow-ups. The story omits the account menu and disables follow-up creation.
+
+{{evidence: d5-story-tools-390}}
+
+### Loading and recovery
+
+The Library announces loading while it waits. A failed request offers **Retry questions**. If the retry returns an empty list, focus moves to **Saved questions** and the plus button is available. A search with no matches keeps the query visible and offers **Reset**.
+
+{{evidence: d5-recovery-390-loading, d5-recovery-390-failure, d5-recovery-390-empty, d5-recovery-390-no-match}}
+
+### Before and after
+
+The paired Chromium captures use the same synthetic questions on page 1. The 390 px examples above show the new views alongside the reference. The baseline below shows the previous menu, Library and question, followed by both versions of Page notes.
+
+{{evidence: d5-before-390-study, d5-before-390-library, d5-before-390-question}}
+
+{{evidence: d5-before-390-notes, d5-after-390-notes}}
+
+### At 320 px
+
+{{evidence: d5-before-320-study, d5-after-320-study, d5-before-320-notes, d5-after-320-notes}}
+
+{{evidence: d5-before-320-library, d5-after-320-library}}
+
+{{evidence: d5-before-320-question, d5-after-320-question, d5-after-320-tools}}
+
+### At 1440 px
+
+{{evidence: d5-before-1440-study, d5-after-1440-study}}
+
+{{evidence: d5-before-1440-notes, d5-after-1440-notes}}
+
+{{evidence: d5-before-1440-library, d5-after-1440-library}}
+
+{{evidence: d5-before-1440-question, d5-after-1440-question, d5-after-1440-tools}}
+
+In the local build, keyboard return restored the focused row and position in both lists. Library also retained the query and Surah filter. A long unbroken question and twelve references fit at all three widths. The new row links and tool controls measured at least 44 px high. Chromium exposed the reference, question, answer, disclosure state and named action groups in its accessibility tree. The [preview tester](https://github.com/usmaanalii/personal-tools/issues/280#issuecomment-8262328051) confirmed VoiceOver output and that saved questions persisted after refresh.
 
 ## D6 Question editor
 
@@ -247,15 +345,41 @@ The daily bars use the reader’s sienna alongside numeric counts. Each group na
 
 ## Page and range practice
 
+**Implementation review · #264.** In Storybook, open **Quran Questions & Recall → Page Practice**. The ring around each linked aayah keeps the printed lines intact. Tap a ring or open **Page menu → Compare and recall** and tap the page count. Both routes open the same list. The list withholds protected opening words and prompts that quote an answer.
+
+The D3 prompt keeps its apricot outline, bottom actions on phones and side panel on desktop. Page practice adds a scope choice before the first prompt and a single result at the end. **Try again** repeats the current prompt. Direct recall still saves a rating for that action. A blocked reveal offers an unrated skip.
+
+Impeccable’s reading guidance informed the compact list. UI UX Pro Max’s touch guidance informed the spacing. At 320 px the first layout clipped **Practise page**. The prompts now scroll between the heading and the action. The list buttons have at least 44 px of height. Printed markers retain their smaller edition-specific dimensions. The page count provides a larger way to open the same list.
+
 **Page practice · [#264](https://github.com/usmaanalii/personal-tools/issues/264).** Try page 9 with two questions on aayah 58 and one each on 59 and 60. Tap a marker or the page count. Group prompts by opening words and count. Practise one, both on 58 or the full page. Advance in Mushaf order, count each question once and leave future answers covered. Report completion in the footer and return to reading. An empty page offers no empty session.
 
 **Range practice · [#265](https://github.com/usmaanalii/personal-tools/issues/265).** Preview pages 9–11 with eight questions. Update the count as the bounds change. A single page is valid. Distinguish invalid bounds, no eligible questions and unavailable pages. Cover current and later targets before the preview or the next page appears. Skip empty pages and duplicate links. Return from comparison to the same queue position. Pause covers the answer again. Resume, change range, repeat or finish without an extra rating.
+
+The [Range Practice story](./iframe.html?id=quran-questions-recall--range-practice&viewMode=story) starts with eight synthetic questions on QUL 1405H pages 9–11. Changing the first page to 10 leaves five. The preview uses the walkthrough’s covered page and paired bounds. **Start range** sits beside the page number because a fixed bottom action obscured the last lines on a phone.
+
+At 320, 390 and 1440 px, Chromium showed three covered openings on page 9, three on page 10 and two on page 11. Each target read “Missing word” at insertion and on the following frame. Revealing a word left the adjacent glyphs in place. Pausing after reveal removed the passage and kept the question number.
+
+{{evidence: range-preview-320, range-paused-1440}}
 
 ## Flags and review
 
 **Flagged recall and Review sample · [#266](https://github.com/usmaanalii/personal-tools/issues/266).** Flag before or after reveal. Undo without rating or advancing. Finish the sample with two of eight flagged, then jump from page 9 to 11, skipping 10. Recalled removes the item from the immediate retry queue. Keep flagged retains it for another pass. Offer a retry only when something remains.
 
+### Flagged practice in an existing selection
+
+The [Flagged Recall story](./iframe.html?id=quran-questions-recall--flagged-recall&viewMode=story) uses three synthetic questions on QUL 1405H pages 9, 10 and 11. The existing selection allows up to five questions. This smaller example keeps the walkthrough’s two flags and the jump over page 10. Page ranges belong to #265.
+
+**Practise flagged** sits directly below the two counts. The review dates stay below the action so a learner can repeat the difficult words without scanning the schedule. A bookmark and the word **Flagged** confirm the choice. **Cover again** and **Pause** preserve it. Each retry opens with the target covered. **Recalled** and **Keep flagged** update saved flags without changing review dates.
+
+{{evidence: flagged-summary-390, flagged-retry-1440}}
+
+Chromium checks at 320, 390 and 1440 px covered keyboard toggling, reload, pause, the jump from 9 to 11 and the return to page 9. The summary fits the three-question example at 320 × 640 px. The desktop view keeps the dedicated session’s single reading column. Spoken screen reader output still needs a manual check.
+
 **Saved flags · [#267](https://github.com/usmaanalii/personal-tools/issues/267).** Reopen at the last page with flags on pages 9, 11, 288 and 310. Practise pages 9–11, clear one flag, then review the entire Mushaf. Count questions once and distinguish those outside the range. Protect the review on entry. Read without rating. Keep flags local to the learner and browser, and explain when storage is unavailable.
+
+The [Saved Flags story](./iframe.html?id=quran-questions-recall--saved-flags&viewMode=story) recreates those four pages with synthetic questions. Following the later Read ahead decision, normal reading stays uncovered. The review preview covers the first target and places **Read without rating** above the scope choice. Impeccable guided the single reading column. UI UX Pro Max informed the spacing between the two page fields.
+
+Chromium showed both scopes without horizontal overflow at 320, 390 and 1440 px. In the keyboard walkthrough, page 11 initially showed three pages of progress because it counted page 10. The corrected view shows two of two, matching the preview. Keeping page 11 leaves one flag inside and two outside. Spoken output still needs a screen reader check.
 
 **Spaced review · [#268](https://github.com/usmaanalii/personal-tools/issues/268).** Four flagged questions can mean only one due. Again tomorrow uses the local review date. Successful reviews suggest 3, 7, 14 and then 30 days. Show the date, other intervals and retirement. Clearing the immediate retry does not cancel the next review. The walkthrough’s time preview is a demonstration control.
 

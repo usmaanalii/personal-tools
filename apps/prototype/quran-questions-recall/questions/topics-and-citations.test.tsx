@@ -9,6 +9,7 @@ import { server } from '@prototype/src/test-server'
 import {
   accountId,
   questions,
+  openQuestionTools,
   renderQuranQuestionsRecallPage,
 } from '../test-utils/quran-questions-recall-testing'
 import {
@@ -54,6 +55,7 @@ it('counts a draft source and reopens the saved details in separate sections', a
   await user.type(screen.getByRole('textbox', { name: 'Personal note' }), note)
   await user.click(screen.getByRole('button', { name: 'Save question' }))
   await user.click(await screen.findByRole('link', { name: title }))
+  await openQuestionTools(user)
   await user.click(screen.getByRole('button', { name: 'Edit question' }))
 
   const editor = within(screen.getByRole('form', { name: 'Edit question' }))
@@ -108,6 +110,7 @@ it('focuses Topics and clears the error at the length limit while keeping the gu
     `/quran-questions-recall/?question=${saved.id}`,
   )
 
+  await openQuestionTools(user)
   await user.click(await screen.findByRole('button', { name: 'Edit question' }))
   await user.click(screen.getByText('Topics', { selector: 'summary' }))
   const topics = screen.getByRole('textbox', { name: 'Topics' })
@@ -150,6 +153,7 @@ it('reopens mixed-language topics and a personal note alongside the original ans
   const path = `${import.meta.env.BASE_URL}quran-questions-recall/?question=${original.id}`
   const { user, unmount } = renderQuranQuestionsRecallPage(path)
 
+  await openQuestionTools(user)
   await user.click(await screen.findByRole('button', { name: 'Edit question' }))
   await user.click(screen.getByText('Topics', { selector: 'summary' }))
   await user.type(
@@ -171,6 +175,7 @@ it('reopens mixed-language topics and a personal note alongside the original ans
   expect(screen.getByText('معاني', { exact: true })).toBeVisible()
   expect(screen.getByText(original.answer ?? '')).toBeVisible()
 
+  await openQuestionTools(reloadedUser)
   await reloadedUser.click(
     screen.getByRole('button', { name: 'Edit question' }),
   )
@@ -203,6 +208,7 @@ it('shows one matching question across topic and unanswered filters and restores
   )
 
   await screen.findByRole('link', { name: answered.question })
+  await user.click(screen.getByRole('button', { name: 'Filters' }))
   const topic = screen.getByRole('textbox', { name: 'Filter by topic' })
   await user.type(topic, 'معاني')
 
@@ -215,7 +221,9 @@ it('shows one matching question across topic and unanswered filters and restores
   await user.type(topic, 'Unused topic')
   expect(screen.getByText('No questions match these filters.')).toBeVisible()
 
-  await user.click(screen.getByRole('button', { name: 'Clear filters' }))
+  await user.click(
+    screen.getByRole('button', { name: 'Reset search and filters' }),
+  )
   await user.click(screen.getByRole('checkbox', { name: 'Unanswered only' }))
 
   expect(screen.getAllByRole('link', { name: tagged.question })).toHaveLength(1)
@@ -223,7 +231,9 @@ it('shows one matching question across topic and unanswered filters and restores
     screen.queryByRole('link', { name: answered.question }),
   ).not.toBeInTheDocument()
 
-  await user.click(screen.getByRole('button', { name: 'Clear filters' }))
+  await user.click(
+    screen.getByRole('button', { name: 'Reset search and filters' }),
+  )
 
   expect(screen.getByRole('link', { name: tagged.question })).toBeVisible()
   expect(screen.getByRole('link', { name: answered.question })).toBeVisible()
@@ -236,6 +246,7 @@ it('focuses the first missing citation field and identifies both missing fields'
     `/quran-questions-recall/?question=${saved.id}`,
   )
 
+  await openQuestionTools(user)
   await user.click(await screen.findByRole('button', { name: 'Edit question' }))
   await user.click(screen.getByText('Add source'))
   const book = screen.getByRole('textbox', { name: 'Book' })
@@ -285,6 +296,7 @@ it('shows a supplied book citation, quotation and memory cue after editing an un
 
   expect(await screen.findByText('No sources attached')).toBeVisible()
 
+  await openQuestionTools(user)
   await user.click(screen.getByRole('button', { name: 'Edit question' }))
   await user.click(screen.getByText('Add source'))
   await user.type(screen.getByRole('textbox', { name: 'Quotation' }), quote)
@@ -321,6 +333,7 @@ it('focuses an unsupported source URL and clears its error after correction', as
     `/quran-questions-recall/?question=${saved.id}`,
   )
 
+  await openQuestionTools(user)
   await user.click(await screen.findByRole('button', { name: 'Edit question' }))
   await user.click(screen.getByText('Add source'))
   const source = screen.getByRole('textbox', { name: 'Source URL' })
@@ -360,6 +373,7 @@ it('reopens a supplied URL citation as an unchecked link', async () => {
   const path = `${import.meta.env.BASE_URL}quran-questions-recall/?question=${original.id}`
   const { user, unmount } = renderQuranQuestionsRecallPage(path)
 
+  await openQuestionTools(user)
   await user.click(await screen.findByRole('button', { name: 'Edit question' }))
   await user.click(screen.getByText('Add source'))
   await user.type(screen.getByRole('textbox', { name: 'Source URL' }), url)
