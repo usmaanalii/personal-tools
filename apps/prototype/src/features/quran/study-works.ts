@@ -4,7 +4,10 @@ import {
   tafsirs,
 } from '@scratch-pages/api-contracts/quran-explorer'
 
-const arabicNames = new Map<string, string>([
+const arabicTafsirs = new Map<string, string>([
+  ['14', tafsirs['14']],
+  ['15', tafsirs['15']],
+  ['16', tafsirs['16']],
   ['90', 'تفسير القرطبي'],
   ['91', 'تفسير السعدي'],
   ['93', 'التفسير الوسيط'],
@@ -19,7 +22,7 @@ export const studyWorks = {
   ),
   tafsir: Object.entries(tafsirs).map(([id, name]): [string, string] => [
     id,
-    arabicNames.get(id) ?? name,
+    arabicTafsirs.get(id) ?? name,
   ]),
 }
 
@@ -29,3 +32,9 @@ export const studyDefaultsSchema = z.object({
 })
 
 export type StudyDefaults = z.infer<typeof studyDefaultsSchema>
+
+export function getArabicTafsir(sources: StudyDefaults | undefined) {
+  const id = sources?.tafsir
+
+  return id && arabicTafsirs.has(id) ? id : undefined
+}

@@ -99,7 +99,7 @@ function Source({
   )
 }
 
-function StudyText({
+export function StudyText({
   view,
   ayah,
   label,

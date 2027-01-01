@@ -19,7 +19,10 @@ import {
 import { useReadingEdition } from '../src/app/reading-settings'
 import { useAccountQueryClient } from '../src/app/use-account-query-client'
 import { createEditionSource } from '../src/features/mushaf/edition-source'
-import { MushafPage } from '../src/features/mushaf/mushaf-page'
+import {
+  MushafPage,
+  type MushafAyahActivation,
+} from '../src/features/mushaf/mushaf-page'
 import {
   ReadingSheet,
   type ReadingControls,
@@ -35,6 +38,7 @@ import {
 } from '../src/features/study/study-mushaf-location'
 import { containsWord, type AayahRange, type BookPage } from './enrolment'
 import { getAssignedPassage } from './practice-passages'
+import { PreviewAayah } from './preview-aayah'
 import { backButton } from './recitation-styles'
 import type { CurrentMark } from './practice'
 
@@ -151,7 +155,8 @@ function PreviewPages({ range, marks = [], children }: PreviewProps) {
   const edition = useReadingEdition()
   const source = useMemo(() => createEditionSource(edition), [edition])
   const client = useAccountQueryClient()
-  const [index, setIndex] = useState(0)
+  const [selectedPage, setSelectedPage] = useState<number>()
+  const [marker, setMarker] = useState<MushafAyahActivation>()
   const first = range.first_aayah.join(':')
   const last = range.last_aayah.join(':')
   const { data: pages, isError } = useQuery(
@@ -162,7 +167,7 @@ function PreviewPages({ range, marks = [], children }: PreviewProps) {
     },
     client,
   )
-  const page = pages?.[index]
+  const page = selectedPage ?? pages?.[0]
   const [loaded, setLoaded] = useState<MushafPageAssets>()
   const ready = loaded && loaded.number === page
   const words = ready ? getReferencedWords(loaded) : []
@@ -172,9 +177,11 @@ function PreviewPages({ range, marks = [], children }: PreviewProps) {
   const fullPage = refs.length === words.length
   const unsupported =
     ready &&
+    pages?.includes(page) &&
     (!refs.length ||
-      (index === 0 && !refs.some((ref) => getAayahReference(ref) === first)) ||
-      (page === pages?.at(-1) &&
+      (page === pages[0] &&
+        !refs.some((ref) => getAayahReference(ref) === first)) ||
+      (page === pages.at(-1) &&
         !refs.some((ref) => getAayahReference(ref) === last)))
   const unavailable = isError || unsupported
   const sheet = useRef<HTMLDivElement>(null)
@@ -203,20 +210,20 @@ function PreviewPages({ range, marks = [], children }: PreviewProps) {
           {getAssignedPassage(range)}
         </DialogTitle>
 
-        {pages && pages.length > 1 && (
+        {page && (
           <>
             <IconButton
               icon="previous"
               label="Next page"
-              disabled={index === pages.length - 1}
-              onClick={() => setIndex(index + 1)}
+              disabled={page === source.pageCount}
+              onClick={() => setSelectedPage(page + 1)}
             />
 
             <IconButton
               icon="next"
               label="Previous page"
-              disabled={!index}
-              onClick={() => setIndex(index - 1)}
+              disabled={page === 1}
+              onClick={() => setSelectedPage(page - 1)}
             />
           </>
         )}
@@ -277,6 +284,10 @@ function PreviewPages({ range, marks = [], children }: PreviewProps) {
             }}
             number={page}
             source={source}
+            onAyahActivate={setMarker}
+            onPageSwipe={(destination) => {
+              if (destination !== undefined) setSelectedPage(destination)
+            }}
             onPageReady={setLoaded}
             highlightedWords={fullPage ? [] : refs}
             recoveryActions={<p>Use the reference above or retry the page.</p>}
@@ -285,6 +296,14 @@ function PreviewPages({ range, marks = [], children }: PreviewProps) {
       )}
 
       {children && <div className="grid gap-2 p-3">{children}</div>}
+
+      {marker && (
+        <PreviewAayah
+          marker={marker}
+          sources={reading.defaults.sources}
+          onClose={() => setMarker(undefined)}
+        />
+      )}
     </>
   )
 }
