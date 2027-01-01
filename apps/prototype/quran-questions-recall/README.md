@@ -256,14 +256,18 @@ To add missing screenshots, import the new file and select the same turns again.
 ## Practise a page range
 
 1. In **Recall → Choose questions**, select **Page range**. Enter **From page** and **To page**. Use the same number twice for one page. The count includes each eligible question once, even when it links to several pages in your selected edition.
-2. Check the covered preview and tap **Start range**. If there are no questions, widen the range. If a page fails to load, tap **Retry**.
-3. Tap **Reveal answer**. **Try again** covers the same question without rating it. **Recalled** saves one rating and advances past any empty pages. For comparisons, switch between the two aayah references without leaving the question.
-4. Tap **Pause** to hide the page and answer. **Resume** returns to the covered question. **Change range** reopens the bounds. Refreshing the same tab also recovers the covered question when browser storage is available.
-5. Choose **Repeat range** after the last question or **Finish and return to reading** to leave. Neither action rates an answer.
+2. Swipe right for the next page or left for the previous page. You can also tap the arrows or use the left arrow key for next and the right arrow key for previous. The preview keeps answers covered. **Start range** always begins with the first eligible question. If there are no questions, widen the range. If a page fails to load, tap **Retry**.
+3. During practice, swipe to look around the range, including pages without questions. Leaving a revealed answer covers it again. Swipe back or tap **Return to question** to continue where you left off. Browsing never records a rating.
+4. Tap **Reveal answer**. **Try again** covers the same question without rating it. **Recalled** saves one rating and advances past any empty pages. For comparisons, switch between the two aayah references without leaving the question.
+5. Tap **Pause** to hide the page and answer. Choose **Resume**, **Change range** or **Finish and return to reading**. Refreshing the same tab also recovers the covered question when browser storage is available.
+6. After the last question, check how many you recalled and when the next review is due. Choose **Practise flagged** if you kept any flags, **Return to reading** or **Repeat range**.
 
 ![Eight questions on pages 9–11 with the first three words covered](screenshots/range-preview.png)
 ![Question four starts on page 10 with three covered targets](screenshots/range-turn.png)
+![Browsing page 11 with two covered words and a button to return to question one on page 10](screenshots/range-browse.png)
 ![Paused on question four with Change range and Resume](screenshots/range-pause.png)
+![Five of five recalled with one next review date and Return to reading](screenshots/range-result.png)
+![Practise flagged offers another pass through two questions](screenshots/range-flagged.png)
 
 ## Practise only flagged questions
 

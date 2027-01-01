@@ -20,7 +20,12 @@ import {
 } from '../study-review-schedule'
 import { RecallCard } from './recall-card'
 import type { useSavedFlags } from './saved-flags'
-import { RangeSetup, RangeCard, getRangeSelection } from './range-practice'
+import {
+  RangeSetup,
+  RangeCard,
+  getRangeSelection,
+  getRangeLabel,
+} from './range-practice'
 import type { ReadingControls } from '@prototype/src/features/mushaf/reading-controls'
 import { getRecallLocation } from './recall-location'
 import {
@@ -42,6 +47,12 @@ const selectionSchema = z.enum([
   'difficult',
   'range',
 ])
+
+const rangeReviewDate = new Intl.DateTimeFormat('en-GB', {
+  day: 'numeric',
+  month: 'long',
+  timeZone: 'UTC',
+})
 
 function getReviewStatus(dueCount: number, nextReview: string | undefined) {
   if (dueCount === 1) return '1 question due for review.'
@@ -337,6 +348,44 @@ export function StudyRecallSession({
     )
   }
 
+  const complete = queue.length > 0 && !pending
+  const showRange = range && !savedReview && !paused && (current || complete)
+  const skipped = queue.filter(({ rating }) => rating === 'skipped').length
+  const recalled = queue.filter(({ rating }) => rating === 'recalled').length
+
+  function getNextRangeReview() {
+    if (session?.retryFlagged) return
+
+    const rated = new Set(
+      queue.filter(({ rating }) => rating !== 'skipped').map(({ id }) => id),
+    )
+    const next = scheduledQuestions.find(({ question }) =>
+      rated.has(question.id),
+    )
+
+    return next && rangeReviewDate.format(new Date(next.dueOn))
+  }
+
+  const rangeReview = range && complete && getNextRangeReview()
+
+  const flag = pending && !session?.retryFlagged && (
+    <Button
+      size="compact"
+      variant="ghost"
+      icon="bookmark"
+      aria-label="Flag question"
+      aria-pressed={savedIds.has(pending.id)}
+      onClick={() => saved.setFlag(pending.id, !savedIds.has(pending.id))}
+    >
+      {savedIds.has(pending.id) ? 'Flagged' : 'Flag'}
+    </Button>
+  )
+  const pause = (
+    <Button variant="ghost" size="compact" onClick={() => setPaused(true)}>
+      Pause
+    </Button>
+  )
+
   if (savedReview && range && !pending) {
     const inside = getRangeSelection(saved.flags, range).questions.length
     const total = getRangeSelection(saved.flags, {
@@ -407,7 +456,9 @@ export function StudyRecallSession({
     <section className="grid gap-3" aria-labelledby="study-recall-title">
       <h2
         id="study-recall-title"
-        className="mb-0 font-ui-heading text-xl font-bold"
+        className={
+          showRange ? 'sr-only' : 'mb-0 font-ui-heading text-xl font-bold'
+        }
         ref={session ? undefined : focusHeading}
         tabIndex={-1}
       >
@@ -466,6 +517,9 @@ export function StudyRecallSession({
         <>
           {session.range ? (
             <RangeCard
+              available={available}
+              flag={flag}
+              pause={pause}
               reviewPages={savedReview ? rangeSelection?.pages : undefined}
               key={current.id}
               reading={reading}
@@ -491,30 +545,13 @@ export function StudyRecallSession({
             />
           )}
 
-          <div className="flex flex-wrap gap-2">
-            {!session.retryFlagged && (
-              <Button
-                size="compact"
-                variant="ghost"
-                icon="bookmark"
-                aria-label="Flag question"
-                aria-pressed={savedIds.has(pending.id)}
-                onClick={() =>
-                  saved.setFlag(pending.id, !savedIds.has(pending.id))
-                }
-              >
-                {savedIds.has(pending.id) ? 'Flagged' : 'Flag'}
-              </Button>
-            )}
+          {!range && (
+            <div className="flex flex-wrap gap-2">
+              {flag}
 
-            <Button
-              variant="ghost"
-              size="compact"
-              onClick={() => setPaused(true)}
-            >
-              Pause
-            </Button>
-          </div>
+              {pause}
+            </div>
+          )}
         </>
       )}
 
@@ -538,25 +575,52 @@ export function StudyRecallSession({
         </>
       )}
 
-      {session && queue.length > 0 && !pending && (
+      {session && complete && (
         <>
-          <h3 className="m-0 font-semibold" tabIndex={-1} ref={focusHeading}>
-            Session summary
-          </h3>
+          {range ? (
+            <div className="grid gap-1 pb-3">
+              <p className="m-0 text-sm text-ui-muted">
+                {getRangeLabel(range)}
+              </p>
 
-          <div className="flex flex-wrap gap-x-4 font-semibold">
-            <span>
-              Practised:{' '}
-              {queue.filter(({ rating }) => rating !== 'skipped').length}
-            </span>
+              <h3
+                className="m-0 font-ui-heading text-2xl font-bold"
+                tabIndex={-1}
+                ref={focusHeading}
+              >
+                {recalled} of {queue.length} recalled
+              </h3>
 
-            <span>Flagged: {flagged.length}</span>
-          </div>
+              {skipped > 0 && (
+                <p className="m-0 text-ui-muted">Skipped: {skipped}</p>
+              )}
+
+              {rangeReview && (
+                <p className="m-0 text-ui-muted">Next review {rangeReview}</p>
+              )}
+            </div>
+          ) : (
+            <>
+              <h3
+                className="m-0 font-semibold"
+                tabIndex={-1}
+                ref={focusHeading}
+              >
+                Session summary
+              </h3>
+
+              <div className="flex flex-wrap gap-x-4 font-semibold">
+                <span>Practised: {queue.length - skipped}</span>
+
+                <span>Flagged: {flagged.length}</span>
+              </div>
+            </>
+          )}
 
           {flagged.length > 0 && (
             <Button
-              icon="bookmark"
-              className="justify-self-start"
+              icon={range ? undefined : 'bookmark'}
+              className={range ? '' : 'justify-self-start'}
               onClick={() =>
                 saveSession({
                   ...session,
@@ -565,27 +629,23 @@ export function StudyRecallSession({
                 })
               }
             >
-              Practise flagged
+              {range
+                ? `Practise flagged (${flagged.length})`
+                : 'Practise flagged'}
             </Button>
           )}
 
-          {!session.retryFlagged && (
+          {!range && !session.retryFlagged && (
             <div className="grid gap-2 text-sm text-ui-muted">
               <div className="flex flex-wrap gap-x-4">
-                <span>
-                  Recalled:{' '}
-                  {queue.filter(({ rating }) => rating === 'recalled').length}
-                </span>
+                <span>Recalled: {recalled}</span>
 
                 <span>
                   Try again:{' '}
                   {queue.filter(({ rating }) => rating === 'again').length}
                 </span>
 
-                <span>
-                  Skipped:{' '}
-                  {queue.filter(({ rating }) => rating === 'skipped').length}
-                </span>
+                <span>Skipped: {skipped}</span>
               </div>
 
               {queue.map(({ id, rating }, index) => {
@@ -608,12 +668,23 @@ export function StudyRecallSession({
           )}
 
           {range ? (
-            <Button
-              disabled={!available.length}
-              onClick={() => startRange(range, available)}
-            >
-              Repeat range
-            </Button>
+            <>
+              <a
+                href={returnHref}
+                onClick={() => saveSession(undefined)}
+                className={`inline-flex min-h-11 items-center justify-center rounded-ui-control px-4 py-3 font-bold no-underline! focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-ui-focus ${flagged.length ? 'text-ui-primary' : 'bg-ui-primary text-ui-on-primary hover:bg-ui-primary-hover'}`}
+              >
+                Return to reading
+              </a>
+
+              <Button
+                variant="ghost"
+                disabled={!available.length}
+                onClick={() => startRange(range, available)}
+              >
+                Repeat range
+              </Button>
+            </>
           ) : (
             <Button
               icon="reset"
@@ -628,7 +699,7 @@ export function StudyRecallSession({
         </>
       )}
 
-      {queue.length > 0 && (
+      {queue.length > 0 && !showRange && (
         <a
           href={returnHref}
           className="inline-flex min-h-11 items-center justify-self-start text-ui-primary underline"
