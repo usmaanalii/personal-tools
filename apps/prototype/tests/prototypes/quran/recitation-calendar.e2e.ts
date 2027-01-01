@@ -84,7 +84,6 @@ test('aligns weekly page numbers right to left and opens the preview from a reci
   await expect(first).toHaveAccessibleName('Preview page 291 ×1, 17:87–96')
   await expect(first).toHaveAccessibleDescription('Recited 1 time')
   await expect(last).toHaveText('292')
-  await expect(page.getByText('× = recitations')).toBeVisible()
 
   const linkCentre = (number: number) =>
     day.getByText(String(number), { exact: true }).evaluate((link) => {
@@ -176,7 +175,7 @@ test('groups ten weekly pages under five surahs and wraps the sixth page below t
   expect(sixth.x).toBeCloseTo(first.x, 0)
 })
 
-test('tomorrow’s full page fills the phone preview with room below the number and shows marks without page shading', async ({
+test('tomorrow’s preview fits the phone and clears passage shading when the whole page is selected', async ({
   page,
   baseURL,
 }) => {
@@ -223,6 +222,10 @@ test('tomorrow’s full page fills the phone preview with room below the number 
   await expect(preview.locator('[data-mistake="Mistake"]')).toHaveText('رَحۡمَةٗ')
   await expect(preview.locator('[data-mistake="Peek"]')).toHaveText('لَن')
   await expect(preview.locator('[data-mistake="Tashkeel"]')).toHaveText('بَيۡتٞ')
+  await expect(
+    preview.getByRole('button', { name: 'Practise 17:87–93' }),
+  ).toBeVisible()
+  await preview.getByRole('button', { name: 'Whole page' }).click()
   await expect(preview.locator('[data-highlighted=true]')).toHaveCount(0)
 
   await page.setViewportSize({ width: 393, height: 695 })

@@ -31,6 +31,7 @@ flowchart TB
   relation_1 -->|"intents_audit_id_fkey"| relation_0
   relation_3 -->|"prototype_hifdh_companion__sessions_user_id_fkey"| relation_2
   relation_4 -->|"prototype_hifdh_companion__thresholds_user_id_fkey"| relation_2
+  relation_5 -->|"practice_page"| relation_8
   relation_5 -->|"source_reading"| relation_7
   relation_6 -->|"source_reading"| relation_7
   relation_7 -->|"enrolled_passage"| relation_8
@@ -51,6 +52,7 @@ flowchart TB
 | <code>account_deletion.intents</code> | <code>account_deletion.audit</code> | <code>intents_audit_id_fkey</code> |
 | <code>public.prototype_hifdh_companion__sessions</code> | <code>auth.users</code> | <code>prototype_hifdh_companion__sessions_user_id_fkey</code> |
 | <code>public.prototype_hifdh_companion__thresholds</code> | <code>auth.users</code> | <code>prototype_hifdh_companion__thresholds_user_id_fkey</code> |
+| <code>public.prototype_hifz__repeats</code> | <code>public.prototype_hifz_pages</code> | <code>practice_page</code> |
 | <code>public.prototype_hifz__repeats</code> | <code>public.prototype_hifz_completions</code> | <code>source_reading</code> |
 | <code>public.prototype_hifz__salah</code> | <code>public.prototype_hifz_completions</code> | <code>source_reading</code> |
 | <code>public.prototype_hifz_completions</code> | <code>public.prototype_hifz_pages</code> | <code>enrolled_passage</code> |
@@ -266,7 +268,7 @@ Table
 | <code>first_aayah</code> | <code>integer[]</code> | — | No |
 | <code>last_aayah</code> | <code>integer[]</code> | — | No |
 | <code>start_date</code> | <code>date</code> | — | No |
-| <code>scheduled_date</code> | <code>date</code> | — | No |
+| <code>scheduled_date</code> | <code>date</code> | — | Yes |
 | <code>recited_date</code> | <code>date</code> | — | No |
 | <code>from_aayah</code> | <code>integer[]</code> | — | No |
 | <code>to_aayah</code> | <code>integer[]</code> | — | No |
@@ -279,6 +281,7 @@ Table
 | Name | Definition |
 | --- | --- |
 | <code>assigned_portion</code> | <code>CHECK ((public.hifz_valid_aayah(from_aayah) AND public.hifz_valid_aayah(to_aayah) AND (first_aayah &lt;= from_aayah) AND (from_aayah &lt;= to_aayah) AND (to_aayah &lt;= last_aayah)))</code> |
+| <code>practice_page</code> | <code>FOREIGN KEY (user_id, edition, page, first_aayah, last_aayah, start_date) REFERENCES public.prototype_hifz_pages(user_id, edition, page, first_aayah, last_aayah, start_date) ON DELETE CASCADE</code> |
 | <code>prototype_hifz__repeats_marks_check</code> | <code>CHECK ((jsonb_typeof(marks) = &#x27;array&#x27;::text))</code> |
 | <code>prototype_hifz__repeats_pkey</code> | <code>PRIMARY KEY (user_id, edition, page, first_aayah, last_aayah, start_date, recited_date, from_aayah, to_aayah, attempt_id)</code> |
 | <code>source_reading</code> | <code>FOREIGN KEY (user_id, edition, page, first_aayah, last_aayah, start_date, scheduled_date) REFERENCES public.prototype_hifz_completions(user_id, edition, page, first_aayah, last_aayah, start_date, scheduled_date) ON DELETE CASCADE</code> |
@@ -295,6 +298,7 @@ Enabled: Yes. Forced for owner: No.
 
 | Policy | Mode | Command | Roles | Using | With check |
 | --- | --- | --- | --- | --- | --- |
+| <code>Learners practise their own pages without a reading</code> | <code>PERMISSIVE</code> | <code>INSERT</code> | <code>authenticated</code> | — | <code>((user_id = ( SELECT auth.uid() AS uid)) AND (scheduled_date IS NULL))</code> |
 | <code>Learners record their own repeats passages</code> | <code>PERMISSIVE</code> | <code>INSERT</code> | <code>authenticated</code> | — | <code>((user_id = ( SELECT auth.uid() AS uid)) AND (EXISTS ( SELECT 1<br>   FROM public.prototype_hifz_completions c<br>  WHERE (((c.user_id = prototype_hifz__repeats.user_id) AND (c.edition = prototype_hifz__repeats.edition) AND (c.page = prototype_hifz__repeats.page) AND (c.first_aayah = prototype_hifz__repeats.first_aayah) AND (c.last_aayah = prototype_hifz__repeats.last_aayah) AND (c.start_date = prototype_hifz__repeats.start_date) AND (c.scheduled_date = prototype_hifz__repeats.scheduled_date)) AND (prototype_hifz__repeats.recited_date &gt;= c.completed_date)))))</code> |
 | <code>Learners see their own repeats passages</code> | <code>PERMISSIVE</code> | <code>SELECT</code> | <code>authenticated</code> | <code>(user_id = ( SELECT auth.uid() AS uid))</code> | — |
 | <code>Learners undo their own repeats passages</code> | <code>PERMISSIVE</code> | <code>DELETE</code> | <code>authenticated</code> | <code>(user_id = ( SELECT auth.uid() AS uid))</code> | — |

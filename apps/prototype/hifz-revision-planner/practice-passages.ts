@@ -2,7 +2,23 @@ import { formatPassage } from '../src/features/study/study-passages'
 import { createEditionSource } from '../src/features/mushaf/edition-source'
 import { getAayahReference } from '../src/features/study/study-mushaf-location'
 import { parseReference } from '@prototype/src/features/quran/aayah-reference'
-import { containsWord, type AayahRange, type Entry } from './enrolment'
+import {
+  containsWord,
+  type AayahRange,
+  type Entry,
+  type PracticeAttempt,
+} from './enrolment'
+import { groupBy } from './practice'
+
+export function getAttemptRange(attempt: PracticeAttempt) {
+  return { first_aayah: attempt.from_aayah, last_aayah: attempt.to_aayah }
+}
+
+export function groupAttempts(attempts: readonly PracticeAttempt[]) {
+  return groupBy(attempts, (attempt) =>
+    getAssignedPassage(getAttemptRange(attempt)),
+  )
+}
 import type { CurrentMark } from './practice'
 
 export function getAssignedPassage({ first_aayah, last_aayah }: AayahRange) {

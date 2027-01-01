@@ -233,7 +233,7 @@ it('keeps one attempt identifier and the hinted word when retrying an unconfirme
     ),
   )
 
-  await tap('Practise passage')
+  await tap('Practise 2:2–5')
   await tap('Practise manually')
   await tap('Hint')
   await tap('Finish')
@@ -252,7 +252,7 @@ it('keeps one attempt identifier and the hinted word when retrying an unconfirme
 it('saves each finished portion with its own marks on the source reading without counting an abandoned attempt', async () => {
   const { tap, attempts } = await openMarkedPage()
 
-  await tap('Practise passage')
+  await tap('Practise 2:2–5')
   await tap(/Custom range/)
   await tap('Earlier last aayah')
   await tap('Earlier last aayah')
@@ -287,7 +287,8 @@ it('shows the page total ahead and compares each partial attempt with the same v
     { ref: '2:5:1', kind: 'Mistake' },
   ])
 
-  await tap('Practise passage')
+  await tap('Whole page')
+  await tap('Practise 2:2–5')
   await tap(/Custom range/)
   await tap('Earlier last aayah')
   await tap('Earlier last aayah')
@@ -328,7 +329,7 @@ it('shows the page total ahead and compares each partial attempt with the same v
 it('marks a hint, removes it on tap and counts a missed mistake added while checking the passage', async () => {
   const { dialog, tap, user } = await openMarkedPage()
 
-  await tap('Practise passage')
+  await tap('Practise 2:2–5')
   await tap('Practise manually')
   await tap('Hint')
 
@@ -352,14 +353,21 @@ it('marks a hint, removes it on tap and counts a missed mistake added while chec
   expect(dialog.getByRole('mark')).toHaveTextContent('ٱلۡكِتَٰبُ')
 })
 
-it('resets the draft to the marked span and cancels without changing the confirmed passage or recording a repeat', async () => {
+it('previews the marked span, switches to the whole page and cancels edits without changing the confirmed range', async () => {
   const { tap, dialog, attempts } = await openMarkedPage(undefined, [
     { ref: '2:4:1', kind: 'Mistake' },
     { ref: '2:3:1', kind: 'Mistake' },
   ])
 
-  await tap('Practise passage')
-  await tap(/Custom range/)
+  expect(
+    await dialog.findByRole('button', { name: 'Marked passage' }),
+  ).toHaveAttribute('aria-pressed', 'true')
+  expect(dialog.getByText('Practise 2:3–4')).toBeVisible()
+
+  await tap('Whole page')
+  expect(dialog.getByText('Practise 2:2–5')).toBeVisible()
+
+  await tap('Custom range')
   await tap('Reset to marks')
 
   expect(dialog.getByRole('heading', { name: 'Page 2 · 2:3–4' })).toBeVisible()
@@ -369,6 +377,7 @@ it('resets the draft to the marked span and cancels without changing the confirm
   await tap('Earlier first aayah')
   await tap('Cancel')
 
+  await tap('Practise 2:3–4')
   expect(dialog.getByRole('heading', { name: '2:3–4' })).toBeVisible()
   expect(attempts).toHaveLength(0)
 })
@@ -377,7 +386,7 @@ it('keeps the sliders in order and tracks only the confirmed aayaat by voice', a
   const { startMemorization } = setupVoice()
   const { dialog, tap } = await openMarkedPage()
 
-  await tap('Practise passage')
+  await tap('Practise 2:2–5')
   await tap(/Custom range/)
   const first = dialog.getByRole('slider', { name: 'First aayah' })
   const last = dialog.getByRole('slider', { name: 'Last aayah' })
@@ -407,7 +416,7 @@ it('offers another attempt only after finishing and resets the revealed words', 
   const button = (name: string) => dialog.getByRole('button', { name })
 
   await user.click(
-    await dialog.findByRole('button', { name: 'Practise passage' }),
+    await dialog.findByRole('button', { name: 'Practise 2:2–5' }),
   )
   expect(dialog.queryByRole('combobox', { name: 'Repetitions' })).toBeNull()
 
@@ -432,7 +441,7 @@ it('offers another attempt only after finishing and resets the revealed words', 
   await user.click(button('Finish'))
   await user.click(button('Back to preview'))
 
-  expect(button('Practise passage')).toHaveFocus()
+  expect(button('Practise 2:2–5')).toHaveFocus()
   expect(dialog.getByText('ذَٰلِكَ')).toBeInTheDocument()
 })
 
@@ -440,7 +449,7 @@ it('follows the selected passage by voice across pause, resume and a fresh repet
   const { track, release, recite, startMemorization } = setupVoice()
   const { user, dialog, tap } = await openMarkedPage()
 
-  await tap('Practise passage')
+  await tap('Practise 2:2–5')
   await tap('Prepare voice tracking')
   await tap('Start reciting')
 
@@ -491,7 +500,7 @@ it('offers manual practice in the same round when microphone access is denied', 
     release,
   }))
 
-  await tap('Practise passage')
+  await tap('Practise 2:2–5')
   await tap('Prepare voice tracking')
   await tap('Start reciting')
 
@@ -518,7 +527,7 @@ it('practises the assignment after browsing away and returns to the browsed page
 
   await tap('Previous page')
   await dialog.findByRole('region', { name: 'Page 1' })
-  await tap('Practise passage')
+  await tap('Practise 2:2–5')
   await tap('Practise manually')
 
   expect(await dialog.findByRole('region', { name: 'Page 2' })).toBeVisible()
@@ -549,7 +558,7 @@ it('follows hints across pages, lets the reader check either page and restarts o
 
   await tap('Next page')
   await dialog.findByRole('region', { name: 'Page 3' })
-  await tap('Practise passage')
+  await tap('Practise 2:5–6')
   await tap('Practise manually')
 
   expect(await dialog.findByRole('region', { name: 'Page 2' })).toBeVisible()
@@ -581,7 +590,7 @@ it('hints the next hidden gap and restarts hints at the first word for memory pr
     { ref: '2:2:3', kind: 'Mistake' },
   ])
 
-  await tap('Practise passage')
+  await tap('Practise 2:2')
   await user.selectOptions(
     dialog.getByRole('combobox', { name: 'Guided practice' }),
     'Aayah 2:2',
@@ -623,7 +632,7 @@ it('changes a marked aayah from read aloud to gaps to memory with a reversible r
     { ref: '2:2:2', kind: 'Mistake' },
   ])
 
-  await tap('Practise passage')
+  await tap('Practise 2:2')
   await user.selectOptions(
     dialog.getByRole('combobox', { name: 'Guided practice' }),
     'Aayah 2:2',
@@ -680,6 +689,67 @@ async function openTodayPreview(sources: StudyDefaults = {}) {
 
   return { user, preview }
 }
+
+it('saves practice before the first reading and shows its frequency without completing the scheduled page', async () => {
+  const { user, preview } = await openTodayPreview()
+  const attempts: unknown[] = []
+
+  server.use(
+    http.post(
+      `${backend}/rest/v1/prototype_hifz__repeats`,
+      async ({ request }) => {
+        const attempt = await request.json()
+
+        if (!attempt || typeof attempt !== 'object') return HttpResponse.error()
+
+        attempts.push({ ...attempt, recorded_at: new Date().toISOString() })
+
+        return new HttpResponse(null, { status: 201 })
+      },
+    ),
+    http.get(endpoint, ({ request }) => {
+      const query = new URL(request.url).searchParams
+
+      if (
+        !query.get('select')?.includes('standalone:prototype_hifz__repeats(') ||
+        query.get('standalone.scheduled_date') !== 'is.null'
+      )
+        return HttpResponse.error()
+
+      return bookResponse([{ ...buildBookPage(), standalone: attempts }])
+    }),
+  )
+
+  expect(preview.queryByRole('button', { name: 'Marked passage' })).toBeNull()
+  await user.click(
+    await preview.findByRole('button', { name: 'Practise 2:1–5' }),
+  )
+  await user.click(preview.getByRole('button', { name: 'Practise manually' }))
+  await user.click(preview.getByRole('button', { name: 'Hint' }))
+  await user.click(preview.getByRole('button', { name: 'Finish' }))
+
+  expect(
+    await preview.findByRole('button', { name: 'Practise again' }),
+  ).toBeVisible()
+  expect(attempts).toMatchObject([
+    {
+      scheduled_date: null,
+      from_aayah: [2, 1],
+      to_aayah: [2, 5],
+      marks: [{ ref: '2:1:1', kind: 'Mistake' }],
+    },
+  ])
+
+  await user.click(preview.getByRole('button', { name: 'Close preview' }))
+
+  const today = within(screen.getByRole('region', { name: 'Recitations' }))
+  expect(today.getByText('Recited 1 time')).toBeVisible()
+  expect(today.getByRole('form')).toBeVisible()
+
+  await user.click(today.getByText('Recited 1 time'))
+
+  expect(today.getByText('2:1–5 × 1')).toBeVisible()
+})
 
 it('shows the pages before and after a single-page assignment and stops at page one', async () => {
   const { user, preview } = await openTodayPreview()

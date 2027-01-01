@@ -11,10 +11,14 @@ import {
   pageKey,
   hasRepeatedPassage,
 } from './enrolment'
-import { groupBy, mistakeLabel } from './practice'
+import { mistakeLabel } from './practice'
 import { countMistakes } from './salah-history'
-import type { Reading, PracticeAttempt } from './enrolment'
-import { getAssignedPassage } from './practice-passages'
+import type { Reading } from './enrolment'
+import {
+  getAssignedPassage,
+  getAttemptRange,
+  groupAttempts,
+} from './practice-passages'
 import { PracticeLog, type PracticeSave } from './practice-log'
 import { AayahRows, PassageHistory } from './passage-history'
 import { CorrectionForm, dueLabel, type EditReading } from './reading-link'
@@ -31,10 +35,6 @@ import {
 } from './recitation-styles'
 import { getCalendarDate, getGraduation } from './schedule'
 
-function getAttemptRange(attempt: PracticeAttempt) {
-  return { first_aayah: attempt.from_aayah, last_aayah: attempt.to_aayah }
-}
-
 function PracticeResults({
   page,
   read,
@@ -45,9 +45,7 @@ function PracticeResults({
   const attempts = [...(read.repeats ?? [])].sort(
     (a, b) => Date.parse(a.recorded_at) - Date.parse(b.recorded_at),
   )
-  const groups = groupBy(attempts, (attempt) =>
-    getAssignedPassage(getAttemptRange(attempt)),
-  )
+  const groups = groupAttempts(attempts)
 
   if (!attempts.length) return null
 

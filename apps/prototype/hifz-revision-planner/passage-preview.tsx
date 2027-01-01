@@ -36,13 +36,21 @@ import {
   getReferencedWords,
   getAayahReference,
 } from '../src/features/study/study-mushaf-location'
-import { containsWord, type AayahRange, type BookPage } from './enrolment'
-import { getAssignedPassage } from './practice-passages'
+import {
+  containsWord,
+  type AayahRange,
+  type BookPage,
+  type Reading,
+} from './enrolment'
+import { surahNames } from '../src/features/mushaf/surah-names'
+import { getAssignedPassage, groupAttempts } from './practice-passages'
 import { backButton, primaryButton } from './recitation-styles'
 import { PassagePractice, type PracticeEntry } from './passage-practice'
 import { getMarkedRange } from './practice-range'
 import { PreviewAayah } from './preview-aayah'
-import type { CurrentMark } from './practice'
+import { ReadingLink } from './reading-link'
+import { mistakeLabel, type CurrentMark } from './practice'
+import { formatBookDate } from './book-date'
 
 export const PreviewReading = createContext<ReadingControls | undefined>(
   undefined,
@@ -58,10 +66,12 @@ function usePreviewReading() {
 }
 
 type PreviewProps = {
+  readonly read?: Reading | undefined
   readonly start?: PracticeEntry | undefined
   readonly record?: BookPage | undefined
-  readonly page?: number
+  readonly page?: number | undefined
   readonly compactCount?: number
+  readonly dayLabel?: string | undefined
   readonly children?: React.ReactNode
   readonly range: AayahRange
   readonly practiceMarks?: readonly CurrentMark[] | undefined
@@ -105,45 +115,74 @@ function getRecitationLabel(count: number) {
 
 export function PagePreview({
   record,
-  compact = false,
+  read,
+  dayLabel,
 }: {
   readonly record: BookPage
-  readonly compact?: boolean
+  readonly read?: Reading | undefined
+  readonly dayLabel?: string
 }) {
-  const marks = record.completions
-    .filter((read) => read.marks?.length)
-    .sort((a, b) => b.completed_date.localeCompare(a.completed_date))
-    .flatMap((read) => read.marks ?? [])
+  const marks = read
+    ? (read.marks ?? [])
+    : record.completions
+        .filter((read) => read.marks?.length)
+        .sort((a, b) => b.completed_date.localeCompare(a.completed_date))
+        .flatMap((read) => read.marks ?? [])
 
-  const hasMistakes =
-    marks.length > 0 ||
-    record.completions.some((read) => (read.mistakes ?? 0) > 0)
-
-  const count = record.completions.flatMap((read) => read.repeats ?? []).length
+  const attempts = [
+    ...(record.standalone ?? []),
+    ...record.completions.flatMap((read) => read.repeats ?? []),
+  ]
+  const count = attempts.length
 
   const preview = {
+    read,
     record,
     range: record,
     page: record.page,
-    practiceMarks: hasMistakes ? marks : undefined,
+    practiceMarks: marks,
   }
 
-  if (compact) return <PassagePreview {...preview} compactCount={count} />
+  if (dayLabel)
+    return (
+      <PassagePreview {...preview} dayLabel={dayLabel} compactCount={count}>
+        {read && (
+          <ReadingLink page={record} read={read}>
+            <span>
+              {formatBookDate(read.completed_date, 'weekday')} ·{' '}
+              {mistakeLabel(read.mistakes)}
+            </span>
+
+            <strong className="text-book-mark">Reading details</strong>
+          </ReadingLink>
+        )}
+      </PassagePreview>
+    )
 
   return (
-    <span className="inline-grid">
+    <div className="inline-grid">
       <PassagePreview {...preview} />
 
       {count > 0 && (
-        <small className="font-normal text-book-muted">
-          {getRecitationLabel(count)}
-        </small>
+        <details className="text-sm font-normal text-book-muted">
+          <summary className="min-h-11 cursor-pointer leading-[2.75rem]">
+            {getRecitationLabel(count)}
+          </summary>
+
+          {[...groupAttempts(attempts)].map(([label, items]) => (
+            <div key={label}>
+              {label} × {items.length}
+            </div>
+          ))}
+        </details>
       )}
-    </span>
+    </div>
   )
 }
 
 export function PassagePreview({
+  dayLabel,
+  read,
   start,
   record,
   range,
@@ -191,7 +230,7 @@ export function PassagePreview({
 
   function triggerStyle() {
     if (compactCount !== undefined)
-      return 'flex min-h-11 min-w-11 cursor-pointer flex-col items-center gap-1 border-0 bg-transparent p-0 pt-1 font-book-slab text-base font-bold text-book-mark hover:bg-book-wash'
+      return 'flex min-h-14 min-w-11 cursor-pointer flex-col items-center gap-1 border-0 bg-transparent p-0 pt-1 font-book-slab text-base font-bold text-book-mark hover:bg-book-wash'
 
     if (start?.view === 'setup') return primaryButton
 
@@ -223,6 +262,9 @@ export function PassagePreview({
         className="book-panel @container flex h-fit max-h-[calc(100dvh-0.75rem)]! w-[min(calc(100%-0.75rem),44rem)]! flex-col"
       >
         <PreviewPages
+          dayLabel={dayLabel}
+          read={read}
+          page={page}
           start={start}
           range={range}
           record={record}
@@ -320,17 +362,41 @@ function RangeSheet({
 }
 
 function PreviewPages({
+  dayLabel,
+  read,
+  page: pageNumber,
   start,
   range,
   record,
   practiceMarks,
   children,
 }: PreviewProps) {
-  const [practice, setPractice] = useState<'preview' | 'practice' | 'finished'>(
-    start ? 'practice' : 'preview',
-  )
-  const practising = practice === 'practice'
+  const [practice, setPractice] = useState<
+    'preview' | 'practice' | 'range' | 'finished'
+  >(start ? 'practice' : 'preview')
+  const practising = practice === 'practice' || practice === 'range'
   const marks = practiceMarks ?? []
+  const [selection, setSelection] = useState<AayahRange>()
+  const suggested = pageNumber
+    ? getMarkedRange(marks.filter(({ ref }) => containsWord(range, ref)))
+    : undefined
+  const portion = selection ?? suggested ?? range
+  const label = getAssignedPassage(portion)
+  const whole = label === getAssignedPassage(range)
+  const marked =
+    !!suggested && !whole && label === getAssignedPassage(suggested)
+  const choice =
+    'min-h-11 flex-1 cursor-pointer border-0 border-b-2 border-solid border-transparent bg-transparent px-1 text-sm font-semibold text-book-muted aria-pressed:border-book-mark aria-pressed:text-book-mark'
+
+  function getEntry(): PracticeEntry | undefined {
+    if (!pageNumber) return start
+
+    return {
+      view: practice === 'range' ? 'preview-range' : 'setup',
+      range: portion,
+      choose: setSelection,
+    }
+  }
   const reading = usePreviewReading()
   const adaptive = reading.layout === 'adaptive'
   const edition = useReadingEdition()
@@ -355,7 +421,8 @@ function PreviewPages({
   const refs = words
     .map(({ ref }) => ref)
     .filter((ref) => containsWord(range, ref))
-  const fullPage = refs.length === words.length
+  const highlightedRefs = refs.filter((ref) => containsWord(portion, ref))
+  const fullPage = highlightedRefs.length === words.length
   const previewHasAssignment = ready && pages?.length === 1 && pages[0] === page
   const assignment = useQuery(
     {
@@ -401,7 +468,7 @@ function PreviewPages({
   const sheet = usePassageLines(
     adaptive,
     ready ? loaded : undefined,
-    refs,
+    highlightedRefs,
     marks,
   )
 
@@ -413,21 +480,38 @@ function PreviewPages({
     <>
       {(!practising || !assigned || assignment.isError) && (
         <div className="flex shrink-0 flex-wrap items-center gap-1 bg-book-paper px-3 py-1 text-book-ink">
-          <DialogTitle className="m-0 min-w-0 flex-1 wrap-anywhere font-book-slab text-lg @max-[22rem]:basis-full">
-            {getAssignedPassage(range)}
-          </DialogTitle>
+          <div className="min-w-0 flex-1 wrap-anywhere @max-[22rem]:basis-full">
+            <DialogTitle className="m-0 font-book-slab text-lg">
+              {!dayLabel ? (
+                getAssignedPassage(range)
+              ) : (
+                <>
+                  Page {pageNumber}{' '}
+                  <bdi lang="ar">{surahNames[range.first_aayah[0] - 1]}</bdi>
+                </>
+              )}
+            </DialogTitle>
 
-          {!practising && ready && !unavailable && practiceMarks && (
-            <button
-              type="button"
-              className="min-h-11 cursor-pointer border-0 bg-transparent px-1 font-book-slab text-sm font-bold text-book-mark hover:underline"
-              aria-label="Practise passage"
-              ref={practice === 'finished' ? focusPractice : undefined}
-              onClick={() => setPractice('practice')}
-            >
-              Practise
-            </button>
-          )}
+            {dayLabel && !read && (
+              <small className="block text-book-muted">{dayLabel}</small>
+            )}
+          </div>
+
+          {!pageNumber &&
+            !practising &&
+            ready &&
+            !unavailable &&
+            practiceMarks && (
+              <button
+                type="button"
+                className="min-h-11 cursor-pointer border-0 bg-transparent px-1 font-book-slab text-sm font-bold text-book-mark hover:underline"
+                aria-label="Practise passage"
+                ref={practice === 'finished' ? focusPractice : undefined}
+                onClick={() => setPractice('practice')}
+              >
+                Practise
+              </button>
+            )}
 
           {!practising && page && (
             <>
@@ -483,7 +567,8 @@ function PreviewPages({
 
       {practising && page && assigned && !assignment.isError && (
         <PassagePractice
-          start={start}
+          sourceReading={read}
+          start={getEntry()}
           record={record}
           range={range}
           marks={marks}
@@ -526,12 +611,21 @@ function PreviewPages({
         </PassagePractice>
       )}
 
+      {!practising && children && (
+        <div className="shrink-0 px-3">{children}</div>
+      )}
+
       {!practising && !unavailable && page && (
-        <div ref={sheet} key={page} className={pageStyle}>
+        <div
+          ref={sheet}
+          key={page}
+          className={pageStyle}
+          data-page-preview={!!pageNumber && !adaptive}
+        >
           <MushafPage
             reading={reading}
             renderAdaptiveWord={(ref, text) => {
-              if (!containsWord(range, ref))
+              if (!containsWord(portion, ref))
                 return <span className="sr-only">{text}</span>
 
               const mark = marks.find((item) => item.ref === ref)
@@ -563,14 +657,55 @@ function PreviewPages({
               if (destination !== undefined) setSelectedPage(destination)
             }}
             onPageReady={setLoaded}
-            highlightedWords={fullPage ? [] : refs}
+            highlightedWords={fullPage ? [] : highlightedRefs}
             recoveryActions={<p>Use the reference above or retry the page.</p>}
           />
         </div>
       )}
 
-      {!practising && children && (
-        <div className="grid gap-2 p-3">{children}</div>
+      {!practising && pageNumber && practiceMarks && ready && !unavailable && (
+        <div className="grid shrink-0 gap-2 border-0 border-t border-solid border-book-rule bg-book-paper px-3 pb-3">
+          <div className="flex">
+            {suggested &&
+              getAssignedPassage(suggested) !== getAssignedPassage(range) && (
+                <button
+                  type="button"
+                  className={choice}
+                  aria-pressed={marked}
+                  onClick={() => setSelection(suggested)}
+                >
+                  Marked passage
+                </button>
+              )}
+
+            <button
+              type="button"
+              className={choice}
+              aria-pressed={whole}
+              onClick={() => setSelection(range)}
+            >
+              Whole page
+            </button>
+
+            <button
+              type="button"
+              className={choice}
+              aria-pressed={!whole && !marked}
+              onClick={() => setPractice('range')}
+            >
+              Custom range
+            </button>
+          </div>
+
+          <button
+            type="button"
+            className={primaryButton}
+            ref={practice === 'finished' ? focusPractice : undefined}
+            onClick={() => setPractice('practice')}
+          >
+            Practise {label}
+          </button>
+        </div>
       )}
 
       {marker && (

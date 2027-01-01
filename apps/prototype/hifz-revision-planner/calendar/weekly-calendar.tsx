@@ -1,8 +1,6 @@
 import { BookDetails } from '../book-details'
 import { useRevisionDay } from '../revision-deadline'
-import { ReadingLink } from '../reading-link'
 import { BookSelect } from '../book-select'
-import { mistakeLabel } from '../practice'
 import { useLayoutEffect, useRef, type RefObject } from 'react'
 import { PassageHistory } from '../passage-history'
 import {
@@ -144,23 +142,17 @@ export function WeeklyCalendar({
       </summary>
 
       <div>
-        <div className="flex justify-between py-2 text-sm text-book-muted">
-          <strong>Pages</strong>
-
-          <span>× = recitations</span>
-        </div>
-
         {week.map((date, index) => {
-          const scheduled = visible.filter(
-            ({ days }) => days[index]?.activity === 'Recite',
-          )
-          const remaining = scheduled
-            .filter(({ record }) => !getCompletion(record, date))
+          const scheduled = visible
+            .filter(({ days }) => days[index]?.activity === 'Recite')
+            .map(({ record }) => ({
+              record,
+              date,
+              read: getCompletion(record, date),
+            }))
             .sort((a, b) => a.record.page - b.record.page)
-          const done = scheduled.flatMap(({ record }) => {
-            const read = getCompletion(record, date)
-            return read ? [{ record, read }] : []
-          })
+          const remaining = scheduled.filter(({ read }) => !read)
+          const done = scheduled.filter(({ read }) => read)
           const total = scheduled.length
           const status = !total
             ? 'Rest day'
@@ -193,19 +185,15 @@ export function WeeklyCalendar({
                 <small
                   className={`${summaryCount} ${date < today && remaining.length ? 'text-book-mark!' : ''}`}
                 >
+                  {!!total && !remaining.length && (
+                    <span aria-hidden="true">✓ </span>
+                  )}
+
                   {status}
                 </small>
               </summary>
 
-              {!!remaining.length && <DailyPages readings={remaining} />}
-
-              {done.map(({ record, read }) => (
-                <ReadingLink key={pageKey(record)} page={record} read={read}>
-                  <span className="me-auto">✓ {rowLabel(record)}</span>
-
-                  <span>{mistakeLabel(read.mistakes)}</span>
-                </ReadingLink>
-              ))}
+              {!!total && <DailyPages readings={scheduled} />}
 
               {!total && <small>No recitations scheduled.</small>}
             </BookDetails>

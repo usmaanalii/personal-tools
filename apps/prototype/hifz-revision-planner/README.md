@@ -43,9 +43,13 @@ Use **Menu → Reading settings** to choose a layout before opening a preview. T
 
 ## Practise in the preview
 
-In **Reading results**, open the latest reading with marked words. Tap **Practise** to keep the words hidden or **Preview** to see the passage from the first marked aayah through the last. You can also open a recommended passage or a page with past mistakes and tap **Practise**.
+In **This week**, tap any page number. The **Mistakes** row shows the count for each completed reading. A dash means no count was recorded. A zero means the reading was mistake-free. Tap **Reading details** in the preview to review or correct that reading.
 
-**Custom range** opens the same page as **Preview**. Drag either handle or use the minus and plus buttons to adjust the first and last aayah. The shading follows your selection. **Reset to marks** restores the marked passage. **Cancel** keeps your previous choice. **Use this range** returns to setup without recording a recitation.
+The preview selects the passage from the first marked aayah through the last. Without marked words, it selects the whole assignment. Choose **Whole page** or **Custom range**, then tap **Practise** with the range you want. You can practise before the first scheduled reading.
+
+In **Reading results**, open the latest reading with marked words. Tap **Practise** to keep the words hidden or **Preview** to see the selected passage.
+
+In **Custom range**, drag either handle or use the minus and plus buttons to adjust the first and last aayah. The shading follows your selection. **Reset to marks** restores the marked passage. **Cancel** keeps your previous choice. **Use this range** confirms your choice without recording a recitation.
 
 For one marked aayah, choose it under **Guided practice**. Read it aloud, fill the gaps, then recite it from memory.
 
@@ -57,7 +61,7 @@ You can browse to another page and check an aayah’s sources first. Practice st
 2. The page starts blank, including the aayah numbers. Words appear as the tracker recognises them. **Hint** reveals the next hidden word and marks it as a mistake. Tap a marked word to clear it. Tap **Check words** to see the selected passage and mark any mistakes you missed. Use **Check page** for a passage that spans two pages.
    In a guided aayah, tap **Next step** after reading aloud. **Hint** reveals one missing word during **Fill the gaps** and one word at a time during **Recite from memory**. Use **Show aayah** and **Hide aayah** to check the whole verse.
 3. Tap **Finish** to see your mistakes. Choose **Practise again** for another attempt or **Back to preview** to return. Leaving before Finish discards that attempt. Practice leaves the schedule and original review unchanged.
-4. In a signed-in book, expand the recitation count under **Reading results**, then the range, to compare each attempt with the latest reading for that page. A partial comparison needs located marks or a recorded zero. The sample book does not save attempts.
+4. In a signed-in book, expand the count under **Reading results**, then the range, to compare attempts with the reading you selected. A partial comparison needs located marks or a recorded zero. Practice before the first reading counts towards the page total without creating a reading. Expand **Recited** on the page in Today to see the total for each range. The sample book does not save attempts.
 
 You can also choose **Practise manually** before loading the models. Use the same reveal controls to check your recitation without a microphone.
 

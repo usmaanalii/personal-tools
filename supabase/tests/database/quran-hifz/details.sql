@@ -1,12 +1,21 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(14);
+select plan(15);
 insert into auth.users(id) values
  ('23100000-0000-4000-8000-000000000001'),
  ('23100000-0000-4000-8000-000000000002');
 insert into public.prototype_hifz_pages
 select id, 'qul-1405h', 2, array[2,1], array[2,5], date '2026-01-01'
 from auth.users where id in ('23100000-0000-4000-8000-000000000001','23100000-0000-4000-8000-000000000002');
+set local role authenticated;
+set local request.jwt.claim.sub = '23100000-0000-4000-8000-000000000001';
+insert into public.prototype_hifz__repeats
+select *,null::date,date '2026-01-01',array[2,2],array[2,4]
+from public.prototype_hifz_pages;
+select is((select count(*) from public.prototype_hifz__repeats where scheduled_date is null),1::bigint,'Practice is saved before the first scheduled reading');
+delete from public.prototype_hifz__repeats where scheduled_date is null;
+reset role;
+
 insert into public.prototype_hifz_completions
 select *, date '2026-01-02', date '2026-01-02', 4 from public.prototype_hifz_pages
 where user_id in ('23100000-0000-4000-8000-000000000001','23100000-0000-4000-8000-000000000002');

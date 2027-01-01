@@ -149,7 +149,14 @@ it('previews only tomorrow’s scheduled reading by surah across a week boundary
 
   await user.click(tomorrow.getByRole('button', { name: /Preview page 2,/ }))
 
-  const dialog = within(await screen.findByRole('dialog', { name: '2:1–5' }))
+  const dialog = within(
+    await screen.findByRole('dialog', { name: 'Page 2 البقرة' }),
+  )
+  expect(dialog.getByText('Mon 28 Dec · Upcoming')).toBeVisible()
+  expect(
+    await dialog.findByRole('button', { name: 'Practise 2:1–5' }),
+  ).toBeVisible()
+  expect(dialog.queryByRole('button', { name: /Reading details/ })).toBeNull()
   expect(await dialog.findByRole('region', { name: 'Page 2' })).toBeVisible()
   expect(dialog.queryByText(/QUL 1405H · Page 2/)).toBeNull()
   expect(dialog.getByRole('button', { name: 'Reading settings' })).toBeVisible()

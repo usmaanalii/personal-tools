@@ -112,6 +112,23 @@
   color: var(--color-book-ink);
 }
 
+@media (max-height: 48rem) and (orientation: portrait) {
+  .book-preview[data-page-preview="true"] > [data-layout="ordinary"] {
+    --mushaf-width-limit: calc(var(--mushaf-available-height) * 100 / 150);
+    aspect-ratio: 100 / 150;
+  }
+
+  .book-preview[data-page-preview="true"] > [data-layout="ordinary"] > section {
+    padding-bottom: 0;
+  }
+
+  .book-preview[data-page-preview="true"]
+    > [data-layout="ordinary"]
+    [data-centered] {
+    height: 9cqi;
+  }
+}
+
 .book-preview [data-passage-line] {
   background-color: var(--color-book-wash);
 }

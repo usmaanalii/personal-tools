@@ -13,6 +13,7 @@ import {
   containsWord,
   type AayahRange,
   type BookPage,
+  type Reading,
   type SalahChange,
 } from './enrolment'
 import { getAssignedPassage } from './practice-passages'
@@ -28,12 +29,13 @@ function focusControl(element: HTMLElement | null) {
 }
 
 export type PracticeEntry = {
-  readonly view: 'setup' | 'range'
+  readonly view: 'setup' | 'range' | 'preview-range'
   readonly range: AayahRange
   readonly choose: (passage: AayahRange) => void
 }
 
 export function PassagePractice({
+  sourceReading,
   start,
   record,
   range,
@@ -43,6 +45,7 @@ export function PassagePractice({
   onFinish,
 }: {
   readonly start: PracticeEntry | undefined
+  readonly sourceReading: Reading | undefined
   readonly record: BookPage | undefined
   readonly range: AayahRange
   readonly marks: readonly CurrentMark[]
@@ -63,14 +66,22 @@ export function PassagePractice({
   >('active')
   const finished = result === 'finished'
   const actions = useContext(ReadingActions)
-  const read = record && intervalsFor(record).at(-1)?.read
+  const read = sourceReading ?? (record && intervalsFor(record).at(-1)?.read)
   const [mistakes, setMistakes] = useState<readonly WordReference[]>([])
   const [round, setRound] = useState(0)
   const [selected, setSelected] = useState('')
   const [shown, setShown] = useState(false)
   const [checkedPage, setCheckedPage] = useState<number>()
   const words = assigned.map(({ ref }) => ref)
-  const [picking, setPicking] = useState(start?.view === 'range')
+  const [picking, setPicking] = useState(
+    start?.view === 'range' || start?.view === 'preview-range',
+  )
+
+  function closePicker() {
+    if (start?.view === 'preview-range') return onFinish()
+
+    setPicking(false)
+  }
   const aayaat = [...new Set(words.map(getAayahReference))]
   const assignedMarks = marks.filter((mark) => words.includes(mark.ref))
   const marked = groupMarks(assignedMarks)
@@ -157,10 +168,10 @@ export function PassagePractice({
     voice.stop()
     setShown(true)
 
-    if (actions && record && read) {
+    if (actions && record) {
       return void save({
         page: record,
-        scheduled: read.scheduled_date,
+        scheduled: read?.scheduled_date ?? null,
         table: 'repeats',
         action: 'record',
         passage: {
@@ -184,7 +195,7 @@ export function PassagePractice({
         range={custom}
         onConfirm={(portion) => {
           setCustom(portion)
-          setPicking(false)
+          closePicker()
         }}
       >
         {(draft, edge) => {
@@ -199,7 +210,7 @@ export function PassagePractice({
                   type="button"
                   className="min-h-11 cursor-pointer border-0 bg-transparent text-book-mark"
                   ref={focusControl}
-                  onClick={() => setPicking(false)}
+                  onClick={closePicker}
                 >
                   Cancel
                 </button>

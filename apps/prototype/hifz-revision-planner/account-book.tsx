@@ -111,8 +111,11 @@ export function AccountBook({ accountId, getToken }: BookAccount) {
         const page = records.find(
           (item) => pageKey(item) === pageKey(change.page),
         )
-        const read = page && getCompletion(page, change.scheduled)
-        const saved = read?.[change.table]?.some(
+        const attempts =
+          change.scheduled === null
+            ? page?.standalone
+            : page && getCompletion(page, change.scheduled)?.[change.table]
+        const saved = attempts?.some(
           (value) =>
             matchesSalah(value, change.passage) &&
             (!change.passage.attempt_id ||
@@ -120,7 +123,7 @@ export function AccountBook({ accountId, getToken }: BookAccount) {
                 value.attempt_id === change.passage.attempt_id)),
         )
 
-        if (!read?.[change.table] || saved !== (change.action === 'record'))
+        if (saved !== (change.action === 'record'))
           throw new Error('Could not verify salah')
 
         queryClient.setQueryData(

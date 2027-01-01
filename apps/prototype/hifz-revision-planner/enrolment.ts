@@ -68,6 +68,7 @@ export type Correction = Timing &
   Pick<Reading, 'image_added_at' | 'marks' | 'mistakes' | 'completed_date'>
 
 const bookPage = entry.extend({
+  standalone: attempt.array().optional(),
   completions: completion.array().refine((records) => {
     const dates = records.map((record) => record.scheduled_date)
 
@@ -101,8 +102,9 @@ async function requestPages(
     url.searchParams.set('user_id', `eq.${accountId}`)
     url.searchParams.set(
       'select',
-      `${Object.keys(entry.shape).join(',')},completions:prototype_hifz_completions(${Object.keys(completion.omit({ salah: true, repeats: true }).shape).join(',')},repeats:prototype_hifz__repeats(${Object.keys(attempt.shape).join(',')}),salah:prototype_hifz__salah(${Object.keys(salah.shape).join(',')}))`,
+      `${Object.keys(entry.shape).join(',')},standalone:prototype_hifz__repeats(${Object.keys(attempt.shape).join(',')}),completions:prototype_hifz_completions(${Object.keys(completion.omit({ salah: true, repeats: true }).shape).join(',')},repeats:prototype_hifz__repeats(${Object.keys(attempt.shape).join(',')}),salah:prototype_hifz__salah(${Object.keys(salah.shape).join(',')}))`,
     )
+    url.searchParams.set('standalone.scheduled_date', 'is.null')
     url.searchParams.set(
       'order',
       'start_date.desc,page.asc,edition.asc,first_aayah.asc,last_aayah.asc',
@@ -132,7 +134,7 @@ async function requestPages(
 export type SalahChange = {
   readonly table: 'salah' | 'repeats'
   readonly page: BookPage
-  readonly scheduled: string
+  readonly scheduled: string | null
   readonly passage: Omit<PracticeAttempt, 'recorded_at'>
   readonly action: 'record' | 'undo'
 }
