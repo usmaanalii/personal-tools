@@ -7,6 +7,7 @@ import AdaptiveText, {
 } from '../src/features/mushaf/adaptive-passage'
 import { getZoom, minimumZoom, maximumZoom } from '../src/features/mushaf/zoom'
 import { usePinchZoom } from '../src/features/mushaf/use-pinch-zoom'
+import { useAdaptiveReadiness } from '../src/features/mushaf/use-adaptive-readiness'
 import { PrototypeTitleRow } from '../src/app/prototype-layout'
 import { PrototypeLogo } from '../src/app/prototype-logo'
 import { prototypeShellClassName } from '../src/app/prototype-shell'
@@ -43,6 +44,7 @@ export function DigitalKhattReader({
   readonly initialMode?: (typeof modes)[number]
 }) {
   const [mode, setMode] = useState(initialMode)
+  const readiness = useAdaptiveReadiness()
   const [zoom, setZoom] = useState(100)
   const [page, setPage] = useState(initialPage)
   const [pageInput, setPageInput] = useState(String(initialPage))
@@ -182,6 +184,7 @@ export function DigitalKhattReader({
 
       <ReadingPage
         key={page}
+        {...readiness}
         selection={selection}
         concealed={concealed}
         onSelect={toggleWord}
@@ -244,6 +247,8 @@ export function DigitalKhattReader({
 }
 
 const ReadingPage = memo(function ReadingPage({
+  adaptiveReady,
+  onAdaptiveReady,
   concealed,
   selection,
   onSelect,
@@ -253,7 +258,7 @@ const ReadingPage = memo(function ReadingPage({
   mode,
   zoom,
   setZoom,
-}: {
+}: ReturnType<typeof useAdaptiveReadiness> & {
   readonly width: number
   readonly concealed: readonly WordReference[]
   readonly selection: WordReference | undefined
@@ -302,6 +307,7 @@ const ReadingPage = memo(function ReadingPage({
           style={{ width: pageWidth }}
         >
           <MushafPage
+            showLoadingSkeleton={mode !== 'Adaptive' || !adaptiveReady}
             concealedWords={concealed}
             number={page}
             source={source}
@@ -321,7 +327,7 @@ const ReadingPage = memo(function ReadingPage({
           // biome-ignore lint/a11y/noNoninteractiveTabindex: Keyboard users scroll the reflowed text independently.
           tabIndex={0}
           {...pinch}
-          className={`-mr-2 min-h-0 flex-1 touch-pan-y overflow-y-auto overflow-x-hidden pr-2 focus-visible:outline-ui-focus ${compare ? 'border-0 border-t border-solid border-ui-border pt-1 sm:[@media(max-height:32rem)]:border-t-0' : ''}`}
+          className={`@container -mr-2 min-h-0 flex-1 touch-pan-y overflow-y-auto overflow-x-hidden pr-2 focus-visible:outline-ui-focus ${compare ? 'border-0 border-t border-solid border-ui-border pt-1 sm:[@media(max-height:32rem)]:border-t-0' : ''}`}
         >
           {compare && (
             <h2 className="m-0 text-base font-bold text-ui-primary">
@@ -330,6 +336,9 @@ const ReadingPage = memo(function ReadingPage({
           )}
 
           <AdaptiveText
+            adaptiveReady={adaptiveReady}
+            onAdaptiveReady={onAdaptiveReady}
+            number={page}
             concealedWords={concealed}
             blocks={blocks}
             zoom={zoom}

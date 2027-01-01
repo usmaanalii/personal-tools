@@ -1,5 +1,5 @@
 import userEvent from '@testing-library/user-event'
-import { fireEvent, screen, within } from '@testing-library/react'
+import { act, fireEvent, screen, within } from '@testing-library/react'
 import { http } from 'msw'
 import { expect, it, onTestFinished, vi } from 'vitest'
 import { renderAtPath } from '../src/app/test-utils/render-at-path'
@@ -154,7 +154,7 @@ it('updates the page URL and removes the old passage when the next page is unava
 
   await user.click(screen.getByRole('button', { name: 'Previous page' }))
 
-  expect(await screen.findByText('بِسۡمِ ۝١')).toBeVisible()
+  expect(await screen.findByText('بِسۡمِ ۝١')).toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Previous page' })).toBeDisabled()
 })
 
@@ -179,19 +179,45 @@ it('carries adaptive sizing into Compare and resets it independently of the prin
   expect(screen.getByText('100%')).toBeVisible()
 })
 
-it('shows the same passage alone in Adaptive and alongside the fixed page in Compare', async () => {
+it('keeps loading Adaptive and suggests Strict Mushaf after 10 seconds', async () => {
+  openReader()
+  await screen.findByText('بِسۡمِ')
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+  onTestFinished(() => {
+    vi.useRealTimers()
+  })
+
+  fireEvent.click(screen.getByRole('button', { name: 'Adaptive' }))
+  await act(() => vi.advanceTimersByTimeAsync(9_999))
+
+  const pane = within(screen.getByRole('region', { name: 'Adaptive' }))
+  expect(pane.getByRole('status')).toHaveTextContent('Loading adaptive text')
+
+  await act(() => vi.advanceTimersByTimeAsync(1))
+
+  expect(pane.getByRole('status')).toHaveTextContent(
+    'Still loading adaptive text. You can switch to Strict Mushaf.',
+  )
+  expect(pane.queryByRole('alert')).toBeNull()
+})
+
+it('loads the same passage in Adaptive and Compare and shows the printed page only in Compare', async () => {
   const user = userEvent.setup()
   openReader()
   await screen.findByText('بِسۡمِ')
 
   await user.click(screen.getByRole('button', { name: 'Adaptive' }))
 
-  expect(await screen.findByText('بِسۡمِ ۝١')).toBeVisible()
+  const pane = within(screen.getByRole('region', { name: 'Adaptive' }))
+
+  expect(await pane.findByText('بِسۡمِ ۝١')).toBeInTheDocument()
+  expect(pane.getByRole('status')).toHaveTextContent('Loading adaptive text…')
   expect(screen.queryByRole('region', { name: 'Strict Mushaf' })).toBeNull()
 
   await user.click(screen.getByRole('button', { name: 'Compare' }))
 
-  expect(screen.getByText('بِسۡمِ ۝١')).toBeVisible()
+  expect(screen.getByText('بِسۡمِ ۝١')).toBeInTheDocument()
+  expect(pane.getByRole('status')).toHaveTextContent('Loading adaptive text…')
   expect(screen.getByRole('region', { name: 'Strict Mushaf' })).toBeVisible()
   expect(screen.getByText('Strict Mushaf 100%')).toBeVisible()
 })
