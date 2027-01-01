@@ -144,6 +144,8 @@ it('keeps the next opening covered when a comparison reaches its page from 7:161
   await openStudyTool(user, 'Compare and recall')
   await user.click(await screen.findByRole('button', { name: 'Recall 7:161' }))
   const panel = within(await screen.findByRole('dialog'))
+  await panel.findByRole('region', { name: 'Page 171' })
+
   await user.click(panel.getByRole('button', { name: '2:58' }))
   const page = await panel.findByRole('region', { name: 'Page 9' })
 
