@@ -291,7 +291,7 @@ importers:
         version: 31.3.0
       msw:
         specifier: ^3.0.10
-        version: 3.0.13(@types/node@26.6.12)(graphql@16.15.0)(typescript@7.1.2)(vite@8.4.4(@types/node@26.6.12))
+        version: 3.0.13(@types/node@26.6.12)(graphql@16.15.0)(typescript@7.1.2)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0))
       tailwindcss:
         specifier: 4.3.5
         version: 4.3.5
