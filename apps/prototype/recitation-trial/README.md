@@ -29,7 +29,8 @@ The trial accepts a drop or paste only while **Choose M4A** is available. Finish
 1. Open a memo and check for **Ready offline**. You can also use **Enter manually** without setting up recognition.
 2. Choose **Analyse memo**. Keep listening while progress advances. Check each inclusive range in order. **Hear start** and **Hear end** play from up to three seconds before the estimated edge and continue through the original.
 3. **Edit** a range, its times in seconds or either uncertainty flag. Choose **Update passage** or **Discard**. **Enter manually** also works before setup and after **No confident match**. Repeating analysis replaces automatic suggestions and retains edits for the open memo.
-4. If the screen locks or the app goes into the background, return and choose **Restart**. If Safari unloaded the tab, reselect the original. After a failed download free space or reconnect, then check the size again. For invalid audio, choose **Close memo** and try a playable M4A. The original stays in Files.
+4. Keep the tab open during analysis. The trial asks the browser to keep the screen awake while the tab is visible. You can switch apps or lock the screen. Safari may pause analysis until you return. If the tab stays in memory, the same analysis continues and keeps your edits. If Safari reloads the page, select the original again and start over. Closing or reloading clears the review.
+5. Keep the tab visible during model downloads. After a failed download free space or reconnect, then check the size again. For invalid audio, choose **Close memo** and try a playable M4A. The original stays in Files.
 
 <img src="screenshots/review.png" width="270" alt="A synthetic result with separate start and end playback buttons"> <img src="screenshots/edit.png" width="270" alt="Correcting the first and last aayah and uncertain edges on the device">
 
