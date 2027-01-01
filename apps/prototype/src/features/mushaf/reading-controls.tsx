@@ -118,11 +118,11 @@ export function LayoutSettings({ controls, page }: SettingsProps) {
       <fieldset className="m-0 grid min-w-0 gap-2 border-0 p-0">
         <legend className="mb-2 p-0 font-bold">Reading layout</legend>
 
-        <div className="grid grid-cols-2 rounded-ui-control border border-ui-primary">
+        <div className="grid grid-cols-2 gap-2">
           {layoutSchema.options.map((option) => (
             <Button
               key={option}
-              variant={layout === option ? 'primary' : 'ghost'}
+              variant="ghost"
               aria-pressed={layout === option}
               className="px-1! transition-none!"
               onClick={() => changeLayout(option)}

@@ -452,7 +452,8 @@ function TransitionPractice({
                 ref={result === 'Recalled' ? focusReviewButton : undefined}
                 key={result}
                 aria-describedby="transition-opening"
-                variant={result === 'Recalled' ? 'primary' : 'ghost'}
+                variant="soft"
+                className="flex-1"
                 icon={result === 'Recalled' ? 'check' : 'reset'}
                 onClick={() => {
                   if (onRate(result)) setStage(result)

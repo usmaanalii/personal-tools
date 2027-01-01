@@ -14,8 +14,6 @@ import { StudyHeader, StudyNavigation } from '../study-navigation'
 import type { createEditionSource } from '../../src/features/mushaf/edition-source'
 
 export type FindView = 'browse' | 'search' | 'page' | 'results' | 'closed'
-const findTabClass =
-  '!rounded-none !border-b-2 !border-solid !border-transparent aria-pressed:!border-[#54745e] aria-pressed:!bg-transparent aria-pressed:!text-[#152821]'
 
 type ReaderFindProps = {
   readonly view: FindView
@@ -172,7 +170,6 @@ export function ReaderFind({
             ref={browse}
             variant="ghost"
             size="compact"
-            className={findTabClass}
             aria-pressed={isBrowsing}
             onClick={() => onViewChange('browse')}
           >
@@ -183,7 +180,6 @@ export function ReaderFind({
             variant="ghost"
             size="compact"
             aria-label="Search Quran tab"
-            className={findTabClass}
             aria-pressed={isSearching}
             onClick={() => onViewChange('search')}
           >
@@ -194,7 +190,6 @@ export function ReaderFind({
             variant="ghost"
             size="compact"
             aria-pressed={view === 'page'}
-            className={findTabClass}
             onClick={() => onViewChange('page')}
           >
             Page

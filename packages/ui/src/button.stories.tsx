@@ -19,7 +19,7 @@ const meta = {
     type: { description: 'Native button type; defaults to button.' },
     variant: {
       description:
-        'Primary action, outlined secondary action, or quiet navigation action.',
+        'Use primary for the next step, soft for equal choices, outline for an alternative and ghost for quiet actions or selectors.',
     },
     size: {
       description:
@@ -42,6 +42,9 @@ export const LongLabel: Story = {
 
 export const Outline: Story = {
   args: { variant: 'outline', children: 'Previous verses' },
+}
+export const Soft: Story = {
+  args: { variant: 'soft', icon: 'check', children: 'Recalled' },
 }
 export const Ghost: Story = {
   args: { variant: 'ghost', children: 'Bookmarks' },

@@ -117,14 +117,14 @@ export function DigitalKhattReader({
         )}
       </PrototypeTitleRow>
 
-      <div className="flex rounded-full border border-solid border-ui-primary">
+      <div className="flex gap-2">
         {modes.map((option) => (
           <Button
             key={option}
             variant="ghost"
             size="compact"
             aria-pressed={mode === option}
-            className="flex-1 rounded-none! whitespace-nowrap first:rounded-s-full! last:rounded-e-full! max-[23rem]:px-1! max-[23rem]:text-xs!"
+            className="flex-1 whitespace-nowrap max-[23rem]:px-1! max-[23rem]:text-xs!"
             onClick={() => setMode(option)}
           >
             {option}

@@ -417,7 +417,7 @@ export default function QuranComContentExplorer() {
               <Button
                 size="compact"
                 aria-pressed={tool === 'audio'}
-                variant={tool === 'audio' ? 'primary' : 'outline'}
+                variant="ghost"
                 onClick={() => setTool(tool === 'audio' ? undefined : 'audio')}
               >
                 Audio
@@ -426,7 +426,7 @@ export default function QuranComContentExplorer() {
               <Button
                 size="compact"
                 aria-pressed={tool === 'qiraat'}
-                variant={tool === 'qiraat' ? 'primary' : 'outline'}
+                variant="ghost"
                 onClick={() =>
                   setTool(tool === 'qiraat' ? undefined : 'qiraat')
                 }

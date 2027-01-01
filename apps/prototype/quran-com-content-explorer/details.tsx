@@ -195,7 +195,7 @@ export function Details({
       {!inspect && (
         <div className="grid grid-cols-2 gap-2">
           <Button
-            variant={tool === 'verse' ? 'primary' : 'outline'}
+            variant="ghost"
             aria-pressed={tool === 'verse'}
             onClick={() => setView('verse')}
           >
@@ -204,7 +204,7 @@ export function Details({
 
           <Button
             size="compact"
-            variant={tool === 'words' ? 'primary' : 'outline'}
+            variant="ghost"
             aria-pressed={tool === 'words'}
             onClick={() => setView('words')}
           >
@@ -213,7 +213,7 @@ export function Details({
 
           <Button
             size="compact"
-            variant={tool === 'layouts' ? 'primary' : 'outline'}
+            variant="ghost"
             aria-pressed={tool === 'layouts'}
             onClick={() => setView('layouts')}
           >
@@ -222,7 +222,7 @@ export function Details({
 
           <Button
             size="compact"
-            variant={intro ? 'primary' : 'outline'}
+            variant="ghost"
             aria-pressed={intro}
             onClick={() => setView('intro-en')}
           >

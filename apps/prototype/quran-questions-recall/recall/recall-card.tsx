@@ -273,9 +273,21 @@ export function RecallCard({
     imported?.type === 'sequence' ? 'Review tomorrow' : 'Try again'
   const ratings = (
     <>
-      <Button onClick={() => onRate('recalled')}>Recalled</Button>
+      <Button
+        variant="soft"
+        className="flex-1"
+        icon="check"
+        onClick={() => onRate('recalled')}
+      >
+        Recalled
+      </Button>
 
-      <Button variant="outline" onClick={() => onRate('again')}>
+      <Button
+        variant="soft"
+        className="flex-1"
+        icon="reset"
+        onClick={() => onRate('again')}
+      >
         {retryFlagged ? 'Keep flagged' : againLabel}
       </Button>
     </>

@@ -113,7 +113,7 @@ export function LibraryResults({
             {libraryViews.map(({ label, group }) => (
               <Button
                 key={label}
-                variant={search.group === group ? 'primary' : 'ghost'}
+                variant="ghost"
                 size="compact"
                 className="min-h-11"
                 aria-pressed={search.group === group}

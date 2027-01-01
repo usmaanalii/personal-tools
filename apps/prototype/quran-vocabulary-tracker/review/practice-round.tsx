@@ -264,7 +264,8 @@ export function Card({
           <SaveButton
             busy={saving === 'missed'}
             disabled={locked}
-            variant="outline"
+            variant="soft"
+            icon="reset"
             onClick={() => rate('missed', hinted)}
           >
             Review again
@@ -273,6 +274,7 @@ export function Card({
           <SaveButton
             busy={saving === 'remembered'}
             disabled={locked}
+            variant="soft"
             icon="check"
             onClick={() => rate('remembered', hinted)}
           >

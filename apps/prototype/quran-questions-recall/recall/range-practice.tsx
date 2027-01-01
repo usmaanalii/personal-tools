@@ -211,11 +211,21 @@ export function RangeCard({
 
   const shown = selected ?? location
   const retryAction = retryFlagged ? (
-    <Button variant="outline" onClick={() => onRate('again')}>
+    <Button
+      variant="soft"
+      className="flex-1"
+      icon="reset"
+      onClick={() => onRate('again')}
+    >
       Keep flagged
     </Button>
   ) : (
-    <Button variant="outline" onClick={() => setRevealed(false)}>
+    <Button
+      variant="soft"
+      className="flex-1"
+      icon="reset"
+      onClick={() => setRevealed(false)}
+    >
       Try again
     </Button>
   )
@@ -247,7 +257,7 @@ export function RangeCard({
                 <Button
                   key={link.word}
                   aria-pressed={shown.word === link.word}
-                  variant="outline"
+                  variant="ghost"
                   onClick={() => {
                     setRevealed(false)
                     select(link)
@@ -271,7 +281,14 @@ export function RangeCard({
           <>
             {retryAction}
 
-            <Button onClick={() => onRate('recalled')}>Recalled</Button>
+            <Button
+              variant="soft"
+              className="flex-1"
+              icon="check"
+              onClick={() => onRate('recalled')}
+            >
+              Recalled
+            </Button>
           </>
         ) : (
           <Button onClick={() => setRevealed(true)}>Reveal answer</Button>
