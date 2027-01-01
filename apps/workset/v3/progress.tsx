@@ -117,13 +117,12 @@ export function Progress({
   const { lift } = current.plan
   const compatible = sessions.filter(
     (row) =>
-      row.plan.lift.slot === lift.slot &&
       matches(lift.equipment, row.plan.lift.equipment) &&
       !hasOtherSetup(row) &&
       row.results.length,
   )
   const prior = compatible.findLast(
-    (row) => row.plan.round < current.plan.round,
+    (row) => sessions.indexOf(row) < sessions.indexOf(current),
   )
   const previous = prior
     ? { ...prior.plan, results: prior.results.filter((row) => !row.additional) }
@@ -250,7 +249,7 @@ function Comparison({
         <p>One comparable workout</p>
 
         <p>
-          Base R{plan.round} · {getSummary(results)}
+          {plan.blockName ?? 'Base'} R{plan.round} · {getSummary(results)}
         </p>
 
         <Why current={current} />
@@ -260,7 +259,7 @@ function Comparison({
   const kg = previous.results.at(0)?.kg
   const nowKg = results.at(0)?.kg
   const uniform =
-    lift.slot === previous.lift.slot &&
+    lift.equipment.role === previous.lift.equipment.role &&
     lift.min === previous.lift.min &&
     lift.max === previous.lift.max &&
     lift.targets.length === previous.results.length &&
@@ -308,13 +307,17 @@ function Comparison({
 
       <div className="grid grid-cols-2 gap-4 border-y border-line py-4">
         <div>
-          <strong className="text-action">Base R{previous.round}</strong>
+          <strong className="text-action">
+            {previous.blockName ?? 'Base'} R{previous.round}
+          </strong>
 
           <p>{getSummary(previous.results)}</p>
         </div>
 
         <div>
-          <strong className="text-action">Base R{plan.round}</strong>
+          <strong className="text-action">
+            {plan.blockName ?? 'Base'} R{plan.round}
+          </strong>
 
           <p>{getSummary(results)}</p>
         </div>

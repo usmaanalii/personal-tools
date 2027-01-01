@@ -1,7 +1,7 @@
-import type { Sample, Revision } from './plan.ts'
+import { getExercises, type Sample, type Revision } from './plan.ts'
 import { getLabel, getAttachment, setupSchema } from './equipment.ts'
 
-const split = ['Upper A', 'Lower A', 'Upper B', 'Lower B']
+export const split = ['Upper A', 'Lower A', 'Upper B', 'Lower B']
 
 export function getOrder(name: string) {
   return split.indexOf(name)
@@ -50,11 +50,7 @@ export function buildLift(
   }
 }
 
-export function getWorkout(sample: Sample, planned: Revision['plan']) {
-  const { id, name, index, round } = getPosition(sample)
-
-  if (!index) return planned
-
+export function getBaseLift(sample: Sample, index: number) {
   const lifts = [
     buildLift('lower-a:squat', 'Squat', 100),
     buildLift('upper-b:press', 'Bench Press', 75),
@@ -67,16 +63,56 @@ export function getWorkout(sample: Sample, planned: Revision['plan']) {
   const prior = getLatest(sample, lift.slot)
 
   return {
+    ...lift,
+    targets: prior?.recommendation.targets ?? lift.targets,
+    suggestion: prior?.operation.id,
+  }
+}
+
+export function getWorkout(
+  sample: Sample,
+  planned: Revision['plan'],
+): Revision['plan'] {
+  const { id, name, index, round, day, block } = getPosition(sample)
+
+  if (!day && !index) return planned
+
+  const sessions = getSessions(sample).flatMap(getExercises)
+  const [lift, ...others] = day?.lifts.map((item) => {
+    const prior = sessions.findLast(
+      (row) =>
+        row.plan.lift.slot === item.slot &&
+        row.plan.lift.prescription === item.prescription,
+    )
+
+    if (!prior) return item
+
+    return {
+      ...item,
+      targets: prior.recommendation.targets,
+      suggestion: prior.operation.id,
+    }
+  }) ?? [getBaseLift(sample, index)]
+
+  if (!lift) throw new Error('Missing exercise')
+
+  const remaining = others.map((item) => ({
+    name: item.name,
+    slot: item.slot,
+    scheme: `${item.targets.length} × ${item.min}–${item.max}`,
+    kg: item.targets[0]?.kg ?? 0,
+  }))
+
+  return {
     ...planned,
     id,
-    round,
     name,
-    remaining: [],
-    lift: {
-      ...lift,
-      targets: prior?.recommendation.targets ?? lift.targets,
-      suggestion: prior?.operation.id,
-    },
+    round,
+    lift,
+    others,
+    remaining,
+    blockName: block?.name,
+    order: index,
   }
 }
 
@@ -85,25 +121,33 @@ export function getPosition(sample: Sample) {
     ...sample.skips.map((row) => row.id),
     ...sample.revisions.map((row) => row.plan.id),
   ])
-  const positions = Array.from({ length: resolved.size + 1 }, (_, offset) => {
-    const index = offset % split.length
-    const round = 5 + Math.floor(offset / split.length)
-    const name = split[index]
+  const blockId = sample.blocks.at(-1)?.id ?? 'base'
+  const first = blockId === 'base' ? 5 : 1
 
-    if (!name) throw new Error('Missing split workout')
+  for (let round = first; round <= first + resolved.size; round++) {
+    const block = sample.blocks.findLast(
+      (item) => item.id === blockId && item.effective <= round,
+    )
+    const days =
+      block?.days ??
+      split.map((name) => ({ name, id: name.toLowerCase().replace(' ', '-') }))
+    const index = days.findIndex(
+      (day) => !resolved.has(`${blockId}:r${round}:${day.id}`),
+    )
+    const entry = days[index]
 
-    return {
-      name,
-      round,
-      index,
-      id: `base:r${round}:${name.toLowerCase().replace(' ', '-')}`,
-    }
-  })
-  const next = positions.find((row) => !resolved.has(row.id))
+    if (entry)
+      return {
+        name: entry.name,
+        round,
+        index,
+        block,
+        day: block?.days[index],
+        id: `${blockId}:r${round}:${entry.id}`,
+      }
+  }
 
-  if (!next) throw new Error('No open occurrence')
-
-  return next
+  throw new Error('No open occurrence')
 }
 
 export function getLocalDate(at: number) {

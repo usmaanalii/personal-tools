@@ -1,5 +1,64 @@
 import { test, expect, type Page } from '@playwright/test'
 
+test('offline trial review preserves an unchanged workout, allows a tweak and adds Bench only after confirmation', async ({
+  page,
+  context,
+}) => {
+  const tap = (name: string) =>
+    page.getByRole('button', { name, exact: true }).click({ timeout: 3000 })
+  const review = 'Review Bench Press · 75 kg × 8'
+  await page.goto('./')
+  await expect(page.getByText('Ready offline')).toBeVisible()
+  await context.setOffline(true)
+  await tap('Plan')
+  await tap('Finish Base')
+  await tap('Finish & enter freestyle')
+  await tap('Start freestyle')
+  await tap('Add exercise')
+  await page.getByLabel('Exercise', { exact: true }).fill('Bench Press')
+  await page.getByLabel('Station').selectOption({ label: 'Rack' })
+  await page.getByLabel('Weight (kg)').fill('75')
+  await page.getByLabel('Reps').fill('8')
+  await tap('Log trial')
+  await expect(page.getByText('Bench Press · Rack · 75 kg × 8')).toBeVisible()
+  await page.reload()
+  await tap('Save freestyle')
+  await tap('Plan')
+  await tap('Copy to new block')
+
+  await tap(review)
+  await tap('Decide later')
+  await tap(review)
+  await page.getByLabel('Destination').selectOption({ label: 'Lower A' })
+  await tap('Keep workout unchanged')
+  await expect(page.getByText('Rack · 100 kg')).toBeVisible()
+  await tap(review)
+  await page.getByLabel('Destination').selectOption({ label: 'Lower A' })
+  await tap('Tweak Squat')
+  await page.getByLabel('Starting weight (kg)').fill('95')
+  await tap('Confirm start')
+  await tap(review)
+  await page.getByLabel('Destination').selectOption({ label: 'Lower A' })
+  await tap('Add trial as a new exercise')
+  await expect(page.getByLabel('Working sets')).toBeHidden()
+  await expect(page.getByLabel('Starting weight (kg)')).toHaveValue('75')
+  await expect(page.getByLabel('Progression rule')).toBeVisible()
+  await expect(page.getByText(/0% off/)).toHaveCount(0)
+  await tap('Confirm start')
+  await tap('Save draft')
+  await tap('Start Strength')
+  await tap('Skip workout')
+  await tap('Confirm skip')
+  await expect(page.getByRole('heading', { name: 'Lower A' })).toBeVisible()
+  await page.reload()
+
+  await expect(page.getByText('3 × 6–8 · 95 kg')).toBeVisible()
+  await expect(page.getByText('3 × 6–8 · 75 kg')).toBeVisible()
+  await expect(page.getByText('Strength · Round 1 of 8')).toBeVisible()
+  await tap('History')
+  await expect(page.getByText('Bench Press · Rack · 75 kg × 8')).toBeVisible()
+})
+
 test('offline close before Continue restores one partial finish and the following workout', async ({
   page,
   context,

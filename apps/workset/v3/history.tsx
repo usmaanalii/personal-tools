@@ -1,4 +1,5 @@
 import { Fragment, useState } from 'react'
+import { TrialRows } from './freestyle.tsx'
 import { getSessions, getOrder } from './rounds.ts'
 import { duration } from '../rest.ts'
 import {
@@ -29,9 +30,22 @@ export function History({
     ...getSessions(sample).map((row) => ({ ...row.plan, row })),
     ...sample.skips,
   ]
-  const rounds = Array.from(new Set(entries.map((item) => item.round))).sort(
-    (a, b) => b - a,
+  const blocks = Array.from(
+    new Set(['base', ...sample.blocks.map((block) => block.id)]),
   )
+  const rounds = blocks.toReversed().flatMap((id) => {
+    const items = entries.filter((entry) => entry.id.startsWith(`${id}:`))
+    const numbers = Array.from(new Set(items.map((item) => item.round))).sort(
+      (a, b) => b - a,
+    )
+
+    return numbers.map((round) => ({
+      id,
+      round,
+      name: items[0]?.blockName ?? 'Base',
+      items: items.filter((item) => item.round === round),
+    }))
+  })
   const [expanded, expand] = useState(false)
 
   return (
@@ -63,13 +77,25 @@ export function History({
         )
       })}
 
-      {rounds.map((round) => (
-        <section key={round}>
-          <h2 className="mt-3 font-semibold">Base · Round {round}</h2>
+      {sample.sessions.toReversed().map((session) => (
+        <section key={session.id}>
+          <h2 className="mt-3 font-semibold">Freestyle · {session.date}</h2>
 
-          {entries
-            .filter((item) => item.round === round)
-            .sort((a, b) => getOrder(a.name) - getOrder(b.name))
+          <TrialRows trials={session.trials} />
+        </section>
+      ))}
+
+      {rounds.map(({ id, round, name, items }) => (
+        <section key={id + round}>
+          <h2 className="mt-3 font-semibold">
+            {name} · Round {round}
+          </h2>
+
+          {items
+            .toSorted(
+              (a, b) =>
+                (a.order ?? getOrder(a.name)) - (b.order ?? getOrder(b.name)),
+            )
             .map((item) => {
               const title = `R${round} · ${item.name}`
 
@@ -351,7 +377,7 @@ export function Evidence({
   return (
     <>
       <p className="text-sm text-muted">
-        Base · Round {plan.round} · {plan.name}
+        {plan.blockName ?? 'Base'} · Round {plan.round} · {plan.name}
       </p>
 
       <strong>

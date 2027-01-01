@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { Logger } from './logger.tsx'
+import { Freestyle, action } from './freestyle.tsx'
+import { BlockDraft } from './blocks.tsx'
 import { Settings, getSeconds } from './settings.tsx'
 import {
   getPosition,
@@ -49,6 +51,9 @@ type Page =
   | 'Paused'
   | 'Warm-ups'
   | 'Plan'
+  | 'Finish block'
+  | 'Draft block'
+  | 'Edit split'
   | 'Base'
   | 'Upper A'
   | 'Exercise'
@@ -77,6 +82,15 @@ export function Training({
   )
   const { draft } = sample
   const position = getPosition(sample)
+  const closed = sample.closed.at(-1)
+  const block = position.block
+  const blockName = block?.name ?? 'Base'
+  const between = closed?.id === (block?.id ?? 'base')
+  const missing = sample.next?.days.flatMap((day) =>
+    day.lifts
+      .filter((item) => item.start && !item.start.confirmed)
+      .map((item) => `${day.name} · ${item.name}`),
+  )
   const [selected, select] = useState<string>()
   const sessions = getSessions(sample)
   const viewed =
@@ -318,7 +332,7 @@ export function Training({
   function begin(warmups: boolean) {
     const session = startWorkout(
       { ...workout, warmups },
-      position.index ? lowerChoice : choice,
+      !block && position.index ? lowerChoice : choice,
     )
     const restSeconds = getSeconds(sample.preferences, workout.restSeconds)
 
@@ -501,7 +515,7 @@ export function Training({
     return (
       <>
         <p>
-          Base · Round {current.plan.round} ·{' '}
+          {current.plan.blockName ?? 'Base'} · Round {current.plan.round} ·{' '}
           {current.date && current.zone
             ? `${current.date} · ${current.zone}`
             : new Date(current.started).toLocaleDateString('en-GB')}
@@ -595,13 +609,151 @@ export function Training({
 
   function showPlan(view: Page) {
     switch (view) {
+      case 'Edit split':
+        return (
+          <BlockDraft
+            effective={position.round + 1}
+            sample={sample}
+            cancel={() => go('Plan')}
+            save={async (next) => {
+              if (await commit({ ...sample, blocks: [...sample.blocks, next] }))
+                go('Plan')
+            }}
+          />
+        )
+      case 'Draft block':
+        return (
+          <BlockDraft
+            sample={sample}
+            cancel={() => go('Plan')}
+            save={async (next) => {
+              if (await commit({ ...sample, next })) go('Plan')
+            }}
+          />
+        )
       case 'Plan':
         return (
-          <Row
-            title="Base"
-            note={`Round ${position.round} of 12`}
-            onClick={() => go('Base')}
-          />
+          <>
+            {sample.closed.map((item) => (
+              <Row
+                key={item.id}
+                title={item.name}
+                note={`Finished · Round ${item.round}`}
+              />
+            ))}
+
+            {!between && (
+              <Row
+                title={blockName}
+                note={`Round ${position.round} of ${block?.target ?? 12}`}
+                onClick={() => go(block ? 'Today' : 'Base')}
+              />
+            )}
+
+            {sample.next && (
+              <Row
+                title={`${sample.next.name} · Draft`}
+                note={`${sample.next.target} rounds · ${sample.next.days.length} workouts`}
+                onClick={() => go('Draft block')}
+              />
+            )}
+
+            {!sample.next && (
+              <button
+                type="button"
+                className={action}
+                onClick={() => go('Draft block')}
+              >
+                Copy to new block
+              </button>
+            )}
+
+            {!between && (
+              <button
+                type="button"
+                className={action}
+                onClick={() => go('Edit split')}
+              >
+                Edit split
+              </button>
+            )}
+
+            {!between && (
+              <button
+                type="button"
+                className={action}
+                onClick={() => go('Finish block')}
+              >
+                Finish {blockName}
+              </button>
+            )}
+
+            {missing?.map((name) => (
+              <p role="status" key={name}>
+                Choose a starting weight for {name}.
+              </p>
+            ))}
+
+            {between && sample.next && (
+              <button
+                type="button"
+                className={primary}
+                disabled={saving || Boolean(missing?.length)}
+                onClick={async () => {
+                  if (!sample.next) return
+
+                  if (
+                    await commit({
+                      ...sample,
+                      next: undefined,
+                      blocks: [...sample.blocks, sample.next],
+                    })
+                  )
+                    go('Today')
+                }}
+              >
+                Start {sample.next.name}
+              </button>
+            )}
+          </>
+        )
+      case 'Finish block':
+        return (
+          <>
+            <p>
+              Finish {blockName} and keep your results? Start the next block
+              manually when you’re ready.
+            </p>
+
+            <button
+              type="button"
+              className={primary}
+              disabled={saving}
+              onClick={async () => {
+                const end = {
+                  id: block?.id ?? 'base',
+                  name: blockName,
+                  round: position.round,
+                  at: Date.now(),
+                }
+
+                if (
+                  await commit({ ...sample, closed: [...sample.closed, end] })
+                )
+                  go('Today')
+              }}
+            >
+              Finish &amp; enter freestyle
+            </button>
+
+            <button
+              type="button"
+              className="min-h-11"
+              onClick={() => go('Plan')}
+            >
+              Cancel
+            </button>
+          </>
         )
       case 'Base':
         return (
@@ -678,7 +830,15 @@ export function Training({
                 const { name, round, id } = position
                 const skips = [
                   ...sample.skips,
-                  { name, round, id, at, ...getLocalDate(at) },
+                  {
+                    name,
+                    round,
+                    id,
+                    at,
+                    blockName,
+                    order: position.index,
+                    ...getLocalDate(at),
+                  },
                 ]
 
                 if (
@@ -704,6 +864,43 @@ export function Training({
           </>
         )
       case 'Today':
+        if (between)
+          return (
+            <fieldset className="grid min-w-0 gap-3" disabled={saving}>
+              <Freestyle
+                sample={sample}
+                commit={commit}
+                edit={() => go('Draft block')}
+              />
+            </fieldset>
+          )
+
+        if (block)
+          return (
+            <>
+              <p className="text-muted">
+                {block.name} · Round {position.round} of {block.target}
+              </p>
+
+              <strong>
+                Workout {position.index + 1} of {block.days.length}
+              </strong>
+
+              {[workout.lift, ...(workout.others ?? [])].map((item) => (
+                <Row key={item.slot} title={item.name} note={getScheme(item)} />
+              ))}
+
+              <button
+                type="button"
+                className={primary}
+                disabled={saving}
+                onClick={start}
+              >
+                Start workout
+              </button>
+            </>
+          )
+
         if (position.index)
           return (
             <>
@@ -817,7 +1014,10 @@ export function Training({
     Workout: viewed?.plan.name ?? upper.name,
     Evidence: viewed?.plan.lift.name ?? lift.name,
     Progress: viewed?.plan.lift.name ?? lift.name,
-    Today: position.name,
+    Today: between ? 'Freestyle' : position.name,
+    'Finish block': 'Finish block',
+    'Draft block': 'Draft block',
+    'Edit split': 'Edit split',
     Skip: 'Skip workout',
     Saved: `${viewed?.plan.name} saved`,
     Review: 'Review workout',
@@ -870,12 +1070,12 @@ export function Training({
           {titles[page]}
         </h1>
 
-        {page === 'Today' && !current && <Bar large />}
+        {page === 'Today' && !between && !current && <Bar large />}
       </div>
 
       {content()}
 
-      {page === 'Today' && (
+      {page === 'Today' && !between && (
         <p className="text-sm text-muted">
           Warm-ups {sample.preferences.warmups.toLowerCase()}
         </p>
@@ -891,7 +1091,7 @@ export function Training({
             Settings
           </button>
 
-          {!draft && (
+          {!draft && !between && (
             <button
               type="button"
               className="min-h-11"
@@ -903,7 +1103,7 @@ export function Training({
         </div>
       )}
 
-      {!draft && (
+      {!draft && !sample.freestyle && (
         <Navigation
           page={page}
           go={(next) => {

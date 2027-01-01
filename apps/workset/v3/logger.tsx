@@ -90,6 +90,10 @@ export function Logger({
   const { results } = entry
   const { lift } = plan
   const prescribed = getTargets(draft)
+  const scheme = plan.others?.find((item) => item.slot === entry.id)
+  const repRange = scheme
+    ? `${scheme.min}–${scheme.max}`
+    : (entry.reps ?? `${lift.min}–${lift.max}`)
   const targets = [
     ...prescribed,
     ...results
@@ -547,7 +551,7 @@ export function Logger({
                     <strong className="ml-auto mr-2">
                       {result
                         ? getSummary([result])
-                        : `${target.kg} kg × ${entry.reps ?? `${lift.min}–${lift.max}`}`}
+                        : `${target.kg} kg × ${repRange}`}
                     </strong>
 
                     {result && (

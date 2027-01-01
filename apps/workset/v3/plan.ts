@@ -37,7 +37,50 @@ const ruleSchema = z.strictObject({
   scope: z.enum(['Together', 'Independently']),
   step: load,
 })
+const liftSchema = z.strictObject({
+  trialId: text.optional(),
+  copiedRole: text.optional(),
+  manualStart: z.boolean().optional(),
+  start: z
+    .strictObject({
+      earned: load,
+      reduction: z.number().min(0).lt(100),
+      calculated: load,
+      confirmed: load.optional(),
+    })
+    .optional(),
+  adjustment: once.optional(),
+  suggestion: text.optional(),
+  equipment: setupSchema.default(original),
+  slot: text,
+  prescription: text,
+  name: text,
+  setup: text,
+  attachment: text,
+  group: text,
+  rule: ruleSchema,
+  groups: z
+    .array(
+      z.strictObject({ id: text, rule: ruleSchema, min: count, max: count }),
+    )
+    .optional(),
+  min: count,
+  max: count,
+  targets: z
+    .array(
+      z.strictObject({
+        id: text,
+        group: text.optional(),
+        pair: text.optional(),
+        side: z.enum(['both', 'left', 'right']),
+        kg: load,
+      }),
+    )
+    .min(1),
+})
 const plan = z.strictObject({
+  blockName: text.optional(),
+  order: z.int().nonnegative().optional(),
   id: text,
   name: text,
   round: count,
@@ -46,36 +89,8 @@ const plan = z.strictObject({
   remaining: z.array(
     z.strictObject({ slot: text, name: text, scheme: text, kg: load }),
   ),
-  lift: z.strictObject({
-    adjustment: once.optional(),
-    suggestion: text.optional(),
-    equipment: setupSchema.default(original),
-    slot: text,
-    prescription: text,
-    name: text,
-    setup: text,
-    attachment: text,
-    group: text,
-    rule: ruleSchema,
-    groups: z
-      .array(
-        z.strictObject({ id: text, rule: ruleSchema, min: count, max: count }),
-      )
-      .optional(),
-    min: count,
-    max: count,
-    targets: z
-      .array(
-        z.strictObject({
-          id: text,
-          group: text.optional(),
-          pair: text.optional(),
-          side: z.enum(['both', 'left', 'right']),
-          kg: load,
-        }),
-      )
-      .min(1),
-  }),
+  lift: liftSchema,
+  others: z.array(liftSchema).optional(),
 })
 
 export const upper = plan.parse({
@@ -235,7 +250,49 @@ export const squat = {
   source: 'squat-v1',
   step: 2.5,
 }
+const freestyle = z.strictObject({
+  id: text,
+  after: text,
+  started: z.number(),
+  date: text,
+  zone: text,
+  trials: z.array(
+    z.strictObject({
+      id: text,
+      name: text,
+      equipment: setupSchema,
+      kg: load,
+      reps: count,
+    }),
+  ),
+})
+const blockSchema = z.strictObject({
+  reduction: z.number().min(0).lt(100).optional(),
+  id: text,
+  name: text,
+  target: count,
+  effective: count,
+  days: z
+    .array(
+      z.strictObject({
+        id: text,
+        name: text,
+        lifts: z.array(liftSchema).min(1),
+      }),
+    )
+    .min(1),
+})
+export type Block = z.infer<typeof blockSchema>
 const snapshot = z.strictObject({
+  blocks: z.array(blockSchema).default([]),
+  next: blockSchema.optional(),
+  freestyle: freestyle.optional(),
+  sessions: z.array(freestyle.extend({ finished: z.number() })).default([]),
+  closed: z
+    .array(
+      z.strictObject({ id: text, name: text, round: count, at: z.number() }),
+    )
+    .default([]),
   queue: z.array(text).default([]),
   preferences: z
     .strictObject({
@@ -247,6 +304,8 @@ const snapshot = z.strictObject({
   skips: z
     .array(
       z.strictObject({
+        blockName: text.optional(),
+        order: z.int().nonnegative().optional(),
         id: text,
         name: text,
         round: count,
@@ -297,6 +356,18 @@ function restoreExercises(draft: Draft): Draft {
   if (!missing.length) return draft
 
   const entries = missing.map((item) => {
+    const planned = draft.plan.others?.find((other) => other.slot === item.slot)
+
+    if (planned)
+      return {
+        id: item.slot,
+        name: item.name,
+        reps: planned.max,
+        targets: planned.targets,
+        equipment: planned.equipment,
+        results: [],
+      }
+
     const row = item.name === 'Cable Row'
     const reps = row ? 10 : 8
     const { targets, equipment } = buildLift(
@@ -557,14 +628,19 @@ function getSplitReason(lift: typeof upper.lift, targets: typeof lift.targets) {
   return `${getSetAction(true)} ${getSetAction(false)}`
 }
 
-function getExerciseDraft(draft: Draft, item: Draft['extras'][number]): Draft {
+export function getExerciseDraft(
+  draft: Draft,
+  item: Draft['extras'][number],
+): Draft {
   const { equipment, targets, results, reps } = item
-  const lift = buildLift(
-    item.id,
-    item.name ?? draft.plan.lift.name,
-    targets[0]?.kg ?? 0,
-    reps,
-  )
+  const lift =
+    draft.plan.others?.find((other) => other.slot === item.id) ??
+    buildLift(
+      item.id,
+      item.name ?? draft.plan.lift.name,
+      targets[0]?.kg ?? 0,
+      reps,
+    )
 
   return {
     ...draft,
