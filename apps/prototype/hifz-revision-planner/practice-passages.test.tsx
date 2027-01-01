@@ -19,7 +19,7 @@ import {
 } from './test-utils/book'
 import { buildBookPage } from './test-utils/book-page'
 
-function openResult(
+async function openResult(
   refs: CurrentMark['ref'][],
   overrides: Partial<Entry> = {},
   salah: BookPage['completions'][number]['salah'] = [],
@@ -50,20 +50,25 @@ function openResult(
     http.get(getQulAssetUrl('p292.json'), () => HttpResponse.json(page292)),
   )
 
-  return openBook()
+  const book = openBook()
+
+  if (countMarks(marks).mistakes < 3)
+    await book.user.click(await screen.findByText('Reading results'))
+
+  await book.user.click(await screen.findByText('Details'))
+
+  return book
 }
 
-it('shows a single mistake inline when reading results open', async () => {
-  const { user } = openResult(['17:90:6'])
-
-  await user.click(await screen.findByText('Reading results'))
+it('shows a single mistake inline in reading details', async () => {
+  await openResult(['17:90:6'])
 
   expect(await screen.findByText('تَفۡجُرَ', { selector: 'mark' })).toBeVisible()
   expect(screen.queryByText('Marked words')).toBeNull()
 })
 
 it('reveals the marked Arabic word in context and expands to the full aayah', async () => {
-  const { user } = openResult(['17:90:6', '17:92:8', '17:95:5'])
+  const { user } = await openResult(['17:90:6', '17:92:8', '17:95:5'])
 
   await user.click(await screen.findByText('Marked words'))
 
@@ -79,7 +84,7 @@ it('reveals the marked Arabic word in context and expands to the full aayah', as
 
 it('opens the recommended range in the preview and leaves salah unrecorded', async () => {
   setupPreviewFonts()
-  const { user } = openResult(['17:90:1', '17:92:8', '17:95:5'])
+  const { user } = await openResult(['17:90:1', '17:92:8', '17:95:5'])
   server.use(http.get(getQulAssetUrl('p291.woff2'), () => HttpResponse.error()))
 
   const preview = await screen.findByRole('button', {
@@ -98,7 +103,7 @@ it('opens the recommended range in the preview and leaves salah unrecorded', asy
 })
 
 it('suggests 17:89–96 for marks across the last three quarters of page 291', async () => {
-  openResult(['17:90:1', '17:92:8', '17:95:5'])
+  await openResult(['17:90:1', '17:92:8', '17:95:5'])
 
   expect(
     await screen.findByText('Suggested for salah · 17:89–96'),
@@ -112,7 +117,7 @@ it('suggests 17:89–96 for marks across the last three quarters of page 291', a
 })
 
 it('keeps the first and last quarters separate and flags both missing neighbours', async () => {
-  openResult(['17:87:1', '17:87:4', '17:96:11'])
+  await openResult(['17:87:1', '17:87:4', '17:96:11'])
 
   expect(
     await screen.findByText('Suggested for salah · 17:87–89'),
@@ -129,7 +134,7 @@ it('keeps the first and last quarters separate and flags both missing neighbours
 })
 
 it('keeps Undo available for the saved second suggestion while editing its range', async () => {
-  const { user } = openResult(['17:87:1', '17:87:4', '17:96:11'], {}, [
+  const { user } = await openResult(['17:87:1', '17:87:4', '17:96:11'], {}, [
     {
       from_aayah: [17, 94],
       to_aayah: [17, 96],
@@ -160,7 +165,7 @@ it('merges overlapping context for long aayaat without labelling the intervening
     http.get(getQulAssetUrl('p42.json'), () => HttpResponse.json(page42)),
   )
 
-  openResult(['2:253:1', '2:253:20', '2:255:6'], {
+  await openResult(['2:253:1', '2:253:20', '2:255:6'], {
     page: 42,
     first_aayah: [2, 253],
     last_aayah: [2, 256],
@@ -176,7 +181,7 @@ it('merges overlapping context for long aayaat without labelling the intervening
 })
 
 it('offers a half for adjacent middle quarters and includes the preceding aayah', async () => {
-  openResult(['17:89:13', '17:91:4', '17:93:2'])
+  await openResult(['17:89:13', '17:91:4', '17:93:2'])
 
   expect(
     await screen.findByText('Suggested for salah · 17:88–94'),
@@ -187,7 +192,7 @@ it('offers a half for adjacent middle quarters and includes the preceding aayah'
 })
 
 it('offers the full assignment for all four quarters, including its crossover', async () => {
-  openResult(['17:88:3', '17:90:1', '17:93:2', '17:95:5'], {
+  await openResult(['17:88:3', '17:90:1', '17:93:2', '17:95:5'], {
     first_aayah: [17, 88],
     last_aayah: [17, 97],
   })
@@ -206,7 +211,7 @@ it('offers the full assignment for all four quarters, including its crossover', 
 })
 
 it('joins practice across pages and stops at the final assigned aayah', async () => {
-  openResult(['17:96:4', '17:97:1', '17:97:12'], { last_aayah: [17, 97] })
+  await openResult(['17:96:4', '17:97:1', '17:97:12'], { last_aayah: [17, 97] })
 
   expect(
     await screen.findByText('Suggested for salah · 17:94–97'),
@@ -275,7 +280,7 @@ it('keeps page 292 as the label and shows both the saved and suggested ranges on
 })
 
 it('offers the assignment with a warning when one marked word cannot be located', async () => {
-  openResult(['17:90:1', '17:92:8', '17:95:99'])
+  await openResult(['17:90:1', '17:92:8', '17:95:99'])
 
   expect(
     await screen.findByText('Couldn’t locate all marks. Context unavailable.'),
@@ -295,7 +300,7 @@ it('uses the saved Foundation layout for a long aayah crossing two quarters', as
     ),
   )
 
-  openResult(['1:7:1', '1:7:4', '1:7:8'], {
+  await openResult(['1:7:1', '1:7:4', '1:7:8'], {
     page: 1,
     edition: 'foundation-1441h',
     first_aayah: [1, 1],
@@ -312,7 +317,7 @@ it('uses the saved Foundation layout for a long aayah crossing two quarters', as
 })
 
 it('includes crossover marks once when all four assigned page quarters already require the full passage', async () => {
-  openResult(['17:88:3', '17:90:1', '17:93:2', '17:95:5', '17:103:6'], {
+  await openResult(['17:88:3', '17:90:1', '17:93:2', '17:95:5', '17:103:6'], {
     last_aayah: [17, 104],
   })
 
@@ -331,8 +336,7 @@ it('shows the transition across printed pages without adding a second mark', asy
   server.use(
     http.get(getQulAssetUrl('p290.json'), () => HttpResponse.json(page290)),
   )
-  const { user } = openResult(['17:87:1'])
-  await user.click(await screen.findByText('Reading results'))
+  const { user } = await openResult(['17:87:1'])
   const row = screen.getByRole('region', { name: '17:87' })
   expect(await screen.findByText('﴿٨٦﴾')).toBeVisible()
   expect(row).toHaveTextContent('… بِهِۦ عَلَيۡنَا وَكِيلًا ﴿٨٦﴾ إِلَّا رَحۡمَةٗ مِّن …')
@@ -343,20 +347,18 @@ it('shows the transition across printed pages without adding a second mark', asy
 })
 
 it('keeps the first aayah of a surah free of preceding text', async () => {
-  const { user } = openResult(['2:1:1'], {
+  await openResult(['2:1:1'], {
     page: 2,
     first_aayah: [2, 1],
     last_aayah: [2, 5],
   })
-  await user.click(await screen.findByText('Reading results'))
   const mark = await screen.findByText('الٓمٓ', { selector: 'mark' })
   expect(mark.closest('[lang="ar"]')?.textContent?.trim()).toBe('الٓمٓ')
 })
 
 it('still shows the mistake if the preceding page cannot load', async () => {
   server.use(http.get(getQulAssetUrl('p290.json'), () => HttpResponse.error()))
-  const { user } = openResult(['17:87:1'])
-  await user.click(await screen.findByText('Reading results'))
+  await openResult(['17:87:1'])
   expect(await screen.findByText('إِلَّا', { selector: 'mark' })).toBeVisible()
   expect(screen.queryByText('﴿٨٦﴾')).toBeNull()
 })

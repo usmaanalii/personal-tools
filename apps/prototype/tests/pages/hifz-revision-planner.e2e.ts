@@ -49,6 +49,40 @@ async function openPracticePassage(page: Page) {
   await page.getByRole('button', { name: 'Preview passage 17:89–96' }).click()
 }
 
+test('narrows the continuous page highlight as the first aayah moves and keeps confirmation on screen', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 680 })
+  await page.goto('./hifz-revision-planner/')
+  await openPracticePassage(page)
+  const dialog = page.getByRole('dialog')
+
+  await dialog.getByRole('button', { name: 'Practise passage' }).click()
+  await dialog.getByRole('button', { name: 'Custom range' }).click()
+  const first = dialog.getByRole('slider', { name: 'First aayah' })
+
+  const shadedLines = () =>
+    dialog
+      .locator('[data-centered]')
+      .evaluateAll(
+        (lines) =>
+          lines.filter((line) =>
+            getComputedStyle(line).backgroundImage.includes('linear-gradient'),
+          ).length,
+      )
+
+  await expect.poll(shadedLines).toBeGreaterThan(5)
+
+  await first.press('End')
+
+  await expect(first).toHaveAttribute('aria-valuetext', '17:96')
+  await expect.poll(shadedLines).toBeLessThan(5)
+  await expect.poll(shadedLines).toBeGreaterThan(0)
+  await expect(
+    dialog.getByRole('button', { name: 'Use this range' }),
+  ).toBeInViewport()
+})
+
 test('the sample passage still offers manual repetitions when voice preparation fails on a narrow phone', async ({
   page,
 }) => {

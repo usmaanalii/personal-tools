@@ -150,11 +150,73 @@ async function openMarkedPage(
 
   await dialog.findByRole('region', { name: 'Page 2' })
 
-  const tap = async (name: string) =>
+  const tap = async (name: string | RegExp) =>
     user.click(await dialog.findByRole('button', { name }))
 
   return { user, dialog, tap, attempts }
 }
+
+it('opens the marked range from reading results and keeps the full assignment available without showing words during setup', async () => {
+  const { user, tap } = await openMarkedPage(undefined, [
+    { ref: '2:3:1', kind: 'Mistake' },
+    { ref: '2:4:1', kind: 'Mistake' },
+  ])
+
+  await tap('Close preview')
+  await user.click(screen.getByText('Reading results'))
+
+  expect(screen.queryByText('Change passage')).not.toBeVisible()
+
+  await user.click(screen.getByRole('button', { name: 'Preview 2:3–4' }))
+  const preview = within(await screen.findByRole('dialog'))
+
+  expect(
+    await preview.findByRole('slider', { name: 'First aayah' }),
+  ).toHaveAttribute('aria-valuetext', '2:3')
+  expect(preview.getByRole('slider', { name: 'Last aayah' })).toHaveAttribute(
+    'aria-valuetext',
+    '2:4',
+  )
+
+  await user.click(preview.getByText('Use this range'))
+
+  expect(preview.queryByRole('region', { name: 'Page 2' })).toBeNull()
+  expect(preview.getByRole('button', { name: /Whole page/ })).toHaveTextContent(
+    '2:2–5',
+  )
+  expect(
+    preview.getByRole('button', { name: 'Marked passage 2:3–4' }),
+  ).toHaveAttribute('aria-pressed', 'true')
+  expect(
+    preview.getByRole('button', { name: 'Custom range Choose' }),
+  ).toBeVisible()
+})
+
+it('shares a confirmed range between Preview and Practise without exposing words on direct entry', async () => {
+  const { user, tap } = await openMarkedPage(undefined, [
+    { ref: '2:3:1', kind: 'Mistake' },
+  ])
+
+  await tap('Close preview')
+  await user.click(screen.getByText('Reading results'))
+  await user.click(screen.getByRole('button', { name: 'Preview 2:3' }))
+  await user.click(
+    await screen.findByRole('button', { name: 'Later last aayah' }),
+  )
+  await user.click(screen.getByRole('button', { name: 'Use this range' }))
+  await user.click(screen.getByRole('button', { name: 'Close preview' }))
+
+  expect(screen.getByRole('button', { name: 'Preview 2:3–4' })).toBeVisible()
+
+  await user.click(screen.getByRole('button', { name: 'Practise' }))
+
+  const setup = within(await screen.findByRole('dialog', { name: '2:3–4' }))
+
+  expect(setup.queryByRole('region', { name: 'Page 2' })).toBeNull()
+  expect(
+    setup.getByRole('button', { name: 'Custom range 2:3–4' }),
+  ).toHaveAttribute('aria-pressed', 'true')
+})
 
 it('keeps one attempt identifier and the hinted word when retrying an unconfirmed save', async () => {
   const { dialog, tap, attempts } = await openMarkedPage()
@@ -188,10 +250,13 @@ it('keeps one attempt identifier and the hinted word when retrying an unconfirme
 })
 
 it('saves each finished portion with its own marks on the source reading without counting an abandoned attempt', async () => {
-  const { user, dialog, tap, attempts } = await openMarkedPage()
+  const { tap, attempts } = await openMarkedPage()
 
   await tap('Practise passage')
-  await user.selectOptions(dialog.getByLabelText('Last aayah'), '2:3')
+  await tap(/Custom range/)
+  await tap('Earlier last aayah')
+  await tap('Earlier last aayah')
+  await tap('Use this range')
   await tap('Practise manually')
   await tap('Hint')
   await tap('Finish')
@@ -223,13 +288,20 @@ it('shows the page total ahead and compares each partial attempt with the same v
   ])
 
   await tap('Practise passage')
-  await user.selectOptions(dialog.getByLabelText('Last aayah'), '2:3')
+  await tap(/Custom range/)
+  await tap('Earlier last aayah')
+  await tap('Earlier last aayah')
+  await tap('Use this range')
   await tap('Practise manually')
   await tap('Hint')
   await tap('Finish')
   await tap('Practise again')
   await tap('Finish')
   await dialog.findByRole('button', { name: 'Practise again' })
+
+  expect(dialog.getByText('Reading · 0 mistakes')).toBeVisible()
+  expect(dialog.getByText('Practice · 0 mistakes')).toBeVisible()
+
   await tap('Close preview')
 
   const today = within(screen.getByRole('region', { name: 'Recitations' }))
@@ -242,6 +314,9 @@ it('shows the page total ahead and compares each partial attempt with the same v
     screen.getByRole('region', { name: 'Reading results' }),
   )
 
+  expect(results.getByText('2:2–3 × 2')).not.toBeVisible()
+
+  await user.click(results.getByText('2 recitations'))
   await user.click(results.getByText('2:2–3 × 2'))
 
   expect(results.getByText('Reading · 0 mistakes')).toBeVisible()
@@ -277,17 +352,46 @@ it('marks a hint, removes it on tap and counts a missed mistake added while chec
   expect(dialog.getByRole('mark')).toHaveTextContent('ٱلۡكِتَٰبُ')
 })
 
-it('limits voice tracking to the chosen aayaat and excludes reversed ranges', async () => {
-  const { startMemorization } = setupVoice()
-  const { user, dialog, tap } = await openMarkedPage()
+it('resets the draft to the marked span and cancels without changing the confirmed passage or recording a repeat', async () => {
+  const { tap, dialog, attempts } = await openMarkedPage(undefined, [
+    { ref: '2:4:1', kind: 'Mistake' },
+    { ref: '2:3:1', kind: 'Mistake' },
+  ])
 
   await tap('Practise passage')
-  await user.selectOptions(dialog.getByLabelText('First aayah'), '2:3')
-  const last = dialog.getByLabelText('Last aayah')
+  await tap(/Custom range/)
+  await tap('Reset to marks')
 
-  expect(within(last).queryByRole('option', { name: '2:2' })).toBeNull()
+  expect(dialog.getByRole('heading', { name: 'Page 2 · 2:3–4' })).toBeVisible()
 
-  await user.selectOptions(last, '2:4')
+  await tap('Use this range')
+  await tap(/Custom range/)
+  await tap('Earlier first aayah')
+  await tap('Cancel')
+
+  expect(dialog.getByRole('heading', { name: '2:3–4' })).toBeVisible()
+  expect(attempts).toHaveLength(0)
+})
+
+it('keeps the sliders in order and tracks only the confirmed aayaat by voice', async () => {
+  const { startMemorization } = setupVoice()
+  const { dialog, tap } = await openMarkedPage()
+
+  await tap('Practise passage')
+  await tap(/Custom range/)
+  const first = dialog.getByRole('slider', { name: 'First aayah' })
+  const last = dialog.getByRole('slider', { name: 'Last aayah' })
+
+  fireEvent.change(first, { target: { value: '1' } })
+  fireEvent.change(last, { target: { value: '0' } })
+
+  expect(last).toHaveAttribute('aria-valuetext', '2:3')
+
+  await tap('Later last aayah')
+
+  expect(dialog.getByRole('heading', { name: 'Page 2 · 2:3–4' })).toBeVisible()
+
+  await tap('Use this range')
   await tap('Prepare voice tracking')
   await tap('Start reciting')
 
@@ -479,7 +583,7 @@ it('hints the next hidden gap and restarts hints at the first word for memory pr
 
   await tap('Practise passage')
   await user.selectOptions(
-    dialog.getByRole('combobox', { name: 'Practise' }),
+    dialog.getByRole('combobox', { name: 'Guided practice' }),
     'Aayah 2:2',
   )
   await tap('Practise manually')
@@ -521,7 +625,7 @@ it('changes a marked aayah from read aloud to gaps to memory with a reversible r
 
   await tap('Practise passage')
   await user.selectOptions(
-    dialog.getByRole('combobox', { name: 'Practise' }),
+    dialog.getByRole('combobox', { name: 'Guided practice' }),
     'Aayah 2:2',
   )
   await tap('Practise manually')

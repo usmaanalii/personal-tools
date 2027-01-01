@@ -2,6 +2,7 @@ import { BookDetails, useBookSection } from './book-details'
 import { useRevisionDay } from './revision-deadline'
 import { useState } from 'react'
 import { PassageExcerpt } from './passage-excerpt'
+import { ReadingPractice } from './passage-preview'
 import { useAccountQueryClient } from '../src/app/use-account-query-client'
 import { formatBookDate } from './book-date'
 import {
@@ -51,8 +52,10 @@ function PracticeResults({
   if (!attempts.length) return null
 
   return (
-    <section aria-label="Practice results" className="grid gap-1 text-sm">
-      <strong>Practice · {attempts.length}</strong>
+    <details className="text-sm">
+      <summary className={disclosure}>
+        {attempts.length} {attempts.length === 1 ? 'recitation' : 'recitations'}
+      </summary>
 
       {[...groups].map(([label, items]) => {
         const first = items[0]
@@ -87,7 +90,25 @@ function PracticeResults({
           </details>
         )
       })}
-    </section>
+    </details>
+  )
+}
+
+function ReadingDetails({
+  section,
+  children,
+}: {
+  readonly section: string | undefined
+  readonly children: React.ReactNode
+}) {
+  if (!section) return children
+
+  return (
+    <BookDetails section={section}>
+      <summary className={disclosure}>Details</summary>
+
+      {children}
+    </BookDetails>
   )
 }
 
@@ -149,6 +170,7 @@ export function ReadingResults({
   ) {
     const label = `${describePage(page)}, started ${page.start_date}, scheduled ${read.scheduled_date}`
     const marks = read.marks ?? []
+    const compact = latest && marks.length > 0
     return (
       <BookDetails
         section={`result-${pageKey(page)}-${read.scheduled_date}`}
@@ -180,73 +202,90 @@ export function ReadingResults({
         </summary>
 
         <article aria-label={label} className="grid gap-2 py-3">
-          <div className="flex justify-between">
-            <span>{getAssignedPassage(page)}</span>
-
-            <bdi dir="rtl" lang="ar">
-              {surahNames[page.first_aayah[0] - 1]}
-            </bdi>
-          </div>
-
-          {active && <PassageExcerpt record={page} client={client} />}
-
-          {graduated && (
-            <strong>Graduated · {formatBookDate(graduated, 'full')}</strong>
-          )}
-
-          {previous && !ambiguous && (
-            <span>
-              Previously {mistakeLabel(previous.mistakes)} ·{' '}
-              {formatBookDate(previous.completed_date)}
-            </span>
-          )}
-
-          {practice.length > 0 && !ambiguous && (
-            <div className="flex flex-wrap gap-x-4 text-sm text-book-muted">
-              {practice.map((item) => (
-                <span
-                  key={
-                    item.attempt_id ??
-                    item.kind +
-                      item.recited_date +
-                      item.from_aayah +
-                      '-' +
-                      item.to_aayah
-                  }
-                >
-                  {item.kind} · {formatBookDate(item.recited_date)}
-                </span>
-              ))}
-            </div>
-          )}
-
-          {marks.length === 1 ? (
-            <AayahRows page={page} marks={marks} />
-          ) : (
-            marks.length > 0 && (
-              <BookDetails
-                section={`marks-${pageKey(page)}-${read.scheduled_date}`}
-              >
-                <summary className={disclosure}>
-                  <span>Marked words</span> · {marks.length}
-                </summary>
-
-                <AayahRows page={page} marks={marks} />
-              </BookDetails>
-            )
-          )}
+          {compact && <ReadingPractice record={page} marks={marks} />}
 
           <PracticeResults page={page} read={read} />
 
-          <div className="flex flex-wrap justify-between">
-            <PassageHistory page={page} selected={read} />
+          <ReadingDetails
+            section={
+              compact
+                ? `details-${pageKey(page)}-${read.scheduled_date}`
+                : undefined
+            }
+          >
+            <div className="grid gap-2">
+              <div className="flex justify-between">
+                <span>{getAssignedPassage(page)}</span>
 
-            <CorrectionForm page={page} read={read} edit={edit} />
-          </div>
+                <bdi dir="rtl" lang="ar">
+                  {surahNames[page.first_aayah[0] - 1]}
+                </bdi>
+              </div>
 
-          {latest && (
-            <PracticeLog page={page} read={read} save={save} suggest={active} />
-          )}
+              {active && <PassageExcerpt record={page} client={client} />}
+
+              {graduated && (
+                <strong>Graduated · {formatBookDate(graduated, 'full')}</strong>
+              )}
+
+              {previous && !ambiguous && (
+                <span>
+                  Previously {mistakeLabel(previous.mistakes)} ·{' '}
+                  {formatBookDate(previous.completed_date)}
+                </span>
+              )}
+
+              {practice.length > 0 && !ambiguous && (
+                <div className="flex flex-wrap gap-x-4 text-sm text-book-muted">
+                  {practice.map((item) => (
+                    <span
+                      key={
+                        item.attempt_id ??
+                        item.kind +
+                          item.recited_date +
+                          item.from_aayah +
+                          '-' +
+                          item.to_aayah
+                      }
+                    >
+                      {item.kind} · {formatBookDate(item.recited_date)}
+                    </span>
+                  ))}
+                </div>
+              )}
+
+              {marks.length === 1 ? (
+                <AayahRows page={page} marks={marks} />
+              ) : (
+                marks.length > 0 && (
+                  <BookDetails
+                    section={`marks-${pageKey(page)}-${read.scheduled_date}`}
+                  >
+                    <summary className={disclosure}>
+                      <span>Marked words</span> · {marks.length}
+                    </summary>
+
+                    <AayahRows page={page} marks={marks} />
+                  </BookDetails>
+                )
+              )}
+
+              <div className="flex flex-wrap justify-between">
+                <PassageHistory page={page} selected={read} />
+
+                <CorrectionForm page={page} read={read} edit={edit} />
+              </div>
+
+              {latest && (
+                <PracticeLog
+                  page={page}
+                  read={read}
+                  save={save}
+                  suggest={active}
+                />
+              )}
+            </div>
+          </ReadingDetails>
         </article>
       </BookDetails>
     )

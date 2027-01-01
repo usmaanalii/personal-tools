@@ -43,17 +43,21 @@ Use **Menu → Reading settings** to choose a layout before opening a preview. T
 
 ## Practise in the preview
 
-Open the recommended passage above or tap a page with past mistakes. Tap **Practise** beside the passage reference. Keep the whole passage or choose the first and last aayah. If you marked individual words, you can pick a marked aayah instead. Read it aloud, fill the gaps, then recite it from memory.
+In **Reading results**, open the latest reading with marked words. Tap **Practise** to keep the words hidden or **Preview** to see the passage from the first marked aayah through the last. You can also open a recommended passage or a page with past mistakes and tap **Practise**.
+
+**Custom range** opens the same page as **Preview**. Drag either handle or use the minus and plus buttons to adjust the first and last aayah. The shading follows your selection. **Reset to marks** restores the marked passage. **Cancel** keeps your previous choice. **Use this range** returns to setup without recording a recitation.
+
+For one marked aayah, choose it under **Guided practice**. Read it aloud, fill the gaps, then recite it from memory.
 
 You can browse to another page and check an aayah’s sources first. Practice starts at the assigned passage. When you finish, the preview returns to the page you were browsing.
 
-![First and last aayah selectors with voice and manual practice options.](screenshots/practice-setup.png)
+![Page 291 with the range narrowed to 17:92–93 using the two slider handles.](screenshots/practice-setup.png)
 
 1. Tap **Prepare voice tracking** to load the speech models. Tap **Start reciting** and allow microphone access. Recognition runs on your device. You can pause and resume.
 2. The page starts blank, including the aayah numbers. Words appear as the tracker recognises them. **Hint** reveals the next hidden word and marks it as a mistake. Tap a marked word to clear it. Tap **Check words** to see the selected passage and mark any mistakes you missed. Use **Check page** for a passage that spans two pages.
    In a guided aayah, tap **Next step** after reading aloud. **Hint** reveals one missing word during **Fill the gaps** and one word at a time during **Recite from memory**. Use **Show aayah** and **Hide aayah** to check the whole verse.
 3. Tap **Finish** to see your mistakes. Choose **Practise again** for another attempt or **Back to preview** to return. Leaving before Finish discards that attempt. Practice leaves the schedule and original review unchanged.
-4. In a signed-in book, expand the range under **Reading results** to compare each attempt with the latest reading for that page. A partial comparison needs located marks or a recorded zero. The sample book does not save attempts.
+4. In a signed-in book, expand the recitation count under **Reading results**, then the range, to compare each attempt with the latest reading for that page. A partial comparison needs located marks or a recorded zero. The sample book does not save attempts.
 
 You can also choose **Practise manually** before loading the models. Use the same reveal controls to check your recitation without a microphone.
 
@@ -83,7 +87,7 @@ Tap **Reading settings** beside the close button and choose **Adaptive** to resi
 1. In **New page**, enter page `291`. Set **First aayah** to `17:89` and **Last aayah** to `17:97`. Tap **Preview passage**. A soft rose band follows the selected aayaat across their printed lines.
 2. With QUL 1405H, tap **‹** on the left (Next page) or swipe right to see page 292. Continue to page 293, beyond the assignment. Tap **›** on the right (Previous page) or swipe left to go back. You can browse the whole Mushaf. The heading keeps the assigned range and the marks stay on their original words. If a page fails to load, tap **Retry**.
 3. Tap **Close preview** or press Escape. You return to the preview button with your edits intact. Opening the preview leaves your book unchanged.
-4. In **Reading results**, tap **Preview passage** beside a recommendation to see just that range highlighted. The preview uses your current reading preference. If the edition can’t show the passage, the original reference stays visible.
+4. In **Reading results**, open **Details** on a marked reading and tap **Preview passage** beside a salah recommendation to see just that range highlighted. The preview uses your current reading preference. If the edition can’t show the passage, the original reference stays visible.
 
 ![The Mushaf highlights 17:89–96 on page 291 and leaves the preceding aayaat unmarked](screenshots/preview.png)
 
@@ -207,7 +211,7 @@ Tap a section heading to open or close it. The planner remembers your choices fo
 
 ## Review mistakes and log practice
 
-1. Open **Reading results**. Compare the count with the previous reading. Open **Marked words** for excerpts. A single mark appears directly. Use **Earlier readings** for older results.
+1. Open **Reading results**. Expand **Details** where available to compare the count with the previous reading. Open **Marked words** for excerpts. A single mark appears directly. Use **Earlier readings** for older results.
 2. From the latest result or page details, check the practice range. Tap **Change passage** to adjust it within the assignment. **Repeated** shows the count for that exact range. Tap it once per extra recitation or **Undo latest** to remove today's most recent attempt for the range. Manual entries have no mistake assessment. The page total includes all ranges for that enrolment. **In salah** stays separate and records a range once per day.
 3. Open the reading’s **History**. **By reading** groups all marks in each aayah. **By aayah** lists the most frequently marked aayaat first. Each word shows its latest mark type. Tap the reading count for dates and details.
 4. In the **Mistake history** dialog, expand **Practice history** to see practice between readings and the next comparable result. A manual count covers the whole assignment. Smaller ranges need located marks or a recorded zero. If order or counts are uncertain, the comparison is omitted.

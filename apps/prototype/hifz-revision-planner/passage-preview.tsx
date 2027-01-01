@@ -39,7 +39,8 @@ import {
 import { containsWord, type AayahRange, type BookPage } from './enrolment'
 import { getAssignedPassage } from './practice-passages'
 import { backButton, primaryButton } from './recitation-styles'
-import { PassagePractice } from './passage-practice'
+import { PassagePractice, type PracticeEntry } from './passage-practice'
+import { getMarkedRange } from './practice-range'
 import { PreviewAayah } from './preview-aayah'
 import type { CurrentMark } from './practice'
 
@@ -57,11 +58,44 @@ function usePreviewReading() {
 }
 
 type PreviewProps = {
+  readonly start?: PracticeEntry | undefined
   readonly record?: BookPage | undefined
   readonly page?: number
   readonly children?: React.ReactNode
   readonly range: AayahRange
   readonly practiceMarks?: readonly CurrentMark[] | undefined
+}
+
+export function ReadingPractice({
+  record,
+  marks,
+}: {
+  readonly record: BookPage
+  readonly marks: readonly CurrentMark[]
+}) {
+  const [selection, setSelection] = useState<AayahRange>()
+  const suggested = getMarkedRange(
+    marks.filter(({ ref }) => containsWord(record, ref)),
+  )
+  const range = selection ?? suggested ?? record
+
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <PassagePreview
+        record={record}
+        range={record}
+        practiceMarks={marks}
+        start={{ view: 'setup', range, choose: setSelection }}
+      />
+
+      <PassagePreview
+        record={record}
+        range={record}
+        practiceMarks={marks}
+        start={{ view: 'range', range, choose: setSelection }}
+      />
+    </div>
+  )
 }
 
 export function PagePreview({ record }: { readonly record: BookPage }) {
@@ -95,6 +129,7 @@ export function PagePreview({ record }: { readonly record: BookPage }) {
 }
 
 export function PassagePreview({
+  start,
   record,
   range,
   page,
@@ -103,28 +138,43 @@ export function PassagePreview({
 }: PreviewProps) {
   const passage = getAssignedPassage(range)
 
+  function trigger() {
+    if (start?.view === 'setup') return 'Practise'
+
+    if (start?.view === 'range')
+      return (
+        <>
+          <Icon name="read" /> Preview {getAssignedPassage(start.range)}
+        </>
+      )
+    if (page) return `Page ${page}`
+
+    return (
+      <>
+        <Icon name="read" /> Preview passage {passage}
+      </>
+    )
+  }
+
+  function triggerStyle() {
+    if (start?.view === 'setup') return primaryButton
+
+    if (start) return `${backButton} mt-0! text-sm! font-bold`
+
+    if (page)
+      return 'min-h-11 min-w-11 cursor-pointer border-0 bg-transparent p-0 font-book-slab text-base font-bold text-book-mark underline underline-offset-4 hover:bg-book-wash'
+
+    return backButton
+  }
+
   return (
     <DialogRoot>
       <DialogTrigger
         type="button"
-        className={
-          page
-            ? 'min-h-11 min-w-11 cursor-pointer border-0 bg-transparent p-0 font-book-slab text-base font-bold text-book-mark underline underline-offset-4 hover:bg-book-wash'
-            : backButton
-        }
-        aria-label={
-          page
-            ? `Preview page ${page}, ${passage}`
-            : `Preview passage ${passage}`
-        }
+        className={triggerStyle()}
+        aria-label={page ? `Preview page ${page}, ${passage}` : undefined}
       >
-        {page ? (
-          `Page ${page}`
-        ) : (
-          <>
-            <Icon name="read" /> Preview passage {passage}
-          </>
-        )}
+        {trigger()}
       </DialogTrigger>
 
       <DialogContent
@@ -132,6 +182,7 @@ export function PassagePreview({
         className="book-panel @container flex h-fit max-h-[calc(100dvh-0.75rem)]! w-[min(calc(100%-0.75rem),44rem)]! flex-col"
       >
         <PreviewPages
+          start={start}
           range={range}
           record={record}
           practiceMarks={practiceMarks}
@@ -143,11 +194,7 @@ export function PassagePreview({
   )
 }
 
-function paintPassage(
-  sheet: HTMLElement,
-  words: ReturnType<typeof getReferencedWords>,
-  marks: readonly CurrentMark[],
-) {
+function paintLines(sheet: HTMLElement) {
   const highlighted = '[data-highlighted="true"]'
   const lines = sheet.querySelectorAll<HTMLElement>('[data-centered]')
 
@@ -168,23 +215,72 @@ function paintPassage(
     const right = first.getBoundingClientRect().right - bounds.left
     line.style.backgroundImage = `linear-gradient(to right,transparent ${left}px,var(--color-book-wash) ${left}px ${right}px,transparent ${right}px)`
   }
+}
 
-  sheet
-    .querySelectorAll<HTMLElement>('[data-highlighted]')
-    .forEach((element, index) => {
-      const mark = marks.find((item) => item.ref === words[index]?.ref)
-      element.setAttribute('data-mistake', mark?.kind ?? '')
-    })
+function usePassageLines(
+  adaptive: boolean,
+  loaded: MushafPageAssets | undefined,
+  highlights: React.ComponentProps<typeof MushafPage>['highlightedWords'],
+  marks?: readonly CurrentMark[],
+) {
+  const sheet = useRef<HTMLDivElement>(null)
+
+  useLayoutEffect(() => {
+    const element = sheet.current
+
+    if (adaptive || !element || !loaded || !highlights) return
+
+    if (marks) {
+      const words = getReferencedWords(loaded)
+      element
+        .querySelectorAll<HTMLElement>('[data-highlighted]')
+        .forEach((word, index) => {
+          const mark = marks.find((item) => item.ref === words[index]?.ref)
+          word.setAttribute('data-mistake', mark?.kind ?? '')
+        })
+    }
+
+    const paint = () => paintLines(element)
+    paint()
+
+    if (typeof ResizeObserver === 'undefined') return
+
+    const observer = new ResizeObserver(paint)
+    observer.observe(element)
+
+    return () => observer.disconnect()
+  }, [adaptive, loaded, highlights, marks])
+
+  return sheet
+}
+
+function RangeSheet({
+  className,
+  ...props
+}: React.ComponentProps<typeof MushafPage> & { readonly className: string }) {
+  const [loaded, setLoaded] = useState<MushafPageAssets>()
+  const sheet = usePassageLines(
+    props.reading?.layout === 'adaptive',
+    loaded,
+    props.highlightedWords,
+  )
+
+  return (
+    <div className={className} ref={sheet}>
+      <MushafPage {...props} onPageReady={setLoaded} />
+    </div>
+  )
 }
 
 function PreviewPages({
+  start,
   range,
   record,
   practiceMarks,
   children,
 }: PreviewProps) {
   const [practice, setPractice] = useState<'preview' | 'practice' | 'finished'>(
-    'preview',
+    start ? 'practice' : 'preview',
   )
   const practising = practice === 'practice'
   const marks = practiceMarks ?? []
@@ -213,7 +309,7 @@ function PreviewPages({
     .map(({ ref }) => ref)
     .filter((ref) => containsWord(range, ref))
   const fullPage = refs.length === words.length
-  const previewHasAssignment = pages?.length === 1 && pages[0] === page
+  const previewHasAssignment = ready && pages?.length === 1 && pages[0] === page
   const assignment = useQuery(
     {
       enabled: practising && !!pages && !previewHasAssignment,
@@ -255,24 +351,12 @@ function PreviewPages({
       (page === pages.at(-1) &&
         !refs.some((ref) => getAayahReference(ref) === last)))
   const unavailable = isError || unsupported
-  const sheet = useRef<HTMLDivElement>(null)
-
-  useLayoutEffect(() => {
-    const element = sheet.current
-
-    if (adaptive || !element || !ready || unavailable || practising) return
-
-    const words = getReferencedWords(loaded)
-    const paint = () => paintPassage(element, words, marks)
-    paint()
-
-    if (typeof ResizeObserver === 'undefined') return
-
-    const observer = new ResizeObserver(paint)
-    observer.observe(element)
-
-    return () => observer.disconnect()
-  }, [adaptive, loaded, ready, unavailable, marks, practising])
+  const sheet = usePassageLines(
+    adaptive,
+    ready ? loaded : undefined,
+    refs,
+    marks,
+  )
 
   const pageStyle = adaptive
     ? 'book-preview min-h-0 overflow-x-hidden overflow-y-auto'
@@ -280,49 +364,51 @@ function PreviewPages({
 
   return (
     <>
-      <div className="flex shrink-0 flex-wrap items-center gap-1 bg-book-paper px-3 py-1 text-book-ink">
-        <DialogTitle className="m-0 min-w-0 flex-1 wrap-anywhere font-book-slab text-lg @max-[22rem]:basis-full">
-          {getAssignedPassage(range)}
-        </DialogTitle>
+      {(!practising || !assigned || assignment.isError) && (
+        <div className="flex shrink-0 flex-wrap items-center gap-1 bg-book-paper px-3 py-1 text-book-ink">
+          <DialogTitle className="m-0 min-w-0 flex-1 wrap-anywhere font-book-slab text-lg @max-[22rem]:basis-full">
+            {getAssignedPassage(range)}
+          </DialogTitle>
 
-        {!practising && ready && !unavailable && practiceMarks && (
-          <button
-            type="button"
-            className="min-h-11 cursor-pointer border-0 bg-transparent px-1 font-book-slab text-sm font-bold text-book-mark hover:underline"
-            aria-label="Practise passage"
-            ref={practice === 'finished' ? focusPractice : undefined}
-            onClick={() => setPractice('practice')}
-          >
-            Practise
-          </button>
-        )}
+          {!practising && ready && !unavailable && practiceMarks && (
+            <button
+              type="button"
+              className="min-h-11 cursor-pointer border-0 bg-transparent px-1 font-book-slab text-sm font-bold text-book-mark hover:underline"
+              aria-label="Practise passage"
+              ref={practice === 'finished' ? focusPractice : undefined}
+              onClick={() => setPractice('practice')}
+            >
+              Practise
+            </button>
+          )}
 
-        {!practising && page && (
-          <>
-            <IconButton
-              icon="previous"
-              label="Next page"
-              disabled={page === source.pageCount}
-              onClick={() => setSelectedPage(page + 1)}
-            />
+          {!practising && page && (
+            <>
+              <IconButton
+                icon="previous"
+                label="Next page"
+                disabled={page === source.pageCount}
+                onClick={() => setSelectedPage(page + 1)}
+              />
 
-            <IconButton
-              icon="next"
-              label="Previous page"
-              disabled={page === 1}
-              onClick={() => setSelectedPage(page - 1)}
-            />
-          </>
-        )}
+              <IconButton
+                icon="next"
+                label="Previous page"
+                disabled={page === 1}
+                onClick={() => setSelectedPage(page - 1)}
+              />
+            </>
+          )}
 
-        {!practising && page && !unavailable && (
-          <ReadingSheet controls={reading} page={page} />
-        )}
+          {!practising && page && !unavailable && (
+            <ReadingSheet controls={reading} page={page} />
+          )}
 
-        <DialogClose asChild>
-          <IconButton icon="close" label="Close preview" />
-        </DialogClose>
-      </div>
+          <DialogClose asChild>
+            <IconButton icon="close" label="Close preview" />
+          </DialogClose>
+        </div>
+      )}
 
       {unavailable && (
         <p className="p-3" role="alert">
@@ -350,31 +436,46 @@ function PreviewPages({
 
       {practising && page && assigned && !assignment.isError && (
         <PassagePractice
+          start={start}
           record={record}
           range={range}
           marks={marks}
           assigned={assigned}
           onFinish={() => setPractice('finished')}
         >
-          {({ visible, pageNumber, highlighted, toggle }) => (
-            <div className={`${pageStyle} book-practice`} key={pageNumber}>
-              <MushafPage
-                number={pageNumber ?? page}
-                source={source}
-                reading={reading}
-                recall={visible && { visible, hidePlaceholders: true }}
-                onWordActivate={toggle && (({ ref }) => toggle(ref))}
-                renderHighlightedWord={
-                  toggle
-                    ? undefined
-                    : (_ref, _text, content) => (
-                        <mark data-highlighted="true">{content}</mark>
-                      )
-                }
-                highlightedWords={highlighted}
-              />
-            </div>
-          )}
+          {({ visible, pageNumber, highlighted, toggle }) => {
+            if (!visible)
+              return (
+                <RangeSheet
+                  className={pageStyle}
+                  key={pageNumber}
+                  number={pageNumber ?? page}
+                  source={source}
+                  reading={reading}
+                  highlightedWords={highlighted}
+                />
+              )
+
+            return (
+              <div className={`${pageStyle} book-practice`} key={pageNumber}>
+                <MushafPage
+                  number={pageNumber ?? page}
+                  source={source}
+                  reading={reading}
+                  recall={visible && { visible, hidePlaceholders: true }}
+                  onWordActivate={toggle && (({ ref }) => toggle(ref))}
+                  renderHighlightedWord={
+                    toggle
+                      ? undefined
+                      : (_ref, _text, content) => (
+                          <mark data-highlighted="true">{content}</mark>
+                        )
+                  }
+                  highlightedWords={highlighted}
+                />
+              </div>
+            )
+          }}
         </PassagePractice>
       )}
 

@@ -1,6 +1,9 @@
 import { useContext, useState, type ReactNode } from 'react'
+import { DialogClose, DialogTitle, IconButton } from '@scratch-pages/ui'
 import { ReadingActions } from './reading-link'
+import { getMarkedRange, PracticeRange } from './practice-range'
 import { intervalsFor } from './reading-insights'
+import { countMistakes } from './salah-history'
 import { getToday } from './schedule'
 import type { WordReference } from '../src/features/mushaf/mushaf-source'
 import { aayahSteps, isGap } from '../src/features/recitation/repetitions'
@@ -17,11 +20,21 @@ import { groupMarks, mistakeLabel, type CurrentMark } from './practice'
 import { parseReference } from '../src/features/quran/aayah-reference'
 import { getAayahReference } from '../src/features/study/study-mushaf-location'
 
+const rangeChoice =
+  'flex min-h-11 cursor-pointer items-center justify-between gap-2 rounded-md border-0 bg-transparent px-3 font-book-slab text-sm font-bold text-book-ink hover:bg-book-wash aria-pressed:bg-book-wash aria-pressed:text-book-mark'
+
 function focusControl(element: HTMLElement | null) {
   element?.focus()
 }
 
+export type PracticeEntry = {
+  readonly view: 'setup' | 'range'
+  readonly range: AayahRange
+  readonly choose: (passage: AayahRange) => void
+}
+
 export function PassagePractice({
+  start,
   record,
   range,
   marks,
@@ -29,6 +42,7 @@ export function PassagePractice({
   children,
   onFinish,
 }: {
+  readonly start: PracticeEntry | undefined
   readonly record: BookPage | undefined
   readonly range: AayahRange
   readonly marks: readonly CurrentMark[]
@@ -49,19 +63,27 @@ export function PassagePractice({
   >('active')
   const finished = result === 'finished'
   const actions = useContext(ReadingActions)
+  const read = record && intervalsFor(record).at(-1)?.read
   const [mistakes, setMistakes] = useState<readonly WordReference[]>([])
   const [round, setRound] = useState(0)
   const [selected, setSelected] = useState('')
   const [shown, setShown] = useState(false)
   const [checkedPage, setCheckedPage] = useState<number>()
   const words = assigned.map(({ ref }) => ref)
-  const [from, setFrom] = useState(range.first_aayah.join(':'))
-  const [to, setTo] = useState(range.last_aayah.join(':'))
+  const [picking, setPicking] = useState(start?.view === 'range')
   const aayaat = [...new Set(words.map(getAayahReference))]
-  const marked = groupMarks(marks.filter((mark) => words.includes(mark.ref)))
+  const assignedMarks = marks.filter((mark) => words.includes(mark.ref))
+  const marked = groupMarks(assignedMarks)
+  const suggested = getMarkedRange(assignedMarks)
+  const [localRange, setLocalRange] = useState(range)
+  const custom = start?.range ?? localRange
+  const setCustom = start?.choose ?? setLocalRange
+  const whole = getAssignedPassage(custom) === getAssignedPassage(range)
+  const usingMarks =
+    suggested && getAssignedPassage(custom) === getAssignedPassage(suggested)
   const verse = parseReference(selected)
-  const first = verse ?? parseReference(from) ?? range.first_aayah
-  const last = verse ?? parseReference(to) ?? range.last_aayah
+  const first = verse ?? custom.first_aayah
+  const last = verse ?? custom.last_aayah
   const portion = { first_aayah: first, last_aayah: last }
   const selection = assigned.filter(({ ref }) => containsWord(portion, ref))
   const passage = selection.map(({ ref }) => ref)
@@ -134,7 +156,6 @@ export function PassagePractice({
   function finish() {
     voice.stop()
     setShown(true)
-    const read = record && intervalsFor(record).at(-1)?.read
 
     if (actions && record && read) {
       return void save({
@@ -155,14 +176,75 @@ export function PassagePractice({
     setResult('finished')
   }
 
+  if (picking) {
+    return (
+      <PracticeRange
+        aayaat={aayaat}
+        marked={suggested}
+        range={custom}
+        onConfirm={(portion) => {
+          setCustom(portion)
+          setPicking(false)
+        }}
+      >
+        {(draft, edge) => {
+          const number = assigned.find(
+            ({ ref }) => getAayahReference(ref) === edge,
+          )?.number
+
+          return (
+            <>
+              <div className="flex shrink-0 items-center gap-3 bg-book-paper px-3 text-book-ink">
+                <button
+                  type="button"
+                  className="min-h-11 cursor-pointer border-0 bg-transparent text-book-mark"
+                  ref={focusControl}
+                  onClick={() => setPicking(false)}
+                >
+                  Cancel
+                </button>
+
+                <DialogTitle className="m-0 flex-1 text-center font-book-slab text-base">
+                  Page {number} · {getAssignedPassage(draft)}
+                </DialogTitle>
+
+                <DialogClose asChild>
+                  <IconButton icon="close" label="Close preview" />
+                </DialogClose>
+              </div>
+
+              {children({
+                visible: undefined,
+                pageNumber: number,
+                highlighted: words.filter((ref) => containsWord(draft, ref)),
+                toggle: undefined,
+              })}
+            </>
+          )
+        }}
+      </PracticeRange>
+    )
+  }
+
   return (
     <>
-      {children({
-        visible: round ? visible : undefined,
-        pageNumber,
-        highlighted: round ? mistakes : highlighted,
-        toggle: round && result === 'active' ? toggle : undefined,
-      })}
+      <div className="flex shrink-0 items-center justify-between bg-book-paper px-3 text-book-ink">
+        <DialogTitle className="m-0 font-book-slab text-lg">
+          {getAssignedPassage(portion)}
+        </DialogTitle>
+
+        <DialogClose asChild>
+          <IconButton icon="close" label="Close preview" />
+        </DialogClose>
+      </div>
+
+      {round > 0 &&
+        children({
+          visible,
+          pageNumber,
+          highlighted: mistakes,
+          toggle: result === 'active' ? toggle : undefined,
+        })}
 
       <div className="grid shrink-0 gap-2 border-0 border-t border-solid border-book-rule bg-book-paper p-2 text-book-ink">
         <div className="flex flex-wrap items-center justify-between gap-x-2">
@@ -206,14 +288,14 @@ export function PassagePractice({
         {round === 0 && (
           <>
             {marked.size > 0 && (
-              <label className="flex flex-wrap items-center justify-between font-book-slab font-bold">
-                Practise
+              <label className="flex flex-wrap items-center justify-between px-3 font-book-slab text-sm font-bold">
+                Guided practice
                 <select
                   className={outlineButton}
                   value={selected}
                   onChange={(event) => setSelected(event.target.value)}
                 >
-                  <option value="">Choose range</option>
+                  <option value="">Off</option>
 
                   {[...marked.keys()].map((ref) => (
                     <option key={ref} value={ref}>
@@ -225,38 +307,44 @@ export function PassagePractice({
             )}
 
             {!verse && aayaat.length > 1 && (
-              <div className="grid grid-cols-2 gap-2 font-book-slab text-sm">
-                <label className="grid">
-                  First aayah
-                  <select
-                    className={outlineButton}
-                    value={from}
-                    onChange={(event) => {
-                      const next = event.target.value
-                      setFrom(next)
+              <>
+                {suggested &&
+                  getAssignedPassage(suggested) !==
+                    getAssignedPassage(range) && (
+                    <button
+                      type="button"
+                      className={rangeChoice}
+                      aria-pressed={Boolean(usingMarks)}
+                      onClick={() => setCustom(suggested)}
+                    >
+                      Marked passage{' '}
+                      <span>{getAssignedPassage(suggested)}</span>
+                    </button>
+                  )}
 
-                      if (aayaat.indexOf(next) > aayaat.indexOf(to)) setTo(next)
-                    }}
-                  >
-                    {aayaat.map((ref) => (
-                      <option key={ref}>{ref}</option>
-                    ))}
-                  </select>
-                </label>
+                <button
+                  type="button"
+                  className={rangeChoice}
+                  aria-pressed={whole}
+                  onClick={() => setCustom(range)}
+                >
+                  Whole page <span>{getAssignedPassage(range)}</span>
+                </button>
 
-                <label className="grid">
-                  Last aayah
-                  <select
-                    className={outlineButton}
-                    value={to}
-                    onChange={(event) => setTo(event.target.value)}
-                  >
-                    {aayaat.slice(aayaat.indexOf(from)).map((ref) => (
-                      <option key={ref}>{ref}</option>
-                    ))}
-                  </select>
-                </label>
-              </div>
+                <button
+                  type="button"
+                  className={rangeChoice}
+                  aria-pressed={!whole && !usingMarks}
+                  onClick={() => setPicking(true)}
+                >
+                  Custom range{' '}
+                  <span className="text-book-mark">
+                    {whole || usingMarks
+                      ? 'Choose'
+                      : getAssignedPassage(custom)}
+                  </span>
+                </button>
+              </>
             )}
 
             {verse && (
@@ -291,8 +379,12 @@ export function PassagePractice({
         )}
 
         {round > 0 && (
-          <div className="flex justify-between text-sm">
-            <span>{getAssignedPassage(portion)}</span>
+          <div className="flex flex-wrap justify-between gap-1 text-sm">
+            {finished && record && read && (
+              <span>
+                Reading · {mistakeLabel(countMistakes(record, read, portion))}
+              </span>
+            )}
 
             <span role="status">
               Practice · {mistakeLabel(mistakes.length)}
@@ -327,70 +419,68 @@ export function PassagePractice({
         )}
 
         {round > 0 && result === 'active' && (
-          <>
-            <div className="flex flex-wrap gap-2 [&>button]:grow">
-              {(paused || voice.status === 'Listening') && (
-                <button
-                  type="button"
-                  className={outlineButton}
-                  onClick={voice.togglePause}
-                >
-                  {paused ? 'Resume' : 'Pause'}
-                </button>
-              )}
+          <div className="flex flex-wrap gap-2 [&>button]:grow">
+            {(paused || voice.status === 'Listening') && (
+              <button
+                type="button"
+                className={outlineButton}
+                onClick={voice.togglePause}
+              >
+                {paused ? 'Resume' : 'Pause'}
+              </button>
+            )}
 
-              {verse && round > 1 && (
-                <button
-                  type="button"
-                  className={outlineButton}
-                  onClick={() => setShown(!shown)}
-                >
-                  {shown ? 'Hide aayah' : 'Show aayah'}
-                </button>
-              )}
+            {verse && round > 1 && (
+              <button
+                type="button"
+                className={outlineButton}
+                onClick={() => setShown(!shown)}
+              >
+                {shown ? 'Hide aayah' : 'Show aayah'}
+              </button>
+            )}
 
-              {!verse && (
-                <button
-                  type="button"
-                  className={outlineButton}
-                  onClick={() => setShown(!shown)}
-                >
-                  {shown ? 'Hide words' : 'Check words'}
-                </button>
-              )}
+            {!verse && (
+              <button
+                type="button"
+                className={outlineButton}
+                onClick={() => setShown(!shown)}
+              >
+                {shown ? 'Hide words' : 'Check words'}
+              </button>
+            )}
 
-              {(!verse || round > 1) && !shown && (
-                <button
-                  type="button"
-                  className={outlineButton}
-                  disabled={paused || nextHint < 0}
-                  onClick={hint}
-                >
-                  Hint
-                </button>
-              )}
+            {(!verse || round > 1) && !shown && (
+              <button
+                type="button"
+                className={outlineButton}
+                disabled={paused || nextHint < 0}
+                onClick={hint}
+              >
+                Hint
+              </button>
+            )}
 
-              {verse && round < aayahSteps.length ? (
-                <button
-                  type="button"
-                  ref={focusControl}
-                  className={primaryButton}
-                  onClick={advance}
-                >
-                  Next step
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  ref={focusControl}
-                  className={primaryButton}
-                  onClick={finish}
-                >
-                  Finish
-                </button>
-              )}
-            </div>
-          </>
+            {verse && round < aayahSteps.length ? (
+              <button
+                type="button"
+                ref={focusControl}
+                className={primaryButton}
+                onClick={advance}
+              >
+                Next step
+              </button>
+            ) : (
+              <button
+                type="button"
+                ref={focusControl}
+                className={primaryButton}
+                onClick={finish}
+              >
+                Finish
+              </button>
+            )}
+          </div>
         )}
       </div>
     </>

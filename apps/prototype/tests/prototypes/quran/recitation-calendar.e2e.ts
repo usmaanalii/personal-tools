@@ -290,6 +290,7 @@ test('the former page 291 link opens the account book, records salah from the pr
   await expect(page.getByText('وَقَالُواْ')).toBeVisible()
   await page.getByRole('button', { name: /Complete Page 291/ }).click()
   await page.getByText('Reading results', { exact: true }).click()
+  await page.getByText('Details', { exact: true }).click()
   await page.getByRole('button', { name: 'Preview passage 17:89–96' }).click()
   const preview = page.getByRole('dialog')
   await preview.getByRole('button', { name: 'Reading settings' }).click()

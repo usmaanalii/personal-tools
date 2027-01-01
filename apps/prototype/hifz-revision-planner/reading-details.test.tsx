@@ -177,6 +177,7 @@ it('handles direct paste, clipboard denial and an unreadable replacement without
     vi.unstubAllGlobals()
   })
   await user.click(await screen.findByText('Reading results'))
+  await user.click(await screen.findByText('Details'))
   await user.click(screen.getByText('Edit reading'))
   const form = within(screen.getByRole('form', { name: /Edit/ }))
   await user.click(form.getByText('Change image'))
