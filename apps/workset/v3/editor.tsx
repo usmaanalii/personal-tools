@@ -148,24 +148,50 @@ function keepSetVisible(form: HTMLFormElement | null) {
 
   if (!form || !viewport) return
 
+  const toolbarSpace = 96
+  const settleMs = 180
+  let initialHeight = viewport.height
+  let pending: number | undefined
+
   const reveal = () => {
-    const toolbarSpace = 96
-    const headerSpace = 60
-    const bounds = form.getBoundingClientRect()
-    const clearance = Math.min(
-      toolbarSpace,
-      Math.max(0, viewport.height - bounds.height - headerSpace),
-    )
+    stopWatching()
+
     const overlap =
-      bounds.bottom + clearance - viewport.offsetTop - viewport.height
+      form.getBoundingClientRect().bottom - viewport.offsetTop - viewport.height
 
     if (overlap > 0) window.scrollBy(0, Math.ceil(overlap))
   }
 
-  reveal()
-  viewport.addEventListener('resize', reveal)
+  const onResize = () => {
+    window.clearTimeout(pending)
 
-  return () => viewport.removeEventListener('resize', reveal)
+    if (initialHeight - viewport.height <= toolbarSpace) return
+
+    pending = window.setTimeout(reveal, settleMs)
+  }
+
+  const stopWatching = () => {
+    window.clearTimeout(pending)
+    viewport.removeEventListener('resize', onResize)
+    window.removeEventListener('touchmove', stopWatching)
+  }
+
+  const watchKeyboard = (event: FocusEvent) => {
+    if (!(event.target instanceof HTMLInputElement)) return
+
+    initialHeight = viewport.height
+    viewport.addEventListener('resize', onResize)
+    window.addEventListener('touchmove', stopWatching, { passive: true })
+  }
+
+  form.addEventListener('focusin', watchKeyboard)
+  form.addEventListener('focusout', stopWatching)
+
+  return () => {
+    stopWatching()
+    form.removeEventListener('focusin', watchKeyboard)
+    form.removeEventListener('focusout', stopWatching)
+  }
 }
 
 export function Editor({

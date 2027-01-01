@@ -179,6 +179,16 @@ test('editing and adding sets keeps the note and action visible and retains coll
   ).toBeInViewport({ ratio: 1 })
 })
 
+async function resizePhone(page: Page, height: number) {
+  await page.setViewportSize({ width: 393, height })
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+      }),
+  )
+}
+
 test('the third set clears the bottom toolbar after warm-ups and stays visible in a reduced viewport', async ({
   page,
 }) => {
@@ -220,11 +230,112 @@ test('the third set clears the bottom toolbar after warm-ups and stays visible i
 
   const reps = page.getByLabel('Reps', { exact: true })
   await reps.focus()
+  await resizePhone(page, 600)
   await page.setViewportSize({ width: 393, height: 432 })
   await expect(log).toBeInViewport({ ratio: 1 })
   await expect(reps).toBeInViewport({ ratio: 1 })
   await log.click()
   await expect(page.getByText('3 logged')).toBeVisible()
+})
+
+test('toolbar resizing leaves the logger at the scroll position chosen by the lifter', async ({
+  page,
+}) => {
+  await page.clock.install()
+  await page.setViewportSize({ width: 393, height: 600 })
+  await page.goto('./')
+  await page.getByRole('button', { name: 'Start workout' }).click()
+  await page.getByRole('button', { name: 'Log set 1' }).click()
+  await expect(page.getByText('1 logged')).toBeVisible()
+  await page.evaluate(() => window.scrollTo(0, 24))
+  const position = () => page.evaluate(() => window.scrollY)
+  expect(await position()).toBe(24)
+
+  await resizePhone(page, 548)
+  await page.clock.fastForward(500)
+
+  expect(await position()).toBe(24)
+})
+
+test('logging a set preserves the current scroll position', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 393, height: 590 })
+  await page.goto('./')
+  await page.getByRole('button', { name: 'Start workout' }).click()
+  const log = page.getByRole('button', { name: 'Log set 1' })
+  await expect(log).toBeVisible()
+  await page.evaluate(() => window.scrollTo(0, 24))
+  await expect(log).toBeInViewport({ ratio: 1 })
+  expect(await page.evaluate(() => window.scrollY)).toBe(24)
+
+  await log.click()
+
+  await expect(page.getByText('1 logged')).toBeVisible()
+  expect(await page.evaluate(() => window.scrollY)).toBe(24)
+})
+
+test('scrolling back with the keyboard open survives further toolbar changes', async ({
+  page,
+}) => {
+  await page.clock.install()
+  await page.setViewportSize({ width: 393, height: 780 })
+  await page.goto('./')
+  await page.getByRole('button', { name: 'Start workout' }).click()
+  const weight = page.getByLabel('Weight in kg')
+  await weight.focus()
+  await page.setViewportSize({ width: 393, height: 400 })
+  await expect(page.getByRole('button', { name: 'Log set 1' })).toBeInViewport({
+    ratio: 1,
+  })
+
+  await page.evaluate(() => window.scrollTo(0, 12))
+  await resizePhone(page, 452)
+  await page.clock.fastForward(500)
+
+  await expect(weight).toBeFocused()
+  expect(await page.evaluate(() => window.scrollY)).toBe(12)
+})
+
+test('a small toolbar change with reps focused leaves the page still until the keyboard covers Log set', async ({
+  page,
+}) => {
+  await page.clock.install()
+  await page.setViewportSize({ width: 393, height: 600 })
+  await page.goto('./')
+  await page.getByRole('button', { name: 'Start workout' }).click()
+  await page.getByLabel('Reps', { exact: true }).focus()
+  await page.evaluate(() => window.scrollTo(0, 0))
+
+  await resizePhone(page, 520)
+  await page.clock.fastForward(500)
+
+  expect(await page.evaluate(() => window.scrollY)).toBe(0)
+  await page.setViewportSize({ width: 393, height: 400 })
+  await expect(page.getByRole('button', { name: 'Log set 1' })).toBeInViewport({
+    ratio: 1,
+  })
+})
+
+test('a swipe during keyboard opening cancels the pending scroll adjustment', async ({
+  page,
+}) => {
+  await page.clock.install()
+  await page.setViewportSize({ width: 393, height: 780 })
+  await page.goto('./')
+  await page.getByRole('button', { name: 'Start workout' }).click()
+  await page.getByLabel('Weight in kg').focus()
+  await resizePhone(page, 400)
+
+  await page
+    .getByRole('heading', { name: 'Lat Pulldown' })
+    .evaluate((title) =>
+      title.dispatchEvent(new Event('touchmove', { bubbles: true })),
+    )
+  await page.evaluate(() => window.scrollTo(0, 16))
+  await page.clock.fastForward(500)
+
+  expect(await page.evaluate(() => window.scrollY)).toBe(16)
 })
 
 async function saveUpper(page: Page) {
