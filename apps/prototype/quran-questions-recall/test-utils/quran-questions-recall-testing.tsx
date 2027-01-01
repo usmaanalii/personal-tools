@@ -45,6 +45,7 @@ export function deferChapterRequest() {
 export function renderQuranQuestionsRecallPage(
   url: string,
   edition?: import('../../src/features/mushaf/mushaf-source').MushafSource['edition'],
+  learnerId = accountId,
 ) {
   vi.stubEnv('VITE_SUPABASE_URL', backend)
   vi.stubEnv('VITE_SUPABASE_PUBLISHABLE_KEY', 'public-key')
@@ -69,7 +70,7 @@ export function renderQuranQuestionsRecallPage(
           observeSession(listener) {
             listener({
               status: 'authenticated',
-              identity: { id: accountId, label: 'Learner' },
+              identity: { id: learnerId, label: 'Learner' },
             })
 
             return () => {}

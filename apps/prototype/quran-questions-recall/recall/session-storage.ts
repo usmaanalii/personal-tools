@@ -9,7 +9,6 @@ const queueSchema = z
     z.object({
       id: z.uuid(),
       rating: ratingSchema.optional(),
-      flagged: z.boolean().optional(),
     }),
   )
   .refine(

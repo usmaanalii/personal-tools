@@ -34,6 +34,7 @@ import {
 import type { useStudyMushaf } from './use-study-mushaf'
 
 export function StudyReader({
+  flagCount,
   renderNotes,
   readingNote,
   reading,
@@ -44,6 +45,7 @@ export function StudyReader({
   editor,
 }: {
   readonly accountId: string
+  readonly flagCount?: number | undefined
   readonly renderNotes: (
     concealedWords: MushafPageProps['concealedWords'],
   ) => ReactNode
@@ -291,6 +293,7 @@ export function StudyReader({
               reading={reading}
               questions={questions}
               tools={{
+                flagCount,
                 menu,
                 recordMistake,
                 onToolChange: changeTool,

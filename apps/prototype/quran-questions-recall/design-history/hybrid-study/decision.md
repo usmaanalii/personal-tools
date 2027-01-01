@@ -369,13 +369,17 @@ At 320, 390 and 1440 px, Chromium showed three covered openings on page 9, three
 
 The [Flagged Recall story](./iframe.html?id=quran-questions-recall--flagged-recall&viewMode=story) uses three synthetic questions on QUL 1405H pages 9, 10 and 11. The existing selection allows up to five questions. This smaller example keeps the walkthrough’s two flags and the jump over page 10. Page ranges belong to #265.
 
-**Practise flagged** sits directly below the two counts. The review dates stay below the action so a learner can repeat the difficult words without scanning the schedule. A bookmark and the word **Flagged** confirm the choice. **Cover again** and **Pause** preserve it. Each retry opens with the target covered. **Recalled** and **Keep flagged** change only the immediate practice list.
+**Practise flagged** sits directly below the two counts. The review dates stay below the action so a learner can repeat the difficult words without scanning the schedule. A bookmark and the word **Flagged** confirm the choice. **Cover again** and **Pause** preserve it. Each retry opens with the target covered. **Recalled** and **Keep flagged** update saved flags without changing review dates.
 
 {{evidence: flagged-summary-390, flagged-retry-1440}}
 
 Chromium checks at 320, 390 and 1440 px covered keyboard toggling, reload, pause, the jump from 9 to 11 and the return to page 9. The summary fits the three-question example at 320 × 640 px. The desktop view keeps the dedicated session’s single reading column. Spoken screen reader output still needs a manual check.
 
 **Saved flags · [#267](https://github.com/usmaanalii/personal-tools/issues/267).** Reopen at the last page with flags on pages 9, 11, 288 and 310. Practise pages 9–11, clear one flag, then review the entire Mushaf. Count questions once and distinguish those outside the range. Protect the review on entry. Read without rating. Keep flags local to the learner and browser, and explain when storage is unavailable.
+
+The [Saved Flags story](./iframe.html?id=quran-questions-recall--saved-flags&viewMode=story) recreates those four pages with synthetic questions. Following the later Read ahead decision, normal reading stays uncovered. The review preview covers the first target and places **Read without rating** above the scope choice. Impeccable guided the single reading column. UI UX Pro Max informed the spacing between the two page fields.
+
+Chromium showed both scopes without horizontal overflow at 320, 390 and 1440 px. In the keyboard walkthrough, page 11 initially showed three pages of progress because it counted page 10. The corrected view shows two of two, matching the preview. Keeping page 11 leaves one flag inside and two outside. Spoken output still needs a screen reader check.
 
 **Spaced review · [#268](https://github.com/usmaanalii/personal-tools/issues/268).** Four flagged questions can mean only one due. Again tomorrow uses the local review date. Successful reviews suggest 3, 7, 14 and then 30 days. Show the date, other intervals and retirement. Clearing the immediate retry does not cancel the next review. The walkthrough’s time preview is a demonstration control.
 

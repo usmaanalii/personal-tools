@@ -9,6 +9,7 @@ import QuranQuestionsRecallPage, {
 } from './quran-questions-recall-page'
 import { StudyHistoryForm } from './study-history-form'
 import { StudyRecallSession } from './recall/recall-session'
+import { flagKey, useSavedFlags } from './recall/saved-flags'
 import { StudyQuestionEditor } from './study-question-editor'
 import { SavedAnswerText } from './qaf-answer'
 import history from './test-utils/qaf-history.json'
@@ -280,29 +281,52 @@ export const Sequence: Story = {
   ),
 }
 
-function RecallExample({ range = false }: { readonly range?: boolean }) {
+function buildOpening(surah: number, aayah: number): StudyQuestion {
+  const word: StudyQuestion['word'] = `${surah}:${aayah}:1`
+
+  return {
+    id: crypto.randomUUID(),
+    edition: 'qul-1405h',
+    page: getQulPassagePage(word),
+    surah,
+    aayah,
+    word,
+    question: `Which word opens ${surah}:${aayah}?`,
+    answer: `Check the highlighted opening of ${surah}:${aayah}.`,
+  }
+}
+
+const savedExamples = [
+  buildOpening(2, 58),
+  buildOpening(2, 70),
+  buildOpening(17, 59),
+  buildOpening(19, 65),
+]
+
+function RecallExample({
+  range = false,
+  savedReview = false,
+}: {
+  readonly range?: boolean
+  readonly savedReview?: boolean
+}) {
   const reading = useReadingControls('Quran Questions & Recall')
   const passages = range ? [58, 59, 60, 62, 63, 64, 70, 71] : [58, 62, 70]
   const [questions] = useState(() =>
-    passages.map(
-      (aayah): StudyQuestion => ({
-        id: crypto.randomUUID(),
-        edition: 'qul-1405h',
-        page: getQulPassagePage(`2:${aayah}:1`),
-        surah: 2,
-        aayah,
-        word: `2:${aayah}:1`,
-        question: `Which word opens 2:${aayah}?`,
-        answer: `Check the highlighted opening of 2:${aayah}.`,
-      }),
-    ),
+    savedReview
+      ? savedExamples
+      : passages.map((aayah) => buildOpening(2, aayah)),
   )
+
+  const saved = useSavedFlags('storybook-flagged', questions)
 
   return (
     <main
       className={`${studyShell} mx-auto box-border min-h-svh max-w-xl p-4 **:box-border`}
     >
       <StudyRecallSession
+        saved={saved}
+        savedReview={savedReview}
         reading={reading}
         accountId="storybook-flagged"
         questionId={undefined}
@@ -320,6 +344,7 @@ function prepareRecallExample() {
       .filter(
         (key) =>
           key.startsWith('study-review:storybook-flagged:') ||
+          key.startsWith('study-flag:storybook-flagged:') ||
           key.startsWith('study-recall-difficult:storybook-flagged:'),
       )
       .forEach((key) => {
@@ -330,6 +355,20 @@ function prepareRecallExample() {
   clearExample()
 
   return clearExample
+}
+
+export const SavedFlags: Story = {
+  parameters: { layout: 'fullscreen' },
+  beforeEach: () => {
+    const cleanup = prepareRecallExample()
+
+    for (const { id } of savedExamples) {
+      localStorage.setItem(flagKey('storybook-flagged', id), '1')
+    }
+
+    return cleanup
+  },
+  render: () => <RecallExample savedReview />,
 }
 
 export const FlaggedRecall: Story = {

@@ -1,5 +1,6 @@
 import { Button, Input } from '@scratch-pages/ui'
 import { useEffect, useId, useRef, useState } from 'react'
+import { pageCount } from '@prototype/src/features/mushaf/mushaf-pages'
 import { z } from 'zod'
 import { surahNames } from '../../src/features/mushaf/surah-names'
 import { focusHeading } from '../focus-heading'
@@ -18,7 +19,8 @@ import {
   saveStudyReview,
 } from '../study-review-schedule'
 import { RecallCard } from './recall-card'
-import { RangeSetup, RangeCard, getRangeQuestions } from './range-practice'
+import type { useSavedFlags } from './saved-flags'
+import { RangeSetup, RangeCard, getRangeSelection } from './range-practice'
 import type { ReadingControls } from '@prototype/src/features/mushaf/reading-controls'
 import { getRecallLocation } from './recall-location'
 import {
@@ -68,6 +70,8 @@ function getRandomQuestions(
 }
 
 export function StudyRecallSession({
+  saved,
+  savedReview = false,
   reading,
   returnHref,
   accountId,
@@ -75,13 +79,17 @@ export function StudyRecallSession({
   questions,
 }: {
   readonly accountId: string
+  readonly saved: ReturnType<typeof useSavedFlags>
+  readonly savedReview?: boolean
   readonly questionId: string | undefined
   readonly reading: ReadingControls
   readonly returnHref: string
   readonly questions: readonly StudyQuestion[]
 }) {
   const storageKey = `study-recall:${accountId}:${questionId ?? 'library'}`
-  const [session, setSession] = useState(() => readSession(storageKey))
+  const [session, setSession] = useState(() =>
+    savedReview ? undefined : readSession(storageKey),
+  )
   const [paused, setPaused] = useState(false)
   const [initialRange, setInitialRange] = useState<RecallSession['range']>()
   const [saveFailed, setSaveFailed] = useState(false)
@@ -153,13 +161,19 @@ export function StudyRecallSession({
     .map(({ question }) => question)
   const nextReview = scheduledQuestions[0]?.dueOn
   const missingWord = session?.mode === 'missing-word'
+  const savedIds = new Set(saved.flags.map(({ id }) => id))
   const queue = session?.queue ?? []
   const range = session?.range
   const pool = missingWord ? wordQuestions : answered
-  const available = range ? getRangeQuestions(pool, range) : pool
+  const queueIds = new Set(queue.map(({ id }) => id))
+  const rangePool = savedReview
+    ? pool.filter(({ id }) => queueIds.has(id))
+    : pool
+  const rangeSelection = range && getRangeSelection(rangePool, range)
+  const available = rangeSelection?.questions ?? pool
   const flagged = queue.filter(
     (item) =>
-      item.flagged &&
+      savedIds.has(item.id) &&
       item.rating !== 'skipped' &&
       available.some(({ id }) => id === item.id),
   )
@@ -170,7 +184,9 @@ export function StudyRecallSession({
   const protectedQuestions = available.filter(({ id }) =>
     queue.some(
       (item) =>
-        item.id === id && id !== pending?.id && (!item.rating || item.flagged),
+        item.id === id &&
+        id !== pending?.id &&
+        (!item.rating || savedIds.has(id)),
     ),
   )
 
@@ -205,6 +221,10 @@ export function StudyRecallSession({
   }
 
   function saveSession(next: RecallSession | undefined) {
+    setSession(next)
+
+    if (savedReview) return
+
     try {
       writeSession(storageKey, next)
 
@@ -212,13 +232,12 @@ export function StudyRecallSession({
     } catch {
       setSaveFailed(true)
     }
-
-    setSession(next)
   }
 
   function startRange(bounds: PageRange, entries: readonly StudyQuestion[]) {
     saveSession({
       range: bounds,
+      retryFlagged: savedReview,
       mode: 'explanation',
       id: crypto.randomUUID(),
       queue: entries.map(({ id }) => ({ id })),
@@ -284,10 +303,12 @@ export function StudyRecallSession({
     if (!session || !pending) return
 
     if (session.retryFlagged) {
+      if (submitted !== 'skipped')
+        saved.setFlag(pending.id, submitted === 'again')
+
       updateQuestion({
         ...pending,
         rating: submitted,
-        flagged: submitted === 'again',
       })
 
       return
@@ -313,6 +334,72 @@ export function StudyRecallSession({
       rating === 'again'
         ? [...new Set([...ids, pending.id])]
         : ids.filter((id) => id !== pending.id),
+    )
+  }
+
+  if (savedReview && range && !pending) {
+    const inside = getRangeSelection(saved.flags, range).questions.length
+    const total = getRangeSelection(saved.flags, {
+      ...range,
+      from: 1,
+      to: pageCount,
+    }).questions.length
+
+    return (
+      <section className="grid gap-3">
+        <h2
+          ref={focusHeading}
+          tabIndex={-1}
+          className="m-0 font-ui-heading text-xl font-bold"
+        >
+          Review complete
+        </h2>
+
+        <p>
+          {total
+            ? `${inside} still flagged in this range · ${total - inside} outside`
+            : 'No flags left in this edition.'}
+        </p>
+
+        <Button onClick={() => saveSession(undefined)}>Saved flags</Button>
+
+        <a
+          href={returnHref}
+          className="inline-flex min-h-11 items-center justify-self-start text-ui-primary underline"
+        >
+          Finish and return to reading
+        </a>
+      </section>
+    )
+  }
+
+  if (savedReview && !session) {
+    return (
+      <section className="grid gap-3" aria-labelledby="saved-flags-title">
+        <h2
+          id="saved-flags-title"
+          ref={focusHeading}
+          tabIndex={-1}
+          className="m-0 font-ui-heading text-xl font-bold"
+        >
+          Saved flags ({saved.flags.length})
+        </h2>
+
+        <a
+          href={returnHref}
+          className="inline-flex min-h-11 items-center justify-self-start text-ui-primary underline"
+        >
+          Read without rating
+        </a>
+
+        <RangeSetup
+          savedReview
+          initial={undefined}
+          questions={saved.flags}
+          reading={reading}
+          onStart={startRange}
+        />
+      </section>
     )
   }
 
@@ -379,6 +466,7 @@ export function StudyRecallSession({
         <>
           {session.range ? (
             <RangeCard
+              reviewPages={savedReview ? rangeSelection?.pages : undefined}
               key={current.id}
               reading={reading}
               range={session.range}
@@ -410,12 +498,12 @@ export function StudyRecallSession({
                 variant="ghost"
                 icon="bookmark"
                 aria-label="Flag question"
-                aria-pressed={Boolean(pending.flagged)}
+                aria-pressed={savedIds.has(pending.id)}
                 onClick={() =>
-                  updateQuestion({ ...pending, flagged: !pending.flagged })
+                  saved.setFlag(pending.id, !savedIds.has(pending.id))
                 }
               >
-                {pending.flagged ? 'Flagged' : 'Flag'}
+                {savedIds.has(pending.id) ? 'Flagged' : 'Flag'}
               </Button>
             )}
 
@@ -473,7 +561,7 @@ export function StudyRecallSession({
                 saveSession({
                   ...session,
                   retryFlagged: true,
-                  queue: flagged.map(({ id }) => ({ id, flagged: true })),
+                  queue: flagged.map(({ id }) => ({ id })),
                 })
               }
             >
