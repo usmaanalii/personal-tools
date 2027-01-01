@@ -21,7 +21,7 @@ async function openSignedInBook(page: Page) {
   await page.getByRole('button', { name: 'Sign in with Google' }).click()
 }
 
-test('aligns weekly page links when only one has a recitation count', async ({
+test('aligns weekly page numbers right to left and opens the preview from a recitation count', async ({
   page,
   baseURL,
 }) => {
@@ -72,19 +72,108 @@ test('aligns weekly page links when only one has a recitation count', async ({
   await page.getByText('This week', { exact: true }).click()
 
   const day = page.getByRole('group', { name: 'الإسراء' }).filter({
-    hasText: 'Recited 1 time',
+    has: page.getByRole('button', { name: /Preview page 291/ }),
   })
 
   await expect(day).toBeVisible()
+  const first = day.getByRole('button', { name: /Preview page 291/ })
+  const last = day.getByRole('button', { name: /Preview page 292,/ })
+
+  await expectNextOnLeft(first, day.getByText('الإسراء'))
+  await expectNextOnLeft(last, first)
+  await expect(first).toHaveAccessibleName('Preview page 291 ×1, 17:87–96')
+  await expect(first).toHaveAccessibleDescription('Recited 1 time')
+  await expect(last).toHaveText('292')
+  await expect(page.getByText('× = recitations')).toBeVisible()
 
   const linkCentre = (number: number) =>
-    day.getByText(`Page ${number}`, { exact: true }).evaluate((link) => {
+    day.getByText(String(number), { exact: true }).evaluate((link) => {
       const { top, height } = link.getBoundingClientRect()
 
       return top + height / 2
     })
 
-  expect(await linkCentre(291)).toBeCloseTo(await linkCentre(292), 0)
+  const [withCount, withoutCount] = await Promise.all([
+    linkCentre(291),
+    linkCentre(292),
+  ])
+
+  expect(withCount).toBeCloseTo(withoutCount, 0)
+
+  await first.getByText('×1').click()
+
+  await expect(page.getByRole('dialog')).toBeVisible()
+})
+
+test('groups ten weekly pages under five surahs and wraps the sixth page below the first', async ({
+  page,
+  baseURL,
+}) => {
+  await page.setViewportSize({ width: 393, height: 852 })
+  await page.clock.setFixedTime(new Date('2026-12-23T12:00:00'))
+  await mockGoogleSignIn(
+    page,
+    new URL('quran-translation-grammar/', baseURL).href,
+    'busy-week',
+  )
+
+  const rows = [
+    [286, 17, 39, 49],
+    [287, 17, 50, 58],
+    [288, 17, 59, 66],
+    [289, 17, 67, 75],
+    [291, 17, 87, 96],
+    [292, 17, 97, 104],
+    [294, 18, 5, 15],
+    [305, 19, 1, 11],
+    [313, 20, 13, 37],
+    [322, 21, 1, 10],
+  ] as const
+
+  const pages = rows.map(([number, surah, first, last]) =>
+    buildBookPage({
+      page: number,
+      first_aayah: [surah, first],
+      last_aayah: [surah, last],
+      start_date: '2026-12-21',
+    }),
+  )
+
+  await page.route('**/rest/v1/prototype_hifz_pages?**', (route) =>
+    route.fulfill({
+      headers: { ...bookHeaders, 'Content-Range': '0-9/10' },
+      json: pages,
+    }),
+  )
+
+  await openSignedInBook(page)
+  await page.getByText('This week', { exact: true }).click()
+
+  const group = (name: string) => page.getByRole('group', { name })
+  const isra = group('الإسراء')
+
+  await expect(isra.getByRole('button')).toHaveCount(6)
+  await expect(group('الكهف')).toContainText('294')
+  await expect(group('مريم')).toContainText('305')
+  await expect(group('طه')).toContainText('313')
+  await expect(group('الأنبياء')).toContainText('322')
+
+  const position = (number: number) =>
+    isra.getByText(String(number), { exact: true }).evaluate((label) => {
+      const { x, y } = label.getBoundingClientRect()
+
+      return { x, y }
+    })
+
+  const [first, fifth, sixth] = await Promise.all([
+    position(286),
+    position(291),
+    position(292),
+  ])
+
+  expect(fifth.y).toBe(first.y)
+  expect(sixth.y).toBeGreaterThan(first.y)
+  expect(sixth.x).toBeCloseTo(first.x, 0)
 })
 
 test('tomorrow’s full page fills the phone preview with room below the number and shows marks without page shading', async ({

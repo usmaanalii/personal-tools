@@ -90,10 +90,16 @@ it('keeps the 4 and 14 January readings ten days apart across graduation after a
 
   await user.click(screen.getByRole('button', { name: 'Next week' }))
 
-  expect(screen.getByText('Thu 14 Jan').closest('div')).toHaveTextContent(
-    'Page 2',
-  )
+  expect(getScheduledPage('Thu 14 Jan')).toHaveAccessibleName(/Preview page 2,/)
 })
+
+function getScheduledPage(date: string) {
+  const day = screen.getByText(date).closest('details')
+
+  if (!day) throw new Error(`Missing schedule for ${date}`)
+
+  return within(day).getByRole('button', { hidden: true })
+}
 
 it('shows a missed revision and today’s revision in Today and the next one in the graduated page’s calendar', async () => {
   setToday('2027-01-14')
@@ -119,15 +125,11 @@ it('shows a missed revision and today’s revision in Today and the next one in 
   expect(
     screen.getByRole('form', { name: /scheduled 2027-01-14/ }),
   ).toBeVisible()
-  expect(screen.getByText('Thu 14 Jan').closest('details')).toHaveTextContent(
-    'Page 2',
-  )
+  expect(getScheduledPage('Thu 14 Jan')).toHaveAccessibleName(/Preview page 2,/)
 
   await user.click(screen.getByRole('button', { name: 'Next week' }))
 
-  expect(screen.getByText('Sun 24 Jan').closest('details')).toHaveTextContent(
-    'Page 2',
-  )
+  expect(getScheduledPage('Sun 24 Jan')).toHaveAccessibleName(/Preview page 2,/)
 })
 
 it('graduates on 9 January when a repeat was the first completed 1–9 reading', async () => {

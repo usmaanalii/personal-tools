@@ -237,9 +237,10 @@ it('opens the next dated group and follows its page through the upcoming gaps', 
   const date = (await future.findByText(/Tue 22 Dec/)).closest('details')
   if (!date) throw new Error('Missing upcoming day')
   expect(date).toBeVisible()
-  expect(within(date).getByRole('group', { name: 'البقرة' })).toHaveTextContent(
-    'Page 2',
-  )
+  const surah = within(date).getByRole('group', { name: 'البقرة' })
+  expect(
+    within(surah).getByRole('button', { name: /Preview page 2,/ }),
+  ).toBeVisible()
   await user.click(future.getByText('By page'))
   expect(future.getByLabelText('Change page')).toHaveDisplayValue(/Page 2/)
   expect(future.getByText('Tue 22 Dec')).toBeVisible()

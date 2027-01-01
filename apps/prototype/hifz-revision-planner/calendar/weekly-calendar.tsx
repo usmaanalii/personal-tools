@@ -144,6 +144,12 @@ export function WeeklyCalendar({
       </summary>
 
       <div>
+        <div className="flex justify-between py-2 text-sm text-book-muted">
+          <strong>Pages</strong>
+
+          <span>× = recitations</span>
+        </div>
+
         {week.map((date, index) => {
           const scheduled = visible.filter(
             ({ days }) => days[index]?.activity === 'Recite',

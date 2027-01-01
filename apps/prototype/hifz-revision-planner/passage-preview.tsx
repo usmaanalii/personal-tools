@@ -61,6 +61,7 @@ type PreviewProps = {
   readonly start?: PracticeEntry | undefined
   readonly record?: BookPage | undefined
   readonly page?: number
+  readonly compactCount?: number
   readonly children?: React.ReactNode
   readonly range: AayahRange
   readonly practiceMarks?: readonly CurrentMark[] | undefined
@@ -98,7 +99,17 @@ export function ReadingPractice({
   )
 }
 
-export function PagePreview({ record }: { readonly record: BookPage }) {
+function getRecitationLabel(count: number) {
+  return `Recited ${count} ${count === 1 ? 'time' : 'times'}`
+}
+
+export function PagePreview({
+  record,
+  compact = false,
+}: {
+  readonly record: BookPage
+  readonly compact?: boolean
+}) {
   const marks = record.completions
     .filter((read) => read.marks?.length)
     .sort((a, b) => b.completed_date.localeCompare(a.completed_date))
@@ -110,18 +121,22 @@ export function PagePreview({ record }: { readonly record: BookPage }) {
 
   const count = record.completions.flatMap((read) => read.repeats ?? []).length
 
+  const preview = {
+    record,
+    range: record,
+    page: record.page,
+    practiceMarks: hasMistakes ? marks : undefined,
+  }
+
+  if (compact) return <PassagePreview {...preview} compactCount={count} />
+
   return (
     <span className="inline-grid">
-      <PassagePreview
-        record={record}
-        range={record}
-        page={record.page}
-        practiceMarks={hasMistakes ? marks : undefined}
-      />
+      <PassagePreview {...preview} />
 
       {count > 0 && (
         <small className="font-normal text-book-muted">
-          Recited {count} {count === 1 ? 'time' : 'times'}
+          {getRecitationLabel(count)}
         </small>
       )}
     </span>
@@ -133,12 +148,30 @@ export function PassagePreview({
   record,
   range,
   page,
+  compactCount,
   practiceMarks,
   children,
 }: PreviewProps) {
   const passage = getAssignedPassage(range)
+  const frequency = compactCount ? ` ×${compactCount}` : ''
 
   function trigger() {
+    if (compactCount !== undefined)
+      return (
+        <>
+          <span className="underline underline-offset-4">{page}</span>
+
+          {compactCount > 0 && (
+            <small
+              dir="ltr"
+              className="font-sans text-sm font-medium text-book-muted"
+            >
+              {frequency}
+            </small>
+          )}
+        </>
+      )
+
     if (start?.view === 'setup') return 'Practise'
 
     if (start?.view === 'range')
@@ -157,6 +190,9 @@ export function PassagePreview({
   }
 
   function triggerStyle() {
+    if (compactCount !== undefined)
+      return 'flex min-h-11 min-w-11 cursor-pointer flex-col items-center gap-1 border-0 bg-transparent p-0 pt-1 font-book-slab text-base font-bold text-book-mark hover:bg-book-wash'
+
     if (start?.view === 'setup') return primaryButton
 
     if (start) return `${backButton} mt-0! text-sm! font-bold`
@@ -172,7 +208,12 @@ export function PassagePreview({
       <DialogTrigger
         type="button"
         className={triggerStyle()}
-        aria-label={page ? `Preview page ${page}, ${passage}` : undefined}
+        aria-label={
+          page ? `Preview page ${page}${frequency}, ${passage}` : undefined
+        }
+        aria-description={
+          compactCount ? getRecitationLabel(compactCount) : undefined
+        }
       >
         {trigger()}
       </DialogTrigger>

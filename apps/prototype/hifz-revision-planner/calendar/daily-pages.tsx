@@ -12,17 +12,20 @@ export function DailyPages({
   return Object.entries(groups).map(([number, group]) => (
     <fieldset
       key={number}
-      className="m-0 mt-2 min-w-0 border-0 p-0 text-book-ink"
+      aria-label={surahNames[Number(number) - 1]}
+      dir="rtl"
+      className="m-0 flex min-w-0 items-start gap-1 border-0 border-solid border-book-rule/50 px-0 py-2 text-book-ink [&+&]:border-t"
     >
-      <legend className="p-0 font-book-slab font-bold">
-        <bdi dir="rtl" lang="ar" className="font-sans text-lg">
-          {surahNames[Number(number) - 1]}
-        </bdi>
-      </legend>
+      <bdi
+        lang="ar"
+        className="w-[22%] shrink-0 pt-1 font-sans text-lg font-bold wrap-anywhere"
+      >
+        {surahNames[Number(number) - 1]}
+      </bdi>
 
-      <div className="flex flex-wrap items-start gap-x-3">
+      <div className="grid min-w-0 max-w-64 flex-1 grid-cols-[repeat(auto-fill,minmax(2.75rem,1fr))]">
         {group?.map(({ record }) => (
-          <PagePreview key={pageKey(record)} record={record} />
+          <PagePreview key={pageKey(record)} record={record} compact />
         ))}
       </div>
     </fieldset>
