@@ -1,5 +1,16 @@
 import { expect, it } from 'vitest'
-import { decode, features, sampleRate } from './acoustic'
+import { decode, features, getSustainedEnd, sampleRate } from './acoustic'
+
+it('ends a held word at the first sustained pause before the next voice', () => {
+  const samples = new Float32Array(6 * sampleRate)
+  samples.fill(0.2, 0, 4 * sampleRate)
+  samples.fill(0, 2 * sampleRate, 2.1 * sampleRate)
+  samples.fill(0.4, 5 * sampleRate)
+
+  const end = getSustainedEnd(samples, 1, 6)
+
+  expect(end).toBe(4)
+})
 
 it('preserves the timing of a quiet burst in a band with a louder steady tone', () => {
   const samples = Float32Array.from({ length: sampleRate }, (_, i) => {

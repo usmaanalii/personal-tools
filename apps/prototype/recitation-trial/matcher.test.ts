@@ -1,10 +1,33 @@
 import { expect, it } from 'vitest'
+import { sampleRate } from './acoustic'
 import { createMatcher, windows, type HeardWord } from './matcher'
 
 const opening = 'شمس بدر قمر'
 const first = 'أَحْمَر أخضر أزرق'
 const second = 'ليل فجر نهار'
 const last = 'رمل صخر بحر'
+
+it('extends a restarted phrase through its held final word without splitting the passage', async () => {
+  const match = createMatcher([
+    { surah: 6, aayah: 1, text: `${first} ${second} ${last}` },
+  ])
+
+  match.add(0, heard(`${first} ${second}`, 18))
+  const samples = new Float32Array(42 * sampleRate)
+  samples.fill(0.1, 30 * sampleRate, 39 * sampleRate)
+
+  const passages = await match.refineEnds(samples, async (start, end) => [
+    ...heard(second, 21 - start),
+    ...heard(`${second} ${last}`, 26 - start).map((item) =>
+      item.word === 'بحر' ? { ...item, end: end - start } : item,
+    ),
+  ])
+
+  expect(passages).toMatchObject([
+    { first: 1, last: 1, start: 18, end: 39, uncertainEnd: false },
+  ])
+})
+
 const index = [
   { surah: 1, aayah: 1, text: opening },
   { surah: 2, aayah: 5, text: first },

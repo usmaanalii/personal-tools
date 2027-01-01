@@ -1,3 +1,5 @@
+import { getSustainedEnd, sampleRate } from './acoustic'
+
 type Aayah = { surah: number; aayah: number; text: string }
 export type HeardWord = { word: string; start: number; end: number }
 export type Passage = {
@@ -323,5 +325,71 @@ export function createMatcher(verses: readonly Aayah[]) {
       previousEnd = end
     }
   }
-  return { add, results: () => passages }
+
+  function getRecoveredEnd(
+    passage: Passage,
+    start: number,
+    heard: readonly HeardWord[],
+  ) {
+    const audio = heard.map((item) => ({
+      ...item,
+      word: normalise(item.word),
+    }))
+
+    for (const [i, item] of audio.entries()) {
+      const run = getExactRun(audio, i)
+
+      if (run?.position === undefined) continue
+
+      const end = run.position + run.length - 1
+      const last = words[end]
+      const after = words[end + 1]
+      const finish = audio[i + run.length - 1]
+
+      if (last?.surah !== passage.surah || last.aayah !== passage.last) continue
+      if (after?.surah === last.surah && after.aayah === last.aayah) continue
+      if (!finish || start + finish.end <= passage.end) continue
+      if (start + item.start > passage.end + 4) continue
+
+      return { ...passage, end: start + finish.end, uncertainEnd: false }
+    }
+
+    return passage
+  }
+
+  async function refineEnds(
+    samples: Float32Array,
+    recognise: (start: number, end: number) => Promise<readonly HeardWord[]>,
+  ) {
+    const duration = samples.length / sampleRate
+    const ranges = windows(duration)
+    const refined: Passage[] = []
+
+    for (const [i, passage] of passages.entries()) {
+      const limit = passages[i + 1]?.start ?? duration
+      const edge = ranges.find(([, end]) => end >= passage.end)?.[1]
+
+      if (!edge || edge - passage.end > 1 || edge >= limit) {
+        refined.push(passage)
+        continue
+      }
+
+      const start = edge - windowSeconds / 2
+      const stop = Math.min(start + windowSeconds, limit)
+      const result = passage.uncertainEnd
+        ? getRecoveredEnd(passage, start, await recognise(start, stop))
+        : passage
+      const boundary = passage.uncertainEnd ? stop : edge
+      const end =
+        result.end === boundary
+          ? getSustainedEnd(samples, boundary, limit)
+          : result.end
+
+      refined.push({ ...result, end })
+    }
+
+    return refined
+  }
+
+  return { add, results: () => passages, refineEnds }
 }
