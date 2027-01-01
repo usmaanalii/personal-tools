@@ -80,7 +80,7 @@ export function createWorker(config: {
   const arabic = z
     .string()
     .trim()
-    .regex(/\p{Script=Arabic}/u)
+    .refine((text) => /\p{Script=Arabic}/u.test(text))
     .regex(/^[^\r\n<>«»]+$/u)
   server.tool('submit_word', {
     description:

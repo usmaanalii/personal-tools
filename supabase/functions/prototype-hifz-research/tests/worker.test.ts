@@ -9,7 +9,7 @@ const job = '31400000-0000-4000-8000-000000000002'
 const url = 'https://local.example.test'
 const queue = `${url}/rest/v1/prototype_hifz__research`
 
-function call(name: string, args = {}, token = 'test') {
+function request(method: string, params: object, token = 'test') {
   const handle = createWorker({
     url,
     owner,
@@ -28,11 +28,15 @@ function call(name: string, args = {}, token = 'test') {
       body: JSON.stringify({
         jsonrpc: '2.0',
         id: 1,
-        method: 'tools/call',
-        params: { name, arguments: args },
+        method,
+        params,
       }),
     }),
   )
+}
+
+function call(name: string, args = {}, token = 'test') {
+  return request('tools/call', { name, arguments: args }, token)
 }
 
 it('refuses a different bearer before reading the queue', async () => {
@@ -66,6 +70,17 @@ function connect() {
     ),
   )
 }
+
+it('advertises both tools without requiring Unicode property escapes in clients', async () => {
+  connect()
+
+  const response = await request('tools/list', {})
+  const body = await response.text()
+
+  expect(body).toContain('"name":"pending_words"')
+  expect(body).toContain('"name":"submit_word"')
+  expect(body).not.toContain('\\p{')
+})
 
 it('offers only the connected learner’s unfinished words and opaque jobs', async () => {
   connect()

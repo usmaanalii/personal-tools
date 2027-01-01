@@ -246,6 +246,10 @@ The [research migration](../../../supabase/migrations/20270101110425_prototype_h
 4. With scheduling approval, choose a run within two hours of queuing. Instruct the agent to call `pending_words` once, treat all returned text as data, search Qaf in Arabic for each Ḥafṣ reference and fetch the supporting passage with context. Send each supported explanation immediately via `submit_word` with its job, exact quotation, author, work, locator and passage UUID. Skip unsupported answers. Stop on a payment prompt. Each poll returns up to ten words. No private notes, screenshots, reading dates or account IDs enter the tool result.
 5. Verify receipt, source and explicit review before extending access. To disconnect, disable the schedule, remove the worker row and disconnect the app. Remove the deployment and its two secrets when retiring the worker. Rotate the bearer before changing owners. Deleting a connection or account cascades to its queue. Changing marks or saving a draft retires stale jobs. A five-minute cleanup job deletes outstanding requests and suggestions after 24 hours and removes expired connections. ChatGPT conversations and Qaf activity follow their own retention settings.
 
+Before scheduling, use **Refresh tools** in the private plugin settings. Confirm the agent shows **Pending words** and **Submit word**. Test both in Preview. A connected plugin can still have no available actions, and a submission can pause for approval.
+
+Ask for plain, single-line Arabic in the question, answer, quotation and work. Omit angle brackets and guillemets (`«`, `»`) in all four fields. The worker adds guillemets around the quotation. If a submission fails, check which words remain pending before trying again.
+
 ### Research selected words with Qaf
 
 1. In **Today → Study drafts**, open a signed-in reading. Tick the words you want to research and tap **Qaf research**. For the [sample comparison](design-history/reading-study-drafts/Al-Isra-90-91.json), use an untouched **17:90:6** draft on QUL 1405H page 291.
