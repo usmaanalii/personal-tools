@@ -1,4 +1,11 @@
-import { useState } from 'react'
+import { type ReactNode, useId, useState } from 'react'
+import {
+  DialogRoot,
+  DialogTrigger,
+  DialogContent,
+  DialogTitle,
+  DialogClose,
+} from '@scratch-pages/ui'
 import type { Plan } from '../src/features/recitation/recall'
 import { chapters } from '../src/features/recitation/reference'
 import { DeleteSession, DeletedSessions, sessionTitle } from './delete-session'
@@ -14,6 +21,7 @@ import {
   timeOfDay,
   type Recitation,
   type Read,
+  type Continuation,
 } from './recitations'
 
 const primary = 'border-0 bg-green-900 px-3 py-2 text-white'
@@ -330,7 +338,65 @@ function Metrics({
   )
 }
 
+export function ResumeSession({
+  preparation,
+  continuation,
+  resume,
+}: {
+  readonly preparation: ReactNode
+  readonly continuation: Continuation
+  readonly resume: () => void
+}) {
+  const description = useId()
+  const { from, to, word } = continuation
+  const end =
+    from.surah === to.surah ? to.ayah : `${chapters[to.surah - 1]} · ${to.ayah}`
+  const position = word === 1 ? '' : `, word ${word}`
+  const range = from === to ? from.ayah : `${from.ayah}–${end}`
+  const surah = continuation.plan.passage ? '' : `${chapters[from.surah - 1]}, `
+
+  return (
+    <DialogRoot>
+      <DialogTrigger className={primary}>
+        Resume from {surah}aayah {from.ayah}
+        {position}
+      </DialogTrigger>
+
+      <DialogContent
+        aria-describedby={description}
+        className="grid gap-4 p-5 max-sm:top-auto! max-sm:mb-0! max-sm:w-full! max-sm:rounded-b-none! max-sm:pb-[max(20px,env(safe-area-inset-bottom))] [&_button]:min-h-11 [&_button]:cursor-pointer [&_button]:rounded-lg [&_button]:font-semibold"
+      >
+        <DialogTitle className="m-0 font-ui-heading text-xl">
+          Resume session?
+        </DialogTitle>
+
+        <div id={description} className="grid gap-2">
+          <strong>
+            {chapters[from.surah - 1]} · {range}
+          </strong>
+
+          <span>
+            Start at aayah {from.ayah}
+            {position}. Your marks and active time carry over.
+          </span>
+        </div>
+
+        {preparation ?? (
+          <DialogClose className={primary} onClick={resume}>
+            Resume recitation
+          </DialogClose>
+        )}
+
+        <DialogClose className="border-0 bg-transparent text-green-900">
+          Cancel
+        </DialogClose>
+      </DialogContent>
+    </DialogRoot>
+  )
+}
+
 export function Report({
+  resume,
   session,
   history,
   sessions,
@@ -348,6 +414,7 @@ export function Report({
   readonly practise: (surah: number, page: number, rounds: number) => void
   readonly onDelete: () => void
   readonly prepared: boolean
+  readonly resume: ReactNode
 }) {
   const [index, setIndex] = useState(
     Math.max(
@@ -363,7 +430,8 @@ export function Report({
   const paused =
     Date.parse(session.ended_at) -
     Date.parse(session.started_at) -
-    session.active_ms
+    session.active_ms -
+    (session.reads.at(-1)?.away_ms ?? 0)
   const limit = threshold(history.rules, read?.surah ?? 0)
   const previous = read
     ? sessions.find(
@@ -520,6 +588,8 @@ export function Report({
               </div>
             ))}
           </dl>
+
+          {resume}
 
           {!firstHint ? (
             <p className="m-0 text-sm">No hints used this session.</p>

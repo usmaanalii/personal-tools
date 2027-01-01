@@ -86,6 +86,17 @@ The review header shows the page number. On narrow screens with multiple marked 
 <img src="screenshots/review.png" width="250" alt="Page 436 with three words in Fatir 12 highlighted and the reading controls hidden">
 <img src="screenshots/review-practice.png" width="250" alt="Practice sheet for Fatir 12 with the marked words highlighted">
 
+## Resume an unfinished passage
+
+1. Tap **Finish** before the end of a passage. Open **Summary** now or choose the session later in **History & flags**.
+2. Tap **Resume from…** and check the remaining passage. If you stopped mid-aayah, the button shows the next word. Tap **Cancel** to return to review without starting the microphone.
+3. Tap **Prepare offline** if prompted, then **Resume recitation**. Continue to the original end or tap **Finish** early again. Companion updates the same history entry and keeps your marks, exclusions and active time. Time between sittings counts towards neither active time nor pauses.
+
+**Partial read** describes how much of the surah you recited. If you selected aayaat 36–48 and reached the end of 48, you finished your selection. Resume only appears when Companion recorded progress and knows there are words left. Older sessions without a saved selection remain available for review.
+
+<img src="screenshots/resume-review.png" width="250" alt="Session review for Al-Ahzab 36–48 with Resume from aayah 49">
+<img src="screenshots/resume-sheet.png" width="250" alt="Confirmation showing the remaining passage, Al-Ahzab 49–73, with Resume recitation and Cancel">
+
 ## Compare full and partial reads
 
 1. Recite from aayah 1 through the final word and tap **Finish**. Companion must track speech in every aayah and reach the spoken final word. Revealing a whole passage with hints cannot complete a surah. Page 604 can produce three separate full reads.

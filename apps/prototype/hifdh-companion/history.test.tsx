@@ -372,6 +372,34 @@ it('preserves explicit exclusions after reopening even when no mistakes remain',
   expect(reopened.hints).toEqual(session.hints)
 })
 
+it('keeps a partial read reviewable without Resume when its saved end precedes the start', async () => {
+  const session = finishRead(plan, 'qul-1405h', 2, [], {}, startClock(0), 9000)
+  const reads = session.reads.map((read) => ({
+    ...read,
+    continuation: {
+      ...read.continuation,
+      selection: { page: 604, last: 603 },
+    },
+  }))
+
+  const key = 'hifdh-companion:history:guest'
+  localStorage.setItem(
+    key,
+    JSON.stringify({ sessions: [{ ...session, reads }], rules: [] }),
+  )
+  onTestFinished(() => localStorage.removeItem(key))
+  const user = userEvent.setup()
+  render(<Companion />)
+
+  await user.click(screen.getByRole('button', { name: 'History & flags' }))
+  await user.click(screen.getByRole('button', { name: /9s Partial read/ }))
+
+  expect(screen.getByText('Through word 3 of aayah 1')).toBeVisible()
+  expect(
+    screen.queryByRole('button', { name: /Resume/ }),
+  ).not.toBeInTheDocument()
+})
+
 it('compares the latest covering passage and counts only its shared words on the same page', async () => {
   const passage = buildPlan({ surah: 112, fromAyah: 2, toAyah: 4 }, 'qul-1405h')
   const current = finishRead(
