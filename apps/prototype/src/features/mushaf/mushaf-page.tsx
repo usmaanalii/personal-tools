@@ -65,7 +65,6 @@ export type MushafPageProps = {
     | ((ref: WordReference, text: string) => ReactNode)
     | undefined
   readonly reading?: ReadingControls | undefined
-  readonly showLoadingSkeleton?: boolean
   readonly onAyahTap?: ((marker: MushafAyahActivation) => void) | undefined
   readonly onAyahActivate?:
     | ((selection: MushafAyahActivation) => void)
@@ -109,6 +108,7 @@ export type MushafPageProps = {
   /** Optional focus restoration for a consumer that owns a stable heading. */
   readonly onRetry?: (() => void) | undefined
   readonly onPageReady?: ((page: FittedPage) => void) | undefined
+  readonly showLoadingSkeleton?: boolean
   readonly recoveryActions?: ReactNode
 }
 
