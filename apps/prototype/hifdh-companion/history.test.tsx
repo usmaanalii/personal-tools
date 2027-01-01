@@ -72,6 +72,46 @@ it('splits a shared page by surah and recommends only repeated flags above the c
   ).toBe(2)
 })
 
+it('shows Arabic aayah numbers only for partial reads alongside the Arabic surah names', async () => {
+  const partial = finishRead(plan, 'qul-1405h', 1, [], {}, startClock(0), 3000)
+  const passage = buildPlan(
+    { surah: 33, fromAyah: 36, toAyah: 73 },
+    'qul-1405h',
+  )
+
+  const range = finishRead(
+    passage,
+    'qul-1405h',
+    passage.words.indexOf('33:40:1'),
+    [],
+    {},
+    startClock(65000),
+    75000,
+  )
+
+  const key = 'hifdh-companion:history:guest'
+  localStorage.setItem(
+    key,
+    JSON.stringify({ sessions: [range, partial, read(10000)], rules: [] }),
+  )
+
+  onTestFinished(() => localStorage.removeItem(key))
+  const user = userEvent.setup()
+  render(<Companion />)
+
+  await user.click(screen.getByRole('button', { name: 'History & flags' }))
+
+  expect(
+    screen.getByRole('button', { name: /الإخلاص .*3s/ }),
+  ).toHaveTextContent('(١)')
+  expect(
+    screen.getByRole('button', { name: /الأحزاب .*10s/ }),
+  ).toHaveTextContent('(٣٦–٤٠)')
+  expect(
+    screen.getByRole('button', { name: /الإخلاص – الناس .*50s/ }),
+  ).not.toHaveTextContent(/[٠-٩]/)
+})
+
 it('loads private history, resyncs a failed per-surah rule and applies it to existing reads', async () => {
   const backend = 'https://companion.example.test'
   vi.stubEnv('VITE_SUPABASE_URL', backend)
@@ -117,7 +157,7 @@ it('loads private history, resyncs a failed per-surah rule and applies it to exi
   const tap = async (name: string) =>
     user.click(screen.getByRole('button', { name }))
   await tap('History & flags')
-  const first = (await screen.findAllByRole('button', { name: /Al-Ikhlas/ }))[0]
+  const first = (await screen.findAllByRole('button', { name: /الإخلاص/ }))[0]
   if (!first) throw new Error('No history')
   await user.click(first)
   await tap('Flag above 3')
@@ -340,7 +380,7 @@ it('breaks down all 14 saved Al-Ahzab marks on the five pages of a partial read'
   const user = userEvent.setup()
   render(<Companion />)
   await user.click(screen.getByRole('button', { name: 'History & flags' }))
-  await user.click(screen.getByRole('button', { name: /Al-Ahzab/ }))
+  await user.click(screen.getByRole('button', { name: /الأحزاب/ }))
   expect(
     screen.getByRole('button', { name: 'Review marked words (14)' }),
   ).toBeVisible()

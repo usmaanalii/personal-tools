@@ -7,6 +7,7 @@ import {
   DialogClose,
 } from '@scratch-pages/ui'
 import type { Plan } from '../src/features/recitation/recall'
+import { surahNames } from '../src/features/mushaf/surah-names'
 import {
   chapters,
   getAayahs,
@@ -35,6 +36,35 @@ const section = 'm-0 font-ui-heading text-lg leading-tight text-green-950'
 const table =
   'w-full border-collapse text-center text-sm tabular-nums [&_tr]:border-b [&_tr]:border-ui-border [&_th]:py-2 [&_td]:py-3 [&_th:first-child]:text-left [&_td:first-child]:text-left'
 type History = ReturnType<typeof useHistory>
+
+function isFullRead(reads: readonly Read[]) {
+  return reads.length > 0 && reads.every((read) => read.complete)
+}
+
+function HistoryRange({ reads }: Pick<Recitation, 'reads'>) {
+  const first = reads[0]
+  const last = reads.at(-1)
+
+  if (!first || !last || isFullRead(reads)) return null
+
+  const single = first === last && first.from === last.to
+
+  return (
+    <bdi
+      lang="ar"
+      dir="rtl"
+      className="col-start-2 row-start-2 text-right font-serif text-xl font-normal text-green-800"
+    >
+      (<bdi dir="ltr">{first.from.toLocaleString('ar-EG')}</bdi>
+      {!single && (
+        <>
+          –<bdi dir="ltr">{last.to.toLocaleString('ar-EG')}</bdi>
+        </>
+      )}
+      )
+    </bdi>
+  )
+}
 
 export function HistoryList({
   history,
@@ -121,24 +151,24 @@ export function HistoryList({
             <button
               key={session.id}
               type="button"
-              className="flex items-center justify-between gap-2 border-0 border-b border-ui-border bg-transparent py-3 text-left text-green-950"
+              className="grid grid-cols-[auto_1fr] items-baseline gap-x-2 border-0 border-b border-ui-border bg-transparent py-3 text-left text-sm text-green-950"
               onClick={() => open(session)}
             >
-              <span>
-                {sessionTitle(session)}{' '}
-                <span className="block text-sm font-normal">
-                  {shortDate(session.ended_at)} ·{' '}
-                  {timeOfDay(session.started_at)}{' '}
+              <bdi
+                lang={session.reads.length ? 'ar' : 'en'}
+                className="col-start-2 row-start-1 text-right font-serif text-2xl font-bold leading-normal"
+              >
+                {sessionTitle(session, surahNames)}
+              </bdi>{' '}
+              <HistoryRange reads={session.reads} />
+              <span className="col-start-1 row-start-1">
+                {displayTime(session.active_ms)}{' '}
+                <span className="sr-only">
+                  {isFullRead(session.reads) ? 'Full surah' : 'Partial read'}
                 </span>
               </span>
-
-              <span className="text-right text-sm">
-                {displayTime(session.active_ms)}{' '}
-                <span className="block font-normal">
-                  {session.reads.some((r) => r.complete)
-                    ? 'Full surah'
-                    : 'Partial read'}
-                </span>
+              <span className="col-start-1 row-start-2 font-normal">
+                {shortDate(session.ended_at)} · {timeOfDay(session.started_at)}
               </span>
             </button>
           ))}

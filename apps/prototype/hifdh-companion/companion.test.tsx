@@ -1226,7 +1226,7 @@ it('restarts the unfinished aayah from history and updates one session with both
   click('Done')
   advance(60000)
   click('History & flags')
-  fireEvent.click(screen.getByRole('button', { name: /Al-Ikhlas/ }))
+  fireEvent.click(screen.getByRole('button', { name: /الإخلاص/ }))
 
   click('Resume from قُلْ هُوَ ٱللَّهُ')
 
@@ -1259,7 +1259,7 @@ it('restarts the unfinished aayah from history and updates one session with both
 
   click('Back to history')
 
-  expect(screen.getAllByRole('button', { name: /Al-Ikhlas/ })).toHaveLength(1)
+  expect(screen.getAllByRole('button', { name: /الإخلاص/ })).toHaveLength(1)
   expect(screen.getByText('5s')).toBeVisible()
 })
 
@@ -1340,7 +1340,7 @@ it('offers preparation after reload and stops offering Resume when a short selec
   render(<Companion />)
 
   click('History & flags')
-  fireEvent.click(screen.getByRole('button', { name: /Al-Ikhlas/ }))
+  fireEvent.click(screen.getByRole('button', { name: /الإخلاص/ }))
   click('Resume from ٱللَّهُ ٱلصَّمَدُ')
 
   expect(screen.getByText('Al-Ikhlas · 2')).toBeVisible()
