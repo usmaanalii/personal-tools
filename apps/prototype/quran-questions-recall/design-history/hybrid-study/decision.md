@@ -345,6 +345,12 @@ The daily bars use the reader’s sienna alongside numeric counts. Each group na
 
 ## Page and range practice
 
+**Implementation review · #264.** In Storybook, open **Quran Questions & Recall → Page Practice**. The ring around each linked aayah keeps the printed lines intact. Tap a ring or open **Page menu → Compare and recall** and tap the page count. Both routes open the same list. The list withholds protected opening words and prompts that quote an answer.
+
+The D3 prompt keeps its apricot outline, bottom actions on phones and side panel on desktop. Page practice adds a scope choice before the first prompt and a single result at the end. **Try again** repeats the current prompt. Direct recall still saves a rating for that action. A blocked reveal offers an unrated skip.
+
+Impeccable’s reading guidance informed the compact list. UI UX Pro Max’s touch guidance informed the spacing. At 320 px the first layout clipped **Practise page**. The prompts now scroll between the heading and the action. The list buttons have at least 44 px of height. Printed markers retain their smaller edition-specific dimensions. The page count provides a larger way to open the same list.
+
 **Page practice · [#264](https://github.com/usmaanalii/personal-tools/issues/264).** Try page 9 with two questions on aayah 58 and one each on 59 and 60. Tap a marker or the page count. Group prompts by opening words and count. Practise one, both on 58 or the full page. Advance in Mushaf order, count each question once and leave future answers covered. Report completion in the footer and return to reading. An empty page offers no empty session.
 
 **Range practice · [#265](https://github.com/usmaanalii/personal-tools/issues/265).** Preview pages 9–11 with eight questions. Update the count as the bounds change. A single page is valid. Distinguish invalid bounds, no eligible questions and unavailable pages. Cover current and later targets before the preview or the next page appears. Skip empty pages and duplicate links. Return from comparison to the same queue position. Pause covers the answer again. Resume, change range, repeat or finish without an extra rating.

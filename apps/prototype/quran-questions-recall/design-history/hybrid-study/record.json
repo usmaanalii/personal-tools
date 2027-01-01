@@ -2145,6 +2145,45 @@
       "publication": "local"
     },
     {
+      "id": "page-markers-390",
+      "kind": "screenshot",
+      "phase": "final",
+      "capturedAt": "2027-01-01T00:58:58Z",
+      "revision": "13d81bb60ea0c2e03238fb12ce8551c954c316dd",
+      "state": "Page practice · Linked aayaat",
+      "viewport": "390 × 844 px",
+      "fixture": "Chromium · Page Practice · synthetic questions on QUL 1405H page 9 · local #264 changes on the recorded base",
+      "file": "evidence/page-markers-390.png",
+      "alt": "Rings around the markers for 2:58, 2:59 and 2:60 on page 9.",
+      "publication": "local"
+    },
+    {
+      "id": "page-list-320",
+      "kind": "screenshot",
+      "phase": "final",
+      "capturedAt": "2027-01-01T00:59:11Z",
+      "revision": "13d81bb60ea0c2e03238fb12ce8551c954c316dd",
+      "state": "Page practice · Choose a scope",
+      "viewport": "320 × 568 px",
+      "fixture": "Chromium · Page Practice · synthetic questions on QUL 1405H page 9 · local #264 changes on the recorded base",
+      "file": "evidence/page-list-320.png",
+      "alt": "Opening words and individual prompts above the Practise page button.",
+      "publication": "local"
+    },
+    {
+      "id": "page-reveal-1440",
+      "kind": "screenshot",
+      "phase": "final",
+      "capturedAt": "2027-01-01T00:59:06Z",
+      "revision": "13d81bb60ea0c2e03238fb12ce8551c954c316dd",
+      "state": "Page practice · First reveal",
+      "viewport": "1440 × 900 px",
+      "fixture": "Chromium · Page Practice · synthetic questions on QUL 1405H page 9 · local #264 changes on the recorded base",
+      "file": "evidence/page-reveal-1440.png",
+      "alt": "The first answer beside page 9 with the next three targets still covered.",
+      "publication": "local"
+    },
+    {
       "id": "range-preview-320",
       "kind": "screenshot",
       "phase": "final",

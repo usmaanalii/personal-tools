@@ -151,6 +151,18 @@ If the answer gives only **Examples**, the list may omit other matches. For a re
 ![Page 288 with three hidden words and one recall prompt](screenshots/occurrence-recall.png)
 ![The revealed words and the distinction between 61 and the two openings](screenshots/occurrence-reveal.png)
 
+## Practise a question, an aayah or the whole page
+
+1. Open a page with saved recall questions. Tap a ringed aayah number, or choose **Page menu → Compare and recall** and tap the question count. A question linked to several aayaat counts once on the page.
+2. Find the opening words you recognise. Tap one prompt, the **Practise** button beside an aayah with several questions, or **Practise page**. The four synthetic questions shown below are in the **Page Practice** Storybook example.
+3. Look for the outlined words. Tap **Reveal answer**. Other answers stay covered. **Try again** covers the same prompt without saving a rating. **Recalled** saves one rating and moves to the next question in page order.
+4. If an answer would give another one away, choose **Skip question**. It stays unrated. The result counts only the questions you chose.
+5. Tap **Return to page** or close practice early to resume reading where you started.
+
+![Page 9 with two prompts on 2:58 and one each on 2:59 and 2:60](screenshots/page-practice.png)
+![The first of four questions with its target outlined and the other answers covered](screenshots/page-covered.png)
+![All four recalled with a button to return to page 9](screenshots/page-result.png)
+
 ## Practise one of two questions on 2:58
 
 1. Keep the sample comparison above. Paste the [sample explanation](test-utils/explanation.json) separately. Preview it and check **Commentary**, page 9, word 6. Expand **Connector** and **Sources and works** to see the cited note. Save and choose **Keep both** when the library finds the related comparison.
