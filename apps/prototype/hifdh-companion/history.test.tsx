@@ -72,6 +72,52 @@ it('splits a shared page by surah and recommends only repeated flags above the c
   ).toBe(2)
 })
 
+it('shows the start time to the minute in history and to the second in session review', async () => {
+  const start = new Date(2026, 11, 31, 17, 41, 51)
+  const key = 'hifdh-companion:history:guest'
+  localStorage.setItem(
+    key,
+    JSON.stringify({ sessions: [read(start.getTime())], rules: [] }),
+  )
+
+  onTestFinished(() => localStorage.removeItem(key))
+  const user = userEvent.setup()
+  render(<Companion />)
+
+  await user.click(screen.getByRole('button', { name: 'History & flags' }))
+
+  const row = screen.getByRole('button', { name: /الإخلاص/ })
+  expect(row).toHaveTextContent('5:41 PM')
+  expect(row).toHaveTextContent('50s')
+
+  await user.click(row)
+
+  expect(screen.getByText('5:41:51 PM')).toBeVisible()
+})
+
+it('pairs each Arabic surah name with its own aayah in a partial cross-surah read', async () => {
+  const session = finishRead(
+    plan,
+    'qul-1405h',
+    plan.words.indexOf('113:3:1'),
+    [],
+    { 112: { at: 11000, complete: true } },
+    startClock(0),
+    29000,
+  )
+
+  const key = 'hifdh-companion:history:guest'
+  localStorage.setItem(key, JSON.stringify({ sessions: [session], rules: [] }))
+  onTestFinished(() => localStorage.removeItem(key))
+  const user = userEvent.setup()
+  render(<Companion />)
+
+  await user.click(screen.getByRole('button', { name: 'History & flags' }))
+
+  const row = screen.getByRole('button', { name: /29s Partial read/ })
+  expect(row).toHaveTextContent('الإخلاص (١) – الفلق (٣)')
+})
+
 it('shows Arabic aayah numbers only for partial reads alongside the Arabic surah names', async () => {
   const partial = finishRead(plan, 'qul-1405h', 1, [], {}, startClock(0), 3000)
   const passage = buildPlan(

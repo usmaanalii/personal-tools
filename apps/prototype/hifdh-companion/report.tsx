@@ -1,4 +1,4 @@
-import { type ReactNode, useId, useState } from 'react'
+import { type ReactNode, useEffect, useId, useRef, useState } from 'react'
 import {
   DialogRoot,
   DialogTrigger,
@@ -36,29 +36,98 @@ const section = 'm-0 font-ui-heading text-lg leading-tight text-green-950'
 const table =
   'w-full border-collapse text-center text-sm tabular-nums [&_tr]:border-b [&_tr]:border-ui-border [&_th]:py-2 [&_td]:py-3 [&_th:first-child]:text-left [&_td:first-child]:text-left'
 type History = ReturnType<typeof useHistory>
+const historyTime = new Intl.DateTimeFormat('en-US', { timeStyle: 'short' })
 
 function isFullRead(reads: readonly Read[]) {
   return reads.length > 0 && reads.every((read) => read.complete)
 }
 
-function HistoryRange({ reads }: Pick<Recitation, 'reads'>) {
+function SurahPair({
+  first,
+  last,
+}: {
+  readonly first: Read
+  readonly last: Read
+}) {
+  const pair = useRef<HTMLElement>(null)
+  const [wrapped, setWrapped] = useState(false)
+
+  useEffect(() => {
+    const element = pair.current
+
+    if (!element || typeof ResizeObserver === 'undefined') return
+
+    const observer = new ResizeObserver(() => {
+      const start = element.firstElementChild?.getBoundingClientRect()
+      const end = element.lastElementChild?.getBoundingClientRect()
+
+      if (start && end) setWrapped(end.top >= start.bottom)
+    })
+
+    observer.observe(element)
+
+    return () => observer.disconnect()
+  }, [])
+
+  return (
+    <bdi
+      ref={pair}
+      lang="ar"
+      dir="rtl"
+      className="col-start-2 row-span-2 row-start-1 min-w-0 self-center text-right font-serif text-xl font-bold leading-8"
+    >
+      <span className="inline-block">
+        {surahNames[first.surah - 1]}{' '}
+        <span className="whitespace-nowrap text-lg font-normal text-green-800">
+          ({first.from.toLocaleString('ar-EG')})
+        </span>
+      </span>{' '}
+      <span className="inline-block">
+        <span className="inline-block w-4 text-center text-sm font-normal text-green-800">
+          {wrapped ? 'إلى' : '–'}
+        </span>{' '}
+        {surahNames[last.surah - 1]}{' '}
+        <span className="whitespace-nowrap text-lg font-normal text-green-800">
+          ({last.to.toLocaleString('ar-EG')})
+        </span>
+      </span>
+    </bdi>
+  )
+}
+
+function HistoryPassage({ session }: { readonly session: Recitation }) {
+  const { reads } = session
   const first = reads[0]
   const last = reads.at(-1)
 
-  if (!first || !last || isFullRead(reads)) return null
+  if (first && last && first !== last && !isFullRead(reads)) {
+    return <SurahPair first={first} last={last} />
+  }
 
-  const single = first === last && first.from === last.to
+  return (
+    <>
+      <bdi
+        lang={first ? 'ar' : 'en'}
+        className="col-start-2 row-start-1 text-right font-serif text-2xl font-bold leading-normal"
+      >
+        {sessionTitle(session, surahNames)}
+      </bdi>{' '}
+      {first && !first.complete && <HistoryRange read={first} />}
+    </>
+  )
+}
 
+function HistoryRange({ read }: { readonly read: Read }) {
   return (
     <bdi
       lang="ar"
       dir="rtl"
       className="col-start-2 row-start-2 text-right font-serif text-xl font-normal text-green-800"
     >
-      (<bdi dir="ltr">{first.from.toLocaleString('ar-EG')}</bdi>
-      {!single && (
+      (<bdi dir="ltr">{read.from.toLocaleString('ar-EG')}</bdi>
+      {read.from !== read.to && (
         <>
-          –<bdi dir="ltr">{last.to.toLocaleString('ar-EG')}</bdi>
+          –<bdi dir="ltr">{read.to.toLocaleString('ar-EG')}</bdi>
         </>
       )}
       )
@@ -154,21 +223,18 @@ export function HistoryList({
               className="grid grid-cols-[auto_1fr] items-baseline gap-x-2 border-0 border-b border-ui-border bg-transparent py-3 text-left text-sm text-green-950"
               onClick={() => open(session)}
             >
-              <bdi
-                lang={session.reads.length ? 'ar' : 'en'}
-                className="col-start-2 row-start-1 text-right font-serif text-2xl font-bold leading-normal"
-              >
-                {sessionTitle(session, surahNames)}
-              </bdi>{' '}
-              <HistoryRange reads={session.reads} />
+              <HistoryPassage session={session} />
+
               <span className="col-start-1 row-start-1">
                 {displayTime(session.active_ms)}{' '}
                 <span className="sr-only">
                   {isFullRead(session.reads) ? 'Full surah' : 'Partial read'}
                 </span>
               </span>
+
               <span className="col-start-1 row-start-2 font-normal">
-                {shortDate(session.ended_at)} · {timeOfDay(session.started_at)}
+                {shortDate(session.ended_at)} ·{' '}
+                {historyTime.format(new Date(session.started_at))}
               </span>
             </button>
           ))}
