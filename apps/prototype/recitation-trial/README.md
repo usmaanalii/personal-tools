@@ -8,6 +8,8 @@ Listen to one original M4A and check suggested passages on the device. The [appr
 2. Visit online once to cache the page for manual use. Choose **Check download size** to request the pinned release metadata. The total includes the worker with its Qur’an reference, WASM, filters, vocabulary and weights before HTTP compression. **Wait for Wi-Fi** defers setup until you check again. Safari cannot reliably tell the page which connection you are using.
 3. On Wi-Fi, choose **Download**. Keep the tab visible. **Cancel** drops an incomplete download. After **Ready offline**, disconnect and reload the same URL. **Remove model** clears the recognition files and leaves the page available. After eviction the trial asks again. If the page itself was evicted, reconnect to reopen it.
 
+Before testing an update, finish your review, visit the trial online, close every trial tab, then reopen and refresh it.
+
 <img src="screenshots/setup.png" width="270" alt="The iPhone trial offers Choose M4A, instructions for dragging a recording, a size check and manual entry"> <img src="screenshots/offline.png" width="270" alt="The cached trial with a synthetic M4A ready for analysis">
 
 ## Open one memo
