@@ -73,8 +73,9 @@ Tap **Reading settings** beside the close button and choose **Adaptive** to resi
 
 1. Sign in and open **Menu → Profile**. Tap **Edit** beside **Translation and tafsir**. Choose an English translation, an Arabic tafsir or both. Tap **Save changes**.
 2. In a passage preview, press and hold an aayah number. With a mouse, click the number. With a keyboard, focus it and press Enter.
-3. Read the Arabic aayah above your saved works. Tap **Read more** for longer commentary. If neither default applies, the aayah still appears with a hint to choose sources in **Profile → Translation and tafsir**.
-4. Tap **×** (Close aayah details) or press Escape. You return to the same aayah on the same page.
+3. Scroll through your saved works below the Arabic aayah. Tap **Read more** for longer commentary. The aayah stays in place. If it’s too long to fit, scroll within the Arabic text to read the rest.
+4. Tap a work’s title to hide or show it. Each work opens expanded when you open an aayah. If neither default applies, the aayah still appears with a hint to choose sources in **Profile → Translation and tafsir**.
+5. Tap **×** (Close aayah details) or press Escape. You return to the same aayah on the same page.
 
 ![The planner shows a sample English translation and Arabic tafsir for 17:90 over the marked page.](screenshots/preview-aayah.png)
 

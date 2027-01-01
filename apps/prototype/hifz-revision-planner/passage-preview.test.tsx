@@ -88,7 +88,7 @@ it('swipes left to page one, stays there at the boundary and swipes right back t
   expect(await preview.findByRole('region', { name: 'Page 2' })).toBeVisible()
 })
 
-it('shows the saved translation and Arabic tafsir for an aayah on the previous page and returns focus to its number', async () => {
+async function openFirstAayahWithSources() {
   serveOpeningStudy()
   const { user, preview } = await openTodayPreview({
     translation: '20',
@@ -103,6 +103,12 @@ it('shows the saved translation and Arabic tafsir for an aayah on the previous p
     await screen.findByRole('dialog', { name: 'Aayah 1:1' }),
   )
 
+  return { user, preview, marker, details }
+}
+
+it('shows the saved translation and Arabic tafsir for an aayah on the previous page and returns focus to its number', async () => {
+  const { user, preview, marker, details } = await openFirstAayahWithSources()
+
   expect(await details.findByText('Translation for 1:1')).toBeVisible()
   expect(await details.findByText('تفسير 1:1')).toBeVisible()
   expect(details.getByText('الفاتحة')).toBeVisible()
@@ -112,6 +118,29 @@ it('shows the saved translation and Arabic tafsir for an aayah on the previous p
 
   expect(marker).toHaveFocus()
   expect(preview.getByRole('region', { name: 'Page 1' })).toBeVisible()
+})
+
+it('hides and restores each saved work independently while keeping the Arabic aayah visible', async () => {
+  const { user, details } = await openFirstAayahWithSources()
+  const translation = await details.findByText('Saheeh International')
+  const tafsir = await details.findByText('ابن كثير')
+
+  await user.click(translation)
+
+  expect(details.getByText('Translation for 1:1')).not.toBeVisible()
+  expect(details.getByText('Translator note')).not.toBeVisible()
+  expect(details.getByText('تفسير 1:1')).toBeVisible()
+
+  await user.click(tafsir)
+
+  expect(details.getByText('تفسير 1:1')).not.toBeVisible()
+  expect(details.getByText('بِسۡمِ')).toBeVisible()
+
+  await user.click(translation)
+  await user.click(tafsir)
+
+  expect(details.getByText('Translation for 1:1')).toBeVisible()
+  expect(details.getByText('تفسير 1:1')).toBeVisible()
 })
 
 it('shows the Arabic aayah and points to Profile when the only saved source is an English tafsir', async () => {

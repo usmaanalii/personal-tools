@@ -1,3 +1,4 @@
+import { useLayoutEffect } from 'react'
 import {
   DialogClose,
   DialogContent,
@@ -7,11 +8,29 @@ import {
 } from '@scratch-pages/ui'
 import type { MushafAyahActivation } from '../src/features/mushaf/mushaf-page'
 import { surahNames } from '../src/features/mushaf/surah-names'
-import { StudyText } from '../src/features/quran/aayah-sources'
+import {
+  type StudyEntryProps,
+  StudyText,
+} from '../src/features/quran/aayah-sources'
 import {
   getArabicTafsir,
   type StudyDefaults,
 } from '../src/features/quran/study-works'
+import { dialogSummary } from './recitation-styles'
+
+function PreviewWork({ title, children }: StudyEntryProps) {
+  return (
+    <details open>
+      <summary
+        className={`${dialogSummary} box-border bg-transparent! focus-visible:-outline-offset-2`}
+      >
+        <bdi className="min-w-0 flex-1 text-start">{title}</bdi>
+      </summary>
+
+      {children}
+    </details>
+  )
+}
 
 export function PreviewAayah({
   marker,
@@ -28,6 +47,17 @@ export function PreviewAayah({
   const surah = surahNames[Number(ayah.split(':')[0]) - 1]
   const translation = sources?.translation
   const tafsir = getArabicTafsir(sources)
+
+  useLayoutEffect(() => {
+    // A long press can send a synthetic click to the newly opened dialog.
+    const preventTap = (event: TouchEvent) => event.preventDefault()
+    trigger.addEventListener('touchend', preventTap, {
+      passive: false,
+      once: true,
+    })
+
+    return () => trigger.removeEventListener('touchend', preventTap)
+  }, [trigger])
 
   return (
     <DialogRoot
@@ -64,16 +94,16 @@ export function PreviewAayah({
           </DialogClose>
         </header>
 
-        <div className="min-h-0 divide-y divide-book-rule overflow-y-auto overscroll-contain px-5 wrap-anywhere [&_h2]:font-book-slab [&_h2]:text-book-mark">
-          <p
-            className="m-0 py-4 text-2xl leading-loose"
-            lang="ar"
-            dir="rtl"
-            translate="no"
-          >
-            {text}
-          </p>
+        <p
+          className="m-0 max-h-[40dvh] shrink-0 overflow-y-auto overscroll-contain px-5 py-4 text-2xl leading-loose wrap-anywhere"
+          lang="ar"
+          dir="rtl"
+          translate="no"
+        >
+          {text}
+        </p>
 
+        <div className="mx-5 min-h-0 divide-y divide-book-rule overflow-y-auto overscroll-contain border-0 border-t border-solid border-book-rule pb-2 wrap-anywhere">
           {!translation && !tafsir && (
             <p className="leading-relaxed">
               Choose an English translation or Arabic tafsir in{' '}
@@ -82,8 +112,9 @@ export function PreviewAayah({
           )}
 
           {translation && (
-            <section aria-label="Translation" className="pb-2">
+            <section aria-label="Translation">
               <StudyText
+                Entry={PreviewWork}
                 ayah={ayah}
                 view={translation}
                 label="Translation"
@@ -93,8 +124,14 @@ export function PreviewAayah({
           )}
 
           {tafsir && (
-            <section aria-label="Tafsir" className="pb-2">
-              <StudyText ayah={ayah} view={tafsir} label="Tafsir" commentary />
+            <section aria-label="Tafsir">
+              <StudyText
+                Entry={PreviewWork}
+                ayah={ayah}
+                view={tafsir}
+                label="Tafsir"
+                commentary
+              />
             </section>
           )}
         </div>
