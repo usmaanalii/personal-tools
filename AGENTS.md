@@ -48,6 +48,7 @@ This file owns rules shared by the personal-tools workspace. App-specific additi
 
 ## Git workflow
 
+- After merging branches that both changed `pnpm-lock.yaml`, run `pnpm install --frozen-lockfile` in a clean checkout before pushing, even if Git merged the lockfile automatically.
 - When shell access to GitHub fails, check the connected GitHub tools for the required access and verify the remote head before applying authorized changes.
 - In a new checkout, including a fresh Cloud workspace, run `pnpm hooks:install` after installing dependencies. Before committing, verify that `git config --local --get core.hooksPath` reports `.githooks`. This setting persists per checkout.
 - The pre-commit hook checks staged files. To catch repository lint failures in unchanged files before pushing, run the repository-wide Biome and Ruff checks in [Development checks](docs/development.md#before-committing).
