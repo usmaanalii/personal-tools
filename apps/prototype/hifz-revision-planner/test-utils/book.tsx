@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { onTestFinished, vi } from 'vitest'
 import App from '@prototype/src/app/app'
+import type { ReaderAuth } from '@prototype/src/app/reader-account'
 import { server } from '@prototype/src/test-server'
 import {
   getQulAssetUrl,
@@ -33,6 +34,10 @@ export function bookResponse(records: readonly unknown[]) {
   })
 }
 
+type BookReading = Awaited<
+  ReturnType<NonNullable<ReaderAuth['reading']>['load']>
+>
+
 export function setToday(date: string) {
   vi.setSystemTime(new Date(`${date}T12:00:00`))
   onTestFinished(() => {
@@ -41,7 +46,7 @@ export function setToday(date: string) {
 }
 
 export function openBook(
-  edition?: import('../../src/features/mushaf/mushaf-source').MushafSource['edition'],
+  reading?: BookReading['edition'] | BookReading,
   cycleStart?: string,
 ) {
   vi.stubEnv('VITE_SUPABASE_URL', backend)
@@ -84,9 +89,12 @@ export function openBook(
     return (
       <App
         auth={{
-          ...(edition && {
+          ...(reading && {
             reading: {
-              load: async () => ({ edition, layout: 'strict' }),
+              load: async () =>
+                typeof reading === 'string'
+                  ? { edition: reading, layout: 'strict' }
+                  : reading,
               save: async () => {},
             },
           }),

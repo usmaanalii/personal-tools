@@ -1,5 +1,4 @@
 import type { ReaderAuth } from './reader-account'
-import { validPage } from '../features/mushaf/mushaf-pages'
 import {
   createPrivateLibrary,
   type PrivateLibrary,
@@ -86,10 +85,7 @@ export function PrototypeTitleRow({
 }: {
   readonly children: ReactNode
   readonly links?: ReactNode
-} & Pick<
-  ComponentProps<typeof PrototypePageMenu>,
-  'triggerRef' | 'showLibrary'
->) {
+} & Pick<ComponentProps<typeof PrototypePageMenu>, 'triggerRef'>) {
   return (
     <div className="flex items-center justify-between gap-2 wrap-anywhere">
       {children}
@@ -116,29 +112,15 @@ function getMenuPosition(anchor: DOMRect | undefined) {
   }
 }
 
-function LibraryLink() {
-  const files = useLibraryFiles()
-  const path = `${import.meta.env.BASE_URL}qul-resource-browser/`
-
-  if (!files || window.location.pathname.startsWith(path)) return null
-
-  const page = Number(new URL(window.location.href).searchParams.get('page'))
-  const href = validPage(page) ? `${path}?page=${page}` : path
-
-  return <AccountLink href={href}>QUL Explorer</AccountLink>
-}
-
 export function PrototypePageMenu({
   children = <PrototypeToolbarSlot />,
   title = 'Menu',
   triggerRef,
-  showLibrary = true,
   onCloseAutoFocus,
 }: {
   readonly children?: ReactNode
   readonly title?: string
   readonly triggerRef?: RefObject<HTMLButtonElement | null>
-  readonly showLibrary?: boolean
   readonly onCloseAutoFocus?: ComponentProps<
     typeof DialogContent
   >['onCloseAutoFocus']
@@ -206,8 +188,6 @@ export function PrototypePageMenu({
           className="grid gap-2 [&>div]:contents [&>div]:font-[family-name:inherit] [&>div]:text-inherit [&_a]:box-border [&_a]:w-full [&_a]:rounded-none [&_a]:border-0 [&_a]:border-t [&_a]:border-solid [&_a]:border-ui-border [&_a]:bg-transparent [&_a]:px-2 [&_a]:text-base [&_a]:font-semibold [&_a]:text-inherit [&_a]:no-underline [&_a:hover]:underline"
         >
           {children}
-
-          {showLibrary && <LibraryLink />}
         </nav>
       </DialogContent>
     </DialogRoot>

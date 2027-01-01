@@ -38,6 +38,8 @@ The owner [approved the plum search and reciter sheets for L5](https://github.co
 
 ## Optional recognition
 
+The owner approved both plum sheets in chat for [#254](https://github.com/usmaanalii/personal-tools/issues/254) on 29 December 2026. Use the [trial](evidence/trial.jpg) and [review](evidence/review.jpg) for a standalone session. Keep corrections in memory and leave the library unchanged.
+
 [Try one file](https://github.com/usmaanalii/personal-tools/issues/254) and [check accuracy on iPhone](https://github.com/usmaanalii/personal-tools/issues/255) before [connecting the editor](https://github.com/usmaanalii/personal-tools/issues/256). Manual import works throughout.
 
 {{evidence: trial}}

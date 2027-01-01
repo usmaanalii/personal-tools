@@ -17,6 +17,72 @@ Workspace commands run the corresponding script wherever it exists. `test:all` i
 
 Use Vitest for page behaviour and handlers. Reserve Playwright for production builds, direct navigation, refresh and browser behaviour. Each app's `test:smoke` uses an existing deployment and its real backend. [Test allocation](../AGENTS.md#test-allocation) explains how to choose.
 
+## Verify a protected Prototype preview
+
+After each approved Prototype push, get `PR_NUMBER` and the full `PR_SHA` from GitHub. Use a clean, reviewed `main` checkout with Node 24 for both steps. Keep PR code, install scripts and untrusted dependencies away from the credential. Install workspace dependencies and [Chromium](../apps/prototype/README.md#tests) before the authenticated step.
+
+### Discover the deployment without the secret
+
+```sh
+env -u VERCEL_AUTOMATION_BYPASS_SECRET node --use-env-proxy scripts/preview-access/inspect.mjs "$PR_NUMBER" "$PR_SHA"
+```
+
+[Discovery](../scripts/preview-access/inspect.mjs) checks public GitHub records for a trusted same-repository PR targeting `main`, the exact head, Vercel’s bot, team, project and successful Preview deployment. It retries pending builds up to five times at 30-second intervals. A merged PR can still have a retained deployment. Stop on missing records, API failures or a mismatch.
+
+### Have the owner verify and manually replace the hostname
+
+The scripts never request or apply changes to Cloud settings. Keep [Vercel Authentication](https://vercel.com/usyyys-projects/personal-tools-preview/settings/deployment-protection) enabled.
+
+1. Show the owner the PR, full SHA, `dashboard`, `githubDeploymentId` and `hostname`. GitHub reports the dashboard link and deployment URL separately. The owner must open the dashboard, confirm a **Ready Preview** for `usyyys-projects/personal-tools-preview` at that SHA and check that **Visit** goes to the exact reported hostname. Stop if this cannot be confirmed. Keep the reviewed dashboard URL, GitHub deployment ID and Visit hostname alone as `DASHBOARD`, `DEPLOYMENT_ID` and `VISIT_HOST`. Never overwrite these with a later lookup.
+2. Codex checks the running task’s `environment_status`. If the personal HTTP secret is ready for that hostname alone, reuse it. Otherwise finish earlier checks and retire tasks with the previous binding. Each task retains its own settings.
+3. The owner edits `personal-tools` in [Settings → Codex Cloud](https://learn.chatgpt.com/docs/environments/cloud-environments) under **HTTP secrets → Manage**. Use `VERCEL_AUTOMATION_BYPASS_SECRET` as a personal network secret. Supply only the preview project’s [automation bypass](https://vercel.com/docs/deployment-protection/methods-to-bypass-deployment-protection/protection-bypass-automation) through **Personal vault** on first setup. Reuse that value. Replace **Allowed domains** with the single reviewed hostname. Never append a host, use a wildcard or branch alias, or reuse Next.js credentials. General network access is separate.
+4. After editing, save and republish the environment and start a fresh task. Keep the reviewed values from step 1. Remove the binding to revoke access.
+
+### Run the authenticated check
+
+Immediately before each run, Codex calls `environment_status` for the running task. Pass a JSON snapshot as `CLOUD_STATUS` on stdin. Retain `environment_id`, `spec_revision`, `observed_spec_revision`, `observations_current`, `network_policy.state` and each secret’s `name`, `state` and `target` in their original structure. Add `capturedAt` as Unix milliseconds when making the status call. Exclude all values and vault references. Never refresh the timestamp on an old response.
+
+The [browser check](../scripts/preview-access/browser.mjs) compares the reviewed records with a new GitHub lookup. It requires the current task ID, matching revisions, enforced policy and exactly one ready binding for the reviewed hostname. It rejects snapshots older than 60 seconds. Fetch status again on expiry. Repeat manual review if the head or deployment changes. These checks catch accidental reuse. The script cannot authenticate the supplied snapshot or prove owner approval. Cloud’s proxy enforces the actual destination restriction.
+
+For other tools replace the top-level path and accessible heading. The homepage link must include the heading.
+
+```sh
+printf '%s\n' "$CLOUD_STATUS" | node --use-env-proxy scripts/preview-access/protected.smoke.mjs \
+  "$PR_NUMBER" "$PR_SHA" "$DASHBOARD" "$DEPLOYMENT_ID" "$VISIT_HOST" /hifdh-companion/ 'Hifdh Companion'
+```
+
+The proxy substitutes the placeholder on HTTPS port 443 for one cookie request with redirects disabled. Playwright uses the scoped cookie for navigation. Keep debugging, traces and recordings off. Never put the secret in a URL, a global header, a file, a direct Cloud variable or `VITE_*`.
+
+Expect a separate anonymous request to redirect to Vercel SSO. The authenticated homepage must show the tool link. Look for direct-load and refresh passes at 390 × 844 and 1366 × 900. The check verifies the heading, URL and horizontal fit. Report the execution environment and revision. If authentication fails, recheck the exact host, proxy and vault binding without printing headers.
+
+Check [shared Supabase QA](../apps/prototype/README.md#shared-supabase-qa-project) separately on the registered branch origin while the PR is open. The deployment URL can load the UI while the QA Reader denies that origin. Never widen the QA allowlist for this check.
+
+### When Chromium rejects the Codex Cloud proxy certificate
+
+If Node reaches the preview but Chromium fails at `page.goto` with `net::ERR_CERT_AUTHORITY_INVALID`, retry from the same trusted checkout. Chromium on Linux can use a separate NSS trust store. The example below imports the Cloud proxy CA into both NSS locations under a temporary home. The subshell keeps the change local to this run and removes the temporary home on exit.
+
+Use the same verified PR, route and heading. Check that `certutil` and the Cloud CA file below are available. If Chromium was installed elsewhere, set `PLAYWRIGHT_BROWSERS_PATH` to its absolute cache directory before changing `HOME`. Keep TLS verification enabled and leave the system and user trust stores unchanged.
+
+```sh
+(
+  set -eu
+  ca=/usr/local/share/ca-certificates/environment-proxy-ca.crt
+  export PLAYWRIGHT_BROWSERS_PATH="${PLAYWRIGHT_BROWSERS_PATH:-/workspace/.onboarding/playwright}"
+  profile=$(mktemp -d)
+  trap 'rm -rf -- "$profile"' EXIT
+  export HOME="$profile" XDG_DATA_HOME="$profile/.local/share"
+
+  for db in "$HOME/.pki/nssdb" "$XDG_DATA_HOME/pki/nssdb"; do
+    mkdir -p "$db"
+    certutil -N --empty-password -d "sql:$db"
+    certutil -A -d "sql:$db" -n 'Cloud environment proxy' -t 'C,,' -i "$ca"
+  done
+
+  printf '%s\n' "$CLOUD_STATUS" | node --use-env-proxy scripts/preview-access/protected.smoke.mjs \
+    "$PR_NUMBER" "$PR_SHA" "$DASHBOARD" "$DEPLOYMENT_ID" "$VISIT_HOST" /hifdh-companion/ 'Hifdh Companion'
+)
+```
+
 ## Module and spec placement
 
 Start with a change a caller can observe. Find the closest existing case and follow its public call to the code that makes that decision. Keep a small capability together. Give it a directory when its parts change together and have a name callers recognise.

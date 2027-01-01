@@ -2,7 +2,7 @@ import { screen, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { expect, it, onTestFinished, vi } from 'vitest'
 import { server } from '../../src/test-server'
-import { readStudyReviews } from '../study-review-schedule'
+import { readStudyReviews, saveStudyReview } from '../study-review-schedule'
 import { buildReadingExample, comparison } from '../test-utils/saved-comparison'
 import { buildQuestion, openRecall } from '../test-utils/study-recall-testing'
 import { servePage, serveComparison } from '../test-utils/comparison-reader'
@@ -48,7 +48,38 @@ it('shows only the recall prompt and masks the matched words on both pages', asy
   ).not.toBeInTheDocument()
 })
 
-it('covers the revealed wording again and returns to 7:161 unrated on Escape', async () => {
+it('hides a comparison prompt quoting the other passage before reveal', async () => {
+  servePage()
+  const example = buildReadingExample()
+  const { entry } = comparison
+  const prompt = 'Which side has رغدا?'
+  const question = buildQuestion({
+    ...example,
+    capture_details: {
+      ...example.capture_details,
+      comparison: {
+        ...comparison,
+        entry: { ...entry, recall: { ...entry.recall, prompt } },
+      },
+    },
+  })
+
+  server.use(http.get(questions, () => HttpResponse.json([question])))
+  const { user } = renderQuranQuestionsRecallPage(
+    '/quran-questions-recall/?page=171',
+  )
+
+  await openStudyTool(user, 'Compare and recall')
+  await user.click(await screen.findByRole('button', { name: 'Recall 7:161' }))
+
+  const dialog = await screen.findByRole('dialog')
+  await within(dialog).findByRole('button', { name: 'Reveal answer' })
+
+  expect(dialog).not.toHaveTextContent(prompt)
+  expect(dialog).toHaveAccessibleName('Recall the covered wording.')
+})
+
+it('returns to 7:161 unrated on Escape after revealing the comparison', async () => {
   serveComparison()
   const { user } = renderQuranQuestionsRecallPage(
     '/quran-questions-recall/?page=171',
@@ -67,14 +98,6 @@ it('covers the revealed wording again and returns to 7:161 unrated on Escape', a
   expect(panel.getByText(comparison.entry.recall.reveal)).toBeVisible()
   expect(panel.getByRole('button', { name: 'Try again' })).toHaveFocus()
 
-  await user.keyboard('{Enter}')
-
-  expect(page).not.toHaveTextContent('حِطَّةٞ')
-  expect(
-    panel.queryByText(comparison.entry.recall.reveal),
-  ).not.toBeInTheDocument()
-  expect(panel.getByRole('button', { name: 'Reveal answer' })).toHaveFocus()
-
   await user.click(panel.getByRole('button', { name: '2:58' }))
   await panel.findByRole('region', { name: 'Page 9' })
   await user.keyboard('{Escape}')
@@ -83,30 +106,43 @@ it('covers the revealed wording again and returns to 7:161 unrated on Escape', a
   expect(readStudyReviews(accountId)).toEqual([])
 })
 
-it('records one recalled review after a retry and returns focus to page 9', async () => {
-  onTestFinished(() => localStorage.clear())
-  const question = serveComparison()
-  const { user } = renderQuranQuestionsRecallPage(
-    '/quran-questions-recall/?page=9',
-  )
+it.each([
+  { label: 'Recalled', rating: 'recalled' },
+  { label: 'Try again', rating: 'again' },
+])(
+  'saves $label from the linked passage and returns focus to page 9',
+  async ({ label, rating }) => {
+    onTestFinished(() => localStorage.clear())
+    const question = serveComparison()
+    const { user } = renderQuranQuestionsRecallPage(
+      '/quran-questions-recall/?page=9',
+    )
 
-  await openStudyTool(user, 'Compare and recall')
-  const cue = await screen.findByRole('button', { name: 'Recall 2:58' })
-  await user.click(cue)
+    await openStudyTool(user, 'Compare and recall')
+    const cue = await screen.findByRole('button', { name: 'Recall 2:58' })
+    await user.click(cue)
 
-  const panel = within(await screen.findByRole('dialog'))
-  await user.click(panel.getByRole('button', { name: '7:161' }))
-  await panel.findByRole('region', { name: 'Page 171' })
-  await user.click(panel.getByRole('button', { name: 'Reveal answer' }))
-  await user.click(panel.getByRole('button', { name: 'Try again' }))
-  await user.click(panel.getByRole('button', { name: 'Reveal answer' }))
-  await user.click(panel.getByRole('button', { name: 'Recalled' }))
+    const panel = within(await screen.findByRole('dialog'))
+    await panel.findByRole('region', { name: 'Page 9' })
 
-  expect(cue).toHaveFocus()
-  expect(readStudyReviews(accountId)).toMatchObject([
-    { questionId: question.id, rating: 'recalled' },
-  ])
-})
+    await user.click(panel.getByRole('button', { name: '7:161' }))
+    await panel.findByRole('region', { name: 'Page 171' })
+    await user.click(panel.getByRole('button', { name: 'Reveal answer' }))
+    await user.click(panel.getByRole('button', { name: label }))
+
+    expect(
+      panel.getByRole('heading', { name: 'Review complete' }),
+    ).toHaveFocus()
+    expect(panel.getByText(label)).toBeVisible()
+
+    await user.click(panel.getByRole('button', { name: 'Return to page 9' }))
+
+    expect(cue).toHaveFocus()
+    expect(readStudyReviews(accountId)).toMatchObject([
+      { questionId: question.id, rating },
+    ])
+  },
+)
 
 it('removes a difficult comparison from difficult practice after a direct recall', async () => {
   serveComparison()
@@ -172,6 +208,79 @@ it('keeps the answer open for retry when the rating cannot be saved', async () =
   expect(panel.getByRole('alert')).toHaveTextContent('Could not save')
   expect(panel.getByText(comparison.entry.recall.reveal)).toBeVisible()
   expect(readStudyReviews(accountId)).toEqual([])
+})
+
+it('shows the saved rating without a date when earlier reviews cannot load', async () => {
+  onTestFinished(() => localStorage.clear())
+  const question = serveComparison()
+  saveStudyReview(accountId, question.id, 'earlier', 'again', new Date())
+
+  const { user } = renderQuranQuestionsRecallPage(
+    '/quran-questions-recall/?page=9',
+  )
+
+  await openStudyTool(user, 'Compare and recall')
+  await user.click(await screen.findByRole('button', { name: 'Recall 2:58' }))
+  const panel = within(await screen.findByRole('dialog'))
+  await user.click(await panel.findByRole('button', { name: 'Reveal answer' }))
+
+  const getItem = Storage.prototype.getItem
+  const blocked = vi
+    .spyOn(Storage.prototype, 'getItem')
+    .mockImplementation(function (this: Storage, key) {
+      if (key.includes('earlier'))
+        throw new DOMException('Unavailable', 'SecurityError')
+
+      return getItem.call(this, key)
+    })
+
+  onTestFinished(() => blocked.mockRestore())
+
+  await user.click(panel.getByRole('button', { name: 'Recalled' }))
+
+  expect(panel.getByRole('heading', { name: 'Review complete' })).toHaveFocus()
+  expect(panel.getByText('Recalled')).toBeVisible()
+  expect(panel.getByText('Next review date unavailable.')).toBeVisible()
+  expect(panel.queryByRole('button', { name: 'Retry save' })).toBeNull()
+
+  blocked.mockRestore()
+  expect(readStudyReviews(accountId)).toMatchObject([
+    { rating: 'again' },
+    { questionId: question.id, rating: 'recalled' },
+  ])
+})
+
+it('retries a partially saved rating and counts the review once', async () => {
+  onTestFinished(() => localStorage.clear())
+  const question = serveComparison()
+  const { user } = renderQuranQuestionsRecallPage(
+    '/quran-questions-recall/?page=9',
+  )
+
+  await openStudyTool(user, 'Compare and recall')
+  await user.click(await screen.findByRole('button', { name: 'Recall 2:58' }))
+  const panel = within(await screen.findByRole('dialog'))
+  await user.click(await panel.findByRole('button', { name: 'Reveal answer' }))
+  const storage = vi
+    .spyOn(Storage.prototype, 'removeItem')
+    .mockImplementationOnce(() => {
+      throw new DOMException('Storage unavailable', 'SecurityError')
+    })
+  onTestFinished(() => storage.mockRestore())
+
+  await user.click(panel.getByRole('button', { name: 'Recalled' }))
+
+  expect(panel.getByRole('alert')).toHaveTextContent('Could not save')
+  expect(panel.queryByText('Review complete')).toBeNull()
+  expect(panel.queryByRole('button', { name: 'Try again' })).toBeNull()
+  expect(readStudyReviews(accountId)).toHaveLength(1)
+
+  await user.click(panel.getByRole('button', { name: 'Retry save' }))
+
+  expect(panel.getByRole('heading', { name: 'Review complete' })).toHaveFocus()
+  expect(readStudyReviews(accountId)).toMatchObject([
+    { questionId: question.id, rating: 'recalled' },
+  ])
 })
 
 it('withholds the recall cue for an answer marked for correction', async () => {

@@ -58,6 +58,10 @@ Captures use Chromium touch emulation at 390 × 844 and 844 × 390. Physical dev
 
 ## Rendering limits
 
+Adaptive shows grey placeholder lines until DigitalKhatt renders the first passage. Turning forward or back skips the placeholder. A full reload starts fresh. If rendering takes 10 seconds, a message lets you know you can keep waiting or choose **Strict Mushaf**.
+
+If DigitalKhatt reports an error or the reader cannot match the words to the rendered lines, the shared reader switches to Strict Mushaf and explains why. In the DigitalKhatt experiment, choose **Strict Mushaf** to continue.
+
 Strict Mushaf uses the shared word buttons. Adaptive places buttons over the rendered Arabic. The [package patch](word-measurements.patch) measures the glyph outlines after DigitalKhatt has stretched and spaced each line. It groups outlines by word and checks the glyph count against the line. If the counts disagree, use Strict Mushaf.
 
 Adaptive uses the original touch position because a browser can move a click to a nearby button. At a word boundary, the reader follows the tapped stroke to see which word it joins. The highlight stays inside the touch area. If the stroke is detached or you tap blank space, the reader uses the gap midpoint. Adaptive aayah numbers remain in the reading order but don’t select words.

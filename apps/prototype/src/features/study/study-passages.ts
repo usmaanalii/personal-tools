@@ -90,6 +90,9 @@ export async function confirmPassages(
   if (confirmed.length !== passages.length) throw new RangeError(invalid)
 
   const chapters = await (catalogue ?? getChapters(signal))
+  if (confirmed.some(({ surah }) => !chapters.some(({ id }) => id === surah)))
+    throw new RangeError(invalid, { cause: 'missing-chapter' })
+
   if (
     confirmed.some(
       ({ surah, end }) =>

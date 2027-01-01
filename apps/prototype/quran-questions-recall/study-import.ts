@@ -10,12 +10,9 @@ import {
   type Explanation,
   type Comparison,
 } from '../src/features/study/qaf-comparison'
-import { getChapters } from '../src/features/quran/quran-api'
-import { createEditionSource } from '../src/features/mushaf/edition-source'
 import { wordReferenceSchema } from '../src/features/mushaf/mushaf-source'
 import { getPassagePages } from '../src/features/study/study-mushaf-location'
 import {
-  confirmPassages,
   parseStudyPassage,
   type CapturedStudyPassage,
   type StudyPassage,
@@ -27,6 +24,8 @@ import {
   suppliedSourceSchema,
 } from '@prototype/src/features/study/study-question-client'
 import { normalizeStudySearch } from './study-search'
+import { CaptureInputError, type ImportAttempt } from './import-attempt'
+import { confirmImportPassage, parseImportReference } from './verify-comparison'
 
 const importReferenceSchema = z.object({
   range: z
@@ -63,10 +62,10 @@ export function parseCapture(value: unknown) {
     !('version' in value) ||
     (value.version !== 1 && value.version !== 2)
   )
-    throw new Error('version · Use version 1 or 2.')
+    throw new CaptureInputError('version · Use version 1 or 2.')
 
   if ('conversations' in value)
-    throw new Error('conversations · Use Import Qaf chats.')
+    throw new CaptureInputError('conversations · Use Import Qaf chats.')
 
   if (value.version === 2 && 'type' in value && value.type === 'explanation')
     return explanationSchema.safeParse(value)
@@ -79,7 +78,8 @@ export function parseCapture(value: unknown) {
 
   if (value.version === 2) return comparisonSchema.safeParse(value)
 
-  if ('type' in value) throw new Error('type · Use version 2 for a comparison.')
+  if ('type' in value)
+    throw new CaptureInputError('type · Use version 2 for a comparison.')
 
   return importEntrySchema.safeParse(value)
 }
@@ -148,27 +148,29 @@ export type ImportPosition = {
 export async function getImportPositions(
   entry: ImportEntry,
   signal: AbortSignal,
-  edition: Parameters<typeof createEditionSource>[0],
+  attempt: ImportAttempt,
 ) {
   if (!entry.references.length) return []
 
-  const source = createEditionSource(edition)
+  for (const [index, { range }] of entry.references.entries())
+    parseImportReference(range, `references.${index}.range`)
+
+  const { source } = attempt
   const pages = new Map<number, ReturnType<typeof source.loadWords>>()
-  const catalogue = getChapters(signal)
+  const catalogue = attempt.loadChapters(signal)
 
   return Promise.all(
     entry.references.map(
-      async ({ range, word, occurrence }, index): Promise<ImportPosition> => {
+      async ({ range, word, occurrence }): Promise<ImportPosition> => {
         const input = { reference: range, word }
-        const [passage] = await confirmPassages(range, signal, catalogue).catch(
-          (error: unknown) => {
-            signal.throwIfAborted()
-            throw new Error(
-              `references.${index}.range · ${error instanceof Error ? error.message : 'Could not validate the range.'}`,
-            )
-          },
+        const [passage] = await confirmImportPassage(
+          range,
+          attempt,
+          catalogue,
+          signal,
         )
         const spelling = normalizeStudySearch(word ?? '')
+
         if (!spelling) return { ...input, message: 'Word missing · Unlinked' }
         if (!passage)
           return { ...input, message: 'Reference unavailable · Unlinked' }

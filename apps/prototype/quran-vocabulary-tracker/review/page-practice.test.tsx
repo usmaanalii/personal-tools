@@ -1,7 +1,7 @@
 import { renderAtPath } from '@prototype/src/app/test-utils/render-at-path'
-import { screen, within } from '@testing-library/react'
+import { act, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, expect, test } from 'vitest'
+import { afterEach, expect, test, vi } from 'vitest'
 import { http, HttpResponse } from 'msw'
 import { server } from '@prototype/src/test-server'
 import {
@@ -54,6 +54,7 @@ async function openReview(auth?: typeof readerAuth, page = 1) {
   mockNativeDialog()
   const user = userEvent.setup()
   renderAtPath(`/personal-tools/quran-vocabulary-tracker/?page=${page}`, auth)
+  await act(() => vi.dynamicImportSettled())
 
   await user.click(await screen.findByRole('button', { name: 'Show controls' }))
   await user.click(screen.getByRole('button', { name: 'Review' }))

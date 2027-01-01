@@ -57,6 +57,12 @@ const investigations = [
       'Look up an Arabic word and compare grammar, dictionaries, translations and tafsir.',
   },
   {
+    path: 'recitation-trial/',
+    logo: 'trial',
+    title: 'Recitation Trial',
+    description: 'Try offline passage suggestions on one Voice Memo.',
+  },
+  {
     path: 'tilawa-lab/',
     logo: 'tilawa',
     title: 'Tilawa Lab',

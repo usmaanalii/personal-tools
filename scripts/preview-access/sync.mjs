@@ -4,10 +4,13 @@ import { githubRepository } from '../release-shared/github.mjs'
 
 export const branchOrigin =
   /^https:\/\/personal-tools-preview-git-[a-z0-9-]+-usyyys-projects\.vercel\.app$/
-const project = 'https://vercel.com/usyyys-projects/personal-tools-preview'
+export const project =
+  'https://vercel.com/usyyys-projects/personal-tools-preview'
+
+export const vercelBotId = 35613825
 
 export function getAllowedOrigins({ user, body }, registered) {
-  if (user.id !== 35613825) return []
+  if (user.id !== vercelBotId) return []
 
   return body.split('\n').flatMap((line) => {
     const [, name, status, link] = line.split('|')

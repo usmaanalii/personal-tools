@@ -16,11 +16,16 @@ type SavedReview = Readonly<z.infer<typeof savedReviewSchema>>
 
 const intervals = [1, 3, 7, 14, 30]
 
-type ReviewSchedule = {
+export type ReviewSchedule = {
   readonly dueOn: string
   readonly rating: StudyReview['rating']
   readonly recalled: number
 }
+
+export const reviewDateFormatter = new Intl.DateTimeFormat('en-GB', {
+  dateStyle: 'long',
+  timeZone: 'UTC',
+})
 
 function getDueDate(ratedOn: string, interval: number) {
   const date = new Date(ratedOn)
@@ -78,6 +83,14 @@ export function readStudyReviews(accountId: string): readonly SavedReview[] {
       (left, right) =>
         left.ratedAt - right.ratedAt || left.id.localeCompare(right.id),
     )
+}
+
+export function tryReadStudyReviews(accountId: string) {
+  try {
+    return readStudyReviews(accountId)
+  } catch {
+    return undefined
+  }
 }
 
 export function saveStudyReview(

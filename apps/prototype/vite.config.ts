@@ -65,6 +65,35 @@ export default defineConfig({
     react(),
     tailwindcss(),
     {
+      name: 'prototype-opening',
+      transformIndexHtml: {
+        order: 'pre',
+        handler(html, { server }) {
+          const root = '<div id="root"></div>'
+          if (!html.includes(root)) return html
+
+          const opening = readFileSync(
+            resolve(appRoot, 'src/app/route-loading.html'),
+            'utf8',
+          )
+          const page = html.replace(root, opening)
+
+          // Only production builds extract the app stylesheet into the head.
+          if (!server) return page
+
+          return {
+            html: page,
+            tags: [
+              {
+                tag: 'link',
+                attrs: { rel: 'stylesheet', href: '/src/app/styles.css' },
+              },
+            ],
+          }
+        },
+      },
+    },
+    {
       name: 'prototype-diagnostics',
       config({ build }, { command }) {
         const entries = Object.values(build?.rollupOptions?.input ?? {})
@@ -99,7 +128,7 @@ export default defineConfig({
     },
     studyPassagesPlugin,
     {
-      name: 'tilawa-offline',
+      name: 'recitation-offline',
       apply: 'build',
       enforce: 'post',
       generateBundle(_, bundle) {
@@ -108,17 +137,42 @@ export default defineConfig({
           'utf8',
         )
 
-        for (const route of ['tilawa-lab', 'hifdh-companion']) {
-          const entry =
-            route === 'tilawa-lab'
+        const sizes: { wasm?: number; worker?: number } = {}
+        for (const [name, asset] of Object.entries(bundle)) {
+          if (asset.type !== 'asset') continue
+          const bytes = Buffer.byteLength(asset.source)
+          if (name.startsWith('assets/recognition.worker-'))
+            sizes.worker = bytes
+          if (/^assets\/ort-wasm-simd-threaded-[^/]+\.wasm$/.test(name))
+            sizes.wasm = bytes
+        }
+        if (!sizes.worker || !sizes.wasm)
+          this.error('Missing trial asset sizes')
+        this.emitFile({
+          type: 'asset',
+          fileName: 'recitation-trial/sizes.json',
+          source: JSON.stringify(sizes),
+        })
+
+        for (const route of [
+          'tilawa-lab',
+          'hifdh-companion',
+          'recitation-trial',
+        ]) {
+          const trial = route === 'recitation-trial'
+          const entry = trial
+            ? /^assets\/(trial-|supabase-auth-)/
+            : route === 'tilawa-lab'
               ? /^assets\/(lab-|tilawa-)/
               : /^assets\/(companion-|surah-name-v[12]-)/
           const files = Object.keys(bundle).filter(
             (file) =>
               entry.test(file) ||
-              /^assets\/(main-|ort-wasm-simd-threaded\.jsep\.|Geist-Variable-|RobotoSlab-|amiri-arabic-)/.test(
-                file,
-              ),
+              /^assets\/(main-|Geist-Variable-|RobotoSlab-)/.test(file) ||
+              (!trial &&
+                /^assets\/(ort-wasm-simd-threaded\.jsep\.|amiri-arabic-)/.test(
+                  file,
+                )),
           )
           const shell = new Set(files)
 
@@ -134,6 +188,7 @@ export default defineConfig({
           }
 
           const assets = Array.from(shell, (file) => `../${file}`)
+          if (trial) assets.push('../recitation-trial-notices.txt')
           const page = bundle[`${route}/index.html`]
 
           if (page?.type !== 'asset') this.error(`Missing ${route} page`)
@@ -215,6 +270,7 @@ export default defineConfig({
           environment: 'jsdom',
           include: [
             'src/**/*.test.{ts,tsx}',
+            'profile/**/*.test.{ts,tsx}',
             'digitalkhatt/**/*.test.{ts,tsx}',
             'mushaf-reader/**/*.test.{ts,tsx}',
             'quran-com-content-explorer/**/*.test.{ts,tsx}',
@@ -225,6 +281,7 @@ export default defineConfig({
             'quran/**/*.test.{ts,tsx}',
             'hifz-revision-planner/**/*.test.{ts,tsx}',
             'recitation-library/**/*.test.{ts,tsx}',
+            'recitation-trial/**/*.test.{ts,tsx}',
             'quran-vocabulary-tracker/**/*.test.{ts,tsx}',
             'quran-questions-recall/**/*.test.{ts,tsx}',
           ],
