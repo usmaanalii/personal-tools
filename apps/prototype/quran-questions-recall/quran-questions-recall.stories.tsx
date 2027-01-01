@@ -3,6 +3,7 @@ import { within } from '@testing-library/dom'
 import { useRef, useState } from 'react'
 import { Button } from '@scratch-pages/ui'
 import type { StudyQuestion } from '../src/features/study/study-question-client'
+import { getReviewSchedule, type StudyReview } from './study-review-schedule'
 import QuranQuestionsRecallPage, {
   studyShell,
 } from './quran-questions-recall-page'
@@ -334,7 +335,8 @@ export const FlaggedRecall: Story = {
     const press = (name: string) =>
       userEvent.click(canvas.getByRole('button', { name }))
 
-    await press('Start missing-word recall')
+    await userEvent.click(canvas.getByRole('radio', { name: 'Missing word' }))
+    await press('Start recall')
     await press('Flag question')
     await press('Reveal answer')
     await press('Recalled')
@@ -364,7 +366,7 @@ export const SequenceRecall: Story = {
         ]}
         number={310}
         source={createQulSource(import.meta.env.STORYBOOK_QUL_ASSETS)}
-        onRate={() => {}}
+        onRate={(_id, session, rating) => getExampleReview(session, rating)}
       />
     </div>
   ),
@@ -400,7 +402,7 @@ export const OccurrenceRecall: Story = {
         ]}
         number={288}
         source={createQulSource(import.meta.env.STORYBOOK_QUL_ASSETS)}
-        onRate={() => {}}
+        onRate={(_id, session, rating) => getExampleReview(session, rating)}
       />
     </div>
   ),
@@ -510,6 +512,12 @@ export const ComparisonEvidence: Story = {
   ),
 }
 
+function getExampleReview(id: string, rating: StudyReview['rating']) {
+  const schedule = getReviewSchedule([{ id, rating, ratedOn: '2026-12-29' }])
+
+  return { rating, dueOn: schedule?.dueOn }
+}
+
 export const OneAtATime: Story = {
   parameters: { layout: 'fullscreen' },
   render: () => {
@@ -527,12 +535,14 @@ export const OneAtATime: Story = {
     )
 
     return (
-      <div className="mx-auto box-border max-w-xl p-4 **:box-border">
+      <div
+        className={`${studyShell} mx-auto box-border max-w-xl p-4 **:box-border`}
+      >
         <ProtectedPage
           questions={questions}
           number={9}
           source={source}
-          onRate={() => {}}
+          onRate={(_id, session, rating) => getExampleReview(session, rating)}
         />
       </div>
     )
@@ -546,10 +556,12 @@ export const ReadingComparison: Story = {
     const question = buildReadingExample()
 
     return (
-      <div className="mx-auto box-border max-w-xl p-4 **:box-border">
+      <div
+        className={`${studyShell} mx-auto box-border max-w-xl p-4 **:box-border`}
+      >
         <ComparisonCue
           question={question}
-          onRecalled={() => {}}
+          onRate={getExampleReview}
           comparison={question.capture_details.comparison}
           origins={['2:58']}
           page={9}

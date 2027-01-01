@@ -12,7 +12,13 @@ import type { StudyQuestion } from '@prototype/src/features/study/study-question
 import { getAayahReference } from '@prototype/src/features/study/study-mushaf-location'
 import { ReadingComparison } from './reading-comparison'
 import { ProtectedPage, getProtectedReferences } from './protected-page'
-import { difficultyKey, saveStudyReview } from '../study-review-schedule'
+import {
+  difficultyKey,
+  getReviewSchedule,
+  tryReadStudyReviews,
+  saveStudyReview,
+  type StudyReview,
+} from '../study-review-schedule'
 import type {
   MushafPageProps,
   MushafWordActivation,
@@ -123,9 +129,31 @@ export function StudyReader({
     shownPage,
   )
 
-  function rate(questionId: string, sessionId: string) {
-    saveStudyReview(accountId, questionId, sessionId, 'recalled', new Date())
-    localStorage.removeItem(difficultyKey(accountId, questionId))
+  function rate(
+    questionId: string,
+    sessionId: string,
+    rating: StudyReview['rating'],
+  ) {
+    const saved = saveStudyReview(
+      accountId,
+      questionId,
+      sessionId,
+      rating,
+      new Date(),
+    )
+    const key = difficultyKey(accountId, questionId)
+
+    if (saved === 'again') localStorage.setItem(key, '1')
+    else localStorage.removeItem(key)
+
+    const history = tryReadStudyReviews(accountId)?.filter(
+      (review) => review.questionId === questionId,
+    )
+
+    return {
+      rating: saved,
+      dueOn: history && getReviewSchedule(history)?.dueOn,
+    }
   }
 
   function recordMistake(word: MushafWordActivation) {
@@ -178,7 +206,7 @@ export function StudyReader({
           question={question}
           questions={questions}
           comparison={comparison}
-          onRecalled={(sessionId) => rate(question.id, sessionId)}
+          onRate={(sessionId, rating) => rate(question.id, sessionId, rating)}
           origins={origins}
           page={shownPage}
           source={alternate?.source}

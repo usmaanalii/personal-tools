@@ -156,7 +156,7 @@ This assessment used published documentation and the repository contracts. No se
 
 ## Practise recall
 
-Open **Recall** for up to five answered questions, or choose **Practise this answer** from a saved question in Library or Page notes. Use **Start missing-word recall** to practise questions with a confirmed word location. The saved Mushaf page stays in view and the missing word keeps its place until you reveal it.
+Open **Recall** for up to five answered questions, or choose **Practise this answer** from a saved question in Library or Page notes. To practise questions with a confirmed word location, select **Missing word** and tap **Start recall**. The saved Mushaf page stays in view and the missing word keeps its place until you reveal it.
 
 In **Choose questions**, pick a Surah, enter a saved topic, choose difficult questions, or draw a random selection. The count shows how many answered questions match before the five-question limit. **Clear selection** brings back all answered questions. A question enters **Difficult questions** when you rate it **Try again** and leaves when you rate it **Recalled**. The browser keeps this selection history for each signed-in account.
 

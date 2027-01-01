@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="180" height="180">
+  <title>Recitation Trial</title>
+  <rect width="64" height="64" rx="14" fill="#451d50"/>
+  <path fill="none" stroke="#ffd399" stroke-width="3.5" d="M12 47V29Q12 20 32 7Q52 20 52 29V47M9 54H55"/>
+  <path fill="none" stroke="#ffebda" stroke-width="4" stroke-linecap="round" d="M21 32v6m7-13v19m7-17v15"/>
+  <path fill="#ffebda" d="M41 29v12l8-6z"/>
+</svg>

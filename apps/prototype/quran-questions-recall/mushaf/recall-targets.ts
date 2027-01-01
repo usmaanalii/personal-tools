@@ -211,12 +211,12 @@ export async function getRecallTargets(
         printed.filter((word) => pending.includes(word.ref)),
         answers,
       )
+
       const refs = [...matched, ...answer.map(({ ref }) => ref)]
+      const protectedRefs = new Set([...refs, ...pending])
       const promptBlocked = exposesAnswer(
         entry.recall.prompt,
-        printed.filter(
-          (word) => refs.includes(word.ref) || pending.includes(word.ref),
-        ),
+        printed.filter((word) => protectedRefs.has(word.ref)),
         [entry.recall.reveal, ...answers],
       )
 
@@ -232,11 +232,13 @@ export async function getRecallTargets(
   }
 
   const targets = await Promise.all([verifySide('left'), verifySide('right')])
+  const promptBlocked = targets.some((side) => side.promptBlocked)
 
   return {
+    prompt: promptBlocked ? 'Recall the covered wording.' : entry.recall.prompt,
     refs: targets.flatMap((side) => side.refs),
     pending: targets.flatMap((side) => side.pending),
     blocked: targets.some((side) => side.blocked),
-    promptBlocked: targets.some((side) => side.promptBlocked),
+    promptBlocked,
   }
 }

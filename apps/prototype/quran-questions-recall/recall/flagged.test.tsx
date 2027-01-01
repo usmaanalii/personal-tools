@@ -32,7 +32,7 @@ function openPractice() {
     await user.click(await screen.findByRole('button', { name }))
   }
 
-  return { press, unmount }
+  return { press, unmount, user }
 }
 
 it('offers no flagged practice after the only flagged question is removed', async () => {
@@ -277,9 +277,10 @@ it('keeps the other flagged word on the same aayah covered when revealing the fi
   })
 
   server.use(http.get(questions, () => HttpResponse.json([first, second])))
-  const { press } = openPractice()
+  const { press, user } = openPractice()
 
-  await press('Start missing-word recall')
+  await user.click(await screen.findByRole('radio', { name: 'Missing word' }))
+  await press('Start recall')
   await press('Flag question')
   await press('Reveal answer')
   await press('Recalled')

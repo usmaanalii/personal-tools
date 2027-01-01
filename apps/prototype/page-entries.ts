@@ -6,6 +6,7 @@ export function getPageEntries(includePolicies: boolean) {
       terms: 'terms/index.html',
     }),
     hifzRevisionPlanner: 'hifz-revision-planner/index.html',
+    recitationTrial: 'recitation-trial/index.html',
     recitationLibrary: 'recitation-library/index.html',
     quranQuestionsRecall: 'quran-questions-recall/index.html',
     mushafReader: 'mushaf-reader/index.html',

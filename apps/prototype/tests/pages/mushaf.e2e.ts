@@ -47,6 +47,130 @@ for (const route of ['qul-resource-browser', 'quran-com-content-explorer']) {
   })
 }
 
+test('keeps the page skeleton in place and hides fallback lettering while Adaptive loads', async ({
+  page,
+}) => {
+  await page.clock.install()
+  const font = Promise.withResolvers<void>()
+  await page.route('**/*dkayahwasm*.data*', async (route) => {
+    await font.promise
+    await route.continue()
+  })
+
+  await page.goto('./quran-vocabulary-tracker/?page=604')
+  await page.getByRole('button', { name: 'Show controls' }).press('Enter')
+  await openReadingSettings(page)
+  const sheet = page.getByRole('region', { name: 'Page 604' })
+  const passage = sheet.getByText(/^قُلۡ هُوَ ٱللَّهُ/)
+  const loading = page.getByRole('status')
+  const skeleton = loading.locator('[data-slot="skeleton"]').first()
+  const data = Promise.withResolvers<void>()
+  const script = Promise.withResolvers<void>()
+  await page.route('**/*.js', async (route) => {
+    await script.promise
+    await route.continue()
+  })
+
+  try {
+    await page.getByRole('button', { name: 'Adaptive', exact: true }).click()
+    await page.getByRole('button', { name: 'Back to reading' }).click()
+
+    await expect(skeleton).toBeInViewport()
+
+    const firstLine = await skeleton.boundingBox()
+    script.resolve()
+    await passage.waitFor({ state: 'attached' })
+
+    await expect(passage).toBeHidden()
+    expect(await skeleton.boundingBox()).toEqual(firstLine)
+
+    await page.route('**/qul-1405h/p604.json', async (route) => {
+      await data.promise
+      await route.continue()
+    })
+
+    await page.reload({ waitUntil: 'domcontentloaded' })
+
+    await expect(skeleton).toBeInViewport()
+    expect(await skeleton.boundingBox()).toEqual(firstLine)
+
+    data.resolve()
+    await passage.waitFor({ state: 'attached' })
+
+    expect(await skeleton.boundingBox()).toEqual(firstLine)
+
+    await page.clock.fastForward(10_000)
+
+    await expect(loading).toContainText('Still loading adaptive text')
+    await expect(passage).toBeHidden()
+    await expect(page.getByRole('alert')).toHaveCount(0)
+  } finally {
+    data.resolve()
+    script.resolve()
+    font.resolve()
+  }
+
+  await expect(sheet.locator('canvas').first()).toBeVisible()
+  await expect(
+    sheet.getByRole('button', { name: 'هُوَ', exact: true }),
+  ).toBeVisible()
+  await expect(loading).toHaveCount(0)
+})
+
+for (const route of ['quran-vocabulary-tracker', 'digitalkhatt']) {
+  test(`${route} turns forward and back in Adaptive without flashing the page skeleton`, async ({
+    page,
+  }) => {
+    await page.goto(`./${route}/?page=25`)
+
+    if (route === 'quran-vocabulary-tracker') {
+      await page.getByRole('button', { name: 'Show controls' }).press('Enter')
+      await openReadingSettings(page)
+    }
+
+    await page.getByRole('button', { name: 'Adaptive', exact: true }).click()
+
+    if (route === 'quran-vocabulary-tracker')
+      await page.getByRole('button', { name: 'Back to reading' }).click()
+
+    const firstWord = (number: number) => {
+      const name = route === 'digitalkhatt' ? 'Adaptive' : `Page ${number}`
+      const words = page.getByRole('region', { name, exact: true })
+
+      return words.getByRole('button').first()
+    }
+
+    await expect(firstWord(25)).toHaveAccessibleName('إِنَّ')
+
+    const flashed = await page.evaluateHandle(() => {
+      let status: string | null = null
+      const observer = new MutationObserver(() => {
+        const line = document.querySelector(
+          '[role="status"] [data-slot="skeleton"]',
+        )
+
+        if (line?.getClientRects().length)
+          status = line.closest('[role="status"]')?.textContent ?? 'Skeleton'
+      })
+
+      observer.observe(document.body, { childList: true, subtree: true })
+
+      return () => {
+        observer.disconnect()
+
+        return status
+      }
+    })
+
+    await page.getByRole('button', { name: 'Next page' }).press('Enter')
+    await expect(firstWord(26)).toHaveAccessibleName('وَإِذَا')
+    await page.getByRole('button', { name: 'Previous page' }).press('Enter')
+
+    await expect(firstWord(25)).toHaveAccessibleName('إِنَّ')
+    expect(await flashed.evaluate((stop) => stop())).toBeNull()
+  })
+}
+
 test('keeps printed words usable when the adaptive font fails', async ({
   page,
 }) => {

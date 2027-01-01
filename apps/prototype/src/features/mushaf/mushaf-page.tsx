@@ -10,8 +10,8 @@ import {
   DialogRoot,
   DialogTitle,
   IconButton,
-  Skeleton,
 } from '@scratch-pages/ui'
+import { MushafSkeleton } from './mushaf-skeleton'
 import { surahNames } from './surah-names'
 import { SurahHeading } from './surah-heading'
 import {
@@ -110,6 +110,7 @@ export type MushafPageProps = {
   /** Optional focus restoration for a consumer that owns a stable heading. */
   readonly onRetry?: (() => void) | undefined
   readonly onPageReady?: ((page: FittedPage) => void) | undefined
+  readonly showLoadingSkeleton?: boolean
   readonly recoveryActions?: ReactNode
 }
 
@@ -129,6 +130,8 @@ export function MushafPage({
   renderHighlightedWord,
   renderAdaptiveWord,
   reading,
+  showLoadingSkeleton = reading?.layout !== 'adaptive' ||
+    !reading.adaptiveReady,
   number,
   assetBaseUrl,
   source,
@@ -212,6 +215,7 @@ export function MushafPage({
         renderHighlightedWord={renderHighlightedWord}
         renderAdaptiveWord={renderAdaptiveWord}
         reading={reading}
+        showLoadingSkeleton={showLoadingSkeleton}
         key={JSON.stringify([selected.id, number])}
         number={number}
         source={selected}
@@ -264,6 +268,7 @@ function PageContent({
   renderHighlightedWord,
   renderAdaptiveWord,
   reading,
+  showLoadingSkeleton,
   number,
   source,
   onRetry,
@@ -285,6 +290,7 @@ function PageContent({
 }: Pick<
   MushafPageProps,
   | 'reading'
+  | 'showLoadingSkeleton'
   | 'renderAdaptiveWord'
   | 'renderHighlightedWord'
   | 'number'
@@ -339,6 +345,8 @@ function PageContent({
   }, [state, onPageReady])
 
   const adaptive = reading?.layout === 'adaptive'
+  const adaptivePageClassName =
+    'relative pointer-events-none px-2 pb-8 has-[button[aria-pressed=true]]:pb-28'
   const blocks = useMemo(
     () =>
       adaptive && state.status === 'ready'
@@ -368,19 +376,8 @@ function PageContent({
   return (
     <>
       {state.status === 'loading' && (
-        <div className={linesClassName} role="status">
-          <span className="sr-only">Loading page {number}…</span>
-
-          {Array.from({ length: number <= 2 ? 8 : 15 }, (_, index) => (
-            <div
-              className={lineClassName}
-              aria-hidden="true"
-              // biome-ignore lint/suspicious/noArrayIndexKey: Placeholder lines have fixed positions.
-              key={index}
-            >
-              <Skeleton className="h-[3cqi] w-full" />
-            </div>
-          ))}
+        <div className={adaptive ? adaptivePageClassName : 'contents'}>
+          <MushafSkeleton number={number} statusOnly={!showLoadingSkeleton} />
         </div>
       )}
 
@@ -409,9 +406,7 @@ function PageContent({
         <section
           ref={ref}
           className={
-            adaptive
-              ? 'relative pointer-events-none px-2 pb-8 has-[button[aria-pressed=true]]:pb-28'
-              : `${linesClassName} relative`
+            adaptive ? adaptivePageClassName : `${linesClassName} relative`
           }
           aria-label={`Page ${number}`}
           onKeyDown={
@@ -444,12 +439,16 @@ function PageContent({
           {blocks && reading ? (
             <Suspense
               fallback={
-                <span role="status" lang="en">
-                  Loading adaptive text…
-                </span>
+                <MushafSkeleton
+                  number={number}
+                  label="Loading adaptive text…"
+                />
               }
             >
               <AdaptiveText
+                number={number}
+                adaptiveReady={reading.adaptiveReady}
+                onAdaptiveReady={reading.onAdaptiveReady}
                 concealedWords={concealedWords}
                 renderAdaptiveWord={renderAdaptiveWord}
                 blocks={blocks}
