@@ -8,6 +8,7 @@ import {
   IconButton,
 } from '@scratch-pages/ui'
 import { useContext, useState } from 'react'
+import { useAdaptiveReadiness } from './use-adaptive-readiness'
 import { ReadingDefaults } from '../../app/reading-settings'
 import { layoutSchema, layoutNames, type ReadingLayout } from './reading-layout'
 import { getZoom, minimumZoom, maximumZoom } from './zoom'
@@ -47,6 +48,7 @@ export function useReadingControls(
   const [override, setOverride] = useState(() => getOverride(key))
   const [temporary, setTemporary] = useState(false)
   const [unavailable, setUnavailable] = useState(false)
+  const readiness = useAdaptiveReadiness()
   const layout = unavailable ? 'strict' : (override ?? defaults.layout)
   const zoomKey =
     reader === 'Quran Questions & Recall' ? `${key}:zoom` : undefined
@@ -89,6 +91,7 @@ export function useReadingControls(
     setZoom,
     unavailable,
     setUnavailable,
+    ...readiness,
   }
 }
 

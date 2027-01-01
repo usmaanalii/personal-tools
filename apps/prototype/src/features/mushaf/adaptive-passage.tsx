@@ -13,6 +13,7 @@ import type { useWordDescriptions } from './use-word-descriptions'
 import type { MushafPageProps } from './mushaf-page'
 import { pageTimeoutMs } from './mushaf-resources'
 import { MushafSkeleton } from './mushaf-skeleton'
+import type { useAdaptiveReadiness } from './use-adaptive-readiness'
 import type { getReadingBlocks } from './reading-blocks'
 import type { MushafToken, WordReference } from './mushaf-source'
 import { getTouchedWord, getWordTargets } from './word-targets'
@@ -48,23 +49,35 @@ type Interaction = Pick<
 }
 
 export default function AdaptiveText({
+  adaptiveReady,
+  onAdaptiveReady,
   blocks,
   number,
   zoom,
   ...interaction
-}: Interaction & {
-  readonly blocks: ReturnType<typeof getReadingBlocks>
-  readonly number: number
-  readonly zoom: number
-}) {
+}: Interaction &
+  ReturnType<typeof useAdaptiveReadiness> & {
+    readonly blocks: ReturnType<typeof getReadingBlocks>
+    readonly number: number
+    readonly zoom: number
+  }) {
   const [loading, setLoading] = useState(() =>
     blocks.some(({ type }) => type === 'ayah'),
   )
-  const reveal = useCallback(() => setLoading(false), [])
+  const reveal = useCallback(
+    (rendered: boolean) => {
+      setLoading(false)
+
+      if (rendered) onAdaptiveReady()
+    },
+    [onAdaptiveReady],
+  )
 
   return (
     <div className="relative">
-      {loading && <AdaptiveLoading number={number} />}
+      {loading && (
+        <AdaptiveLoading number={number} statusOnly={adaptiveReady} />
+      )}
 
       <div
         lang="ar"
@@ -143,7 +156,13 @@ function PassageHighlight({
   })
 }
 
-function AdaptiveLoading({ number }: { readonly number: number }) {
+function AdaptiveLoading({
+  number,
+  statusOnly,
+}: {
+  readonly number: number
+  readonly statusOnly: boolean
+}) {
   const [slow, setSlow] = useState(false)
 
   useEffect(() => {
@@ -153,7 +172,13 @@ function AdaptiveLoading({ number }: { readonly number: number }) {
   }, [])
 
   if (!slow)
-    return <MushafSkeleton number={number} label="Loading adaptive text…" />
+    return (
+      <MushafSkeleton
+        number={number}
+        statusOnly={statusOnly}
+        label="Loading adaptive text…"
+      />
+    )
 
   return (
     <span
@@ -184,7 +209,7 @@ function AdaptivePassage({
   onWordActivate,
   onWordElement,
 }: Interaction & {
-  readonly onSettled: () => void
+  readonly onSettled: (rendered: boolean) => void
   readonly text: string
   readonly tokens: readonly MushafToken[]
 }) {
@@ -213,7 +238,7 @@ function AdaptivePassage({
 
           flushSync(() => {
             setTargets(next)
-            onSettled()
+            onSettled(true)
           })
         } catch {
           setFailed(true)
@@ -231,7 +256,7 @@ function AdaptivePassage({
   useEffect(() => {
     if (!failed) return
 
-    onSettled()
+    onSettled(false)
     onUnavailable?.(true)
   }, [failed, onSettled, onUnavailable])
 

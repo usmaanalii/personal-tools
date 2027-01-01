@@ -65,6 +65,7 @@ export type MushafPageProps = {
     | ((ref: WordReference, text: string) => ReactNode)
     | undefined
   readonly reading?: ReadingControls | undefined
+  readonly showLoadingSkeleton?: boolean
   readonly onAyahTap?: ((marker: MushafAyahActivation) => void) | undefined
   readonly onAyahActivate?:
     | ((selection: MushafAyahActivation) => void)
@@ -127,6 +128,8 @@ export function MushafPage({
   renderHighlightedWord,
   renderAdaptiveWord,
   reading,
+  showLoadingSkeleton = reading?.layout !== 'adaptive' ||
+    !reading.adaptiveReady,
   number,
   assetBaseUrl,
   source,
@@ -209,6 +212,7 @@ export function MushafPage({
         renderHighlightedWord={renderHighlightedWord}
         renderAdaptiveWord={renderAdaptiveWord}
         reading={reading}
+        showLoadingSkeleton={showLoadingSkeleton}
         key={JSON.stringify([selected.id, number])}
         number={number}
         source={selected}
@@ -260,6 +264,7 @@ function PageContent({
   renderHighlightedWord,
   renderAdaptiveWord,
   reading,
+  showLoadingSkeleton,
   number,
   source,
   onRetry,
@@ -280,6 +285,7 @@ function PageContent({
 }: Pick<
   MushafPageProps,
   | 'reading'
+  | 'showLoadingSkeleton'
   | 'renderAdaptiveWord'
   | 'renderHighlightedWord'
   | 'number'
@@ -362,7 +368,7 @@ function PageContent({
     <>
       {state.status === 'loading' && (
         <div className={adaptive ? adaptivePageClassName : 'contents'}>
-          <MushafSkeleton number={number} />
+          <MushafSkeleton number={number} statusOnly={!showLoadingSkeleton} />
         </div>
       )}
 
@@ -432,6 +438,8 @@ function PageContent({
             >
               <AdaptiveText
                 number={number}
+                adaptiveReady={reading.adaptiveReady}
+                onAdaptiveReady={reading.onAdaptiveReady}
                 concealedWords={concealedWords}
                 renderAdaptiveWord={renderAdaptiveWord}
                 blocks={blocks}

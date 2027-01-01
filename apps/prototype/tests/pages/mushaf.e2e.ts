@@ -117,6 +117,60 @@ test('keeps the page skeleton in place and hides fallback lettering while Adapti
   await expect(loading).toHaveCount(0)
 })
 
+for (const route of ['quran-vocabulary-tracker', 'digitalkhatt']) {
+  test(`${route} turns forward and back in Adaptive without flashing the page skeleton`, async ({
+    page,
+  }) => {
+    await page.goto(`./${route}/?page=25`)
+
+    if (route === 'quran-vocabulary-tracker') {
+      await page.getByRole('button', { name: 'Show controls' }).press('Enter')
+      await openReadingSettings(page)
+    }
+
+    await page.getByRole('button', { name: 'Adaptive', exact: true }).click()
+
+    if (route === 'quran-vocabulary-tracker')
+      await page.getByRole('button', { name: 'Back to reading' }).click()
+
+    const firstWord = (number: number) => {
+      const name = route === 'digitalkhatt' ? 'Adaptive' : `Page ${number}`
+      const words = page.getByRole('region', { name, exact: true })
+
+      return words.getByRole('button').first()
+    }
+
+    await expect(firstWord(25)).toHaveAccessibleName('إِنَّ')
+
+    const flashed = await page.evaluateHandle(() => {
+      let status: string | null = null
+      const observer = new MutationObserver(() => {
+        const line = document.querySelector(
+          '[role="status"] [data-slot="skeleton"]',
+        )
+
+        if (line?.getClientRects().length)
+          status = line.closest('[role="status"]')?.textContent ?? 'Skeleton'
+      })
+
+      observer.observe(document.body, { childList: true, subtree: true })
+
+      return () => {
+        observer.disconnect()
+
+        return status
+      }
+    })
+
+    await page.getByRole('button', { name: 'Next page' }).press('Enter')
+    await expect(firstWord(26)).toHaveAccessibleName('وَإِذَا')
+    await page.getByRole('button', { name: 'Previous page' }).press('Enter')
+
+    await expect(firstWord(25)).toHaveAccessibleName('إِنَّ')
+    expect(await flashed.evaluate((stop) => stop())).toBeNull()
+  })
+}
+
 test('keeps printed words usable when the adaptive font fails', async ({
   page,
 }) => {

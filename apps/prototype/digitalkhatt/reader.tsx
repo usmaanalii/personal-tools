@@ -7,6 +7,7 @@ import AdaptiveText, {
 } from '../src/features/mushaf/adaptive-passage'
 import { getZoom, minimumZoom, maximumZoom } from '../src/features/mushaf/zoom'
 import { usePinchZoom } from '../src/features/mushaf/use-pinch-zoom'
+import { useAdaptiveReadiness } from '../src/features/mushaf/use-adaptive-readiness'
 import { PrototypeTitleRow } from '../src/app/prototype-layout'
 import { PrototypeLogo } from '../src/app/prototype-logo'
 import { prototypeShellClassName } from '../src/app/prototype-shell'
@@ -43,6 +44,7 @@ export function DigitalKhattReader({
   readonly initialMode?: (typeof modes)[number]
 }) {
   const [mode, setMode] = useState(initialMode)
+  const readiness = useAdaptiveReadiness()
   const [zoom, setZoom] = useState(100)
   const [page, setPage] = useState(initialPage)
   const [pageInput, setPageInput] = useState(String(initialPage))
@@ -182,6 +184,7 @@ export function DigitalKhattReader({
 
       <ReadingPage
         key={page}
+        {...readiness}
         selection={selection}
         concealed={concealed}
         onSelect={toggleWord}
@@ -244,6 +247,8 @@ export function DigitalKhattReader({
 }
 
 const ReadingPage = memo(function ReadingPage({
+  adaptiveReady,
+  onAdaptiveReady,
   concealed,
   selection,
   onSelect,
@@ -253,7 +258,7 @@ const ReadingPage = memo(function ReadingPage({
   mode,
   zoom,
   setZoom,
-}: {
+}: ReturnType<typeof useAdaptiveReadiness> & {
   readonly width: number
   readonly concealed: readonly WordReference[]
   readonly selection: WordReference | undefined
@@ -302,6 +307,7 @@ const ReadingPage = memo(function ReadingPage({
           style={{ width: pageWidth }}
         >
           <MushafPage
+            showLoadingSkeleton={mode !== 'Adaptive' || !adaptiveReady}
             concealedWords={concealed}
             number={page}
             source={source}
@@ -330,6 +336,8 @@ const ReadingPage = memo(function ReadingPage({
           )}
 
           <AdaptiveText
+            adaptiveReady={adaptiveReady}
+            onAdaptiveReady={onAdaptiveReady}
             number={page}
             concealedWords={concealed}
             blocks={blocks}
