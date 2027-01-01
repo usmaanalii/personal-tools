@@ -246,6 +246,37 @@ it('conceals other marked words in questions, answers and source details and clo
   expect(dialog).not.toHaveTextContent(/تَفۡجُرَ|أَوۡ/)
 })
 
+it('shows a shared word only on request in the active answer and quotation and covers it again on reopening', async () => {
+  const { user } = await openResearch(createDraftStore(), '17:93:1')
+  const phrase = 'أَوۡ'
+  const explanation = {
+    ...comparison,
+    type: 'explanation',
+    question: 'ما دلالة أَوْ؟',
+    answer: 'أو للتخيير',
+    details: [{ title: 'تفسير', text: '«أَوْ»', sourceNumbers: [1] }],
+    data: { ref: '17:93', phrase, basis: 'commentary' },
+  }
+
+  await importAnswers(user, explanation)
+  await user.click(await screen.findByRole('button', { name: 'Reveal answer' }))
+
+  const dialog = screen.getByRole('dialog', { name: 'Qaf research' })
+  expect(dialog).not.toHaveTextContent(/أَوۡ|أَوْ|أو/)
+
+  await user.click(screen.getByRole('button', { name: 'Show shared word' }))
+
+  expect(within(dialog).getByText(phrase)).toBeVisible()
+  expect(screen.getByText(explanation.answer)).toBeVisible()
+  expect(screen.getByText('«أَوْ»')).toBeVisible()
+  expect(dialog).not.toHaveTextContent(explanation.question)
+
+  await user.click(screen.getByRole('button', { name: 'Hide answer' }))
+  await user.click(screen.getByRole('button', { name: 'Reveal answer' }))
+
+  expect(dialog).not.toHaveTextContent(/أَوۡ|أَوْ|أو/)
+})
+
 it('keeps the source after a private note edit and shows it only on reveal in draft preview', async () => {
   setupPreviewFonts()
   const { user } = await openResearch()

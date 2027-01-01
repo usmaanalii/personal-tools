@@ -32,10 +32,11 @@ export async function openResearch(
       {
         scheduled_date: today,
         completed_date: today,
-        mistakes: 3,
+        mistakes: 4,
         marks: [
           { ref: '17:90:6', kind: 'Mistake' },
           { ref: '17:92:8', kind: 'Peek' },
+          { ref: '17:93:1', kind: 'Mistake' },
           { ref: '17:95:5', kind: 'Mistake' },
         ],
       },

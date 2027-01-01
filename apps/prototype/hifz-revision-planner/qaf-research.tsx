@@ -12,6 +12,7 @@ import { ResearchEvidence } from './research-evidence'
 import { BackgroundResearch } from './background-research'
 import {
   coverWords,
+  exposesAnswer,
   getTerms,
   getResearchWords,
   getDraftAnswers,
@@ -248,7 +249,10 @@ function CheckedAnswers({
   readonly originals: Words
   readonly edit?: () => void
 }) {
-  const [active, setActive] = useState<number>()
+  const [active, setActive] = useState<{
+    readonly item: ResearchAnswer
+    readonly showShared: boolean
+  }>()
   const pending = originals.flatMap(({ ref, text }) => [
     { ref, text },
     ...getDraftAnswers(storage.rows.find((row) => row.ref === ref)?.edits).map(
@@ -289,8 +293,16 @@ function CheckedAnswers({
                 .filter((word) => word.ref !== item.target.start)
                 .map((word) => word.text),
             )}
-            revealed={active === number}
-            onToggle={() => setActive(active === number ? undefined : number)}
+            revealed={active?.item === item}
+            showShared={active?.item === item && active.showShared}
+            onToggleShared={() =>
+              setActive({ item, showShared: !active?.showShared })
+            }
+            onToggle={() =>
+              setActive(
+                active?.item === item ? undefined : { item, showShared: false },
+              )
+            }
           />
         ),
       )}
@@ -351,8 +363,10 @@ function ResearchReview({
   item,
   storage,
   question,
-  terms,
+  terms: protectedTerms,
   revealed,
+  showShared,
+  onToggleShared,
   onToggle,
 }: {
   readonly item: ResearchAnswer
@@ -360,9 +374,16 @@ function ResearchReview({
   readonly question: string
   readonly terms: ReadonlySet<string>
   readonly revealed: boolean
+  readonly showShared: boolean
+  readonly onToggleShared: () => void
   readonly onToggle: () => void
 }) {
   const { entry } = item.verified
+  const targetTerms = getTerms([item.target.text])
+  const terms = showShared
+    ? new Set([...protectedTerms].filter((term) => !targetTerms.has(term)))
+    : protectedTerms
+
   return (
     <section className="border-0 border-y border-solid border-book-rule py-3">
       <strong>
@@ -380,6 +401,20 @@ function ResearchReview({
 
       {revealed && (
         <div className="wrap-anywhere">
+          {exposesAnswer(item.target.text, protectedTerms) && (
+            <div className="my-2 grid gap-2">
+              <p>Another draft uses this word.</p>
+
+              <button
+                type="button"
+                className={outlineButton}
+                onClick={onToggleShared}
+              >
+                {showShared ? 'Hide shared word' : 'Show shared word'}
+              </button>
+            </div>
+          )}
+
           {getResearchWords(item.verified).map(({ start, end, text }) => (
             <div
               key={`${start}-${end}`}
@@ -392,7 +427,10 @@ function ResearchReview({
                 lang="ar"
                 className="font-serif text-2xl leading-relaxed"
               >
-                {coverWords(text, terms)}
+                {coverWords(
+                  text,
+                  start === item.target.start ? terms : protectedTerms,
+                )}
               </span>
             </div>
           ))}
