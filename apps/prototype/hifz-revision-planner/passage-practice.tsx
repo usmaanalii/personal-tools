@@ -78,12 +78,15 @@ export function PassagePractice({
   )
   const revealed = voice.progress.through + 1
   const paused = voice.status === 'Paused'
-  const visible = passage.filter(
-    (word, index) =>
-      shown ||
-      index < revealed ||
-      (verse && !isGap(round, highlighted.includes(word))),
+  const visible = new Set(
+    passage.filter(
+      (word, index) =>
+        shown ||
+        index < revealed ||
+        (verse && !isGap(round, highlighted.includes(word))),
+    ),
   )
+  const nextHint = passage.findIndex((word) => !visible.has(word))
   const currentPage = selection[Math.max(0, revealed - 1)]?.number
   const pageNumber = shown ? (checkedPage ?? currentPage) : currentPage
 
@@ -96,11 +99,13 @@ export function PassagePractice({
   }
 
   function hint() {
-    const next = passage[revealed]
+    const next = passage[nextHint]
 
-    if (next && !mistakes.includes(next)) toggle(next)
+    if (!next) return
 
-    voice.hint()
+    if (!mistakes.includes(next)) toggle(next)
+
+    voice.hint(nextHint)
   }
 
   function advance() {
@@ -153,7 +158,7 @@ export function PassagePractice({
   return (
     <>
       {children({
-        visible: round ? new Set(visible) : undefined,
+        visible: round ? visible : undefined,
         pageNumber,
         highlighted: round ? mistakes : highlighted,
         toggle: round && result === 'active' ? toggle : undefined,
@@ -354,11 +359,11 @@ export function PassagePractice({
                 </button>
               )}
 
-              {!verse && !shown && (
+              {(!verse || round > 1) && !shown && (
                 <button
                   type="button"
                   className={outlineButton}
-                  disabled={paused || revealed === passage.length}
+                  disabled={paused || nextHint < 0}
                   onClick={hint}
                 >
                   Hint

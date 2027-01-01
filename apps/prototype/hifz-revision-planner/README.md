@@ -50,7 +50,8 @@ You can browse to another page and check an aayah’s sources first. Practice st
 ![First and last aayah selectors with voice and manual practice options.](screenshots/practice-setup.png)
 
 1. Tap **Prepare voice tracking** to load the speech models. Tap **Start reciting** and allow microphone access. Recognition runs on your device. You can pause and resume.
-2. The page starts blank, including the aayah numbers. Words appear as the tracker recognises them. **Hint** reveals the next word and marks it as a mistake. Tap a marked word to clear it. Tap **Check words** to see the selected passage and mark any mistakes you missed. Use **Check page** for a passage that spans two pages. In the guided exercise, use **Next step**, **Show aayah** and **Hide aayah**.
+2. The page starts blank, including the aayah numbers. Words appear as the tracker recognises them. **Hint** reveals the next hidden word and marks it as a mistake. Tap a marked word to clear it. Tap **Check words** to see the selected passage and mark any mistakes you missed. Use **Check page** for a passage that spans two pages.
+   In a guided aayah, tap **Next step** after reading aloud. **Hint** reveals one missing word during **Fill the gaps** and one word at a time during **Recite from memory**. Use **Show aayah** and **Hide aayah** to check the whole verse.
 3. Tap **Finish** to see your mistakes. Choose **Practise again** for another attempt or **Back to preview** to return. Leaving before Finish discards that attempt. Practice leaves the schedule and original review unchanged.
 4. In a signed-in book, expand the range under **Reading results** to compare each attempt with the latest reading for that page. A partial comparison needs located marks or a recorded zero. The sample book does not save attempts.
 

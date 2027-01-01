@@ -104,10 +104,10 @@ export function useVoicePractice(
     setStatus(resume ? 'Listening' : 'Paused')
   }
 
-  function hint() {
+  function hint(index: number) {
     const { recovery, ...confirmed } = progress
 
-    setProgress(getHint(words, confirmed))
+    setProgress(getHint(words, confirmed, index))
   }
 
   return {

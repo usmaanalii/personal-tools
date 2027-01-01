@@ -471,6 +471,49 @@ it('follows hints across pages, lets the reader check either page and restarts o
   expect(await dialog.findByRole('region', { name: 'Page 2' })).toBeVisible()
 })
 
+it('hints the next hidden gap and restarts hints at the first word for memory practice', async () => {
+  const { user, dialog, tap } = await openMarkedPage(undefined, [
+    { ref: '2:2:2', kind: 'Mistake' },
+    { ref: '2:2:3', kind: 'Mistake' },
+  ])
+
+  await tap('Practise passage')
+  await user.selectOptions(
+    dialog.getByRole('combobox', { name: 'Practise' }),
+    'Aayah 2:2',
+  )
+  await tap('Practise manually')
+
+  expect(dialog.queryByRole('button', { name: 'Hint' })).toBeNull()
+
+  await tap('Next step')
+  await tap('Hint')
+
+  expect(dialog.getByRole('button', { name: /ٱلۡكِتَٰبُ/ })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
+  expect(dialog.getByRole('button', { name: /ذَٰلِكَ/ })).toHaveAttribute(
+    'aria-pressed',
+    'false',
+  )
+  expect(dialog.getByText('Practice · 1 mistake')).toBeVisible()
+
+  await tap('Hint')
+
+  expect(dialog.getByRole('button', { name: 'Hint' })).toBeDisabled()
+  expect(dialog.getByText('Practice · 2 mistakes')).toBeVisible()
+
+  await tap('Next step')
+  await tap('Hint')
+
+  expect(dialog.getByRole('button', { name: /ذَٰلِكَ/ })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
+  expect(dialog.queryByText('ٱلۡكِتَٰبُ')).toBeNull()
+})
+
 it('changes a marked aayah from read aloud to gaps to memory with a reversible reveal', async () => {
   const { user, dialog, tap } = await openMarkedPage(undefined, [
     { ref: '2:2:2', kind: 'Mistake' },

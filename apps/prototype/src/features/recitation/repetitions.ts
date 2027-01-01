@@ -14,8 +14,11 @@ export function isGap(round: number, marked: boolean) {
 
 export const initialProgress: Progress = { through: -1, current: undefined }
 
-export function getHint(words: Plan['words'], previous: Progress) {
-  const through = previous.through + 1
+export function getHint(
+  words: Plan['words'],
+  previous: Progress,
+  through = previous.through + 1,
+) {
   const hint = words[through]
 
   return hint ? { ...previous, through, hint } : previous
