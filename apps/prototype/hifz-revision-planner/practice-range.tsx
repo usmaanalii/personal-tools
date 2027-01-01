@@ -39,8 +39,8 @@ export function PracticeRange({
 
   const portion = { first_aayah: first, last_aayah: last }
   const count = aayaat.length
-  const left = (start / count) * 100
-  const right = ((end + 1) / count) * 100
+  const rangeStart = (start / count) * 100
+  const rangeWidth = ((end - start + 1) / count) * 100
 
   function edge(initial: boolean) {
     const name = initial ? 'First' : 'Last'
@@ -96,7 +96,7 @@ export function PracticeRange({
           aria-label={`${name} aayah`}
           aria-valuetext={aayaat[value]}
           style={{
-            left: `calc(${((min + offset) / count) * 100}% - 0.875rem)`,
+            insetInlineStart: `calc(${((min + offset) / count) * 100}% - 0.875rem)`,
             width: `calc(${((max - min) / count) * 100}% + 1.75rem)`,
           }}
           onChange={(event) => change(event.target.valueAsNumber)}
@@ -110,11 +110,14 @@ export function PracticeRange({
       {children(portion, (movingStart ? first : last).join(':'))}
 
       <div className="shrink-0 bg-book-paper px-3 pb-2 text-book-ink">
-        <div className="relative mx-4 grid grid-cols-2 gap-2 pb-11">
+        <div dir="rtl" className="relative mx-4 grid grid-cols-2 gap-2 pb-11">
           <div className="absolute inset-x-0 bottom-5 h-1 rounded bg-book-rule/40">
             <div
               className="h-full bg-book-mark"
-              style={{ marginLeft: `${left}%`, width: `${right - left}%` }}
+              style={{
+                marginInlineStart: `${rangeStart}%`,
+                width: `${rangeWidth}%`,
+              }}
             />
           </div>
 
@@ -124,7 +127,11 @@ export function PracticeRange({
         </div>
 
         {count <= 10 && (
-          <div aria-hidden="true" className="mx-4 flex text-center text-xs">
+          <div
+            dir="rtl"
+            aria-hidden="true"
+            className="mx-4 flex text-center text-xs"
+          >
             {aayaat.map((ref, i) => (
               <span
                 key={ref}

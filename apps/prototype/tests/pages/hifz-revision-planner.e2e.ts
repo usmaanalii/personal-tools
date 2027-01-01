@@ -49,6 +49,33 @@ async function openPracticePassage(page: Page) {
   await page.getByRole('button', { name: 'Preview passage 17:89–96' }).click()
 }
 
+test('orders the aayaat from right to left and narrows the range with inward arrow keys', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('./hifz-revision-planner/')
+  await openPracticePassage(page)
+  const dialog = page.getByRole('dialog')
+
+  await dialog.getByRole('button', { name: 'Practise passage' }).click()
+  await dialog.getByRole('button', { name: 'Custom range' }).click()
+  const first = dialog.getByRole('slider', { name: 'First aayah' })
+  const last = dialog.getByRole('slider', { name: 'Last aayah' })
+
+  await first.press('ArrowLeft')
+  await last.press('ArrowRight')
+
+  await expect(first).toHaveAttribute('aria-valuetext', '17:90')
+  await expect(last).toHaveAttribute('aria-valuetext', '17:95')
+
+  const tickPosition = (number: string) =>
+    dialog
+      .getByText(number, { exact: true })
+      .evaluate((tick) => tick.getBoundingClientRect().x)
+
+  expect(await tickPosition('89')).toBeGreaterThan(await tickPosition('96'))
+})
+
 test('narrows the continuous page highlight as the first aayah moves and keeps confirmation on screen', async ({
   page,
 }) => {
