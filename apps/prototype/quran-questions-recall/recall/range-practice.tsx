@@ -88,27 +88,33 @@ function getCovered(
   )
 }
 
-export function getRangeQuestions(
+export function getRangeSelection(
   questions: readonly StudyQuestion[],
   range: PageRange,
 ) {
-  return questions
+  const locations = questions
     .flatMap((question) => {
       const location = getFirstLocation(question, range)
 
       return location ? [{ question, ...location }] : []
     })
     .sort(compareLocations)
-    .map(({ question }) => question)
+
+  return {
+    questions: locations.map(({ question }) => question),
+    pages: [...new Set(locations.map(({ page }) => page))],
+  }
 }
 
 export function RangeSetup({
+  savedReview = false,
   questions,
   reading,
   initial,
   onStart,
 }: {
   readonly initial: PageRange | undefined
+  readonly savedReview?: boolean
   readonly questions: readonly StudyQuestion[]
   readonly reading: ReadingControls
   readonly onStart: (
@@ -121,14 +127,24 @@ export function RangeSetup({
   const toId = useId()
   const [from, setFrom] = useState(String(initial?.from ?? ''))
   const [to, setTo] = useState(String(initial?.to ?? ''))
-  const size = Number(to) - Number(from) + 1
-  const valid = validPage(Number(from)) && validPage(Number(to)) && size > 0
-  const range = { from: Number(from), to: Number(to), edition }
-  const entries = getRangeQuestions(questions, range)
+  const [entire, setEntire] = useState(savedReview)
+  const range = {
+    from: entire ? 1 : Number(from),
+    to: entire ? pageCount : Number(to),
+    edition,
+  }
+  const valid =
+    validPage(range.from) && validPage(range.to) && range.from <= range.to
+  const { questions: entries, pages } = getRangeSelection(questions, range)
+  const size = savedReview ? pages.length : range.to - range.from + 1
+  const preview = savedReview ? pages[0] : range.from
 
   function getStatus() {
-    if (!from || !to) return 'Enter a start and end page.'
+    if (!entire && (!from || !to)) return 'Enter a start and end page.'
     if (!valid) return `Enter pages 1–${pageCount} in reading order.`
+    if (!entries.length && entire) return 'No saved flags in this edition.'
+    if (!entries.length && savedReview)
+      return 'No saved flags in this range. Try other pages or the entire Mushaf.'
     if (!entries.length) return 'No answered questions in this range.'
 
     return `${size} ${size === 1 ? 'page' : 'pages'} · ${entries.length} ${entries.length === 1 ? 'question' : 'questions'}`
@@ -136,46 +152,65 @@ export function RangeSetup({
 
   return (
     <div className="grid gap-3">
-      <div className="grid max-w-sm grid-cols-2 gap-3">
-        <label htmlFor={fromId} className="grid gap-1">
-          From page
-          <Input
-            id={fromId}
-            type="number"
-            inputMode="numeric"
-            value={from}
-            onChange={(event) => setFrom(event.currentTarget.value)}
-          />
-        </label>
+      {savedReview && (
+        <label className="grid max-w-sm gap-1">
+          Review scope
+          <select
+            className="ui-field w-full"
+            value={entire ? 'all' : 'range'}
+            onChange={(event) => setEntire(event.currentTarget.value === 'all')}
+          >
+            <option value="all">Entire Mushaf</option>
 
-        <label htmlFor={toId} className="grid gap-1">
-          To page
-          <Input
-            id={toId}
-            type="number"
-            inputMode="numeric"
-            value={to}
-            onChange={(event) => setTo(event.currentTarget.value)}
-          />
+            <option value="range">Page range</option>
+          </select>
         </label>
-      </div>
+      )}
+
+      {!entire && (
+        <div className="grid max-w-sm grid-cols-2 gap-3">
+          <label htmlFor={fromId} className="grid gap-1">
+            From page
+            <Input
+              id={fromId}
+              type="number"
+              inputMode="numeric"
+              value={from}
+              onChange={(event) => setFrom(event.currentTarget.value)}
+            />
+          </label>
+
+          <label htmlFor={toId} className="grid gap-1">
+            To page
+            <Input
+              id={toId}
+              type="number"
+              inputMode="numeric"
+              value={to}
+              onChange={(event) => setTo(event.currentTarget.value)}
+            />
+          </label>
+        </div>
+      )}
 
       <p role="status" className="m-0 text-sm text-ui-muted">
         {getStatus()}
       </p>
 
-      {valid && entries.length > 0 && (
+      {valid && preview && entries.length > 0 && (
         <RangePage
           key={edition}
-          number={range.from}
+          number={preview}
           edition={edition}
           reading={reading}
           questions={entries}
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="m-0 font-semibold">Page {from}</p>
+            <p className="m-0 font-semibold">Page {preview}</p>
 
-            <Button onClick={() => onStart(range, entries)}>Start range</Button>
+            <Button onClick={() => onStart(range, entries)}>
+              {savedReview ? 'Start review' : 'Start range'}
+            </Button>
           </div>
         </RangePage>
       )}
@@ -184,6 +219,7 @@ export function RangeSetup({
 }
 
 export function RangeCard({
+  reviewPages,
   range,
   current,
   pending,
@@ -194,6 +230,7 @@ export function RangeCard({
   onRate,
 }: {
   readonly retryFlagged: boolean
+  readonly reviewPages: readonly number[] | undefined
   readonly range: PageRange
   readonly current: StudyQuestion
   readonly pending: readonly StudyQuestion[]
@@ -210,6 +247,10 @@ export function RangeCard({
   if (!location) return null
 
   const shown = selected ?? location
+  const totalPages = reviewPages?.length ?? range.to - range.from + 1
+  const pagePosition = reviewPages
+    ? reviewPages.indexOf(location.page) + 1
+    : location.page - range.from + 1
   const retryAction = retryFlagged ? (
     <Button variant="outline" onClick={() => onRate('again')}>
       Keep flagged
@@ -231,10 +272,9 @@ export function RangeCard({
           Page {location.page} · Question {position} of {total}
         </span>
 
-        {range.to > range.from && (
+        {totalPages > 1 && (
           <span className="text-sm font-normal text-ui-muted">
-            {location.page - range.from + 1} of {range.to - range.from + 1}{' '}
-            pages
+            {pagePosition} of {totalPages} pages
           </span>
         )}
       </h3>

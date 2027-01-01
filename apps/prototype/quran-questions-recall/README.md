@@ -271,13 +271,25 @@ To add missing screenshots, import the new file and select the same turns again.
 2. Tap **Pause** and then **Resume**. The answer starts covered and the flag stays in place. Refreshing the same tab also keeps your progress when browser storage is available.
 3. Finish the group. The summary counts practised and flagged questions separately. Tap **Practise flagged** to repeat just those questions in their original order.
 4. Reveal each answer and choose **Recalled** to clear its flag or **Keep flagged** to practise it again. These extra attempts leave the original review dates alone. When you clear the last flag, the retry button disappears.
-5. Tap **Finish and return to reading** at any point to end the session, discard remaining flags and return to your starting page.
+5. Tap **Finish and return to reading** at any point. Your outstanding flags stay saved on this browser for your account.
 
 ![Flagged beside Pause with the opening word of 2:58 still covered](screenshots/flagged-question.png)
 
 ![Session summary showing three practised questions and two flagged for another pass](screenshots/flagged-summary.png)
 
 ![A flagged retry on page 11 with Recalled and Keep flagged](screenshots/flagged-retry.png)
+
+## Return to saved flags
+
+1. Sign in on the same browser and reopen the reader. It returns to your last page unless you follow a link to a specific page. If browser storage is unavailable, changes may only last for this visit.
+2. Open **Page menu → Saved flags**. Choose **Read without rating** to return to the reader, or review **Entire Mushaf** in your current edition.
+3. For a shorter review, choose **Page range**. Enter both end pages, for example 9 and 11. The preview counts each question once, at its first location in the range. Only pages with questions count.
+4. Tap **Start review** and **Reveal answer**. **Recalled** clears the flag immediately. **Keep flagged** leaves it for another visit. Review skips pages with no flags and leaves review dates unchanged.
+5. Finish early to return to reading, or complete the range to see how many flags remain inside and outside it.
+
+![Entire Mushaf with four saved flags and the first opening covered](screenshots/saved-flags.png)
+![Pages 9–11 with two questions on two pages](screenshots/saved-flags-range.png)
+![The second question opens on page 11, skipping page 10](screenshots/saved-flags-review.png)
 
 ## Compare passages
 
