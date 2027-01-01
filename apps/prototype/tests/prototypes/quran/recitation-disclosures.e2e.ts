@@ -24,6 +24,58 @@ test.beforeEach(async ({ page, baseURL }) => {
   await page.getByRole('button', { name: 'Sign in with Google' }).click()
 })
 
+test('the Arabic aayah stays in place while scrolling to the end of an expanded tafsir', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 393, height: 695 })
+  await page.route('**/auth/v1/user', (route) =>
+    route.fulfill({
+      json: {
+        id: 'cde32903-8a24-4ade-9c2c-9c31cdee3a91',
+        user_metadata: { reading_word_sources: { tafsir: '14' } },
+      },
+    }),
+  )
+
+  await page.route('**/quran-com-content-explorer/study?*', (route) =>
+    route.fulfill({
+      json: {
+        ayah: '2:2',
+        view: '14',
+        path: 'study',
+        environment: 'production',
+        items: [
+          {
+            id: '14',
+            title: 'ابن كثير',
+            lang: 'ar',
+            text: 'نص عربي تجريبي '.repeat(150),
+          },
+        ],
+      },
+    }),
+  )
+
+  const preview = page.getByRole('button', { name: /Preview page 2,/ })
+  await expect(preview).toBeVisible()
+  await page.reload()
+  await preview.click()
+  await page.getByRole('button', { name: 'Aayah 2:2' }).press('Enter')
+  const popup = page.getByRole('dialog', { name: 'Aayah 2:2' })
+  const aayah = popup.getByText(/^ذَٰلِكَ/)
+  const end = popup.getByRole('button', { name: /Show less/ })
+
+  await popup.getByRole('button', { name: /Read more/ }).click()
+  await expect(aayah).toBeInViewport({ ratio: 1 })
+  const before = await aayah.boundingBox()
+
+  await end.scrollIntoViewIfNeeded()
+
+  await expect(end).toBeInViewport({ ratio: 1 })
+  await expect(aayah).toBeInViewport({ ratio: 1 })
+  expect(await aayah.boundingBox()).toEqual(before)
+})
+
 test('All pages keeps the title, menu and navigation icons aligned with their labels', async ({
   page,
 }) => {

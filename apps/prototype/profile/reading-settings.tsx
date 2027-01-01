@@ -326,7 +326,8 @@ export function ReadingSettings(account: ReadingAccount) {
         {editor === 'sources' ? (
           <>
             <p className="mt-1 mb-3">
-              For Mushaf Reader and Quran Word Sources.
+              Mushaf Reader and Quran Word Sources use both defaults. Hifz
+              Revision Planner shows English translations and Arabic tafsir.
             </p>
 
             <fieldset
