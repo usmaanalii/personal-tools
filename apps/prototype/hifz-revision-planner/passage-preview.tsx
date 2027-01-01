@@ -529,7 +529,7 @@ function PreviewPages({
               )}
             </DialogTitle>
 
-            {dayLabel && !read && (
+            {compact && dayLabel && !read && (
               <small className="block text-book-muted">{dayLabel}</small>
             )}
           </div>
