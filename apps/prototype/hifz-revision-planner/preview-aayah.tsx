@@ -15,10 +15,12 @@ import {
 
 export function PreviewAayah({
   marker,
+  text,
   sources,
   onClose,
 }: {
   readonly marker: MushafAyahActivation
+  readonly text: string
   readonly sources: StudyDefaults | undefined
   readonly onClose: () => void
 }) {
@@ -63,6 +65,15 @@ export function PreviewAayah({
         </header>
 
         <div className="min-h-0 divide-y divide-book-rule overflow-y-auto overscroll-contain px-5 wrap-anywhere [&_h2]:font-book-slab [&_h2]:text-book-mark">
+          <p
+            className="m-0 py-4 text-2xl leading-loose"
+            lang="ar"
+            dir="rtl"
+            translate="no"
+          >
+            {text}
+          </p>
+
           {!translation && !tafsir && (
             <p className="leading-relaxed">
               Choose an English translation or Arabic tafsir in{' '}

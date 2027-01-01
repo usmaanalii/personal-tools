@@ -105,7 +105,7 @@ export function PassagePreview({
 
       <DialogContent
         overlayClassName="bg-book-ink/70!"
-        className="book-panel flex h-fit flex-col"
+        className="book-panel @container flex h-fit max-h-[calc(100dvh-0.75rem)]! w-[min(calc(100%-0.75rem),44rem)]! flex-col"
       >
         <PreviewPages range={range} marks={marks}>
           {children}
@@ -205,7 +205,7 @@ function PreviewPages({ range, marks = [], children }: PreviewProps) {
 
   return (
     <>
-      <div className="flex items-center gap-1 bg-book-paper p-2 text-book-ink">
+      <div className="flex items-center gap-1 bg-book-paper px-3 py-1 text-book-ink">
         <DialogTitle className="m-0 min-w-0 flex-1 wrap-anywhere font-book-slab text-lg">
           {getAssignedPassage(range)}
         </DialogTitle>
@@ -251,7 +251,7 @@ function PreviewPages({ range, marks = [], children }: PreviewProps) {
           className={
             adaptive
               ? 'book-preview min-h-0 overflow-x-hidden overflow-y-auto'
-              : 'book-preview flex h-[90dvh] min-h-0 items-center justify-center [container-type:size] [--mushaf-available-height:100cqh] [&>.mushaf-sheet]:max-w-(--mushaf-width-limit)'
+              : 'book-preview flex h-[min(183cqi,100dvh)] min-h-0 items-center justify-center [container-type:size] [--mushaf-available-height:100cqh] [&>.mushaf-sheet]:max-w-(--mushaf-width-limit) [&>[data-layout=ordinary]>section]:pt-[3.5cqi] [&>[data-layout=ordinary]>.mushaf-page-number]:bottom-[4cqi]'
           }
         >
           <MushafPage
@@ -300,6 +300,10 @@ function PreviewPages({ range, marks = [], children }: PreviewProps) {
       {marker && (
         <PreviewAayah
           marker={marker}
+          text={words
+            .filter(({ ref }) => getAayahReference(ref) === marker.ayah)
+            .map(({ text }) => text)
+            .join(' ')}
           sources={reading.defaults.sources}
           onClose={() => setMarker(undefined)}
         />

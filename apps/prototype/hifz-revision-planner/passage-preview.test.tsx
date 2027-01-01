@@ -114,7 +114,7 @@ it('shows the saved translation and Arabic tafsir for an aayah on the previous p
   expect(preview.getByRole('region', { name: 'Page 1' })).toBeVisible()
 })
 
-it('points to Profile when the only saved source is an English tafsir', async () => {
+it('shows the Arabic aayah and points to Profile when the only saved source is an English tafsir', async () => {
   const { user, preview } = await openTodayPreview({ tafsir: '169' })
 
   await user.click(preview.getByRole('button', { name: 'Aayah 2:2' }))
@@ -123,6 +123,7 @@ it('points to Profile when the only saved source is an English tafsir', async ()
     await screen.findByRole('dialog', { name: 'Aayah 2:2' }),
   )
 
+  expect(details.getByText('ذَٰلِكَ ٱلۡكِتَٰبُ لَا رَيۡبَۛ فِيهِۛ هُدٗى لِّلۡمُتَّقِينَ')).toBeVisible()
   expect(details.getByText('Profile → Translation and tafsir')).toBeVisible()
   expect(details.queryByRole('region', { name: 'Tafsir' })).toBeNull()
 })
