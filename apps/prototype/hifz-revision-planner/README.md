@@ -248,6 +248,15 @@ The [research migration](../../../supabase/migrations/20270101110425_prototype_h
 
 Before scheduling, use **Refresh tools** in the private plugin settings. Confirm the agent shows **Pending words** and **Submit word**. Test both in Preview. A connected plugin can still have no available actions, and a submission can pause for approval.
 
+**To run research without approval prompts**, first check that only the owner can use the agent. With the owner’s approval, choose **Action safety → Allow low-risk tools** in both apps. Leave only the following actions on.
+
+- **Qaf** — **Search the Qaf library** and **Read a passage**
+- **Hifz** — **Pending words** and **Submit word**
+
+Choose **Update** to publish the settings to your private agent. Check that the update has finished before you add the schedule.
+
+**Before you accept a suggestion into Study**, check that it explains the marked word in the verse. Suppose you marked الأرض in 17:95. “Where would the angels walk?” tests whether you remember the verse. Even if the quotation is accurate, you still need a question like “What does الأرض mean here?” and an answer that explains it.
+
 Ask for plain, single-line Arabic in the question, answer, quotation and work. Omit angle brackets and guillemets (`«`, `»`) in all four fields. The worker adds guillemets around the quotation. If a submission fails, check which words remain pending before trying again.
 
 ### Research selected words with Qaf
