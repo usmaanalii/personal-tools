@@ -74,6 +74,7 @@ it('builds every default entry with the opening status before JavaScript runs', 
     'quran-vocabulary-tracker/surahs/index.html',
     'quran-word-root-coverage/index.html',
     'recitation-library/index.html',
+    'recitation-trial/index.html',
     'sign-in/index.html',
     'tilawa-lab/index.html',
   ])

@@ -44,6 +44,8 @@ This pnpm workspace contains two apps. Prototype serves the reading and study to
 
 The [Recitation Library guide](apps/prototype/recitation-library/README.md) covers importing Voice Memos, finding recordings by Quran words or reciter, saving links and restoring backups. Storybook uses a separate demo library.
 
+The experimental [Recitation Trial](apps/prototype/recitation-trial/README.md) checks one M4A offline and keeps corrections in memory.
+
 From the repository root, use Node 24 for Prototype and Pages. For Next.js, use the version in [`.nvmrc`](.nvmrc). Corepack selects the pnpm version in [package.json](package.json).
 
 ```sh

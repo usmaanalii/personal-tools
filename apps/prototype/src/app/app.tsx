@@ -63,6 +63,11 @@ const QuranComContentExplorer = lazy(
 const QulResourceBrowser = lazy(
   () => import('../../qul-resource-browser/explorer'),
 )
+const RecitationTrial = lazy(() =>
+  import('../../recitation-trial/trial').then(({ Trial }) => ({
+    default: Trial,
+  })),
+)
 const TilawaLab = lazy(() => import('../../tilawa-lab/lab'))
 const Companion = lazy(() => import('../../hifdh-companion/companion'))
 const QuranWordRootCoverage = lazy(
@@ -362,6 +367,7 @@ function PrototypeRoute({
   }
 
   if (route === 'hifdh-companion') return <Companion />
+  if (route === 'recitation-trial') return <RecitationTrial />
   if (route === 'tilawa-lab') return <TilawaLab />
   if (route === 'quran-word-root-coverage') return <QuranWordRootCoverage />
 
