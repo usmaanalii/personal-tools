@@ -146,20 +146,57 @@ test('saving only this exercise shows a confirmation, keeps its other sets and c
   await expect(page.getByText('Review 0 matches')).toHaveCount(0)
 })
 
+async function openWideMatches(page: Page) {
+  await openArchive(page)
+  await page.getByRole('button', { name: /Upper A.*15 Feb/ }).click()
+  await page
+    .getByRole('combobox', { name: 'Setup' })
+    .selectOption({ label: 'Tower 2 · Wide neutral' })
+  await page.getByText('Review 4 matches').click()
+}
+
+test('import review matches the approved grouped, saved, short and empty screens', async ({
+  page,
+  browserName,
+}) => {
+  test.skip(
+    browserName !== 'chromium' || process.platform !== 'darwin',
+    'The reference uses macOS Chromium system type',
+  )
+  await page.setViewportSize({ width: 390, height: 844 })
+  await chooseSetup(page)
+  await page.getByText('Review 48 matches').click()
+
+  await page.getByText('9 Jan', { exact: true }).click()
+
+  await expect(page).toHaveScreenshot([
+    'import-review',
+    'screens',
+    'grouped.png',
+  ])
+
+  await page.getByRole('button', { name: 'Apply to 47 exercises' }).click()
+  await expect(page.getByText('47 setups saved')).toBeVisible()
+
+  await expect(page).toHaveScreenshot(['import-review', 'screens', 'saved.png'])
+
+  await openWideMatches(page)
+
+  await expect(page).toHaveScreenshot(['import-review', 'screens', 'short.png'])
+
+  await page.getByRole('button', { name: 'Clear all' }).click()
+
+  await expect(page).toHaveScreenshot(['import-review', 'screens', 'empty.png'])
+})
+
 test('four matching imports are listed individually and a stale batch cannot overwrite another tab', async ({
   page,
   context,
 }) => {
   const other = await context.newPage()
-  const wide = 'Tower 2 · Wide neutral'
-  for (const tab of [page, other]) {
-    await openArchive(tab)
-    await tab.getByRole('button', { name: /Upper A.*15 Feb/ }).click()
-    await tab
-      .getByRole('combobox', { name: 'Setup' })
-      .selectOption({ label: wide })
-    await tab.getByText('Review 4 matches').click()
-  }
+
+  await openWideMatches(page)
+  await openWideMatches(other)
 
   await expect(page.getByText('4 of 4 selected')).toBeVisible()
   await expect(page.getByText('15 Feb 2024', { exact: true })).toBeVisible()

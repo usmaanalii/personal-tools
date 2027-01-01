@@ -92,6 +92,8 @@ See [the style guide](docs/style-guide/README.md) for current ownership and [the
 
 ## UX/UI design investigation and prototyping
 
+For Workset screens, follow [the Workset review steps](apps/workset/AGENTS.md) before designing, implementing or reviewing a change.
+
 Start UI design, mockups, reviews, design tickets and implementation with [the Impeccable workflow](docs/design/SKILLS.md#impeccable-workflow). Use it to decide what the user should see and do, including on small refinements. Use UI UX Pro Max for supporting research. Record what informed the decision and what you verified.
 
 For new prototypes and substantial redesigns, follow the [image-led exploration workflow](docs/design/SKILLS.md#image-led-exploration) before implementation. Compare at least three independent visual directions, refine the owner's preference in a second round and preserve the concepts in [Storybook Design History](docs/component-development.md#design-history). Compare the implemented views with the approved references. Keep small fixes and refinements proportional to their scope. Keep exploratory prototypes separate from production changes and request approval before implementing a chosen design. Include the specific skills consulted, source links and revisions, design decisions, acceptance criteria and verification approach in proposed issues.

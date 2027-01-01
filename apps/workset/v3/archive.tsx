@@ -1,5 +1,12 @@
 import { useEffect, useState } from 'react'
-import { focusElement, primary } from './controls.tsx'
+import { focusElement } from './controls.tsx'
+import {
+  chevron,
+  SelectionRow,
+  DisclosureRow,
+  SaveConfirmation,
+  PrimaryAction,
+} from './review-controls.tsx'
 import { getLabel, getAttachment } from './equipment.ts'
 import {
   SetupPicker,
@@ -95,7 +102,6 @@ function total(row: Workout) {
 
 const heading = 'text-4xl font-bold tracking-tight outline-none'
 const action = 'min-h-11 text-left text-action'
-const chevron = 'mr-1 size-2.5 shrink-0 -rotate-45 border-r-2 border-b-2'
 const archiveRow = 'flex w-full min-h-12 items-center gap-3 text-left'
 const rowStyle =
   'flex w-full min-h-14 items-center justify-between gap-2 border-b border-line py-3 text-left'
@@ -173,9 +179,17 @@ function MatchList({
     const description = `${row.title} · ${pullOf(row)?.sets.length} sets`
 
     return (
-      <label
+      <SelectionRow
         key={row.id}
-        className="relative flex min-h-12 cursor-pointer items-center gap-3"
+        name={`${date} · ${description}`}
+        checked={checked.includes(row)}
+        onChange={(selected) =>
+          check(
+            selected
+              ? [...checked, row]
+              : checked.filter((item) => item !== row),
+          )
+        }
       >
         <span
           className={
@@ -186,38 +200,7 @@ function MatchList({
         </span>
 
         <span className="flex-1 text-sm text-muted">{description}</span>
-
-        <input
-          type="checkbox"
-          aria-label={`${date} · ${description}`}
-          className="size-6 shrink-0 cursor-pointer appearance-none rounded-full border border-muted checked:border-action checked:bg-action focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-action forced-colors:appearance-auto"
-          checked={checked.includes(row)}
-          onChange={(event) =>
-            check(
-              event.currentTarget.checked
-                ? [...checked, row]
-                : checked.filter((item) => item !== row),
-            )
-          }
-        />
-
-        {checked.includes(row) && (
-          <svg
-            aria-hidden="true"
-            className="pointer-events-none absolute right-0 size-6 text-white forced-colors:hidden"
-            viewBox="0 0 24 24"
-          >
-            <path
-              d="m6 12 4 4 8-8"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              fill="none"
-            />
-          </svg>
-        )}
-      </label>
+      </SelectionRow>
     )
   }
 
@@ -260,27 +243,14 @@ function MatchList({
         {!grouped
           ? rows.map(option)
           : Array.from(groups, ([label, items], i) => (
-              <details
+              <DisclosureRow
                 key={label}
-                open={i === 0}
-                className="group open:border-b open:border-line last:border-none"
+                label={label}
+                initiallyOpen={i === 0}
+                count={`${items.filter((item) => checked.includes(item)).length} of ${items.length}`}
               >
-                <summary className="flex min-h-11 cursor-pointer list-none items-center gap-3 focus-visible:outline-2 focus-visible:outline-action [&::-webkit-details-marker]:hidden">
-                  <span className="flex-1 text-sm font-semibold">{label}</span>
-
-                  <span className="text-sm text-muted">
-                    {items.filter((item) => checked.includes(item)).length} of{' '}
-                    {items.length}
-                  </span>
-
-                  <span
-                    aria-hidden="true"
-                    className={chevron + ' border-muted group-open:rotate-45'}
-                  />
-                </summary>
-
                 {items.map(option)}
-              </details>
+              </DisclosureRow>
             ))}
       </fieldset>
 
@@ -288,18 +258,14 @@ function MatchList({
         {uncertain} uncertain matches left for review
       </p>
 
-      <button
-        type="button"
-        className={
-          primary + ' disabled:bg-line disabled:text-muted disabled:opacity-100'
-        }
+      <PrimaryAction
         disabled={!checked.length || saving}
         onClick={() => apply(checked)}
       >
         {checked.length === 0
           ? 'Apply setup'
           : `Apply to ${checked.length} ${noun}`}
-      </button>
+      </PrimaryAction>
     </>
   )
 }
@@ -443,22 +409,9 @@ export function Archive({
         {error && <p role="alert">{error}</p>}
 
         {undo.length > 0 && (
-          <div className={archiveRow + ' justify-between'}>
-            <span aria-hidden="true">✓</span>
-
-            <span className="flex-1" role="status">
-              {undo.length} {undo.length === 1 ? 'setup' : 'setups'} saved
-            </span>
-
-            <button
-              type="button"
-              disabled={saving}
-              className={action}
-              onClick={() => commit(undo, [])}
-            >
-              Undo
-            </button>
-          </div>
+          <SaveConfirmation disabled={saving} onUndo={() => commit(undo, [])}>
+            {undo.length} {undo.length === 1 ? 'setup' : 'setups'} saved
+          </SaveConfirmation>
         )}
 
         {next && (
@@ -621,20 +574,13 @@ export function Archive({
           {expanded === ex.id &&
             ex.name === 'Lat Pulldown' &&
             undo.length > 0 && (
-              <div className="flex items-center gap-3 text-muted">
-                <span aria-hidden="true">✓</span>
-
-                <span role="status">Saved</span>
-
-                <button
-                  type="button"
-                  className={action}
-                  disabled={saving}
-                  onClick={() => commit(undo, [])}
-                >
-                  Undo
-                </button>
-              </div>
+              <SaveConfirmation
+                compact
+                disabled={saving}
+                onUndo={() => commit(undo, [])}
+              >
+                Saved
+              </SaveConfirmation>
             )}
         </section>
       ))}
