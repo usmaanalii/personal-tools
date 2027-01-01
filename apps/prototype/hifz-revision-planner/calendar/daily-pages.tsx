@@ -20,7 +20,7 @@ export function DailyPages({
         </bdi>
       </legend>
 
-      <div className="flex flex-wrap gap-x-3">
+      <div className="flex flex-wrap items-start gap-x-3">
         {group?.map(({ record }) => (
           <PagePreview key={pageKey(record)} record={record} />
         ))}

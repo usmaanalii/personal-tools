@@ -21,6 +21,72 @@ async function openSignedInBook(page: Page) {
   await page.getByRole('button', { name: 'Sign in with Google' }).click()
 }
 
+test('aligns weekly page links when only one has a recitation count', async ({
+  page,
+  baseURL,
+}) => {
+  await page.clock.setFixedTime(new Date('2026-12-23T12:00:00'))
+  await mockGoogleSignIn(
+    page,
+    new URL('quran-translation-grammar/', baseURL).href,
+    'weekly-pages',
+  )
+
+  const repeated = buildBookPage({
+    page: 291,
+    first_aayah: [17, 87],
+    last_aayah: [17, 96],
+    start_date: '2026-12-21',
+    completions: [
+      {
+        scheduled_date: '2026-12-22',
+        completed_date: '2026-12-22',
+        mistakes: 1,
+        repeats: [
+          {
+            from_aayah: [17, 90],
+            to_aayah: [17, 95],
+            recited_date: '2026-12-22',
+            recorded_at: '2026-12-22T12:30:00Z',
+          },
+        ],
+      },
+    ],
+  })
+
+  const next = buildBookPage({
+    page: 292,
+    first_aayah: [17, 97],
+    last_aayah: [17, 104],
+    start_date: repeated.start_date,
+  })
+
+  await page.route('**/rest/v1/prototype_hifz_pages?**', (route) =>
+    route.fulfill({
+      headers: { ...bookHeaders, 'Content-Range': '0-1/2' },
+      json: [repeated, next],
+    }),
+  )
+
+  await openSignedInBook(page)
+  await page.getByText('This week', { exact: true }).click()
+
+  const day = page.getByRole('group', { name: 'الإسراء' }).filter({
+    hasText: 'Recited 1 time',
+  })
+
+  await expect(day).toBeVisible()
+
+  const linkCentre = (number: number) =>
+    day.getByText(`Page ${number}`, { exact: true }).evaluate((link) => {
+      const { top, height } = link.getBoundingClientRect()
+
+      return top + height / 2
+    })
+
+  expect(await linkCentre(291)).toBeCloseTo(await linkCentre(292), 0)
+})
+
 test('tomorrow’s full page fills the phone preview with room below the number and shows marks without page shading', async ({
   page,
   baseURL,
