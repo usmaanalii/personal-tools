@@ -1,4 +1,5 @@
-import { Fragment } from 'react'
+import { Fragment, type ReactNode } from 'react'
+import type { MushafPageProps } from '@prototype/src/features/mushaf/mushaf-page'
 import type { WordReference } from '@prototype/src/features/mushaf/mushaf-source'
 import { arabicFontClassName } from '@prototype/src/features/quran/arabic-presentation'
 import {
@@ -12,10 +13,16 @@ const excerptLength = 9
 export function EditorExcerpt({
   reference,
   words,
+  concealedWords,
   selected,
+  label = reference,
+  children,
 }: {
   readonly reference: string
+  readonly label?: string
+  readonly children?: ReactNode
   readonly words: ExcerptWords
+  readonly concealedWords?: MushafPageProps['concealedWords']
   readonly selected: WordReference | null
 }) {
   const aayah = words.filter(({ ref }) => getAayahReference(ref) === reference)
@@ -30,8 +37,10 @@ export function EditorExcerpt({
   const end = start + excerptLength
 
   return (
-    <section aria-label={reference} className="text-right">
-      <bdi className="font-semibold text-ui-primary">{reference}</bdi>
+    <section aria-label={label}>
+      <div className="text-right font-semibold text-ui-primary">
+        <bdi>{label}</bdi>
+      </div>
 
       <p
         dir="rtl"
@@ -40,22 +49,38 @@ export function EditorExcerpt({
       >
         {start > 0 && '… '}
 
-        {aayah.slice(start, end).map(({ ref, text }, index) => (
-          <Fragment key={ref}>
-            {index > 0 && ' '}
+        {aayah.slice(start, end).map(({ ref, text }, index) => {
+          const content = concealedWords?.includes(ref) ? (
+            <>
+              <span className="sr-only" lang="en" dir="ltr">
+                Missing word
+              </span>
 
-            {selected && ref !== selected ? (
-              text
-            ) : (
-              <mark className="bg-orange-200/60 text-ui-foreground underline decoration-orange-400 decoration-2 underline-offset-8">
-                {text}
-              </mark>
-            )}
-          </Fragment>
-        ))}
+              <span aria-hidden="true">…</span>
+            </>
+          ) : (
+            text
+          )
+
+          return (
+            <Fragment key={ref}>
+              {index > 0 && ' '}
+
+              {selected && ref !== selected ? (
+                content
+              ) : (
+                <mark className="bg-orange-200/60 text-ui-foreground underline decoration-orange-400 decoration-2 underline-offset-8">
+                  {content}
+                </mark>
+              )}
+            </Fragment>
+          )
+        })}
 
         {end < aayah.length && ' …'}
       </p>
+
+      {children}
     </section>
   )
 }

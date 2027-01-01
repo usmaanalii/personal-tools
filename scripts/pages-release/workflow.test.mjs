@@ -261,13 +261,13 @@ function runBackend(
       encoding: 'utf8',
     },
   )
-  return { result, deployed, summary }
+  return { result, deployed, summary, sha }
 }
 
 test('deploys a new target and reports verification for each selected version', (t) => {
   const learning = 'daily-digest'
   const second = 'archive-export'
-  const { result, deployed, summary } = runBackend(t, {
+  const { result, deployed, summary, sha } = runBackend(t, {
     absent: [learning],
     functions: [
       { slug: learning, verifyJwt: false },
@@ -278,8 +278,13 @@ test('deploys a new target and reports verification for each selected version', 
   assert.equal(result.status, 0, result.stderr)
   assert.equal(readFileSync(deployed, 'utf8'), `${learning}\n${second}\n`)
   const report = readFileSync(summary, 'utf8')
-  assert.match(report, new RegExp(`${learning} version 17.*verified`))
-  assert.match(report, new RegExp(`${second} version 17.*verified`))
+  for (const slug of [learning, second]) {
+    assert.ok(
+      report.includes(
+        `${slug} version 17: verified deployment ${sha} in run 42`,
+      ),
+    )
+  }
 })
 
 test('fails verification when the retired hosted vocabulary root still responds successfully', (t) => {

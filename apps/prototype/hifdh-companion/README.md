@@ -76,31 +76,31 @@ If tracking loses your place, use **Show aayah** to check the text or **Next rep
 
 ## Review assisted words
 
-1. Tap a margin to show the controls, then **Finish** to stop the microphone. After a full surah, tap **Review marked words** on the summary. A partial read opens the Mushaf directly. Orange double underlines show counted mistakes. Amber marks in review are excluded from the totals.
+1. Tap a margin to show the controls, then **Finish** to stop the microphone. After a full surah, tap **Review marked words** on the summary. A partial read opens the Mushaf directly. Orange double underlines show counted mistakes. Amber marks in review are excluded from the totals. In review, tap an aayah number to hide the page controls. Tap a margin to show them again.
 2. If several pages have marks, swipe right for the next marked page or left for the previous one. You can also use the arrows. Pages without marks are skipped.
 3. Tap a highlighted word to practise the whole aayah. Tap **Exclude mistake** to keep the word available for practice without counting it. Tap **Restore mistake** to count it again. Your choice is saved even when you exclude every word. Allow microphone access if prompted. Complete all three repetitions or tap **Back to review** to leave early. The microphone stops and you return to the same page with the marks intact.
 4. Tap **Recite again** to start the same passage with the aayaat hidden, or **Done** to choose another passage. Both leave your saved history intact.
 
 The review header shows the page number. On narrow screens with multiple marked pages, the arrows take the place of the hint summary. Tap **×** to see the entire page, including any words beneath the bars. Tap a margin to bring back **Recite again** and **Done**.
 
-<img src="screenshots/review.png" width="250" alt="Page 604 with the first words of Al-Ikhlas 1 and 2 highlighted for practice">
-<img src="screenshots/review-practice.png" width="250" alt="Voice tracking while practising an aayah from review">
+<img src="screenshots/review.png" width="250" alt="Page 436 with three words in Fatir 12 highlighted and the reading controls hidden">
+<img src="screenshots/review-practice.png" width="250" alt="Practice sheet for Fatir 12 with the marked words highlighted">
 
-## Compare full reads
+## Compare full and partial reads
 
 1. Recite from aayah 1 through the final word and tap **Finish**. Companion must track speech in every aayah and reach the spoken final word. Revealing a whole passage with hints cannot complete a surah. Page 604 can produce three separate full reads.
 2. Open **Summary** from the Mushaf. Check the session’s start, end and paused time. Select a surah when the session covers several. Its active time excludes pauses and aayah practice. On a multi-surah page the timer splits at the end of each surah.
-3. Compare mistakes and active time with your previous full read in the same edition. Partial reads stay in history without changing the comparison. Tap a page number to review that page. Each retained mark counts once. On older sessions, previously unconfirmed marks now count too. Exclude any you do not want in the totals.
+3. Companion finds the latest earlier read in the same edition that covers your entire passage. For example, a read of aayaat 10–15 can be compared with 8–20 or the full surah. Only mistakes in 10–15 count, even on shared pages. Both active times are shown. When the ranges differ, each time has its own range beneath it and the change column shows a dash. Older sessions record the final aayah only. New sessions also record where you stopped mid-aayah. Tap a page number to review that page. Each retained mark counts once. On older sessions, previously unconfirmed marks now count too. Exclude any you do not want in the totals.
 4. From setup, tap **History & flags** to revisit a session in the current edition or correct a mark.
 
-<img src="screenshots/partial-counts.png" width="250" alt="Sample partial read with 14 mistakes across five pages and two pages above the threshold of three">
+<img src="screenshots/partial-counts.png" width="250" alt="Partial read of Al-Ahzab 36–73 compared with the same passage in a full read, with both active times labelled by range">
 <img src="screenshots/comparison.png" width="250" alt="Full Al-Ikhlas comparison with the last read, active time, counted mistakes and the page flag">
 
 ## Delete or restore a recitation
 
 1. In **History & flags**, open a recitation. You can also use **Summary** immediately after reciting.
 2. Tap **Delete** beside the surah name. Check the date, time, active duration and mistake count. If your session covered multiple surahs, deleting it affects the entire session. Choose **Cancel** to leave it unchanged.
-3. Confirm **Delete** to remove it from the record. Comparisons use the previous remaining full read. Repeated flags use the four most recent remaining full reads. Your flag settings stay the same.
+3. Confirm **Delete** to remove it from the record. Comparisons use the latest remaining earlier read that covers the passage. Repeated flags use the four most recent remaining full reads. Your flag settings stay the same.
 4. Tap **Undo** in history to put it back immediately. Later, open **History & flags → Deleted** in the same edition and tap **Restore**. Its original date, timing, hints and mistakes return with it.
 
 <img src="screenshots/delete-confirm.png" width="250" alt="Confirmation showing which recitation will leave the record">

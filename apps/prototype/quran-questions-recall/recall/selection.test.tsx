@@ -7,6 +7,7 @@ import {
 import { buildQuestion, openRecall } from '../test-utils/study-recall-testing'
 import {
   questions,
+  openQuestionTools,
   renderQuranQuestionsRecallPage,
 } from '../test-utils/quran-questions-recall-testing'
 import { http, HttpResponse } from 'msw'
@@ -207,6 +208,8 @@ it('starts recall with the answer selected from its saved question', async () =>
   const detail = renderQuranQuestionsRecallPage(
     `${import.meta.env.BASE_URL}quran-questions-recall/?question=${selected.id}`,
   )
+
+  await openQuestionTools(detail.user)
   const link = await screen.findByRole('link', { name: 'Practise this answer' })
   const target = link.getAttribute('href') ?? ''
   detail.unmount()

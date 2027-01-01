@@ -2,6 +2,57 @@ import { expect, test } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 import { mockQuranContent } from './content-fixture'
 
+test('shows Opening before leaving home and restores Prototypes on Back', async ({
+  page,
+}) => {
+  await mockQuranContent(page)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('./')
+  const sources = page.getByRole('link', { name: /Quran Word Sources/ })
+
+  // Locators wait for navigation to finish. Capture the last visible frame.
+  await page.evaluate(() => {
+    window.addEventListener(
+      'pagehide',
+      () =>
+        // biome-ignore lint/performance/useDomNodeTextContent: textContent includes the hidden catalogue.
+        sessionStorage.setItem('outgoing-text', document.body.innerText.trim()),
+      { once: true },
+    )
+  })
+
+  await sources.press('Enter')
+
+  await expect(page.getByRole('textbox', { name: 'Arabic word' })).toBeVisible()
+  expect(
+    await page.evaluate(() => sessionStorage.getItem('outgoing-text')),
+  ).toBe('Opening…')
+  await expect(page.getByText('Opening…')).toBeHidden()
+
+  await page.goBack()
+
+  await expect(sources).toBeVisible()
+})
+
+test('restores the catalogue when the browser receives no replacement document', async ({
+  page,
+}) => {
+  await page.clock.install()
+  await page.route('**/quran-translation-grammar/', (route) =>
+    route.fulfill({ status: 204 }),
+  )
+
+  await page.goto('./')
+  const sources = page.getByRole('link', { name: /Quran Word Sources/ })
+  const response = page.waitForResponse('**/quran-translation-grammar/')
+
+  await sources.press('Enter')
+  await response
+  await page.clock.fastForward(15_000)
+
+  await expect(sources).toBeVisible()
+})
+
 test('opens Quran Word Sources by keyboard and keeps search accessible after reload', async ({
   page,
 }) => {

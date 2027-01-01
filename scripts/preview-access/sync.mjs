@@ -2,12 +2,15 @@ import { hash } from 'node:crypto'
 import { appendFileSync } from 'node:fs'
 import { githubRepository } from '../release-shared/github.mjs'
 
-const branchOrigin =
+export const branchOrigin =
   /^https:\/\/personal-tools-preview-git-[a-z0-9-]+-usyyys-projects\.vercel\.app$/
-const project = 'https://vercel.com/usyyys-projects/personal-tools-preview'
+export const project =
+  'https://vercel.com/usyyys-projects/personal-tools-preview'
 
-function getAllowedOrigins({ user, body }, registered) {
-  if (user.id !== 35613825) return []
+export const vercelBotId = 35613825
+
+export function getAllowedOrigins({ user, body }, registered) {
+  if (user.id !== vercelBotId) return []
 
   return body.split('\n').flatMap((line) => {
     const [, name, status, link] = line.split('|')
@@ -27,9 +30,9 @@ function getAllowedOrigins({ user, body }, registered) {
   })
 }
 
-const repository = 'usmaanalii/personal-tools'
+export const repository = 'usmaanalii/personal-tools'
 
-function trustedPull(pull) {
+export function trustedPull(pull) {
   return (
     pull.head.repo?.full_name === repository &&
     pull.user.type === 'User' &&
@@ -37,7 +40,7 @@ function trustedPull(pull) {
   )
 }
 
-async function allPages(github, query, page = 1) {
+export async function allPages(github, query, page = 1) {
   const rows = await github(`${query}per_page=100&page=${page}`)
 
   if (rows.length < 100) return rows
@@ -45,7 +48,7 @@ async function allPages(github, query, page = 1) {
   return rows.concat(await allPages(github, query, page + 1))
 }
 
-function isPullRevision(number, sha) {
+export function isPullRevision(number, sha) {
   return (
     Number.isSafeInteger(number) &&
     number > 0 &&
@@ -146,8 +149,8 @@ function getRegisteredOrigins(redirects, digest) {
   return hash('sha256', origins.join(',')) === digest ? origins : []
 }
 
-export async function syncAccess(github, token, request = fetch) {
-  async function api(path, method = 'GET', body) {
+export function qaApi(token, request) {
+  return async (path, method = 'GET', body) => {
     const response = await request(`${qa}/${path}`, {
       method,
       headers: {
@@ -163,8 +166,15 @@ export async function syncAccess(github, token, request = fetch) {
       throw new Error(`QA ${method} ${path} failed (HTTP ${response.status})`)
     }
 
-    if (method === 'GET') return response.json()
+    if (method === 'GET')
+      return response.json().catch(() => {
+        throw new Error(`Unreadable QA ${path}`)
+      })
   }
+}
+
+export async function syncAccess(github, token, request = fetch) {
+  const api = qaApi(token, request)
 
   const [auth, secrets] = await Promise.all([
     api('config/auth'),

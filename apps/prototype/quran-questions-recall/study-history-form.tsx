@@ -505,7 +505,6 @@ export function StudyHistoryForm({
           </Button>
 
           <StudyQuestionList
-            library
             headingRef={focusHeading}
             failed={false}
             onOpen={onOpen}

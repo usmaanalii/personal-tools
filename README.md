@@ -13,7 +13,7 @@
 - <img src="apps/prototype/src/app/logos/listening.svg" width="22" height="22" alt="" align="absmiddle"> [Recitation Library](https://usmaanalii.github.io/personal-tools/recitation-library/) — Save links on this device, find them by aayah and play sample recordings.
 - <img src="apps/prototype/src/app/logos/library.svg" width="22" height="22" alt="" align="absmiddle"> [Quran Questions & Recall](https://usmaanalii.github.io/personal-tools/quran-questions-recall/) — Save questions beside a passage and practise recall.
 
-Choose your edition once in [Profile](https://usmaanalii.github.io/personal-tools/profile/) under **Reading**.
+Choose your edition, layout, translation and tafsir in [Profile](https://usmaanalii.github.io/personal-tools/profile/). [Reading preferences guide](apps/prototype/profile/README.md)
 
 ### Technology investigations
 
@@ -43,6 +43,8 @@ The [DigitalKhatt guide](apps/prototype/digitalkhatt/README.md) shows how to try
 This pnpm workspace contains two apps. Prototype serves the reading and study tools on GitHub Pages. The Next.js lab calls the same chapter service from a Vercel server.
 
 The [Recitation Library guide](apps/prototype/recitation-library/README.md) covers importing Voice Memos, finding recordings by Quran words or reciter, saving links and restoring backups. Storybook uses a separate demo library.
+
+The experimental [Recitation Trial](apps/prototype/recitation-trial/README.md) checks one M4A offline and keeps corrections in memory.
 
 From the repository root, use Node 24 for Prototype and Pages. For Next.js, use the version in [`.nvmrc`](.nvmrc). Corepack selects the pnpm version in [package.json](package.json).
 

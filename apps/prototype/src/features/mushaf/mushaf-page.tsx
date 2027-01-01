@@ -16,6 +16,7 @@ import { surahNames } from './surah-names'
 import { SurahHeading } from './surah-heading'
 import {
   type ReactNode,
+  type RefCallback,
   type CSSProperties,
   lazy,
   Suspense,
@@ -26,7 +27,11 @@ import {
   useState,
 } from 'react'
 import { createQulSource } from './mushaf-pages'
-import { acquirePage, type FittedPage } from './mushaf-resources'
+import {
+  acquirePage,
+  type FittedPage,
+  preloadAdjacentPages,
+} from './mushaf-resources'
 import type { MushafLine, MushafSource, WordReference } from './mushaf-source'
 import {
   getPageLayout,
@@ -60,6 +65,8 @@ export type MushafPageProps = {
     | ((ref: WordReference, text: string) => ReactNode)
     | undefined
   readonly reading?: ReadingControls | undefined
+  /** Enable the built-in aayah dialog when no activation handler is supplied. */
+  readonly showAyahDetails?: boolean
   readonly onAyahTap?: ((marker: MushafAyahActivation) => void) | undefined
   readonly onAyahActivate?:
     | ((selection: MushafAyahActivation) => void)
@@ -136,6 +143,7 @@ export function MushafPage({
   knownWords,
   practiceWords,
   showKnownHighlights,
+  showAyahDetails = true,
   onAyahTap,
   onAyahActivate,
   onWordActivate,
@@ -155,6 +163,23 @@ export function MushafPage({
   const adaptive = reading?.layout === 'adaptive'
   const pinch = usePinchZoom(reading?.zoom ?? 100, reading?.setZoom)
   const swipeHandlers = usePageSwipe(number, selected.pageCount, onPageSwipe)
+  const observePage = useCallback(
+    (element: HTMLElement | null) => {
+      if (!element || typeof IntersectionObserver === 'undefined') return
+
+      const observer = new IntersectionObserver((entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return
+
+        observer.disconnect()
+        preloadAdjacentPages(number, selected)
+      })
+
+      observer.observe(element)
+
+      return () => observer.disconnect()
+    },
+    [number, selected],
+  )
 
   return (
     <div
@@ -183,6 +208,7 @@ export function MushafPage({
       {descriptions}
 
       <PageContent
+        ref={onPageSwipe ? observePage : undefined}
         renderHighlightedWord={renderHighlightedWord}
         renderAdaptiveWord={renderAdaptiveWord}
         reading={reading}
@@ -200,6 +226,7 @@ export function MushafPage({
         getWordProps={getWordProps}
         showKnownHighlights={showKnownHighlights}
         arrowKeyNavigation={arrowKeyNavigation}
+        showAyahDetails={showAyahDetails}
         onAyahTap={onAyahTap}
         onAyahActivate={onAyahActivate}
         onWordActivate={onWordActivate}
@@ -233,6 +260,7 @@ const AdaptiveText = lazy(() =>
 )
 
 function PageContent({
+  ref,
   renderHighlightedWord,
   renderAdaptiveWord,
   reading,
@@ -249,6 +277,7 @@ function PageContent({
   getWordProps,
   showKnownHighlights,
   arrowKeyNavigation,
+  showAyahDetails,
   onAyahTap,
   onAyahActivate,
   onWordActivate,
@@ -266,6 +295,7 @@ function PageContent({
   | 'knownWords'
   | 'showKnownHighlights'
   | 'arrowKeyNavigation'
+  | 'showAyahDetails'
   | 'onAyahTap'
   | 'onAyahActivate'
   | 'onWordActivate'
@@ -275,12 +305,16 @@ function PageContent({
   | 'recoveryActions'
 > & {
   readonly source: MushafSource
+  readonly ref?: RefCallback<HTMLElement> | undefined
   readonly getWordProps: ReturnType<typeof useWordDescriptions>['getWordProps']
 }) {
   const [state, setState] = useState<State>({ status: 'loading' })
   const [attempt, setAttempt] = useState(0)
   const [focusedWord, setFocusedWord] = useState<WordReference>()
-  const [selection, setSelection] = useState<MushafAyahActivation>()
+  const [details, setSelection] = useState<MushafAyahActivation>()
+  const selection = showAyahDetails && !onAyahActivate ? details : undefined
+  const activateAyah =
+    onAyahActivate ?? (showAyahDetails ? setSelection : undefined)
 
   useEffect(() => {
     let current = true
@@ -373,6 +407,7 @@ function PageContent({
 
       {state.status === 'ready' && (
         <section
+          ref={ref}
           className={
             adaptive
               ? 'relative pointer-events-none px-2 pb-8 has-[button[aria-pressed=true]]:pb-28'
@@ -448,7 +483,7 @@ function PageContent({
                       glyph=""
                       selected={ayah === (selection?.ayah ?? highlightedAyah)}
                       onAyahTap={onAyahTap}
-                      activate={onAyahActivate ?? setSelection}
+                      activate={activateAyah}
                     />
                   )
                 }}
@@ -484,7 +519,7 @@ function PageContent({
                   tabStop={arrowKeyNavigation ? tabStop : undefined}
                   onWordFocus={arrowKeyNavigation ? setFocusedWord : undefined}
                   onAyahTap={onAyahTap}
-                  onAyahActivate={onAyahActivate ?? setSelection}
+                  onAyahActivate={activateAyah}
                   onWordActivate={onWordActivate}
                   onWordElement={onWordElement}
                 />
@@ -557,7 +592,7 @@ function AayahMarker({
   readonly style?: CSSProperties
   readonly selected: boolean
   readonly onAyahTap: MushafPageProps['onAyahTap']
-  readonly activate: NonNullable<MushafPageProps['onAyahActivate']>
+  readonly activate: MushafPageProps['onAyahActivate']
 }) {
   const press = useRef<{ x: number; y: number } | null>(null)
   const timer = useRef<number | undefined>(undefined)
@@ -581,6 +616,9 @@ function AayahMarker({
       className={`${style ? 'absolute box-border bg-clip-content hover:bg-ui-primary/10! aria-pressed:bg-ui-primary/20!' : wordClassName} pointer-events-auto cursor-pointer select-none [-webkit-touch-callout:none] rounded-full border-0 bg-transparent p-0 text-inherit hover:bg-ui-border aria-pressed:bg-ui-primary aria-pressed:text-ui-on-primary focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ui-focus`}
       onPointerDown={(event) => {
         cancelHold()
+        press.current = null
+        if (!activate) return
+
         press.current =
           event.pointerType === 'touch' || (onAyahTap && event.button === 0)
             ? { x: event.clientX, y: event.clientY }
@@ -628,9 +666,11 @@ function AayahMarker({
         const keyboard = event.detail === 0
 
         if (press.current && !keyboard) return
-        const select = keyboard ? activate : (onAyahTap ?? activate)
+        const select = keyboard
+          ? (activate ?? onAyahTap)
+          : (onAyahTap ?? activate)
 
-        select({ ayah, text, trigger: event.currentTarget, keyboard })
+        select?.({ ayah, text, trigger: event.currentTarget, keyboard })
       }}
     >
       {glyph}
@@ -671,7 +711,7 @@ function MushafLineContent({
   readonly tabStop: WordReference | undefined
   readonly onWordFocus: ((ref: WordReference) => void) | undefined
   readonly onAyahTap: MushafPageProps['onAyahTap']
-  readonly onAyahActivate: NonNullable<MushafPageProps['onAyahActivate']>
+  readonly onAyahActivate: MushafPageProps['onAyahActivate']
   readonly onWordActivate: MushafPageProps['onWordActivate']
   readonly onWordElement: MushafPageProps['onWordElement']
 }) {

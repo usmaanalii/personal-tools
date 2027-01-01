@@ -196,6 +196,7 @@ describe('Quran content proxy', () => {
     )
 
     expect(response.status).toBe(403)
+    expect(response.headers.has('X-Request-Id')).toBe(false)
     expect(response.headers.get('Access-Control-Allow-Origin')).toBeNull()
     expect(await response.json()).toMatchObject({ code: 'ORIGIN_NOT_ALLOWED' })
   })
@@ -206,6 +207,10 @@ describe('Quran content proxy', () => {
     )
 
     expect(response.status).toBe(204)
+    expect(response.headers.has('X-Request-Id')).toBe(false)
+    expect(response.headers.get('Access-Control-Allow-Headers')).toBe(
+      'apikey, content-type',
+    )
     expect(response.headers.get('Access-Control-Allow-Origin')).toBe(origin)
     expect(response.headers.get('Access-Control-Allow-Methods')).toBe(
       'GET, OPTIONS',
@@ -304,8 +309,9 @@ describe('Quran API recovery and request contracts', () => {
     expect(limited.status).toBe(429)
     expect(limited.headers.get('Retry-After')).toBe('60')
     expect(limited.headers.get('Access-Control-Expose-Headers')).toBe(
-      'Retry-After',
+      'Retry-After, X-Request-Id',
     )
+    expect(limited.headers.has('X-Request-Id')).toBe(true)
     assertDocumentedResponse(request, limited, await limited.json())
 
     vi.setSystemTime(59_999)
@@ -457,10 +463,12 @@ it('rejects a nonnumeric retry delay when checking a documented chapter response
     code: 'RATE_LIMITED',
     detail: 'Try again later.',
   }
+
   const response = Response.json(body, {
     status: 429,
     headers: {
       'content-type': 'application/problem+json',
+      'x-request-id': crypto.randomUUID(),
       'retry-after': 'eventually',
     },
   })

@@ -5,10 +5,12 @@ import {
   getAayahReference,
   getRangePages,
   getReferencedWords,
+  type PassageSource,
 } from '../src/features/study/study-mushaf-location'
 import { parseStudyPassage } from '../src/features/study/study-passages'
 import { normalizePassageText } from '../src/features/study/study-search-text'
 import { describeSpan, normalizeExcerpt } from './verify-comparison'
+import { CaptureInputError, type ImportAttempt } from './import-attempt'
 
 export const openingWordLimit = 3
 
@@ -18,9 +20,10 @@ function unresolved(): never {
 
 async function loadSequence(
   { steps }: Sequence['data'],
-  source: ReturnType<typeof createEditionSource>,
+  source: PassageSource,
   signal: AbortSignal,
   currentPage: MushafPageAssets | undefined,
+  attempt?: ImportAttempt,
 ) {
   const { passageIndex } = await import('./study-passage-index').catch(
     unresolved,
@@ -31,12 +34,12 @@ async function loadSequence(
 
   steps.forEach(({ from, to }, index) => {
     if (index > 0 && steps[index - 1]?.to !== from)
-      throw new Error(
+      throw new CaptureInputError(
         `data.steps.${index}.from · Start at the previous destination.`,
       )
 
     if (first < 0 || passageIndex[first + index + 1]?.reference !== to)
-      throw new Error(
+      throw new CaptureInputError(
         `data.steps.${index}.to · Choose the immediately following aayah.`,
       )
   })
@@ -46,12 +49,13 @@ async function loadSequence(
 
   if (!start || !end) unresolved()
 
-  const pages = await getRangePages(
+  const range = getRangePages(
     source,
     [start.surah, start.start],
     [end.surah, end.start],
     signal,
-  ).catch(unresolved)
+  )
+  const pages = await (attempt?.resolveRange(range) ?? range).catch(unresolved)
   const printed = await Promise.all(
     pages.map(async (page) => {
       const words =
@@ -79,8 +83,14 @@ async function loadSequence(
     if (
       !words?.length ||
       words.some((word, i) => word.ref !== `${ref}:${i + 1}`)
-    )
+    ) {
+      attempt?.fail(
+        'references',
+        new Error('Incomplete aayah.'),
+        words?.length ? 'discontinuous-references' : 'missing-group',
+      )
       unresolved()
+    }
 
     if (
       normalizePassageText(words.map((word) => word.text).join(' ')) !==
@@ -97,12 +107,14 @@ export async function verifySequence(
   edition: Parameters<typeof createEditionSource>[0],
   signal: AbortSignal,
   currentPage?: MushafPageAssets,
+  attempt?: ImportAttempt,
 ) {
   const getWords = await loadSequence(
     data,
-    createEditionSource(edition),
+    attempt?.source ?? createEditionSource(edition),
     signal,
     currentPage,
+    attempt,
   )
 
   function getPassage({ start, page }: ReturnType<typeof describeSpan>) {
@@ -125,7 +137,7 @@ export async function verifySequence(
       normalizeExcerpt(cue.text) !==
       normalizeExcerpt(ending).replace(/\s+/gu, ' ')
     )
-      throw new Error(
+      throw new CaptureInputError(
         `data.steps.${index}.ending · Use the final words of ${from}.`,
       )
 
@@ -136,7 +148,7 @@ export async function verifySequence(
       normalizeExcerpt(answer.text) !==
       normalizeExcerpt(opening).replace(/\s+/gu, ' ')
     )
-      throw new Error(
+      throw new CaptureInputError(
         `data.steps.${index}.opening · Use the first ${words.length} words of ${to}.`,
       )
 

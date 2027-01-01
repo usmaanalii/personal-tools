@@ -33,6 +33,7 @@ function watchReports() {
 it.each([
   ['hifz-revision-planner', 'Couldn’t load the planner'],
   ['recitation-library', 'Library unavailable'],
+  ['recitation-trial', 'Couldn’t load the trial'],
   ['quran-questions-recall', 'Couldn’t load Questions & Recall'],
   ['mushaf-reader', 'Couldn’t load the reader'],
   ['quran-vocabulary-tracker', 'Couldn’t load the tracker'],

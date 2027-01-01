@@ -31,6 +31,23 @@ GitHub's [public repository policy](https://docs.github.com/en/actions/reference
 
 For rotation, create a 90-day [scoped token](https://supabase.com/dashboard/account/tokens) for **Personal Tools QA → personal-tools-qa** only. Grant read and write for **Project settings**, **Auth config** and **Edge function secrets**. [Updating Auth](https://supabase.com/docs/reference/api/v1-update-auth-service-config) requires both `auth_config_write` and `project_admin_write`. The latter can also delete this project. Keep the token out of Vercel. Replace `SUPABASE_QA_ACCESS_TOKEN` in the `supabase-qa-previews` GitHub environment restricted to the `main` branch. Verify a manual run before revoking the old token.
 
+### Clean up opted-in previews
+
+The **Clean up opted-in previews** job in [Sync Supabase QA access](preview-access.yml) removes registered QA origins and Vercel branch flags after a same-repository PR closes or merges. Hourly and manual runs on `main` recover missed events. The job never enables a feature. Reader access and readiness run independently.
+
+Vocabulary is the first consumer. Follow its [setup, verification and recovery guide](../../docs/operations/vocabulary-previews.md) before setting `QA_VOCABULARY_CLEANUP=true`. The Reader's empty comma list breaks the Vocabulary function, which requires at least one entry.
+
+The job serialises runs and processes enabled features one at a time. A conflict between feature definitions stops the whole job before any write. If one feature fails its ownership checks or a provider request, the job attempts the remaining features and reports failures by feature ID. Check both providers for each affected feature before retrying.
+
+#### Register another feature
+
+Use this path for a feature with its own comma-separated QA origin secret and a dedicated branch flag in `personal-tools-preview`. Keep the Reader's automatic registration and Auth redirects in the existing sync job.
+
+1. Add a reviewed definition to [cleanupFeatures](../../scripts/preview-access/cleanup-features.mjs). Give it a unique lowercase `id`, Vercel `flag` and Supabase `secret`. Verify that no other job owns either setting. Set `emptyValue` to the exact non-empty string the Edge Function accepts with no real preview enabled. Keep provider targets and setting names in trusted code on `main`.
+2. In [preview-access.yml](preview-access.yml), group the repository switches with `||` inside parentheses in the cleanup job's existing condition. Pass the new `QA_<ID>_CLEANUP` and `QA_<ID>_PERMANENT_ORIGINS` variables explicitly to the cleanup step, using the uppercase ID. Reuse the protected environment, credentials and concurrency group.
+3. Add a test alongside the [isolation cases](../../scripts/preview-access/cleanup-isolation.test.mjs). Check the actual consumer's last-origin behaviour, two features on one PR, a disabled switch and recovery after a refused deletion. Run `node --test scripts/preview-access/*.test.mjs` and [lint the workflow](#repository-lint).
+4. Document the feature's opt-in and permanent origins. Use `qa-<id> #<PR number> <branch origin>` as the exact note on the Preview-only branch flag. Keep the repository switch unset until the inventory, credentials and activation are approved. An environment setting or PR comment alone cannot register a new feature.
+
 ### Check a preview against shared QA
 
 After access sync, find the PR and commit in the **Shared QA** summary. A green job can include waiting or partial previews.
@@ -72,7 +89,7 @@ node scripts/preview-access/vercel.mjs
 3. Obtain explicit approval for that migration in shared QA. Dispatch again with the same inputs and `-f apply=true`. The job repeats the plan and checks the PR head again before writing. Dispatch one change at a time. A newer pending request can replace an older pending request.
 4. Confirm the migration appears in QA history, review every preview in the new summary and repeat affected journeys. If a run stops after it may have written, check history first. Use a separately reviewed forward migration for recovery. Closing the PR removes access but leaves the schema in place.
 
-The job never checks out a PR or deploys its Edge Function code. For function changes, review the targeted bundle, QA-only secrets, allowed origins, data rights and JWT settings separately. Require approval before deploying and verify the active revision and affected endpoints. Keep vocabulary learning disabled until the private catalogue, function and origin checks are ready. Enable the Preview flag only then and rebuild.
+The job never checks out a PR or deploys its Edge Function code. For function changes, review the targeted bundle, QA-only secrets, allowed origins, data rights and JWT settings separately. Require approval before deploying and verify the active revision and affected endpoints. Keep vocabulary learning disabled until the private catalogue, function and origin checks are ready. Then [enable just that branch](../../docs/operations/vocabulary-previews.md#enable-one-preview) and rebuild.
 
 ## Keep required checks visible on every PR
 
@@ -218,6 +235,10 @@ Keep function-owned code and files in its directory. Put cross-function runtime 
 ### Verification and recovery
 
 Each selected function must report an active Supabase version with the configured JWT setting. The version must advance unless the CLI confirms that the hosted bundle already matches. The Quran reader also runs its hosted API and asset checks. When Pages starts using a new Edge Function route or response shape, add a hosted probe to the backend release gate that checks the response fields the frontend needs. Vocabulary learning checks Pages-origin CORS and confirms that its handler rejects an anonymous request. The Pages gate keeps the account-deletion CORS check. For a deletion contract change, complete the signed-in email callback before switching clients. [Account-deletion rollout](https://github.com/usmaanalii/personal-tools/issues/40)
+
+For a [chapter failure](../../supabase/functions/quran-reader/README.md#trace-a-chapter-failure), find `quran-reader version <n>: verified deployment <sha> in run <id>` in the backend job summary for the same project. An unchanged bundle keeps its original deployment. Follow that version back to the run that advanced it and passed verification. If there is no such record, leave the revision unknown. The current Pages SHA and later verification runs can differ from the deployed revision.
+
+Deploy Reader before publishing the client. The backend gate checks the chapter request ID and browser exposure on success and invalid query responses. Older clients ignore the header and newer clients tolerate its absence.
 
 Run `pnpm test:release:pages` locally with Node 24 and Python 3.11 or later. It exercises release selection, the deployment and smoke scripts with fixtures, and the Pages gate.
 

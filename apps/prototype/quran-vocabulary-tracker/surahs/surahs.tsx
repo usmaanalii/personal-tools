@@ -27,6 +27,10 @@ export default function Surahs() {
       <BackToReaderHeader />
 
       <main className="mt-4">
+        {chapters.state.status === 'error' && (
+          <h1 className="sr-only">Chapters</h1>
+        )}
+
         <ChapterIndex {...chapters} />
       </main>
     </div>
@@ -55,7 +59,12 @@ export function ChapterIndex({ state, retry }: ReturnType<typeof useChapters>) {
       )}
 
       {state.status === 'error' && (
-        <ChapterRequestStatus message={state.message} failed onRetry={retry} />
+        <ChapterRequestStatus
+          message={state.message}
+          diagnostic={state.diagnostic}
+          failed
+          onRetry={retry}
+        />
       )}
 
       {state.status === 'ready' && (

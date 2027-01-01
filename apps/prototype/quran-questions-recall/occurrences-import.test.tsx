@@ -1,6 +1,6 @@
 import { screen, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
-import { expect, it } from 'vitest'
+import { expect, it, onTestFinished, vi } from 'vitest'
 import { server } from '../src/test-server'
 import prefix from './test-utils/al-isra-occurrence-variants.json'
 import variants from './test-utils/al-isra-alternatives.json'
@@ -268,11 +268,9 @@ it('offers retry for an incomplete page and reports zero only after checking the
     incomplete,
   )
 
-  expect(
-    await screen.findByText(
-      'Incomplete word references for 17:62 (qul-1405h). Preview again to retry.',
-    ),
-  ).toBeVisible()
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    'Select Preview answer to retry.',
+  )
   expect(screen.queryByText(/0 matches/)).toBeNull()
 
   server.use(
@@ -325,7 +323,7 @@ it.each([
   },
 )
 
-it('identifies a failed second page and verifies both forms on retry before saving and reopening', async () => {
+it('focuses retry and copies a safe second-page report before saving and reopening both forms', async () => {
   server.use(
     http.get(getQulAssetUrl('p289.json'), () => HttpResponse.json(early)),
     http.get(
@@ -333,23 +331,43 @@ it('identifies a failed second page and verifies both forms on retry before savi
       () => new HttpResponse(null, { status: 503 }),
     ),
   )
+
   const page = await preview(variants.data, isra, variants)
-  expect(
-    await screen.findByText(
-      'Could not load page 290 (qul-1405h). Preview again to retry.',
-    ),
-  ).toBeVisible()
+
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    'Couldn’t check the passage. Select Preview answer to retry.',
+  )
+  const retry = screen.getByRole('button', { name: 'Preview answer' })
+  expect(retry).toHaveFocus()
+  expect(screen.getByLabelText('Capture JSON')).toBeValid()
   expect(
     screen.queryByRole('button', { name: 'Save imported answer' }),
   ).toBeNull()
+
+  await page.user.click(
+    screen.getByRole('button', { name: 'Copy diagnostics' }),
+  )
+  const summary = await navigator.clipboard.readText()
+
+  expect(await screen.findByText('Diagnostics copied.')).toBeVisible()
+  expect(summary).toContain('Operation preview-import')
+  expect(summary).toContain('static-words 2 failed')
+  expect(summary).not.toMatch(/Request |17:68|p290|[\u0600-\u06ff]/)
+  expect(screen.getByText(/^Reference/)).toHaveTextContent(
+    `Reference ${summary.match(/^Reference ([a-f0-9]{8})-/m)?.[1]}`,
+  )
+
   server.use(
     http.get(getQulAssetUrl('p290.json'), () => HttpResponse.json(late)),
   )
-  await page.user.click(screen.getByRole('button', { name: 'Preview answer' }))
+
+  await page.user.click(retry)
   await page.user.click(
     await screen.findByRole('button', { name: 'Save imported answer' }),
   )
   await screen.findByRole('link', { name: variants.question })
+  expect(screen.queryByRole('button', { name: 'Copy diagnostics' })).toBeNull()
+
   page.unmount()
   const { user } = renderQuranQuestionsRecallPage(library)
   await user.click(await screen.findByRole('link', { name: variants.question }))
@@ -407,11 +425,58 @@ it('counts equivalent alternatives once and checks complete coverage of both for
   expect(await screen.findByText('4 matches · 17:68–17:86')).toBeVisible()
 })
 
-it('rejects a malformed page before matching', async () => {
-  await preview(entry.data, { ...isra, lines: [] })
+it('keeps an unexpected preview exception out of the alert and offers no save', async () => {
+  const digest = vi
+    .spyOn(crypto.subtle, 'digest')
+    .mockRejectedValueOnce(new Error('private-marker'))
+  onTestFinished(() => digest.mockRestore())
+
+  await preview()
+
+  const alert = await screen.findByRole('alert')
+  expect(alert).not.toHaveTextContent('private-marker')
+  expect(alert).toHaveTextContent(/try again|retry/i)
   expect(
-    await screen.findByText(
-      'Invalid data for page 288 (qul-1405h). Preview again to retry.',
-    ),
+    screen.queryByRole('button', { name: 'Save imported answer' }),
+  ).toBeNull()
+})
+
+it('cancels pending page reads without an alert when the learner closes the import', async () => {
+  const started = Promise.withResolvers<AbortSignal>()
+  const pending = Promise.withResolvers<Response>()
+  onTestFinished(() => pending.resolve(HttpResponse.error()))
+
+  server.use(
+    http.get(getQulAssetUrl('p289.json'), () => HttpResponse.json(early)),
+    http.get(getQulAssetUrl('p290.json'), ({ request }) => {
+      started.resolve(request.signal)
+
+      return pending.promise
+    }),
+  )
+
+  const { user } = await preview(variants.data, isra, variants)
+  const signal = await started.promise
+
+  await user.click(screen.getByRole('button', { name: 'Cancel import' }))
+  pending.resolve(HttpResponse.error())
+
+  expect(signal.aborted).toBe(true)
+  expect(
+    screen.getByRole('button', { name: 'Paste a ChatGPT answer' }),
   ).toBeVisible()
+  expect(screen.queryByRole('alert')).toBeNull()
+})
+
+it('copies the malformed asset reason and withholds the preview', async () => {
+  const { user } = await preview(entry.data, { ...isra, lines: [] })
+
+  await user.click(
+    await screen.findByRole('button', { name: 'Copy diagnostics' }),
+  )
+
+  expect(await navigator.clipboard.readText()).toContain(
+    'Reason malformed-asset',
+  )
+  expect(screen.queryByRole('heading', { name: 'Answer preview' })).toBeNull()
 })

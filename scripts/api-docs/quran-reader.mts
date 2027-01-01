@@ -67,6 +67,15 @@ function describeOrigin(path: string) {
     : 'An allowed Origin header is required.'
 }
 
+const chapterHeaders = {
+  'X-Request-Id': {
+    description:
+      'Fresh server UUID exposed to allowed browser origins through Access-Control-Expose-Headers. Send no request ID.',
+    required: true,
+    schema: { type: 'string', format: 'uuid' },
+  },
+} as const
+
 const retryAfter = {
   description:
     'Seconds to wait after the local budget is reached. Explorer also returns a delay for upstream rate limits. Exposed to allowed browser origins.',
@@ -191,16 +200,23 @@ export const readerReferencePaths = {
     summary: 'List the Quran chapter catalogue',
     description: `Returns up to 114 unique chapters in source order. ${describeOrigin(chapterCataloguePath)} Query parameters are rejected.`,
     responses: {
-      200: jsonResponse('Chapter catalogue', ChapterCatalogueSchema),
-      400: problemResponse(
-        'INVALID_QUERY. Query parameters are not supported.',
-      ),
+      200: {
+        ...jsonResponse('Chapter catalogue', ChapterCatalogueSchema),
+        headers: chapterHeaders,
+      },
+      400: {
+        ...problemResponse(
+          'INVALID_QUERY. Query parameters are not supported.',
+        ),
+        headers: chapterHeaders,
+      },
       403: problemResponse('ORIGIN_NOT_ALLOWED. The origin was rejected.'),
       405: {
         ...problemResponse(
           'METHOD_NOT_ALLOWED. Only GET and OPTIONS are accepted.',
         ),
         headers: {
+          ...chapterHeaders,
           Allow: { schema: { type: 'string', example: 'GET, OPTIONS' } },
         },
       },
@@ -209,15 +225,22 @@ export const readerReferencePaths = {
           'RATE_LIMITED. The handler budget or upstream rate limit was reached.',
         ),
         headers: {
+          ...chapterHeaders,
           'Retry-After': retryAfter,
         },
       },
-      502: problemResponse(
-        'UPSTREAM_UNAVAILABLE. Chapter content could not be retrieved or validated.',
-      ),
-      503: problemResponse(
-        'CONTENT_UNAVAILABLE. Chapter content is not configured.',
-      ),
+      502: {
+        ...problemResponse(
+          'UPSTREAM_UNAVAILABLE. Chapter content could not be retrieved or validated.',
+        ),
+        headers: chapterHeaders,
+      },
+      503: {
+        ...problemResponse(
+          'CONTENT_UNAVAILABLE. Chapter content is not configured.',
+        ),
+        headers: chapterHeaders,
+      },
     },
   }),
   [`/functions/v1/quran-reader/${versePagePath}`]: readerGet({

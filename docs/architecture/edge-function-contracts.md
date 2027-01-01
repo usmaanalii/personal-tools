@@ -53,6 +53,10 @@ All five reads require an allowed origin and return `Cache-Control: no-store`. T
 
 Use [reading schemas](../../packages/api-contracts/src/quran-reading.ts) for fields. Word positions inherit chapter and verse. The default verse page can omit words. A comma-separated subset of `words,grammar,lane,mufradat` includes words and only the requested enrichment. Dictionary selectors request index hints. A failed word array leaves the verse readable.
 
+For each accepted catalogue request, Reader generates a fresh UUID v4 and returns it in `X-Request-Id`, including on safe errors. Allowed browser origins can read it through `Access-Control-Expose-Headers`. Local throttling also exposes `Retry-After`. Never send a request ID. Reader ignores incoming values and keeps the same allowed request headers, cache policy and Problem Details bodies.
+
+Preflight and origin rejection have no Reader ID. A gateway may respond before Reader runs. If the browser hides the response, record unknown status and omit the request ID. Neither ID grants access or belongs in a metric label. See [Trace a chapter failure](../../supabase/functions/quran-reader/README.md#trace-a-chapter-failure).
+
 ### Search and coverage
 
 - [Search](../../packages/api-contracts/src/quran-search.ts) uses `/search?query=…&language=…`. Send 1–100 trimmed characters and `arabic` or `english`. Continue with the same normalised query and language. A ready page contains up to 20 distinct hits in provider order. Use `nextCursor` even on empty pages. Keep `unavailable` distinct from no matches. Highlight only validated half-open UTF-16 ranges. [How coverage affects totals](reader-sources.md#search)

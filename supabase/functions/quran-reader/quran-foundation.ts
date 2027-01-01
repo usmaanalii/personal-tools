@@ -17,7 +17,11 @@ import {
 } from './provider.ts'
 import { searchVerses } from './search.ts'
 import { waitForSource } from './wait-for-source.ts'
-import { ReaderContentNotFound, ReaderRateLimited } from './reader-content.ts'
+import {
+  ReaderContentNotFound,
+  ReaderHttpError,
+  ReaderRateLimited,
+} from './reader-content.ts'
 
 type Config = {
   clientId: string
@@ -60,6 +64,9 @@ export function createQuranFoundation({
       },
       body: `grant_type=client_credentials&scope=${scope}`,
     })
+
+    if (!auth.ok) throw new ReaderHttpError(auth.status)
+
     const token = await readProviderToken(auth)
 
     cachedTokens[scope] = {
@@ -120,7 +127,7 @@ export function createQuranFoundation({
     if (response.status === 429)
       throw new ReaderRateLimited(response.headers.get('Retry-After'))
     if (response.status === 404) throw new ReaderContentNotFound()
-    if (!response.ok) throw new Error('Quran Foundation request failed.')
+    if (!response.ok) throw new ReaderHttpError(response.status)
 
     return response.json()
   }

@@ -137,6 +137,57 @@ test('reports no matches for an unknown chapter name', async () => {
   )
 })
 
+test('copies the failed chapter request ID with the displayed local reference and clears the report on retry', async () => {
+  const user = userEvent.setup()
+  const requestId = crypto.randomUUID()
+  server.use(
+    http.get(
+      chapterCatalogueEndpoint,
+      () =>
+        HttpResponse.json(
+          { error: 'private detail' },
+          { status: 503, headers: { 'X-Request-Id': requestId } },
+        ),
+      { once: true },
+    ),
+  )
+
+  window.history.replaceState(
+    {},
+    '',
+    `${import.meta.env.BASE_URL}quran-vocabulary-tracker/surahs/`,
+  )
+
+  render(<App />)
+  const copy = await screen.findByRole('button', { name: 'Copy diagnostics' })
+
+  expect(
+    screen.getByRole('heading', { level: 1, name: 'Chapters' }),
+  ).toBeInTheDocument()
+  expect(
+    screen.getByText('This report stays in the app until you copy it.'),
+  ).toBeVisible()
+  expect(await navigator.clipboard.readText()).toBe('')
+
+  await user.click(copy)
+
+  expect(await screen.findByText('Diagnostics copied.')).toBeVisible()
+  const report = await navigator.clipboard.readText()
+  const reference = report.match(/^Reference ([a-f0-9]{8})-/m)?.[1]
+
+  expect(reference).toBeTruthy()
+  expect(screen.getByText('Reference')).toHaveTextContent(
+    `Reference ${reference}`,
+  )
+  expect(report).toContain(`Status 503\nRequest ${requestId}`)
+  expect(report).not.toContain('private detail')
+
+  await user.click(screen.getByRole('button', { name: 'Retry chapters' }))
+
+  expect(await screen.findByText('Al-Fātiḥah')).toBeVisible()
+  expect(screen.queryByText('Reference')).not.toBeInTheDocument()
+})
+
 test('shows the chapter list after a successful retry', async () => {
   server.use(
     http.get(

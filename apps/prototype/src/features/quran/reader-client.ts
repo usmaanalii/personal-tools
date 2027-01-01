@@ -54,42 +54,58 @@ import {
   type WordReference,
 } from '@scratch-pages/api-contracts/quran-word-details'
 import { normalizeArabic } from './normalize-arabic'
+import { ChapterFailure, type ChapterProgress } from './chapter-failure'
+import { startDiagnostic } from '../../app/diagnostics'
 
 export class InvalidQuranCursor extends Error {}
 
 const formatError = 'Quran content has an unexpected format.'
+const missingConfig = 'The Quran reader is not configured yet.'
+const unavailable =
+  'Quran content is temporarily unavailable. Please try again.'
+
+async function readProblem(response: Response) {
+  if (
+    !response.headers
+      .get('content-type')
+      ?.startsWith('application/problem+json')
+  )
+    return undefined
+
+  const body: unknown = await response.json().catch(() => null)
+
+  return ProblemDetailsSchema.safeParse(body).data
+}
 
 export function createReaderClient(config: SupabaseConfig) {
   return bindReader(() => config)
 }
 
 export function bindReader(getConfig: () => SupabaseConfig) {
+  async function fetchContent(
+    path: string,
+    signal: AbortSignal,
+    config: SupabaseConfig,
+  ) {
+    if (!config) throw new Error(missingConfig)
+
+    return fetch(`${config.supabaseUrl}/functions/v1/quran-reader/${path}`, {
+      signal,
+      headers: {
+        apikey: config.supabasePublishableKey,
+        Accept: 'application/json',
+      },
+    })
+  }
+
   async function getContent(
     path: string,
     signal: AbortSignal,
     config = getConfig(),
   ): Promise<unknown> {
-    if (!config) throw new Error('The Quran reader is not configured yet.')
-
-    const response = await fetch(
-      `${config.supabaseUrl}/functions/v1/quran-reader/${path}`,
-      {
-        signal,
-        headers: {
-          apikey: config.supabasePublishableKey,
-          Accept: 'application/json',
-        },
-      },
-    )
-    const isProblem =
-      response.status === 400 &&
-      response.headers
-        .get('content-type')
-        ?.startsWith('application/problem+json')
-    const problem = isProblem
-      ? ProblemDetailsSchema.safeParse(await response.json().catch(() => null))
-          .data
-      : undefined
+    const response = await fetchContent(path, signal, config)
+    const problem =
+      response.status === 400 ? await readProblem(response) : undefined
 
     signal.throwIfAborted()
 
@@ -99,10 +115,7 @@ export function bindReader(getConfig: () => SupabaseConfig) {
     if (response.status === 503)
       throw new Error('Quran content is not configured yet.')
 
-    if (!response.ok)
-      throw new Error(
-        'Quran content is temporarily unavailable. Please try again.',
-      )
+    if (!response.ok) throw new Error(unavailable)
 
     return response.json().catch((error: unknown) => {
       signal.throwIfAborted()
@@ -113,13 +126,104 @@ export function bindReader(getConfig: () => SupabaseConfig) {
 
   async function getChapters(
     signal = new AbortController().signal,
+    context = startDiagnostic(),
   ): Promise<[Chapter, ...Chapter[]]> {
-    const result = ChapterCatalogueSchema.safeParse(
-      await getContent('v3/chapters', signal),
+    const config = getConfig()
+
+    function checkCancellation(progress: ChapterProgress = {}) {
+      if (
+        signal.reason instanceof DOMException &&
+        signal.reason.name === 'TimeoutError'
+      )
+        throw new ChapterFailure(context, unavailable, {
+          reason: 'timeout',
+          ...progress,
+        })
+
+      signal.throwIfAborted()
+    }
+
+    checkCancellation({ beforeRequest: true })
+
+    if (!config)
+      throw new ChapterFailure(context, missingConfig, {
+        reason: 'client-configuration',
+      })
+
+    const response = await fetchContent('v3/chapters', signal, config).catch(
+      (cause: unknown) => {
+        checkCancellation()
+
+        throw new ChapterFailure(
+          context,
+          unavailable,
+          {
+            reason: 'no-response',
+          },
+          cause,
+        )
+      },
     )
-    if (!result.success) throw new Error(formatError)
+
+    if (!response.ok) {
+      const problem = await readProblem(response)
+
+      checkCancellation({ response })
+
+      const message = 'Chapters are temporarily unavailable. Please try again.'
+
+      throw new ChapterFailure(context, message, {
+        reason: 'http',
+        response,
+        problem,
+      })
+    }
+
+    const body: unknown = await response.json().catch((cause: unknown) => {
+      checkCancellation({ response })
+
+      throw new ChapterFailure(
+        context,
+        formatError,
+        {
+          reason: 'json',
+          response,
+        },
+        cause,
+      )
+    })
+
+    checkCancellation({ response })
+
+    const result = ChapterCatalogueSchema.safeParse(body)
+
+    if (!result.success) {
+      const empty = result.error.issues.some(
+        (issue) =>
+          issue.code === 'too_small' &&
+          issue.path.length === 1 &&
+          issue.path[0] === 'items',
+      )
+
+      throw new ChapterFailure(
+        context,
+        formatError,
+        {
+          reason: empty ? 'empty' : 'schema',
+          response,
+        },
+        result.error,
+      )
+    }
+
     const [first, ...rest] = result.data.items
-    if (!first) throw new Error('No chapters are available.')
+
+    if (!first)
+      throw new ChapterFailure(context, formatError, {
+        reason: 'empty',
+        response,
+      })
+
     return [first, ...rest]
   }
 

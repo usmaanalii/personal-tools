@@ -15,6 +15,7 @@ type ComparisonAayah = {
   readonly words: readonly {
     readonly ref: WordReference
     readonly text: string
+    readonly page: number
   }[]
 }
 
@@ -100,13 +101,15 @@ export async function loadComparisonText(
   )
   const pages = [...new Set(ranges.flat())].sort((a, b) => a - b)
   const content = await Promise.all(
-    pages.map((page) => source.loadWords(page, { signal })),
+    pages.map(async (page) => {
+      const tokens = await source.loadWords(page, { signal })
+
+      return tokens.flatMap(({ ref, text }) =>
+        ref ? [{ ref, text, page, reference: getAayahReference(ref) }] : [],
+      )
+    }),
   )
-  const words = content
-    .flat()
-    .flatMap(({ ref, text }) =>
-      ref ? [{ ref, text, reference: getAayahReference(ref) }] : [],
-    )
+  const words = content.flat()
 
   function getPassageText(passage: StudyPassage): ComparisonText {
     const aayahs = Array.from(

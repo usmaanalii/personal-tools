@@ -75,6 +75,46 @@ async function openAdaptive(
   ).toBeVisible()
 }
 
+test('Library keeps search in view and returns to the same question at the same scroll position', async ({
+  page,
+  baseURL,
+}) => {
+  const questions = Array.from(
+    { length: 16 },
+    (_, index): Partial<StudyQuestion> => ({
+      question: `Opening exercise ${index + 1}`,
+      answer: null,
+      edition: 'qul-1405h',
+      page: 1,
+      surah: 1,
+      aayah: 1,
+    }),
+  )
+
+  await signInToReader(page, baseURL, 1, questions)
+  await page.getByRole('button', { name: 'Page menu' }).click()
+  await page.getByRole('link', { name: 'Library' }).click()
+  const search = page.getByRole('searchbox', { name: 'Search questions' })
+  await search.fill('opening')
+  await page
+    .getByText(/بِسۡمِ ٱللَّهِ/)
+    .first()
+    .waitFor()
+
+  const row = page.getByRole('link', { name: 'Opening exercise 12' })
+  await row.focus()
+  const position = await page.evaluate(() => window.scrollY)
+
+  expect(position).toBeGreaterThan(0)
+  await expect(search).toBeInViewport({ ratio: 1 })
+
+  await row.press('Enter')
+  await page.getByRole('button', { name: 'Close question' }).press('Enter')
+
+  await expect(row).toBeFocused()
+  expect(await page.evaluate(() => window.scrollY)).toBe(position)
+})
+
 test('Ask attaches the word tapped after a pinch and keeps the question in view as lines resize', async ({
   page,
   baseURL,
@@ -355,6 +395,49 @@ test('guest actions share the reader colour and restore focus at the same Adapti
 
   await expect(word).toBeFocused()
   expect(await word.boundingBox()).toEqual(position)
+})
+
+test('returns from the second match in 12:25 to the same result position and original line', async ({
+  page,
+}) => {
+  await page.setViewportSize({
+    height: 560,
+    width: page.viewportSize()?.width ?? 390,
+  })
+  await page.goto('./quran-questions-recall/?page=9')
+  const word = page.getByRole('button', { name: 'ٱلۡبَابَ', exact: true })
+  await expect(word).toBeVisible()
+  const line = await word.boundingBox()
+
+  await word.press('Enter')
+  await page.getByRole('button', { name: 'Find similar' }).press('Enter')
+  await page.getByRole('button', { name: 'All matches' }).press('Enter')
+  const result = page.getByRole('button', { name: '12:25 · Word 10' })
+  await result.click()
+  const compare = page.getByRole('button', { name: 'Compare', exact: true })
+
+  await expect(compare).toBeInViewport({ ratio: 1 })
+
+  await compare.focus()
+  const position = await result.boundingBox()
+
+  await compare.press('Enter')
+  await page.getByRole('button', { name: 'Open in Mushaf' }).press('Enter')
+
+  const passage = page.getByRole('region', { name: 'Page 238' })
+  await expect(
+    passage.getByRole('button', { name: 'ٱلۡبَابِۚ', pressed: true }),
+  ).toBeFocused()
+
+  await page.getByRole('button', { name: 'Back to results' }).press('Enter')
+
+  await expect(result).toBeFocused()
+  expect(await result.boundingBox()).toEqual(position)
+
+  await page.getByRole('button', { name: 'Close search' }).press('Enter')
+
+  await expect(word).toBeFocused()
+  expect(await word.boundingBox()).toEqual(line)
 })
 
 test('covers both forms on the first printed frame after opening an imported match', async ({

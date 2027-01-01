@@ -3,6 +3,7 @@
 @import "../../quran-vocabulary-tracker/vocabulary-type.css";
 @import "../features/mushaf/surah-heading.css";
 @source "../";
+@source "../../profile";
 @source "../../privacy";
 @source "../../terms";
 @source "../../mushaf-reader";
@@ -16,7 +17,14 @@
 @source "../../quran-vocabulary-tracker";
 @source "../../quran-questions-recall";
 @source "../../recitation-library";
+@source "../../recitation-trial";
 @source "../../hifz-revision-planner";
 @source not "../../**/*.stories.*";
 @source not "../../**/*.test.*";
 @source not "../../**/*.test-data.*";
+
+@keyframes opening {
+  50% {
+    transform: translateX(calc(6rem - 100%));
+  }
+}

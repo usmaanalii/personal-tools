@@ -1,6 +1,7 @@
 import { AayahRows } from './passage-history'
 import { Icon } from '@scratch-pages/ui'
-import { useLayoutEffect, useRef, useState, useEffectEvent } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
+import { useFilePaste } from '@prototype/src/components/use-file-paste'
 import {
   MushafPage,
   type WordReference,
@@ -219,8 +220,10 @@ export function ScreenshotReview({
         )
     }
   }
-  const receive = useEffectEvent((event: ClipboardEvent) => {
+
+  useFilePaste((files, event) => {
     const input = picker.current
+
     if (
       disabled ||
       busy ||
@@ -236,19 +239,14 @@ export function ScreenshotReview({
         !input.closest('[role=dialog]'))
     )
       return
-    const file = Array.from(event.clipboardData?.files ?? []).find((file) =>
-      file.type.startsWith('image/'),
-    )
+
+    const file = files.find((file) => file.type.startsWith('image/'))
+
     if (file && !event.defaultPrevented) {
       event.preventDefault()
       void inspect(file)
     }
   })
-  useLayoutEffect(() => {
-    const listener = (event: ClipboardEvent) => receive(event)
-    window.addEventListener('paste', listener)
-    return () => window.removeEventListener('paste', listener)
-  }, [])
 
   return (
     <>

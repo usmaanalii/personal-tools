@@ -9,6 +9,7 @@ import {
   getQulAssetUrl,
 } from '../src/features/mushaf/mushaf.test-data'
 import { mockUnavailableStudyPage } from './test-utils/saved-questions'
+import { buildQuestion } from './test-utils/study-recall-testing'
 import { server } from '../src/test-server'
 import {
   questions,
@@ -18,7 +19,7 @@ import {
 
 beforeEach(mockUnavailableStudyPage)
 
-it('keeps focus in search when passage validation reports an invalid range', async () => {
+it('keeps focus on Page menu when passage validation reports an invalid range', async () => {
   const pending = Promise.withResolvers<Response>()
   server.use(
     http.get(questions, () => HttpResponse.json([])),
@@ -32,12 +33,8 @@ it('keeps focus in search when passage validation reports an invalid range', asy
     `${import.meta.env.BASE_URL}quran-questions-recall/?view=library`,
   )
 
-  const search = await screen.findByRole('searchbox', {
-    name: 'Search questions',
-  })
-
   await user.click(
-    screen.getByRole('button', { name: 'New unlinked question' }),
+    await screen.findByRole('button', { name: 'New unlinked question' }),
   )
 
   await user.type(screen.getByRole('textbox', { name: 'Question' }), 'Why?')
@@ -48,13 +45,14 @@ it('keeps focus in search when passage validation reports an invalid range', asy
   )
 
   await user.click(screen.getByRole('button', { name: 'Save question' }))
-  await user.type(search, 'mercy')
+  const menu = screen.getByRole('button', { name: 'Page menu' })
+  menu.focus()
   pending.resolve(HttpResponse.json({ items: chapters }))
 
   expect(await screen.findByRole('alert')).toHaveTextContent(
     'Enter valid aayahs or ranges',
   )
-  expect(search).toHaveFocus()
+  expect(menu).toHaveFocus()
 })
 
 it('saves confirmed references from two Surahs with the original wording', async () => {
@@ -166,7 +164,11 @@ it('shows the same question once under either linked Surah', async () => {
   const { user } = renderQuranQuestionsRecallPage(
     `${import.meta.env.BASE_URL}quran-questions-recall/?view=library`,
   )
-  const surah = await screen.findByRole('combobox', { name: 'Filter by Surah' })
+
+  await user.click(
+    await screen.findByRole('button', { name: 'Filters', expanded: false }),
+  )
+  const surah = screen.getByRole('combobox', { name: 'Filter by Surah' })
 
   await user.selectOptions(surah, '1')
 
@@ -175,6 +177,36 @@ it('shows the same question once under either linked Surah', async () => {
   await user.selectOptions(surah, '2')
 
   expect(screen.getAllByRole('link', { name: question })).toHaveLength(1)
+})
+
+it('resets a collapsed Surah filter and returns focus to search', async () => {
+  const entry = buildQuestion({ passages: [{ surah: 1, start: 1, end: 1 }] })
+  server.use(http.get(questions, () => HttpResponse.json([entry])))
+
+  const { user } = renderQuranQuestionsRecallPage(
+    `${import.meta.env.BASE_URL}quran-questions-recall/?view=library`,
+  )
+
+  await user.click(
+    await screen.findByRole('button', { name: 'Filters', expanded: false }),
+  )
+  await user.selectOptions(
+    screen.getByRole('combobox', { name: 'Filter by Surah' }),
+    '2',
+  )
+  await user.click(
+    screen.getByRole('button', { name: 'Filters', expanded: true }),
+  )
+
+  expect(screen.getByRole('status')).toHaveTextContent('No questions match')
+  expect(screen.queryByRole('combobox', { name: 'Filter by Surah' })).toBeNull()
+
+  await user.click(
+    screen.getByRole('button', { name: 'Reset search and filters' }),
+  )
+
+  expect(screen.getByRole('searchbox')).toHaveFocus()
+  expect(screen.getByRole('link', { name: entry.question })).toBeVisible()
 })
 
 it('focuses the opening word in the account edition for a passage without a saved location', async () => {

@@ -13,6 +13,7 @@ import {
   accountId,
   deferChapterRequest,
   questions,
+  openQuestionTools,
   renderQuranQuestionsRecallPage,
 } from './test-utils/quran-questions-recall-testing'
 import { buildQuestion } from './test-utils/study-recall-testing'
@@ -53,14 +54,18 @@ function renderQuestion(question = buildQuestion()) {
 async function openMapEditor(
   user: ReturnType<typeof renderQuestion>['user'],
   action: 'Add section' | 'Add transition',
-  view: Pick<typeof screen, 'findByText' | 'getByRole'> = screen,
+  view: Pick<typeof screen, 'findByText' | 'findByRole' | 'getByRole'> = screen,
 ) {
-  await user.click(await view.findByText('Memorisation map'))
+  await openQuestionTools(user, view)
+  const tool =
+    action === 'Add section' ? 'Memorisation map' : 'Practise transitions'
+  await user.click(await view.findByText(tool))
   await user.click(view.getByRole('button', { name: action }))
 }
 
 it('opens only the section fields from an empty map', async () => {
   const { user } = renderQuestion()
+  await openQuestionTools(user)
   await user.click(await screen.findByText('Memorisation map'))
 
   expect(screen.queryByRole('textbox', { name: 'Theme' })).toBeNull()
@@ -92,6 +97,7 @@ it('reopens the map under its surah in the order sections were added', async () 
   await screen.findByText(second)
   unmount()
   renderQuestion(question)
+  await openQuestionTools(user)
   await user.click(await screen.findByText('Memorisation map'))
 
   const map = screen.getByRole('list', { name: 'Map sections' })
@@ -217,6 +223,7 @@ it('keeps the question visible when its map cannot be read', async () => {
   localStorage.setItem(`study-map:${accountId}:${question.id}`, 'invalid')
   const { user } = renderQuestion(question)
 
+  await openQuestionTools(user)
   await user.click(await screen.findByText('Memorisation map'))
 
   expect(
@@ -297,7 +304,8 @@ it('covers the next opening and rating choices during a saved Maryam review', as
 
   unmount()
   const review = renderQuestion(question)
-  await review.user.click(await screen.findByText('Memorisation map'))
+  await openQuestionTools(review.user)
+  await review.user.click(await screen.findByText('Practise transitions'))
 
   await review.user.click(
     screen.getByRole('button', { name: 'Review 19:65–66' }),
@@ -326,7 +334,8 @@ it('covers the next opening and rating choices during a saved Maryam review', as
   expect(screen.getByRole('button', { name: 'Review 19:65–66' })).toHaveFocus()
   review.unmount()
   const reopened = renderQuestion(question)
-  await reopened.user.click(await screen.findByText('Memorisation map'))
+  await openQuestionTools(reopened.user)
+  await reopened.user.click(await screen.findByText('Practise transitions'))
 
   expect(screen.getByText('Last result: Recalled')).toBeVisible()
 })
@@ -337,7 +346,8 @@ it('returns to the rated transition in its original position', async () => {
   )
 
   const { user } = renderQuestion()
-  await user.click(await screen.findByText('Memorisation map'))
+  await openQuestionTools(user)
+  await user.click(await screen.findByText('Practise transitions'))
 
   for (const reference of ['19:65', '19:66']) {
     await user.click(screen.getByRole('button', { name: 'Add transition' }))

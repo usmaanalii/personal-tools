@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import test from 'node:test'
+import { preview, project, pull } from './test-utils/fixtures.mjs'
 import {
   getPreviewAccess,
   parseRegistrations,
@@ -12,7 +13,6 @@ import {
 
 const origin =
   'https://personal-tools-preview-git-test-supabase-ef0958-usyyys-projects.vercel.app'
-const project = 'https://vercel.com/usyyys-projects/personal-tools-preview'
 
 test('exits unsuccessfully when the workflow has no QA credential', () => {
   const script = fileURLToPath(new URL('./sync.mjs', import.meta.url))
@@ -25,25 +25,6 @@ test('exits unsuccessfully when the workflow has no QA credential', () => {
   assert.equal(result.status, 1)
   assert.match(result.stderr, /Missing QA workflow credentials/)
 })
-
-function preview(url, status = 'Ready') {
-  return {
-    user: { id: 35613825 },
-    body: `| [personal-tools-preview](${project}) | ![${status}](https://vercel.com/static/status/ready.svg) [${status}](${project}/abc) | [Preview](${url}) | time |`,
-  }
-}
-
-function pull(number) {
-  return {
-    number,
-    head: {
-      sha: String(number).repeat(40),
-      repo: { full_name: 'usmaanalii/personal-tools' },
-    },
-    user: { type: 'User' },
-    author_association: 'OWNER',
-  }
-}
 
 test('reports the ready branch and head for each trusted PR including ones still waiting', async () => {
   const ready = pull(1)

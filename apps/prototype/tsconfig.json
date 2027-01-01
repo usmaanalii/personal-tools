@@ -18,6 +18,7 @@
   },
   "include": [
     "src",
+    "profile",
     "digitalkhatt",
     "mushaf-reader",
     "quran-com-content-explorer",
@@ -29,6 +30,7 @@
     "quran-questions-recall",
     "hifz-revision-planner",
     "recitation-library",
+    "recitation-trial",
     "quran",
     "vite.config.ts"
   ]

@@ -1,31 +1,23 @@
-import { createEditionSource } from '../src/features/mushaf/edition-source'
-import { ZodError } from 'zod'
 import { aayahCounts } from '../src/features/mushaf/aayah-counts'
 import type { Occurrences } from '../src/features/study/qaf-comparison'
 import {
   getAayahReference,
   getRangePages,
 } from '../src/features/study/study-mushaf-location'
-import { parseStudyPassage } from '../src/features/study/study-passages'
 import {
   describeSpan,
   getExcerptSpans,
   normalizeExcerpt,
+  parseImportReference,
 } from './verify-comparison'
 import { readableArabic } from '../src/features/mushaf/mushaf-source'
-
-function endpoint(ref: string, field: string) {
-  const passage = parseStudyPassage(ref)
-  if (!passage || passage.end > (aayahCounts[passage.surah - 1] ?? 0))
-    throw new Error(`data.${field} · Enter a valid aayah such as 17:68.`)
-  return passage
-}
+import { CaptureInputError, type ImportAttempt } from './import-attempt'
 
 export function occurrenceMatcher(data: Occurrences['data']) {
   const phrases = (data.queries ?? [data.query ?? '']).map((phrase, index) => {
     const field = data.queries ? `data.queries.${index}` : 'data.query'
     if (phrase.includes('/'))
-      throw new Error(
+      throw new CaptureInputError(
         `${field} · Use data.queries for alternatives instead of a slash.`,
       )
     const terms = normalizeExcerpt(phrase).split(/\s+/u)
@@ -35,7 +27,7 @@ export function occurrenceMatcher(data: Occurrences['data']) {
           term && [...term].every((letter) => readableArabic.test(letter)),
       )
     )
-      throw new Error(`${field} · Enter Arabic words.`)
+      throw new CaptureInputError(`${field} · Enter Arabic words.`)
     return terms.join(' ')
   })
   const alternatives = [...new Set(phrases)]
@@ -48,7 +40,7 @@ export function occurrenceMatcher(data: Occurrences['data']) {
         for (const { ref } of span) {
           const owner = owners.get(ref)
           if (owner && owner !== phrase)
-            throw new Error(
+            throw new CaptureInputError(
               `data.queries · Phrases overlap at ${ref}. Use distinct alternatives.`,
             )
           owners.set(ref, phrase)
@@ -61,23 +53,26 @@ export function occurrenceMatcher(data: Occurrences['data']) {
 
 export async function verifyOccurrences(
   { data }: Occurrences,
-  edition: Parameters<typeof createEditionSource>[0],
+  attempt: ImportAttempt,
   signal: AbortSignal,
 ) {
   const findSpans = occurrenceMatcher(data)
 
   if (data.coverage === 'examples' && !data.matches.length)
-    throw new Error('data.matches · Provide at least one example.')
+    throw new CaptureInputError('data.matches · Provide at least one example.')
 
-  const source = createEditionSource(edition)
-  const from = endpoint(data.from, 'from')
-  const to = endpoint(data.to, 'to')
+  const { source } = attempt
+  const { edition } = source
+  const from = parseImportReference(data.from, 'data.from')
+  const to = parseImportReference(data.to, 'data.to')
 
   if (
     from.surah > to.surah ||
     (from.surah === to.surah && from.start > to.start)
   )
-    throw new Error('data.to · End the interval at or after its start.')
+    throw new CaptureInputError(
+      'data.to · End the interval at or after its start.',
+    )
 
   const references = aayahCounts
     .slice(from.surah - 1, to.surah)
@@ -93,36 +88,20 @@ export async function verifyOccurrences(
     })
   const interval = new Set(references)
 
-  const pages = await getRangePages(
+  const range = getRangePages(
     source,
     [from.surah, from.start],
     [to.surah, to.start],
     signal,
-  ).catch(() => {
-    signal.throwIfAborted()
-    throw new Error(
-      `Could not locate the passage (${edition}). Preview again to retry.`,
-    )
-  })
+  )
+  const pages = await attempt.resolveRange(range)
   const tokens = await Promise.all(
     pages.map(async (page) => {
-      try {
-        const words = await source.loadWords(page, { signal })
-        return words.flatMap(({ ref, text }) =>
-          ref ? [{ ref, text, page }] : [],
-        )
-      } catch (error) {
-        signal.throwIfAborted()
-        const reason =
-          error instanceof ZodError ||
-          error instanceof SyntaxError ||
-          error instanceof RangeError
-            ? 'Invalid data for'
-            : 'Could not load'
-        throw new Error(
-          `${reason} page ${page} (${edition}). Preview again to retry.`,
-        )
-      }
+      const words = await source.loadWords(page, { signal })
+
+      return words.flatMap(({ ref, text }) =>
+        ref ? [{ ref, text, page }] : [],
+      )
     }),
   )
   signal.throwIfAborted()
@@ -141,10 +120,17 @@ export async function verifyOccurrences(
       !groups[ref]?.length ||
       groups[ref]?.some((word, i) => word.ref !== `${ref}:${i + 1}`),
   )
-  if (incomplete)
-    throw new Error(
-      `Incomplete word references for ${incomplete} (${edition}). Preview again to retry.`,
+  if (incomplete) {
+    const error = new Error('Incomplete aayah.')
+
+    attempt.fail(
+      'references',
+      error,
+      groups[incomplete]?.length ? 'discontinuous-references' : 'missing-group',
     )
+
+    throw error
+  }
 
   const spansByRef = new Map(
     [...new Set(required)].map((ref) => [ref, findSpans(groups[ref] ?? [])]),
@@ -154,7 +140,7 @@ export async function verifyOccurrences(
     const field = `data.matches.${index}`
 
     if (!interval.has(ref))
-      throw new Error(`${field}.ref · Outside the search interval.`)
+      throw new CaptureInputError(`${field}.ref · Outside the search interval.`)
 
     const words = groups[ref] ?? []
     const [excerpt, another] = getExcerptSpans(words, context)
@@ -163,15 +149,17 @@ export async function verifyOccurrences(
     )
 
     if (repeat && data.queries)
-      throw new Error(`${field}.context · Include only one matching phrase.`)
+      throw new CaptureInputError(
+        `${field}.context · Include only one matching phrase.`,
+      )
 
     if (another || repeat)
-      throw new Error(
+      throw new CaptureInputError(
         `${field}.context · Use a wider context to identify one match.`,
       )
 
     if (!span || !excerpt)
-      throw new Error(
+      throw new CaptureInputError(
         `${field}.context · Include the query in consecutive words from this aayah.`,
       )
 
@@ -199,7 +187,7 @@ export async function verifyOccurrences(
       .find(([word]) => word && !byStart.has(word.ref))
 
   if (missing)
-    throw new Error(
+    throw new CaptureInputError(
       `data.matches · Missing match at ${missing[0]?.ref}. Add its context or choose examples.`,
     )
 

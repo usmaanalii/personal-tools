@@ -13,6 +13,7 @@ import recitation from './logos/recitation.svg'
 import storybook from './logos/storybook.svg'
 import tilawa from './logos/tilawa.svg'
 import translation from './logos/translation.svg'
+import trial from './logos/trial.svg'
 import vocabulary from './logos/vocabulary.svg'
 
 const logos = {
@@ -31,6 +32,7 @@ const logos = {
   storybook,
   tilawa,
   translation,
+  trial,
   vocabulary,
 }
 

@@ -28,6 +28,18 @@ export const ChapterCatalogueSchema = z.object({
   items: ChaptersResponseSchema.shape.chapters,
 })
 
+export const chapterProblems: ReadonlyMap<
+  number,
+  { readonly title: string; readonly code: string }
+> = new Map([
+  [400, { title: 'Bad Request', code: 'INVALID_QUERY' }],
+  [403, { title: 'Forbidden', code: 'ORIGIN_NOT_ALLOWED' }],
+  [405, { title: 'Method Not Allowed', code: 'METHOD_NOT_ALLOWED' }],
+  [429, { title: 'Too Many Requests', code: 'RATE_LIMITED' }],
+  [502, { title: 'Bad Gateway', code: 'UPSTREAM_UNAVAILABLE' }],
+  [503, { title: 'Service Unavailable', code: 'CONTENT_UNAVAILABLE' }],
+])
+
 export const VersesRequestSchema = z.object({
   chapter: z.number().int().min(1).max(114),
   page: z.number().int().min(1).max(15).default(1),
