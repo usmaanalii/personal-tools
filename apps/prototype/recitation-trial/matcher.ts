@@ -51,7 +51,7 @@ export function createMatcher(verses: readonly Aayah[]) {
       .split(/\s+/u)
       .map(normalise)
       .filter(Boolean)
-      .map((word) => ({ surah, aayah, word })),
+      .map((word, index) => ({ surah, aayah, word, index })),
   )
   const positions = new Map<string, number[]>()
   words.forEach(({ word }, i) => {
@@ -60,7 +60,38 @@ export function createMatcher(verses: readonly Aayah[]) {
     else positions.set(word, [i])
   })
   const passages: Passage[] = []
+  let fatihahAayahs: ReadonlySet<number> = new Set()
+  let unmatched: readonly HeardWord[] = []
   let previousEnd = -1
+
+  function getOpeningPair(position: number, time: number) {
+    const [left, right] = unmatched
+    const anchor = words[position]
+    const before = words[position - 1]
+
+    if (!left || !right || !anchor || !before || anchor.index !== 0) return
+    if (before.surah !== anchor.surah || before.aayah !== anchor.aayah - 1)
+      return
+    if (before.index < 2 || before.index > 3) return
+    if (
+      left.word === right.word ||
+      Math.max(left.word.length, right.word.length) < 4
+    )
+      return
+    if (left.start <= (passages.at(-1)?.end ?? -1)) return
+    if (left.end > right.start || right.end > time) return
+    if (time - left.start > windowSeconds / 2) return
+
+    const start = position - before.index - 1
+
+    if (
+      left.word !== words[start]?.word ||
+      right.word !== words[start + 1]?.word
+    )
+      return
+
+    return { first: before.aayah, start: left.start, uncertainStart: true }
+  }
 
   function getContinuation(
     time: number,
@@ -69,7 +100,8 @@ export function createMatcher(verses: readonly Aayah[]) {
   ) {
     const previous = passages.at(-1)
 
-    if (!previous || !second || first === second) return
+    if (!previous || !second || first === second || fatihahAayahs.size > 1)
+      return
     if (time - previous.end > windowSeconds) return
     if (Math.max(first.length, second.length) < 4) return
 
@@ -133,7 +165,10 @@ export function createMatcher(verses: readonly Aayah[]) {
     if (distinct.size < 3) return
 
     return {
-      position: candidates.length === 1 ? candidates[0] : undefined,
+      position:
+        candidates.length === 1
+          ? candidates[0]
+          : candidates.find((p) => words[p]?.surah === 1),
       length,
     }
   }
@@ -208,26 +243,41 @@ export function createMatcher(verses: readonly Aayah[]) {
       const match = getMatch(audio, i, offset + start.start)
 
       if (match?.position === undefined) {
+        unmatched = [
+          ...unmatched.slice(-1),
+          {
+            word: start.word,
+            start: offset + start.start,
+            end: offset + start.end,
+          },
+        ]
         i++
         continue
       }
 
-      const previous = passages.at(-1)
       const { position, length } = match
       const end = position + length - 1
       const first = words[position]
       const last = words[end]
       const finish = audio[i + length - 1]
+      const opening =
+        length >= 3 ? getOpeningPair(position, offset + start.start) : undefined
+
+      unmatched = []
       i += length
-      if (
-        !first ||
-        !last ||
-        !finish ||
-        first.surah === 1 ||
-        (offset > 0 && finish.start < 4)
-      )
+
+      if (!first || !last || !finish || (offset > 0 && finish.start < 4))
         continue
-      const before = words[position - 1]
+
+      if (first.surah === 1) {
+        fatihahAayahs = new Set([...fatihahAayahs, first.aayah, last.aayah])
+        continue
+      }
+
+      const previous = fatihahAayahs.size > 1 ? undefined : passages.at(-1)
+
+      fatihahAayahs = new Set()
+
       const after = words[end + 1]
       const passage = {
         surah: first.surah,
@@ -235,14 +285,23 @@ export function createMatcher(verses: readonly Aayah[]) {
         last: last.aayah,
         start: offset + start.start,
         end: offset + getEndCue(audio, i, finish, end),
-        uncertainStart:
-          before?.surah === first.surah && before.aayah === first.aayah,
+        uncertainStart: first.index > 0,
+        ...opening,
         uncertainEnd:
           start.word !== first.word ||
           finish.word !== last.word ||
           (after?.surah === last.surah && after.aayah === last.aayah),
       }
       const overlap = offset > 0 && start.start < 4
+      const next = words[previousEnd + 1]
+      const resumesPhrase =
+        previous &&
+        next?.aayah === previous.last &&
+        next.surah === previous.surah &&
+        passage.first === previous.last &&
+        passage.start - previous.end <= windowSeconds &&
+        end > previousEnd
+
       if (
         previous &&
         previous.surah === passage.surah &&
@@ -250,10 +309,11 @@ export function createMatcher(verses: readonly Aayah[]) {
         end <= previousEnd
       )
         continue
+
       if (
         previous &&
         previous.surah === passage.surah &&
-        (position > previousEnd || overlap) &&
+        (position > previousEnd || overlap || resumesPhrase) &&
         passage.first <= previous.last + 1
       ) {
         previous.last = passage.last

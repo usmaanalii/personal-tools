@@ -206,3 +206,96 @@ it('uses a phrase straddling a window boundary once when it advances into new au
     { surah: 2, first: 5, last: 5, start: 22, end: 24.5 },
   ])
 })
+
+it('ignores a reversed opening pair from overlapping audio windows', () => {
+  const match = createMatcher(index)
+
+  match.add(0, heard('احمر', 23))
+  match.add(20, heard(`اخضر ${second}`, 1))
+
+  expect(match.results()).toMatchObject([
+    { first: 6, last: 6, start: 22, uncertainStart: false },
+  ])
+})
+
+it('includes a four-word opening aayah when its first half leads into an exact reading', () => {
+  const match = createMatcher([
+    { surah: 6, aayah: 1, text: `${first} شروق` },
+    { surah: 6, aayah: 2, text: second },
+  ])
+
+  match.add(0, heard(`احمر اخضر ${second}`, 1))
+
+  expect(match.results()).toMatchObject([
+    { first: 1, last: 2, start: 1, uncertainStart: true },
+  ])
+})
+
+it('recovers a short opening aayah from a distinctive pair before a confirmed run, including across windows', () => {
+  const match = createMatcher(index)
+
+  match.add(0, heard('احمر اخضر', 21))
+  match.add(20, heard(second, 6))
+  match.add(40, heard(`احمر اخضر ${second}`, 6))
+
+  expect(match.results()).toMatchObject([
+    { first: 5, last: 6, start: 21, uncertainStart: true },
+    { first: 5, last: 6, start: 46, uncertainStart: true },
+  ])
+})
+
+it('joins a restarted unfinished aayah and retains a subsequent full repeat', () => {
+  const match = createMatcher(index)
+
+  match.add(0, heard(`${first} ليل فجر`, 1))
+  match.add(0, heard(second, 8))
+  match.add(0, heard(second, 14))
+
+  expect(match.results()).toMatchObject([
+    { first: 5, last: 6, start: 1, end: 10.5 },
+    { first: 6, last: 6, start: 14, end: 16.5 },
+  ])
+})
+
+it('separates adjacent aayahs after a multi-aayah Al-Fatihah reading', () => {
+  const match = createMatcher([
+    { surah: 1, aayah: 1, text: opening },
+    { surah: 1, aayah: 2, text: last },
+    { surah: 2, aayah: 5, text: first },
+    { surah: 2, aayah: 6, text: second },
+  ])
+
+  match.add(0, heard(first, 1))
+  match.add(20, heard(`${opening} ${last}`, 5))
+  match.add(40, heard(second, 6))
+
+  expect(match.results()).toMatchObject([
+    { first: 5, last: 5, end: 3.5 },
+    { first: 6, last: 6, start: 46 },
+  ])
+})
+
+it('ignores a misleading suffix of a shared Al-Fatihah phrase', () => {
+  const match = createMatcher([
+    { surah: 1, aayah: 2, text: opening },
+    { surah: 6, aayah: 1, text: opening },
+    { surah: 7, aayah: 1, text: 'بدر قمر نجوم' },
+  ])
+
+  match.add(0, heard(`${opening} نجوم`, 1))
+
+  expect(match.results()).toEqual([])
+})
+
+it('keeps one passage when a partial aayah restarts mid-phrase and continues', () => {
+  const match = createMatcher([
+    { surah: 6, aayah: 1, text: `${first} ${second} ${last}` },
+  ])
+
+  match.add(0, heard(`${first} ${second}`, 15))
+  match.add(20, heard(`${second} ${last}`, 5))
+
+  expect(match.results()).toMatchObject([
+    { surah: 6, first: 1, last: 1, start: 15, end: 30.5 },
+  ])
+})

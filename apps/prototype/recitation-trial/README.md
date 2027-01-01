@@ -46,7 +46,9 @@ The trial accepts a drop or paste only while **Choose M4A** is available. Finish
 - Once a passage is established, two distinct consecutive words can extend it forward within the current or next aayah of the same surah. The pair must start within 24 seconds of the previous match ending and fit only one place in that range. At least one word must have four or more letters. Exact runs take priority.
 - A word can differ by one inserted, missing or substituted letter if both forms have at least four letters. If both words lose only their last letter, the matcher also accepts a pair with at least three letters left in each and eight in total.
 - A partial or approximate ending prompts “Check last aayah”. If one word remains in that aayah and the decoder splits off its initial letter, the matcher can move the listening cue into a gap of at least a second after the fragments. This estimate can move the cue by up to four seconds. It cannot add an aayah. Different browsers can produce different words from the same audio, so check the ending by ear.
-- Adjacent forward runs join. Repeats and surah changes can produce separate entries. Silence and Al-Fatihah do not mark a new rak‘ah. Approximate cues are for listening only.
+- If an exact run begins at an aayah boundary, the matcher can recover a preceding three- or four-word aayah. It needs that aayah’s first two words in order immediately before the run, within 12 seconds. The words must differ and at least one must have four letters. Check the suggested start by ear.
+- Adjacent forward runs join. If a reciter restarts an unfinished aayah within 24 seconds and continues beyond the previous match, the suggestion stays together. A completed aayah repeated in new audio can appear separately.
+- The matcher skips phrases shared with Al-Fatihah before looking for another passage. When it recognises words from at least two different aayahs of Al-Fatihah between passages, it keeps the passages separate even if their ranges are consecutive. Silence alone does not split a passage. Approximate cues are for listening only.
 
 ## Evidence and limits
 
