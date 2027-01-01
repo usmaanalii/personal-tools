@@ -1,6 +1,18 @@
-import { useState } from 'react'
+import { type ReactNode, useEffect, useId, useRef, useState } from 'react'
+import {
+  DialogRoot,
+  DialogTrigger,
+  DialogContent,
+  DialogTitle,
+  DialogClose,
+} from '@scratch-pages/ui'
 import type { Plan } from '../src/features/recitation/recall'
-import { chapters } from '../src/features/recitation/reference'
+import { surahNames } from '../src/features/mushaf/surah-names'
+import {
+  chapters,
+  getAayahs,
+  reference,
+} from '../src/features/recitation/reference'
 import { DeleteSession, DeletedSessions, sessionTitle } from './delete-session'
 import { Flags } from './flags'
 import type { useHistory } from './history'
@@ -14,6 +26,7 @@ import {
   timeOfDay,
   type Recitation,
   type Read,
+  type Continuation,
 } from './recitations'
 
 const primary = 'border-0 bg-green-900 px-3 py-2 text-white'
@@ -23,6 +36,104 @@ const section = 'm-0 font-ui-heading text-lg leading-tight text-green-950'
 const table =
   'w-full border-collapse text-center text-sm tabular-nums [&_tr]:border-b [&_tr]:border-ui-border [&_th]:py-2 [&_td]:py-3 [&_th:first-child]:text-left [&_td:first-child]:text-left'
 type History = ReturnType<typeof useHistory>
+const historyTime = new Intl.DateTimeFormat('en-US', { timeStyle: 'short' })
+
+function isFullRead(reads: readonly Read[]) {
+  return reads.length > 0 && reads.every((read) => read.complete)
+}
+
+function SurahPair({
+  first,
+  last,
+}: {
+  readonly first: Read
+  readonly last: Read
+}) {
+  const pair = useRef<HTMLElement>(null)
+  const [wrapped, setWrapped] = useState(false)
+
+  useEffect(() => {
+    const element = pair.current
+
+    if (!element || typeof ResizeObserver === 'undefined') return
+
+    const observer = new ResizeObserver(() => {
+      const start = element.firstElementChild?.getBoundingClientRect()
+      const end = element.lastElementChild?.getBoundingClientRect()
+
+      if (start && end) setWrapped(end.top >= start.bottom)
+    })
+
+    observer.observe(element)
+
+    return () => observer.disconnect()
+  }, [])
+
+  return (
+    <bdi
+      ref={pair}
+      lang="ar"
+      dir="rtl"
+      className="col-start-2 row-span-2 row-start-1 min-w-0 self-center text-right font-serif text-xl font-bold leading-8"
+    >
+      <span className="inline-block">
+        {surahNames[first.surah - 1]}{' '}
+        <span className="whitespace-nowrap text-lg font-normal text-green-800">
+          ({first.from.toLocaleString('ar-EG')})
+        </span>
+      </span>{' '}
+      <span className="inline-block">
+        <span className="inline-block w-4 text-center text-sm font-normal text-green-800">
+          {wrapped ? 'إلى' : '–'}
+        </span>{' '}
+        {surahNames[last.surah - 1]}{' '}
+        <span className="whitespace-nowrap text-lg font-normal text-green-800">
+          ({last.to.toLocaleString('ar-EG')})
+        </span>
+      </span>
+    </bdi>
+  )
+}
+
+function HistoryPassage({ session }: { readonly session: Recitation }) {
+  const { reads } = session
+  const first = reads[0]
+  const last = reads.at(-1)
+
+  if (first && last && first !== last && !isFullRead(reads)) {
+    return <SurahPair first={first} last={last} />
+  }
+
+  return (
+    <>
+      <bdi
+        lang={first ? 'ar' : 'en'}
+        className="col-start-2 row-start-1 text-right font-serif text-2xl font-bold leading-normal"
+      >
+        {sessionTitle(session, surahNames)}
+      </bdi>{' '}
+      {first && !first.complete && <HistoryRange read={first} />}
+    </>
+  )
+}
+
+function HistoryRange({ read }: { readonly read: Read }) {
+  return (
+    <bdi
+      lang="ar"
+      dir="rtl"
+      className="col-start-2 row-start-2 text-right font-serif text-xl font-normal text-green-800"
+    >
+      (<bdi dir="ltr">{read.from.toLocaleString('ar-EG')}</bdi>
+      {read.from !== read.to && (
+        <>
+          –<bdi dir="ltr">{read.to.toLocaleString('ar-EG')}</bdi>
+        </>
+      )}
+      )
+    </bdi>
+  )
+}
 
 export function HistoryList({
   history,
@@ -109,24 +220,21 @@ export function HistoryList({
             <button
               key={session.id}
               type="button"
-              className="flex items-center justify-between gap-2 border-0 border-b border-ui-border bg-transparent py-3 text-left text-green-950"
+              className="grid grid-cols-[auto_1fr] items-baseline gap-x-2 border-0 border-b border-ui-border bg-transparent py-3 text-left text-sm text-green-950"
               onClick={() => open(session)}
             >
-              <span>
-                {sessionTitle(session)}{' '}
-                <span className="block text-sm font-normal">
-                  {shortDate(session.ended_at)} ·{' '}
-                  {timeOfDay(session.started_at)}{' '}
+              <HistoryPassage session={session} />
+
+              <span className="col-start-1 row-start-1">
+                {displayTime(session.active_ms)}{' '}
+                <span className="sr-only">
+                  {isFullRead(session.reads) ? 'Full surah' : 'Partial read'}
                 </span>
               </span>
 
-              <span className="text-right text-sm">
-                {displayTime(session.active_ms)}{' '}
-                <span className="block font-normal">
-                  {session.reads.some((r) => r.complete)
-                    ? 'Full surah'
-                    : 'Partial read'}
-                </span>
+              <span className="col-start-1 row-start-2 font-normal">
+                {shortDate(session.ended_at)} ·{' '}
+                {historyTime.format(new Date(session.started_at))}
               </span>
             </button>
           ))}
@@ -144,11 +252,16 @@ function change(now: number, last: number, time = false) {
   return `${Math.abs(diff)} ${diff < 0 ? 'fewer' : 'more'}`
 }
 
+function getReadRange(read: Read) {
+  return read.from === read.to ? read.from : `${read.from}–${read.to}`
+}
+
 function TimeRange({ read }: { readonly read: Read }) {
   return (
     <span className="block text-xs font-normal text-stone-600">
-      {read.from}–{read.to}
-      {read.lastWord && ` · word ${read.lastWord}`}
+      {getReadRange(read)}
+
+      {read.lastWord && ' · partial'}
     </span>
   )
 }
@@ -330,7 +443,86 @@ function Metrics({
   )
 }
 
+export function ResumeSession({
+  preparation,
+  continuation,
+  resume,
+}: {
+  readonly preparation: ReactNode
+  readonly continuation: Continuation
+  readonly resume: () => void
+}) {
+  const description = useId()
+  const { from, to, plan, restartAt } = continuation
+  const words = getAayahs(from.surah)[from.ayah - 1]?.[2]
+
+  if (!words) throw new Error('Missing resume aayah')
+
+  // A printed word can span two Tilawa tokens, as in As-Saffat 130.
+  const hasFourthWord = plan.words[restartAt + 3]?.startsWith(
+    `${from.surah}:${from.ayah}:`,
+  )
+  const opening = (hasFourthWord ? words.slice(0, 3) : words)
+    .map((id) => {
+      const text = reference.dict[id]?.[0]
+
+      if (!text) throw new Error('Missing resume word')
+
+      return text
+    })
+    .join(' ')
+  const excerpt = (
+    <bdi
+      lang="ar"
+      dir="rtl"
+      className="block font-serif text-2xl leading-loose"
+    >
+      {opening}
+    </bdi>
+  )
+
+  const end =
+    from.surah === to.surah ? to.ayah : `${chapters[to.surah - 1]} · ${to.ayah}`
+  const range = from === to ? from.ayah : `${from.ayah}–${end}`
+
+  return (
+    <DialogRoot>
+      <DialogTrigger className={primary}>Resume from {excerpt}</DialogTrigger>
+
+      <DialogContent
+        aria-describedby={description}
+        className="grid gap-4 p-5 max-sm:top-auto! max-sm:mb-0! max-sm:w-full! max-sm:rounded-b-none! max-sm:pb-[max(20px,env(safe-area-inset-bottom))] [&_button]:min-h-11 [&_button]:cursor-pointer [&_button]:rounded-lg [&_button]:font-semibold"
+      >
+        <DialogTitle className="m-0 font-ui-heading text-xl">
+          Resume session?
+        </DialogTitle>
+
+        <div id={description} className="grid gap-2">
+          <strong>
+            {chapters[from.surah - 1]} · {range}
+          </strong>
+
+          <div className="text-center">{excerpt}</div>
+
+          <span>Your marks and active time carry over.</span>
+        </div>
+
+        {preparation ?? (
+          <DialogClose className={primary} onClick={resume}>
+            Resume recitation
+          </DialogClose>
+        )}
+
+        <DialogClose className="border-0 bg-transparent text-green-900">
+          Cancel
+        </DialogClose>
+      </DialogContent>
+    </DialogRoot>
+  )
+}
+
 export function Report({
+  resume,
   session,
   history,
   sessions,
@@ -348,6 +540,7 @@ export function Report({
   readonly practise: (surah: number, page: number, rounds: number) => void
   readonly onDelete: () => void
   readonly prepared: boolean
+  readonly resume: ReactNode
 }) {
   const [index, setIndex] = useState(
     Math.max(
@@ -363,7 +556,8 @@ export function Report({
   const paused =
     Date.parse(session.ended_at) -
     Date.parse(session.started_at) -
-    session.active_ms
+    session.active_ms -
+    (session.reads.at(-1)?.away_ms ?? 0)
   const limit = threshold(history.rules, read?.surah ?? 0)
   const previous = read
     ? sessions.find(
@@ -493,15 +687,9 @@ export function Report({
 
               <h2 className="my-1 font-ui-heading text-2xl text-green-950">
                 {read
-                  ? `${chapters[read.surah - 1]} · ${read.from}–${read.to}`
+                  ? `${chapters[read.surah - 1]} · ${getReadRange(read)}`
                   : 'No words tracked'}
               </h2>
-
-              {read?.lastWord && (
-                <p className="m-0 text-sm">
-                  Through word {read.lastWord} of aayah {read.to}
-                </p>
-              )}
             </div>
 
             <DeleteSession session={session} onDelete={onDelete} />
@@ -520,6 +708,8 @@ export function Report({
               </div>
             ))}
           </dl>
+
+          {resume}
 
           {!firstHint ? (
             <p className="m-0 text-sm">No hints used this session.</p>
