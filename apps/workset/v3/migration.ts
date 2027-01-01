@@ -17,6 +17,7 @@ const decisionSchema = z.strictObject({
   workoutId: z.string().min(1),
   base: z.int().nonnegative(),
   include: z.boolean(),
+  pendingDuplicate: z.literal(true).optional(),
   mappings: z.record(z.string(), z.string().trim().min(1)),
 })
 
@@ -140,6 +141,14 @@ export async function reconcileSource(
   const contents = getContents(current)
   const history = earlier.map(getContents)
   const originalIds = getOriginalIds([...history, contents])
+  const possibleDuplicates = new Map<string, string>()
+
+  for (const [id, rows] of contents) {
+    const original = originalIds.get(rows)
+
+    if (original && original !== id) possibleDuplicates.set(id, original)
+  }
+
   const saved = new Map(
     stored.map((item) => [item.id, 'record' in item ? item.record : item]),
   )
@@ -161,7 +170,9 @@ export async function reconcileSource(
 
     if (existing && !equal(existing, workout)) return true
 
-    if (decisions.get(workout.id)?.include) return false
+    const decision = decisions.get(workout.id)
+
+    if (decision?.include) return decision.pendingDuplicate === true
 
     const rows = gymHeroId && contents.get(gymHeroId)
 
@@ -192,7 +203,7 @@ export async function reconcileSource(
   const ids = new Set(current.workouts.map(({ id }) => id))
 
   return {
-    active: { ...current, workouts, review, excluded },
+    active: { ...current, workouts, review, excluded, possibleDuplicates },
     unmatched: stored.filter(({ id }) => !ids.has(id)),
     sources: index < 0 ? [...sources, current] : sources,
   }

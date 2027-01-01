@@ -200,7 +200,39 @@ test('two indistinguishable IDs in the first file both require review', async ()
   expect(result.active?.workouts.map(({ id }) => id)).toEqual(['gym-hero:01'])
 })
 
-test('a later export keeps a renumbered copy under review', async () => {
+test('restoring a setup chosen before duplicate review keeps the possible match out of active workouts', async () => {
+  const { seed, sources, backup } = await reviewFixture()
+  const csv = { ...seed, text: seed.text.replaceAll('\r\n01,', '\r\n12,') }
+  const next = await reconcileSource({ csv }, seed, sources)
+  const row = next.active?.review[0]
+  const exercise = row?.exercises[0]
+
+  if (!next.active || !row || !exercise) throw new Error('Expected a duplicate')
+
+  const reviewed = reviewImport(next.sources, {
+    digest: next.active.digest,
+    workoutId: row.id,
+    base: 0,
+    include: true,
+    pendingDuplicate: true,
+    mappings: { [exercise.id]: 'row:wide' },
+  })
+  const saved = buildRecovery(
+    { ...backup, csv },
+    { draft: null },
+    undefined,
+    reviewed,
+  )
+
+  const result = await restoreImports(saved, seed)
+
+  expect(result.active?.review).toEqual([row])
+  expect(result.active?.workouts.map((item) => item.id)).toEqual([
+    'gym-hero:07',
+  ])
+})
+
+test('a later export links the renumbered copy under review to its original workout number', async () => {
   const seed = exportFile()
   const first = await reconcileSource({}, seed)
   const text = seed.text.replaceAll('\r\n01,', '\r\n12,')
@@ -211,6 +243,7 @@ test('a later export keeps a renumbered copy under review', async () => {
   const result = await reconcileSource({ csv: next }, seed, second.sources)
 
   expect(result.active?.review.map(({ id }) => id)).toEqual(['gym-hero:12'])
+  expect(result.active?.possibleDuplicates).toEqual(new Map([['12', '01']]))
 })
 
 function exportFile(reps = 8) {

@@ -12,6 +12,18 @@
 }
 
 @layer base {
+  [data-page="Imports"] > nav {
+    @apply sticky bottom-0 z-10 bg-white;
+  }
+
+  [data-page="Imports"] :is(button, summary, select, input) {
+    @apply scroll-mb-24;
+  }
+
+  #app:has([data-page="Imports"]) + #toast {
+    display: none;
+  }
+
   button {
     @apply cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-action;
   }

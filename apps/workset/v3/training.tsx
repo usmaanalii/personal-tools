@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import type { FinishChoice } from './journal.ts'
 import { Logger } from './logger.tsx'
 import { Freestyle, action } from './freestyle.tsx'
@@ -62,6 +62,7 @@ type Page =
   | 'Review'
   | 'Saved'
   | 'History'
+  | 'Imports'
   | 'Workout'
   | 'Evidence'
   | 'Progress'
@@ -78,7 +79,10 @@ export function Training({
 }: {
   initial?: Sample
   offline?: string
-  rehearsal?: boolean
+  rehearsal?: (
+    reviewing: boolean,
+    navigate: (page: 'Imports' | 'History') => void,
+  ) => ReactNode
   resolve?: (
     id: string,
     expected: string,
@@ -513,9 +517,12 @@ export function Training({
             }}
           />
         )
+      case 'Imports':
+        return rehearsal?.(true, go)
       case 'History':
         return (
           <History
+            imports={rehearsal?.(false, go)}
             sample={sample}
             saving={saving}
             choose={resolve && chooseFinish}
@@ -1031,6 +1038,7 @@ export function Training({
     }
   }
 
+  const scope = rehearsal ? 'Synthetic rehearsal' : 'Sample data · Local only'
   const titles = {
     Settings: 'Settings',
     Paused: 'Workout paused',
@@ -1040,6 +1048,7 @@ export function Training({
     Squat: 'Squat',
     Target: lift.name,
     History: 'History',
+    Imports: '',
     Workout: viewed?.plan.name ?? upper.name,
     Evidence: viewed?.plan.lift.name ?? lift.name,
     Progress: viewed?.plan.lift.name ?? lift.name,
@@ -1057,7 +1066,7 @@ export function Training({
   }
 
   return (
-    <main className={shell}>
+    <main className={shell} data-page={page}>
       {warning}
 
       <header className="flex items-center justify-between py-2">
@@ -1080,7 +1089,7 @@ export function Training({
 
         <div className="text-right text-sm text-muted">
           <span>
-            {rehearsal ? 'Synthetic rehearsal' : 'Sample data · Local only'}
+            {page === 'Imports' ? 'Imports · This device only' : scope}
           </span>
 
           {offline && (
@@ -1091,18 +1100,20 @@ export function Training({
         </div>
       </header>
 
-      <div className="flex items-center justify-between">
-        <h1
-          key={page + sample.conflicts.length}
-          ref={focusElement}
-          tabIndex={-1}
-          className="text-4xl font-bold tracking-tight outline-none"
-        >
-          {titles[page]}
-        </h1>
+      {page !== 'Imports' && (
+        <div className="flex items-center justify-between">
+          <h1
+            key={page + sample.conflicts.length}
+            ref={focusElement}
+            tabIndex={-1}
+            className="text-4xl font-bold tracking-tight outline-none"
+          >
+            {titles[page]}
+          </h1>
 
-        {page === 'Today' && !between && !current && <Bar large />}
-      </div>
+          {page === 'Today' && !between && !current && <Bar large />}
+        </div>
+      )}
 
       {content()}
 
@@ -1136,7 +1147,7 @@ export function Training({
 
       {!draft && !sample.freestyle && (
         <Navigation
-          page={page}
+          page={page === 'Imports' ? 'History' : page}
           go={(next) => {
             setPending(undefined)
             go(next)

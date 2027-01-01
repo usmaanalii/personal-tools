@@ -30,7 +30,9 @@ The synthetic build passed 150 tests and 51 browser checks in Chromium, WebKit a
 
 Both finish choices passed against disposable Supabase in Chromium, Firefox and WebKit. With either reconnect order, both profiles reloaded with one seven-rep Upper A session and Lower A next.
 
-**Next.** Keep the rehearsal separate until review of the physical schema, server validation and calculation authority, owner access and offline unlock policy. Test recovery and rollback with both actual clients before requesting release approval. Editable conversion of dated plans, mapping review in the app, conflicts involving skips or multiple records and private recovery remain open. Never send a partial history to the legacy save function.
+**Step 6a.** [Review imported workouts](DATA.md#review-imported-workouts-on-this-device) covers 248 synthetic multi-exercise workouts and a separate two-workout duplicate scenario. Only Lat Pulldown has mapping controls. Single changes and batches stay on this device. The hosted sample still shows its original example.
+
+**Next.** Keep the rehearsal separate until review of the physical schema, server validation and calculation authority, owner access and offline unlock policy. Test recovery and rollback with both actual clients before requesting release approval. Editable dated plans, mapping other exercises, conflicts involving skips or multiple records and private recovery remain open. Never send a partial history to the legacy save function.
 
 **Recovery.** If another tab saved first, reload and check History for the copy marked **For review**. Reconciliation is manual. Keep the browser profile open while reviewing. The sample has no cloud queue, cross-device restore or production account access. Keep the parent settings and redirect unchanged. Leave the private Site alone.
 

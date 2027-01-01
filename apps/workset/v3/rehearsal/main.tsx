@@ -1,6 +1,8 @@
 import { createRoot } from 'react-dom/client'
 import { z } from 'zod'
 import { Training } from '../training.tsx'
+import { buildImports, Imports } from '../imports.tsx'
+import { Archive, buildHistoryFile } from '../archive.tsx'
 import {
   journalSchema,
   enqueue,
@@ -21,6 +23,9 @@ class AccessDenied extends Error {}
 
 async function start(app: HTMLElement) {
   const root = createRoot(app)
+  const pair = new URLSearchParams(location.search).get('imports') === 'pair'
+  const imports = await buildImports(pair ? undefined : buildHistoryFile())
+  const Review = pair ? Imports : Archive
   const db = await new Promise<IDBDatabase>((resolve, reject) => {
     const open = indexedDB.open('workset-rehearsal-v3', 1)
     open.onupgradeneeded = () => open.result.createObjectStore('training')
@@ -154,7 +159,9 @@ async function start(app: HTMLElement) {
     root.render(
       <Training
         key={journal.conflicts.length}
-        rehearsal
+        rehearsal={(reviewing, navigate) => (
+          <Review data={imports} reviewing={reviewing} navigate={navigate} />
+        )}
         resolve={resolve}
         initial={getTraining(journal)}
         save={save}

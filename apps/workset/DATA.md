@@ -264,6 +264,27 @@ For a manual check, run the same test in Playwright debug mode with Chromium and
 
 The [import rehearsal](v3/migration.ts) compares ordered rows across files and holds renumbered copies and ambiguous matches for review. Each decision refers to one file digest, workout and prior review count. It records inclusion and the complete exercise mapping for that version. Exclusions preserve source rows. A stored mismatch still requires review, and unmatched stored workouts stay separate. [Recovery](v3/recovery.ts) saves the source files and decisions and replays them after checking the digests. These helpers run on synthetic fixtures only. Run `pnpm --filter workset test v3/migration.test.ts backup.test.ts` to check the round trip.
 
+### Review imported workouts on this device
+
+The local rehearsal generates 248 synthetic workouts. It shows every exercise and set. Mapping is limited to Lat Pulldown. A synthetic CSV column supplies setup evidence for 48 close neutral and four wide neutral sessions. Six have no recorded setup. These counts describe the fixture only. Decisions stay in this browser under the file digest. They do not change progression, enter the training journal or sync between devices.
+
+Build the rehearsal using step 3 below. Run `WORKSET_REHEARSAL=1 pnpm --filter workset exec playwright test imports.e2e.ts --browser=all`. For an interactive replay add `--debug` in place of `--browser=all` and pause after History opens in the first test. Playwright supplies a synthetic endpoint and a fresh profile.
+
+1. Choose **Review imported workouts** then **Review next**. Check Upper A on 16 January 2025. Expect five exercises and 16 sets. Open Bench Press to check four sets, then return to Lat Pulldown.
+2. Select **Tower 2 · Close neutral · Parallel handle**. **This exercise only** saves one setup. Check the two-line equipment summary and choose **Undo** within ten seconds.
+3. Select the same setup and choose **Review 48 matches**. Check the dates, clear and reselect all, then deselect 9 January. Apply to 47. Expect 11 left to review. **Undo** on the results screen restores 58.
+4. Apply all 48. Review next and select **Tower 2 · Wide neutral**. Confirm the four individual matches. Six uncertain workouts remain. Each requires a separate choice. Reload and check that the remaining count persists.
+
+#### Two-workout duplicate fixture
+
+Run the same debug command with `--grep 'History opens the first'` to use the separate `?imports=pair` fixture.
+
+1. Pause after opening History.
+2. Choose **Review imported workouts**. Expect two items. For #12, check **50 kg × 8**. Choose a setup. **Possible duplicate** stays visible until you resolve the match.
+3. Choose **View original**. Check #01 against #12. **Exclude duplicate** advances to #13 with **50 kg × 7**. The left progress mark takes you back to #12. **View original** and **Keep both** reverse the exclusion.
+4. Use the right progress mark for #13. Choose **Tower 2 · Wide neutral**. Check **Setup saved**, then **Undo**. Choose it again. Reload and return to History. Expect **All reviewed** if both included workouts have setups. Today still starts at Upper A.
+5. Close the disposable profiles. Run `pnpm --filter workset build:v3` to restore the standard sample.
+
 ### Check both profiles with a disposable database
 
 The [rehearsal SQL](v3/rehearsal/journal.sql) disables legacy writes in an empty disposable database. Keep it outside the deployment migrations. Never apply it to an existing archive. The [browser fixture](v3/sync.e2e.ts) binds two loopback servers on temporary ports. One sends a synthetic Auth token. The other supplies a test Site identity and a separate key. Each scenario has a fresh journal and separate browser storage.

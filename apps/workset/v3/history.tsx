@@ -1,4 +1,4 @@
-import { Fragment, useState } from 'react'
+import { Fragment, useState, type ReactNode } from 'react'
 import { TrialRows, action } from './freestyle.tsx'
 import type { FinishChoice } from './journal.ts'
 import { equal } from '../sync.ts'
@@ -74,11 +74,13 @@ function FinishReview({
 }
 
 export function History({
+  imports,
   sample,
   open,
   saving,
   choose,
 }: {
+  imports?: ReactNode
   sample: Sample
   open: (id: string) => void
   saving: boolean
@@ -106,8 +108,6 @@ export function History({
       items: items.filter((item) => item.round === round),
     }))
   })
-  const [expanded, expand] = useState(false)
-
   return (
     <div>
       {sample.conflicts.map((conflict) => {
@@ -211,6 +211,16 @@ export function History({
         note={`${previous.lift.name} · ${getSummary(previous.results)}`}
       />
 
+      {imports ?? <SampleImport />}
+    </div>
+  )
+}
+
+function SampleImport() {
+  const [expanded, expand] = useState(false)
+
+  return (
+    <>
       <h2 className="mt-5 text-sm font-semibold text-muted">Sample import</h2>
 
       <button
@@ -233,7 +243,7 @@ export function History({
           </p>
         </div>
       )}
-    </div>
+    </>
   )
 }
 
