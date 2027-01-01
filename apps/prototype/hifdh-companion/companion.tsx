@@ -1,5 +1,8 @@
 import type { WordReference } from '../src/features/mushaf/mushaf-source'
-import type { PositionCandidate, PositionEvent } from '@tilawa/core'
+import {
+  getReadingUpdate,
+  type ReadingPosition,
+} from '../src/features/recitation/reading-position'
 import { useHistory } from './history'
 import { Report, HistoryList } from './report'
 import { Timer, QuickUndo } from './listening'
@@ -30,7 +33,6 @@ import {
   getProgress,
   initialProgress,
   type Plan,
-  type Progress,
 } from '../src/features/recitation/recall'
 import {
   MushafPage,
@@ -50,149 +52,14 @@ import { prototypeShellClassName } from '../src/app/prototype-shell'
 const speechThresholdDb = -48
 const foregroundRiseDb = 7
 const peakDecayDbPerSecond = 2
-const minimumConfidence = 0.7
 
 // Match the close and menu widths so the title stays on the page centreline.
 // Keep both controls icon-only when larger text leaves less room.
 const readingHeader =
   '@container [&>div]:min-h-12 [&>div>button]:gap-1 [&>div>button]:px-0 @min-[22rem]:[&>div>button]:w-17 @max-[22rem]:[&>div>button>span]:hidden'
 
-function needsMoreEvidence({ confidence, support }: PositionCandidate) {
-  return (
-    confidence < minimumConfidence &&
-    !!support &&
-    support.matched * 2 < support.covered
-  )
-}
-
 function focusReview(heading: HTMLHeadingElement | null) {
   heading?.focus()
-}
-
-type ReadingPosition = Progress & {
-  readonly recovery?: {
-    readonly through: number
-    readonly remaining: 0 | 1 | 2
-    readonly opening?: {
-      readonly start: WordReference
-      readonly matchedEnd?: Progress
-    }
-    readonly needsConfirmation?: boolean
-  }
-}
-
-function getReadingPosition(
-  plan: Plan,
-  previous: ReadingPosition,
-  event: PositionEvent,
-  next: Progress,
-): ReadingPosition {
-  const { recovery, ...confirmed } = previous
-  const match = event.observed[0]
-
-  if (!next.current || !match || event.hold) return confirmed
-
-  const position = plan.words[previous.through]
-  const aayah = `${match.word.surah}:${match.word.ayah}:`
-  const expected = plan.words[previous.through + 1]
-  const expectedAayah = expected?.startsWith(aayah)
-  const strong = match.confidence >= minimumConfidence
-  const {
-    support,
-    span: { start },
-  } = match
-  const needsConfirmation = needsMoreEvidence(match)
-  const spanStart: WordReference = `${start.surah}:${start.ayah}:${start.word}`
-  const endsOpening =
-    previous.through === -1 &&
-    expectedAayah &&
-    !plan.words[next.through + 1]?.startsWith(aayah)
-
-  if (event.state === 'acquiring' && endsOpening && strong)
-    return {
-      ...confirmed,
-      recovery: {
-        through: next.through,
-        remaining: 2,
-        opening: { start: spanStart },
-      },
-    }
-
-  if (event.state !== 'locked') return confirmed
-
-  if (next.through < previous.through && !position?.startsWith(aayah))
-    return confirmed
-
-  if (next.through <= previous.through)
-    return needsConfirmation ? confirmed : next
-
-  const startsHere = expected === spanStart
-  const gap = next.current !== expected
-  const complete = support && support.matched === support.length
-
-  if (!gap && complete) return next
-  if (expectedAayah && strong && (!gap || startsHere)) return next
-
-  if (
-    recovery &&
-    (!recovery.opening || recovery.opening.start === spanStart) &&
-    next.through === recovery.through + 1 &&
-    (recovery.remaining > 0 || position?.startsWith(aayah))
-  ) {
-    const update = event.previousWordSupport
-    const prior = getProgress(plan, initialProgress, update?.word)
-    const revised = update && prior.through === recovery.through
-    const verified =
-      revised && update.support.matched * 2 >= update.support.length
-
-    if (
-      recovery.remaining > 0 &&
-      (revised || recovery.needsConfirmation) &&
-      !verified
-    )
-      return confirmed
-
-    if (recovery.remaining === 2)
-      return {
-        ...(recovery.opening?.matchedEnd ?? confirmed),
-        recovery: {
-          ...recovery,
-          through: next.through,
-          remaining: 1,
-          needsConfirmation,
-        },
-      }
-
-    if (needsConfirmation) return verified ? prior : confirmed
-
-    return { ...next, recovery: { through: next.through, remaining: 0 } }
-  }
-
-  if (!expectedAayah) return confirmed
-
-  if (
-    complete &&
-    endsOpening &&
-    spanStart.startsWith(aayah) &&
-    start.word < match.word.word
-  )
-    return {
-      ...confirmed,
-      recovery: {
-        through: next.through,
-        remaining: 2,
-        opening: { start: spanStart, matchedEnd: next },
-      },
-    }
-
-  return {
-    ...confirmed,
-    recovery: {
-      through: next.through,
-      remaining: gap && !strong ? 2 : 1,
-      needsConfirmation,
-    },
-  }
 }
 
 type Session = {
@@ -511,32 +378,14 @@ function Recorder({ owner }: { readonly owner: string | undefined }) {
           return
 
         const now = Date.now()
-        const match = event.observed[0]
-        const next = getProgress(plan, initialProgress, match?.word)
-        const acquiringOpening =
-          event.state === 'acquiring' &&
-          match?.word.surah === from.surah &&
-          match.word.ayah === from.ayah &&
-          match.confidence >= minimumConfidence
+        const update = getReadingUpdate(plan, event)
 
-        if (
-          (event.state === 'locked' || acquiringOpening) &&
-          !event.hold &&
-          next.current &&
-          match &&
-          !needsMoreEvidence(match)
-        )
-          lastSpeech.current = Date.now()
+        if (update.heardSpeech) lastSpeech.current = Date.now()
 
         setSession((previous) => {
           if (previous.pending === 'ready') return previous
 
-          const progress = getReadingPosition(
-            plan,
-            previous.progress,
-            event,
-            next,
-          )
+          const progress = update.getPosition(previous.progress)
           const tracked = track(previous, plan, progress, now)
           const hint = previous.hints.at(-1)
           if (!previous.pending || !hint || !progress.current || progress.hint)
