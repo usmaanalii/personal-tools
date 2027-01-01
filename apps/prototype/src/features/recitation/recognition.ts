@@ -1,3 +1,4 @@
+import { installOffline } from './offline-page'
 import {
   ayahsRecited,
   type MemorizationPassage,
@@ -12,23 +13,6 @@ const setupKey = 'tilawa-lab:prepared-v6'
 
 function directory(path: string) {
   return new URL('.', new URL(path, location.href)).href
-}
-
-async function installOffline() {
-  const registration =
-    (await navigator.serviceWorker.getRegistration(location.href)) ??
-    (await navigator.serviceWorker.register('./offline.js'))
-  const worker = registration.installing
-
-  if (!worker || registration.active) return
-
-  await new Promise<void>((resolve, reject) => {
-    worker.addEventListener('statechange', () => {
-      if (worker.state === 'activated') resolve()
-      if (worker.state === 'redundant')
-        reject(new Error('Offline installation failed'))
-    })
-  })
 }
 
 export async function prepareEngine(report: (message: string) => void) {

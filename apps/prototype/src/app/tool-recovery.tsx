@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { AccountToolbar, Button, Icon } from '@scratch-pages/ui'
-import dusk from '../../recitation-library/dusk.svg'
+import dusk from '@prototype/src/features/recitation/dusk.svg'
 import { PrototypeLogo } from './prototype-logo'
 import { getRecoveryStyles } from './recovery-styles'
 import { DiagnosticReport } from './diagnostic-report'
@@ -37,6 +37,7 @@ function focusRetry(button: HTMLButtonElement | null) {
 const subjects = {
   recitation: 'the planner',
   listening: 'Library',
+  trial: 'the trial',
   library: 'Questions & Recall',
   page: 'the reader',
   vocabulary: 'the tracker',

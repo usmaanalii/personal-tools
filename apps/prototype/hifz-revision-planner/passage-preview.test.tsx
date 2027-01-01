@@ -1,4 +1,4 @@
-import { act, screen, within } from '@testing-library/react'
+import { act, fireEvent, screen, within } from '@testing-library/react'
 import type { PositionEvent } from '@tilawa/core'
 import { http, HttpResponse } from 'msw'
 import { expect, it, vi } from 'vitest'
@@ -6,10 +6,13 @@ import pageTwo from '../public/qul-1405h/p2.json'
 import pageThree from '../public/qul-1405h/p3.json'
 import {
   buildFontResponse,
+  buildQulPageResponse,
   fontIntegrity,
   getQulAssetUrl,
 } from '../src/features/mushaf/mushaf.test-data'
 import { server } from '../src/test-server'
+import type { StudyDefaults } from '../src/features/quran/study-works'
+import { serveOpeningStudy } from '../src/features/quran/test-utils/study'
 import {
   bookResponse,
   endpoint,
@@ -231,6 +234,28 @@ it('offers manual practice in the same round when microphone access is denied', 
   expect(release).toHaveBeenCalledOnce()
 })
 
+it('practises the assignment after browsing away and returns to the browsed page', async () => {
+  const { dialog, tap } = await openMarkedPage()
+  server.use(http.get(getQulAssetUrl('p1.json'), buildQulPageResponse))
+
+  await tap('Previous page')
+  await dialog.findByRole('region', { name: 'Page 1' })
+  await tap('Practise passage')
+  await tap('Practise manually')
+
+  expect(await dialog.findByRole('region', { name: 'Page 2' })).toBeVisible()
+  expect(dialog.queryByText('ذَٰلِكَ')).toBeNull()
+
+  await tap('Hint')
+
+  expect(dialog.getByText('ذَٰلِكَ')).toBeInTheDocument()
+
+  await tap('Back to preview')
+
+  expect(await dialog.findByRole('region', { name: 'Page 1' })).toBeVisible()
+  expect(dialog.getByRole('button', { name: 'Next page' })).toBeEnabled()
+})
+
 it('starts each repetition on the first assigned page and follows hints onto the next page', async () => {
   const { dialog, tap } = await openMarkedPage({
     first_aayah: [2, 5],
@@ -295,6 +320,142 @@ it('changes a marked aayah from read aloud to gaps to memory with a reversible r
   await tap('Hide aayah')
 
   expect(dialog.queryByText('ٱلۡكِتَٰبُ')).toBeNull()
+})
+
+async function openTodayPreview(sources: StudyDefaults = {}) {
+  setupPreviewFonts()
+  setToday('2026-12-21')
+  server.use(http.get(endpoint, () => bookResponse([buildBookPage()])))
+  const { user } = openBook({ edition: 'qul-1405h', layout: 'strict', sources })
+  server.use(
+    http.get(getQulAssetUrl('p1.json'), buildQulPageResponse),
+    http.get(getQulAssetUrl('p2.json'), () =>
+      HttpResponse.json({ ...pageTwo, fontIntegrity }),
+    ),
+    http.get(getQulAssetUrl('p2.woff2'), buildFontResponse),
+    http.get(getQulAssetUrl('p3.json'), () =>
+      HttpResponse.json({ ...pageThree, fontIntegrity }),
+    ),
+    http.get(getQulAssetUrl('p3.woff2'), buildFontResponse),
+  )
+
+  const today = within(
+    await screen.findByRole('region', { name: 'Recitations' }),
+  )
+
+  await user.click(today.getByRole('button', { name: /Preview page 2,/ }))
+  const preview = within(await screen.findByRole('dialog', { name: '2:1–5' }))
+  await preview.findByRole('region', { name: 'Page 2' })
+
+  return { user, preview }
+}
+
+it('shows the pages before and after a single-page assignment and stops at page one', async () => {
+  const { user, preview } = await openTodayPreview()
+
+  await user.click(preview.getByRole('button', { name: 'Previous page' }))
+
+  expect(await preview.findByRole('region', { name: 'Page 1' })).toBeVisible()
+  expect(preview.getByRole('button', { name: 'Previous page' })).toBeDisabled()
+
+  await user.click(preview.getByRole('button', { name: 'Next page' }))
+  await preview.findByRole('region', { name: 'Page 2' })
+  await user.click(preview.getByRole('button', { name: 'Next page' }))
+
+  expect(await preview.findByRole('region', { name: 'Page 3' })).toBeVisible()
+  expect(preview.getByRole('heading', { name: '2:1–5' })).toBeVisible()
+})
+
+it('swipes left to page one, stays there at the boundary and swipes right back to the assignment', async () => {
+  const { preview } = await openTodayPreview()
+  const assigned = preview.getByRole('region', { name: 'Page 2' })
+  const left = { clientX: 50, clientY: 100 }
+  const right = { clientX: 200, clientY: 100 }
+
+  fireEvent.touchStart(assigned, { touches: [right], changedTouches: [right] })
+  fireEvent.touchEnd(assigned, { changedTouches: [left] })
+
+  const first = await preview.findByRole('region', { name: 'Page 1' })
+  expect(first).toBeVisible()
+
+  fireEvent.touchStart(first, { touches: [right], changedTouches: [right] })
+  fireEvent.touchEnd(first, { changedTouches: [left] })
+
+  expect(first).toBeVisible()
+
+  fireEvent.touchStart(first, { touches: [left], changedTouches: [left] })
+  fireEvent.touchEnd(first, { changedTouches: [right] })
+
+  expect(await preview.findByRole('region', { name: 'Page 2' })).toBeVisible()
+})
+
+async function openFirstAayahWithSources() {
+  serveOpeningStudy()
+  const { user, preview } = await openTodayPreview({
+    translation: '20',
+    tafsir: '14',
+  })
+
+  await user.click(preview.getByRole('button', { name: 'Previous page' }))
+  const marker = await preview.findByRole('button', { name: 'Aayah 1:1' })
+  await user.click(marker)
+
+  const details = within(
+    await screen.findByRole('dialog', { name: 'Aayah 1:1' }),
+  )
+
+  return { user, preview, marker, details }
+}
+
+it('shows the saved translation and Arabic tafsir for an aayah on the previous page and returns focus to its number', async () => {
+  const { user, preview, marker, details } = await openFirstAayahWithSources()
+
+  expect(await details.findByText('Translation for 1:1')).toBeVisible()
+  expect(await details.findByText('تفسير 1:1')).toBeVisible()
+  expect(details.getByText('الفاتحة')).toBeVisible()
+  expect(details.queryByRole('combobox')).toBeNull()
+
+  await user.keyboard('{Escape}')
+
+  expect(marker).toHaveFocus()
+  expect(preview.getByRole('region', { name: 'Page 1' })).toBeVisible()
+})
+
+it('hides and restores each saved work independently while keeping the Arabic aayah visible', async () => {
+  const { user, details } = await openFirstAayahWithSources()
+  const translation = await details.findByText('Saheeh International')
+  const tafsir = await details.findByText('ابن كثير')
+
+  await user.click(translation)
+
+  expect(details.getByText('Translation for 1:1')).not.toBeVisible()
+  expect(details.getByText('Translator note')).not.toBeVisible()
+  expect(details.getByText('تفسير 1:1')).toBeVisible()
+
+  await user.click(tafsir)
+
+  expect(details.getByText('تفسير 1:1')).not.toBeVisible()
+  expect(details.getByText('بِسۡمِ')).toBeVisible()
+
+  await user.click(translation)
+  await user.click(tafsir)
+
+  expect(details.getByText('Translation for 1:1')).toBeVisible()
+  expect(details.getByText('تفسير 1:1')).toBeVisible()
+})
+
+it('shows the Arabic aayah and points to Profile when the only saved source is an English tafsir', async () => {
+  const { user, preview } = await openTodayPreview({ tafsir: '169' })
+
+  await user.click(preview.getByRole('button', { name: 'Aayah 2:2' }))
+
+  const details = within(
+    await screen.findByRole('dialog', { name: 'Aayah 2:2' }),
+  )
+
+  expect(details.getByText('ذَٰلِكَ ٱلۡكِتَٰبُ لَا رَيۡبَۛ فِيهِۛ هُدٗى لِّلۡمُتَّقِينَ')).toBeVisible()
+  expect(details.getByText('Profile → Translation and tafsir')).toBeVisible()
+  expect(details.queryByRole('region', { name: 'Tafsir' })).toBeNull()
 })
 
 it('offers the whole assignment for salah when the preferred edition lacks its last aayah', async () => {

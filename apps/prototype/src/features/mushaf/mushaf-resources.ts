@@ -12,7 +12,7 @@ type Entry = {
 }
 
 const maxCachedPages = 5
-const pageTimeoutMs = 10_000
+export const pageTimeoutMs = 10_000
 const staticPages = new WeakMap<FontFaceSet, Map<string, Entry>>()
 const pendingReads = new WeakMap<FontFaceSet, Map<string, Entry>>()
 

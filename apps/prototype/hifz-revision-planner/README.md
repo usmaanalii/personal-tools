@@ -43,7 +43,9 @@ Use **Menu → Reading settings** to choose a layout before opening a preview. T
 
 ## Practise in the preview
 
-Open the recommended passage above or tap a page with past mistakes. Tap **Practise passage** and choose two to five repetitions. If you marked individual words, you can pick a marked aayah instead. Read it aloud, fill the gaps, then recite it from memory.
+Open the recommended passage above or tap a page with past mistakes. Tap **Practise** beside the passage reference and choose two to five repetitions. If you marked individual words, you can pick a marked aayah instead. Read it aloud, fill the gaps, then recite it from memory.
+
+You can browse to another page and check an aayah’s sources first. Practice starts at the assigned passage. When you finish, the preview returns to the page you were browsing.
 
 ![The planner offers three repetitions, voice tracking and manual practice.](screenshots/practice-setup.png)
 
@@ -77,15 +79,25 @@ You can also choose **Practise manually** before loading the models. Use the sam
 Tap **Reading settings** beside the close button and choose **Adaptive** to resize the text. Both layouts leave whole pages unshaded. Solid, dotted and dashed underlines identify mistakes, peeks and tashkeel marks respectively. Screenshot recognition always uses the printed layout.
 
 1. In **New page**, enter page `291`. Set **First aayah** to `17:89` and **Last aayah** to `17:97`. Tap **Preview passage**. A soft rose band follows the selected aayaat across their printed lines.
-2. With the default reading preference, tap **Next page** to follow the passage onto page 292. Tap **Previous page** to go back. If the page fails to load, use the reference above it or tap **Retry**.
+2. With QUL 1405H, tap **‹** on the left (Next page) or swipe right to see page 292. Continue to page 293, beyond the assignment. Tap **›** on the right (Previous page) or swipe left to go back. You can browse the whole Mushaf. The heading keeps the assigned range and the marks stay on their original words. If a page fails to load, tap **Retry**.
 3. Tap **Close preview** or press Escape. You return to the preview button with your edits intact. Opening the preview leaves your book unchanged.
 4. In **Reading results**, tap **Preview passage** beside a recommendation to see just that range highlighted. The preview uses your current reading preference. If the edition can’t show the passage, the original reference stays visible.
 
 ![The Mushaf highlights 17:89–96 on page 291 and leaves the preceding aayaat unmarked](screenshots/preview.png)
 
+### Read an aayah’s translation or tafsir
+
+1. Sign in and open **Menu → Profile**. Tap **Edit** beside **Translation and tafsir**. Choose an English translation, an Arabic tafsir or both. Tap **Save changes**.
+2. In a passage preview, press and hold an aayah number. With a mouse, click the number. With a keyboard, focus it and press Enter.
+3. Scroll through your saved works below the Arabic aayah. Tap **Read more** for longer commentary. The aayah stays in place. If it’s too long to fit, scroll within the Arabic text to read the rest.
+4. Tap a work’s title to hide or show it. Each work opens expanded when you open an aayah. If neither default applies, the aayah still appears with a hint to choose sources in **Profile → Translation and tafsir**.
+5. Tap **×** (Close aayah details) or press Escape. You return to the same aayah on the same page.
+
+![The planner shows a sample English translation and Arabic tafsir for 17:90 over the marked page.](screenshots/preview-aayah.png)
+
 ### Check a passage that crosses pages without saving
 
-Use QUL 1405H with the printed layout. The page number identifies one assignment. The aayaat determine where its preview starts and ends.
+Use QUL 1405H with the printed layout. The page number identifies one assignment. The aayaat determine where the shading starts and ends.
 
 1. Open **New page**. Enter the page and both references from one row below. Tap **Preview passage**.
 2. Check page 291. Tap **Next page** on the left and check page 292. Only the listed aayaat should be shaded. Tap **Previous page** to return.

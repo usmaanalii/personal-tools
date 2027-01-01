@@ -1,13 +1,37 @@
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
+import { readCloudStatus } from './inspect.mjs'
 import { authenticatePreview, getBrowserOptions } from './browser.mjs'
 
 const requirePrototype = createRequire(
   new URL('../../apps/prototype/package.json', import.meta.url),
 )
 const { chromium } = requirePrototype('@playwright/test')
-const [, , number, sha, path, heading] = process.argv
-const revision = { number: Number(number), sha }
+const [
+  ,
+  ,
+  number,
+  sha,
+  reviewedDashboard,
+  deploymentId,
+  reviewedHost,
+  path,
+  heading,
+  ...extra
+] = process.argv
+assert.ok(
+  reviewedHost && !extra.length,
+  'Expected PR, SHA, reviewed dashboard, GitHub deployment ID, Visit hostname, path and heading',
+)
+const revision = {
+  number: Number(number),
+  sha,
+  reviewedHost,
+  reviewedDashboard,
+  reviewedDeploymentId: Number(deploymentId),
+  environmentId: process.env.CODEX_ENVIRONMENT_ID,
+  cloud: readCloudStatus(),
+}
 
 assert.match(path, /^\/[a-z0-9-]+\/$/)
 assert.ok(heading)
@@ -28,6 +52,8 @@ try {
     location.origin === 'https://vercel.com' &&
       location.pathname === '/sso-api',
   )
+
+  console.log('Anonymous request redirected to Vercel SSO (302)')
 
   const page = await context.newPage()
   await page.goto(origin)

@@ -103,7 +103,27 @@ The longer exploration also tried a contents list, previous and next sections, c
 
 **One at a time.** Try both orders with a comparison and an explanation on 2:58. Cover both from the first frame, including accessible text. Distinguish the active target from muted blanks. Reveal one, switch and cover it again. Keep shared words and quotations protected while they could disclose a sibling answer. Resize the passage and change reading mode. Covers must follow the right words. Rate one prompt, then return to the original line with the other still pending.
 
-{{evidence: recall}}
+### Rendered direct recall
+
+Compare the middle and right panels with [One at a time](https://usmaanalii.github.io/personal-tools/storybook/iframe.html?id=quran-questions-recall--one-at-a-time&viewMode=story). The interactive story uses the verified QUL 1405H text on page 9. The first question covers words 10–15 of 2:58. The second covers word 6. The numbered buttons switch prompts without displaying the other question’s wording. **Practise both** offers the second question after the first saved result.
+
+{{evidence: recall, d3-covered-390, d3-completed-390}}
+
+The original story used the catalogue’s green palette. The new view carries the reader’s ivory page and near-black Arabic into the dialog. Sienna outlines distinguish active covers from muted ones. An apricot tint and underline mark the revealed words. **Read phrase** and **Study** follow the ratings so the covered view has one main action.
+
+{{evidence: d3-before-390, d3-before-reveal-390, d3-revealed-390}}
+
+At 320 px, progress shares a row with the question buttons. The prompt and Reveal fit together. The panel scrolls for longer answers. Desktop puts the controls beside the page to keep more lines in view.
+
+{{evidence: d3-before-320, d3-covered-320, d3-completed-320}}
+
+{{evidence: d3-before-reveal-320, d3-revealed-320}}
+
+{{evidence: d3-before-1440, d3-covered-1440, d3-completed-1440}}
+
+{{evidence: d3-before-reveal-1440, d3-revealed-1440}}
+
+Chromium captures use the same synthetic questions on base `ab4b61aa` before and after the local #278 changes. Storybook simulates a review on 29 December 2026. The app uses the learner’s local date and includes reading settings. The new controls measured at least 44 × 44 px. Keyboard focus returned to the starting reference. Browser accessibility checks covered the neutral cues and revealed text. Listening with a screen reader remains open.
 
 ## D4 Search and comparison
 
@@ -332,6 +352,16 @@ The daily bars use the reader’s sienna alongside numeric counts. Each group na
 ## Flags and review
 
 **Flagged recall and Review sample · [#266](https://github.com/usmaanalii/personal-tools/issues/266).** Flag before or after reveal. Undo without rating or advancing. Finish the sample with two of eight flagged, then jump from page 9 to 11, skipping 10. Recalled removes the item from the immediate retry queue. Keep flagged retains it for another pass. Offer a retry only when something remains.
+
+### Flagged practice in an existing selection
+
+The [Flagged Recall story](./iframe.html?id=quran-questions-recall--flagged-recall&viewMode=story) uses three synthetic questions on QUL 1405H pages 9, 10 and 11. The existing selection allows up to five questions. This smaller example keeps the walkthrough’s two flags and the jump over page 10. Page ranges belong to #265.
+
+**Practise flagged** sits directly below the two counts. The review dates stay below the action so a learner can repeat the difficult words without scanning the schedule. A bookmark and the word **Flagged** confirm the choice. **Cover again** and **Pause** preserve it. Each retry opens with the target covered. **Recalled** and **Keep flagged** change only the immediate practice list.
+
+{{evidence: flagged-summary-390, flagged-retry-1440}}
+
+Chromium checks at 320, 390 and 1440 px covered keyboard toggling, reload, pause, the jump from 9 to 11 and the return to page 9. The summary fits the three-question example at 320 × 640 px. The desktop view keeps the dedicated session’s single reading column. Spoken screen reader output still needs a manual check.
 
 **Saved flags · [#267](https://github.com/usmaanalii/personal-tools/issues/267).** Reopen at the last page with flags on pages 9, 11, 288 and 310. Practise pages 9–11, clear one flag, then review the entire Mushaf. Count questions once and distinguish those outside the range. Protect the review on entry. Read without rating. Keep flags local to the learner and browser, and explain when storage is unavailable.
 

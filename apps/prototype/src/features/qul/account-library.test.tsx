@@ -75,16 +75,8 @@ it('opens the signed-in study sheet from a word and removes its contents on sign
   expect(screen.queryByText('My study translation')).not.toBeInTheDocument()
 })
 
-it('links to the private library from the shared page menu without copying private query parameters', async () => {
+it('omits QUL Explorer from the signed-in page menu', async () => {
   const user = userEvent.setup()
-  window.history.replaceState(
-    {},
-    '',
-    `${import.meta.env.BASE_URL}mushaf-reader/?page=19&note=private`,
-  )
-  onTestFinished(() => {
-    window.history.replaceState({}, '', '/')
-  })
   render(
     <PrototypeLayout
       session={createAuthenticatedSession({ id: 'reader' })}
@@ -96,10 +88,10 @@ it('links to the private library from the shared page menu without copying priva
 
   await user.click(screen.getByRole('button', { name: 'Page menu' }))
 
-  expect(screen.getByRole('link', { name: 'QUL Explorer' })).toHaveAttribute(
-    'href',
-    `${import.meta.env.BASE_URL}qul-resource-browser/?page=19`,
-  )
+  expect(screen.getByRole('link', { name: 'Profile' })).toBeVisible()
+  expect(
+    screen.queryByRole('link', { name: 'QUL Explorer' }),
+  ).not.toBeInTheDocument()
 })
 
 it('offers sign-in when there is no local study export', async () => {

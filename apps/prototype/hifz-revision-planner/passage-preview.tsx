@@ -19,7 +19,10 @@ import {
 import { useReadingEdition } from '../src/app/reading-settings'
 import { useAccountQueryClient } from '../src/app/use-account-query-client'
 import { createEditionSource } from '../src/features/mushaf/edition-source'
-import { MushafPage } from '../src/features/mushaf/mushaf-page'
+import {
+  MushafPage,
+  type MushafAyahActivation,
+} from '../src/features/mushaf/mushaf-page'
 import {
   ReadingSheet,
   type ReadingControls,
@@ -37,6 +40,7 @@ import { containsWord, type AayahRange, type BookPage } from './enrolment'
 import { getAssignedPassage } from './practice-passages'
 import { backButton, primaryButton } from './recitation-styles'
 import { PassagePractice } from './passage-practice'
+import { PreviewAayah } from './preview-aayah'
 import type { CurrentMark } from './practice'
 
 export const PreviewReading = createContext<ReadingControls | undefined>(
@@ -112,7 +116,7 @@ export function PassagePreview({
 
       <DialogContent
         overlayClassName="bg-book-ink/70!"
-        className="book-panel flex h-fit flex-col"
+        className="book-panel @container flex h-fit max-h-[calc(100dvh-0.75rem)]! w-[min(calc(100%-0.75rem),44rem)]! flex-col"
       >
         <PreviewPages range={range} practiceMarks={practiceMarks}>
           {children}
@@ -167,7 +171,8 @@ function PreviewPages({ range, practiceMarks, children }: PreviewProps) {
   const edition = useReadingEdition()
   const source = useMemo(() => createEditionSource(edition), [edition])
   const client = useAccountQueryClient()
-  const [index, setIndex] = useState(0)
+  const [selectedPage, setSelectedPage] = useState<number>()
+  const [marker, setMarker] = useState<MushafAyahActivation>()
   const first = range.first_aayah.join(':')
   const last = range.last_aayah.join(':')
   const { data: pages, isError } = useQuery(
@@ -178,7 +183,7 @@ function PreviewPages({ range, practiceMarks, children }: PreviewProps) {
     },
     client,
   )
-  const page = pages?.[index]
+  const page = selectedPage ?? pages?.[0]
   const [loaded, setLoaded] = useState<MushafPageAssets>()
   const ready = loaded && loaded.number === page
   const words = ready ? getReferencedWords(loaded) : []
@@ -186,9 +191,10 @@ function PreviewPages({ range, practiceMarks, children }: PreviewProps) {
     .map(({ ref }) => ref)
     .filter((ref) => containsWord(range, ref))
   const fullPage = refs.length === words.length
+  const previewHasAssignment = pages?.length === 1 && pages[0] === page
   const assignment = useQuery(
     {
-      enabled: practising && !!pages && pages.length > 1,
+      enabled: practising && !!pages && !previewHasAssignment,
       queryKey: ['practice-words', source.id, first, last],
       queryFn: async ({ signal }) => {
         if (!pages) throw new Error('Missing assignment')
@@ -215,14 +221,16 @@ function PreviewPages({ range, practiceMarks, children }: PreviewProps) {
     client,
   )
   const assigned =
-    pages?.length === 1 && page
+    previewHasAssignment && page
       ? refs.map((ref) => ({ ref, number: page }))
       : assignment.data
   const unsupported =
     ready &&
+    pages?.includes(page) &&
     (!refs.length ||
-      (index === 0 && !refs.some((ref) => getAayahReference(ref) === first)) ||
-      (page === pages?.at(-1) &&
+      (page === pages[0] &&
+        !refs.some((ref) => getAayahReference(ref) === first)) ||
+      (page === pages.at(-1) &&
         !refs.some((ref) => getAayahReference(ref) === last)))
   const unavailable = isError || unsupported
   const sheet = useRef<HTMLDivElement>(null)
@@ -246,29 +254,41 @@ function PreviewPages({ range, practiceMarks, children }: PreviewProps) {
 
   const pageStyle = adaptive
     ? 'book-preview min-h-0 overflow-x-hidden overflow-y-auto'
-    : 'book-preview flex h-[90dvh] min-h-0 items-center justify-center [container-type:size] [--mushaf-available-height:100cqh] [&>.mushaf-sheet]:max-w-(--mushaf-width-limit)'
+    : 'book-preview flex h-[min(183cqi,100dvh)] min-h-0 items-center justify-center [container-type:size] [--mushaf-available-height:100cqh] [&>.mushaf-sheet]:max-w-(--mushaf-width-limit) [&>[data-layout=ordinary]>section]:pt-[3.5cqi] [&>[data-layout=ordinary]>.mushaf-page-number]:bottom-[4cqi]'
 
   return (
     <>
-      <div className="flex items-center gap-1 bg-book-paper p-2 text-book-ink">
-        <DialogTitle className="m-0 min-w-0 flex-1 wrap-anywhere font-book-slab text-lg">
+      <div className="flex shrink-0 flex-wrap items-center gap-1 bg-book-paper px-3 py-1 text-book-ink">
+        <DialogTitle className="m-0 min-w-0 flex-1 wrap-anywhere font-book-slab text-lg @max-[22rem]:basis-full">
           {getAssignedPassage(range)}
         </DialogTitle>
 
-        {!practising && pages && pages.length > 1 && (
+        {!practising && ready && !unavailable && practiceMarks && (
+          <button
+            type="button"
+            className={`${primaryButton} px-2! text-sm!`}
+            aria-label="Practise passage"
+            ref={practice === 'finished' ? focusPractice : undefined}
+            onClick={() => setPractice('practice')}
+          >
+            Practise
+          </button>
+        )}
+
+        {!practising && page && (
           <>
             <IconButton
               icon="previous"
               label="Next page"
-              disabled={index === pages.length - 1}
-              onClick={() => setIndex(index + 1)}
+              disabled={page === source.pageCount}
+              onClick={() => setSelectedPage(page + 1)}
             />
 
             <IconButton
               icon="next"
               label="Previous page"
-              disabled={!index}
-              onClick={() => setIndex(index - 1)}
+              disabled={page === 1}
+              onClick={() => setSelectedPage(page - 1)}
             />
           </>
         )}
@@ -362,6 +382,10 @@ function PreviewPages({ range, practiceMarks, children }: PreviewProps) {
             }}
             number={page}
             source={source}
+            onAyahActivate={setMarker}
+            onPageSwipe={(destination) => {
+              if (destination !== undefined) setSelectedPage(destination)
+            }}
             onPageReady={setLoaded}
             highlightedWords={fullPage ? [] : refs}
             recoveryActions={<p>Use the reference above or retry the page.</p>}
@@ -369,21 +393,20 @@ function PreviewPages({ range, practiceMarks, children }: PreviewProps) {
         </div>
       )}
 
-      {!practising && ready && !unavailable && practiceMarks && (
-        <div className="grid shrink-0 p-2">
-          <button
-            type="button"
-            className={primaryButton}
-            ref={practice === 'finished' ? focusPractice : undefined}
-            onClick={() => setPractice('practice')}
-          >
-            Practise passage
-          </button>
-        </div>
-      )}
-
       {!practising && children && (
         <div className="grid gap-2 p-3">{children}</div>
+      )}
+
+      {marker && (
+        <PreviewAayah
+          marker={marker}
+          text={words
+            .filter(({ ref }) => getAayahReference(ref) === marker.ayah)
+            .map(({ text }) => text)
+            .join(' ')}
+          sources={reading.defaults.sources}
+          onClose={() => setMarker(undefined)}
+        />
       )}
     </>
   )

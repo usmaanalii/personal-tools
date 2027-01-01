@@ -21,7 +21,7 @@ async function openSignedInBook(page: Page) {
   await page.getByRole('button', { name: 'Sign in with Google' }).click()
 }
 
-test('tomorrow’s full page shows saved word marks without shading the whole page', async ({
+test('tomorrow’s full page fills the phone preview with room below the number and shows marks without page shading', async ({
   page,
   baseURL,
 }) => {
@@ -69,6 +69,20 @@ test('tomorrow’s full page shows saved word marks without shading the whole pa
   await expect(preview.locator('[data-mistake="Peek"]')).toHaveText('لَن')
   await expect(preview.locator('[data-mistake="Tashkeel"]')).toHaveText('بَيۡتٞ')
   await expect(preview.locator('[data-highlighted=true]')).toHaveCount(0)
+
+  await page.setViewportSize({ width: 393, height: 695 })
+  const sheet = preview.getByRole('region', { name: 'Page 291' })
+  const number = preview.getByText('291', { exact: true })
+
+  await expect(sheet).toBeInViewport({ ratio: 1 })
+  expect((await sheet.boundingBox())?.width).toBeGreaterThan(340)
+
+  const panel = await preview.boundingBox()
+  const footer = await number.boundingBox()
+
+  if (!panel || !footer) throw new Error('Missing preview or page number')
+
+  expect(panel.y + panel.height - footer.y - footer.height).toBeGreaterThan(10)
 })
 
 test('the former cycle link opens the account book and only page 297 advances to 14 January after review', async ({

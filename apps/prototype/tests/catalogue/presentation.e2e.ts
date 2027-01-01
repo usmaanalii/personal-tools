@@ -370,7 +370,7 @@ test('scrolls the audit table sideways by keyboard at 320 CSS pixels', async ({
     .toBeGreaterThan(0)
 })
 
-test('keeps independent recall prompts and Study in view and restores keyboard focus on a narrow phone', async ({
+test('keeps the current prompt and Reveal in view and restores keyboard focus on a narrow phone', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 568 })
@@ -383,15 +383,17 @@ test('keeps independent recall prompts and Study in view and restores keyboard f
   await cue.press('Enter')
   const dialog = page.getByRole('dialog')
   const prompt = dialog.getByRole('button', {
-    name: 'How does the command to eat begin?',
+    name: 'Question 2 · How does the command to eat begin?',
   })
 
   await expect(prompt).toBeInViewport({ ratio: 1 })
-  await expect(dialog.getByRole('button', { name: 'Study' })).toBeInViewport({
-    ratio: 1,
-  })
   await prompt.press('Enter')
-  await dialog.getByRole('button', { name: 'Reveal answer' }).press('Enter')
+  await expect(
+    dialog.getByRole('heading', { name: 'How does the command to eat begin?' }),
+  ).toBeInViewport({ ratio: 1 })
+  const reveal = dialog.getByRole('button', { name: 'Reveal answer' })
+  await expect(reveal).toBeInViewport({ ratio: 1 })
+  await reveal.press('Enter')
 
   await expect(dialog.getByRole('button', { name: 'Try again' })).toBeFocused()
   await page.keyboard.press('Escape')

@@ -886,7 +886,9 @@ it('shows both sets of defaults after saving them separately and reopening Profi
   )
 
   expect(
-    screen.getByText('For Mushaf Reader and Quran Word Sources.'),
+    screen.getByText(
+      'Mushaf Reader and Quran Word Sources use both defaults. Hifz Revision Planner shows English translations and Arabic tafsir.',
+    ),
   ).toBeVisible()
   expect(screen.getByLabelText('Translation')).toHaveDisplayValue(
     'Saheeh International',

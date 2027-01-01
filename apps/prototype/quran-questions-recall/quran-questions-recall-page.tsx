@@ -344,6 +344,7 @@ function AccountStudy({
         {questions && (
           <StudyRecallSession
             reading={reading}
+            returnHref={`${studyPath}?page=${shownPage}`}
             accountId={accountId}
             questionId={requestedQuestion}
             questions={questions}
