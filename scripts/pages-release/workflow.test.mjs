@@ -124,6 +124,21 @@ test('configures policy contact details for the main-branch Pages build', () => 
   )
 })
 
+test('keeps private Hifz alerts off outside opted-in main builds and out of Storybook', () => {
+  const { prototype } = readReleaseWorkflow('pages-artifact.yml').jobs
+  const enabled = prototype.steps.filter(({ env }) => env?.VITE_HIFZ_EVENTS)
+
+  assert.deepEqual(
+    enabled.map(({ name, env }) => [name, env.VITE_HIFZ_EVENTS]),
+    [
+      [
+        'Build Prototype for Pages',
+        `\${{ github.ref == 'refs/heads/main' && vars.VITE_HIFZ_EVENTS == 'true' && 'true' || 'false' }}`,
+      ],
+    ],
+  )
+})
+
 test('enables hosted Mushaf build and checks only when main has a hosted URL', () => {
   const { hosted: checks } = readReleaseWorkflow('pages-production.yml').jobs
   const { jobs } = load(readFileSync(checks.uses, 'utf8'))
