@@ -4,16 +4,18 @@ import {
   type ReadingPosition,
 } from '../src/features/recitation/reading-position'
 import { useHistory } from './history'
-import { Report, HistoryList } from './report'
+import { Report, HistoryList, ResumeSession } from './report'
 import { Timer, QuickUndo } from './listening'
 import { chapters, getAayahs } from '../src/features/recitation/reference'
 import {
   elapsed,
   finishRead,
+  getContinuation,
   pagePlan,
   startClock,
   switchClock,
   type Boundaries,
+  type Continuation,
 } from './recitations'
 import { SessionReview } from './review'
 import { Delay, useHintPreferences } from './delay'
@@ -172,10 +174,8 @@ function Recorder({ owner }: { readonly owner: string | undefined }) {
     source,
     valid,
   } = useSelection(active || !!busy)
-  const plan = exercise?.plan ?? selection
-  const title = exercise
-    ? chapters[(plan.verses[0]?.surah ?? 1) - 1]
-    : selectionTitle
+  const [resumed, setResumed] = useState<Continuation>()
+  const plan = exercise?.plan ?? resumed?.plan ?? selection
   const sessions = useMemo(
     () =>
       history.sessions
@@ -194,14 +194,22 @@ function Recorder({ owner }: { readonly owner: string | undefined }) {
     [history.deleted, source.edition],
   )
   const saved = sessions.find((item) => item.id === savedId)
+  const continuation = useMemo(() => saved && getContinuation(saved), [saved])
   const { autoPractice, enabled, seconds, changePreferences } =
     useHintPreferences()
   const [
-    { progress, hints, mistakes, pending, clock, notice, boundaries },
+    { progress, hints, mistakes, pending, clock, notice, boundaries, heard },
     setSession,
   ] = useState(() => initialSession(0))
   const [loaded, setLoaded] = useState<number>()
-  const position = plan.words[Math.max(0, progress.through)]
+  const atRestart =
+    !exercise && resumed && progress.through + 1 === resumed.restartAt
+  const position =
+    plan.words[atRestart ? progress.through + 1 : Math.max(0, progress.through)]
+  const title =
+    (exercise || resumed) && position
+      ? chapters[Number(position.split(':')[0]) - 1]
+      : selectionTitle
   const livePage = position ? plan.pageOf(position) : 1
   const number = pausedPage ?? livePage
   const firstPage = plan.words[0] ? plan.pageOf(plan.words[0]) : livePage
@@ -263,6 +271,7 @@ function Recorder({ owner }: { readonly owner: string | undefined }) {
   }
 
   function reset() {
+    setResumed(undefined)
     setLoaded(undefined)
     setSession(initialSession(0))
     setPausedPage(undefined)
@@ -288,19 +297,21 @@ function Recorder({ owner }: { readonly owner: string | undefined }) {
       }
       return
     }
-    const saved = finishRead(
+    const result = finishRead(
       plan,
       source.edition,
-      progress.through,
+      Math.max(progress.through, resumed?.savedThrough ?? -1),
       hints,
       boundaries,
       clock,
       Date.now(),
       mistakes,
+      resumed ? saved : undefined,
+      heard,
     )
-    history.save(saved)
-    setSavedId(saved.id)
-    setPhase(saved.reads.some((r) => r.complete) ? 'summary' : 'review')
+    history.save(result)
+    setSavedId(result.id)
+    setPhase(result.reads.some((r) => r.complete) ? 'summary' : 'review')
   }
 
   function toggleMark(word: WordReference, restore = false) {
@@ -353,7 +364,7 @@ function Recorder({ owner }: { readonly owner: string | undefined }) {
     })
   }
 
-  async function start(plan: Plan = selection) {
+  async function start(plan: Plan = selection, resume?: Continuation) {
     if (!engine) return
 
     setPhase('starting')
@@ -361,7 +372,7 @@ function Recorder({ owner }: { readonly owner: string | undefined }) {
     setError('')
 
     try {
-      const from = plan.verses[0]
+      const from = resume?.from ?? plan.verses[0]
       const to = plan.verses.at(-1)
 
       if (!from || !to) throw new Error('No aayaat selected')
@@ -445,7 +456,34 @@ function Recorder({ owner }: { readonly owner: string | undefined }) {
       if (session.state === 'disposed') return
 
       microphone.current = stream
-      setSession(initialSession(Date.now()))
+      const now = Date.now()
+      const fresh = initialSession(now)
+
+      if (resume && saved) {
+        setResumed(resume)
+        setSelectedPage(undefined)
+        setLoaded(undefined)
+        lastSpeech.current = now
+        setSession({
+          ...fresh,
+          progress: { through: resume.restartAt - 1, current: undefined },
+          hints: resume.hints,
+          mistakes: resume.manual,
+          heard: resume.heard,
+          boundaries: resume.boundaries,
+          clock: {
+            start: Date.parse(saved.started_at),
+            since: now,
+            elapsed: saved.active_ms,
+            away:
+              (saved.reads.at(-1)?.away_ms ?? 0) +
+              Math.max(0, now - Date.parse(saved.ended_at)),
+          },
+        })
+      } else {
+        setSession(fresh)
+      }
+
       setPhase('listening')
     } catch {
       stop.current()
@@ -668,6 +706,21 @@ function Recorder({ owner }: { readonly owner: string | undefined }) {
   }
 
   if (phase === 'history' || phase === 'summary') {
+    const preparation = engine ? null : (
+      <>
+        {error && <p role="alert">{error}</p>}
+
+        <button
+          type="button"
+          className="border-0 bg-green-900 px-3 py-2 text-white"
+          disabled={!!busy}
+          onClick={prepare}
+        >
+          {busy || 'Prepare offline'}
+        </button>
+      </>
+    )
+
     return (
       <main
         className={`${prototypeShellClassName} min-h-dvh bg-ui-surface px-4 pb-6 font-ui-body text-ui-foreground [&_button]:min-h-11 [&_button]:cursor-pointer [&_button]:rounded-lg [&_button]:font-semibold [&_button]:disabled:opacity-60`}
@@ -722,6 +775,15 @@ function Recorder({ owner }: { readonly owner: string | undefined }) {
           {saved ? (
             <>
               <Report
+                resume={
+                  continuation && (
+                    <ResumeSession
+                      continuation={continuation}
+                      resume={() => void start(continuation.plan, continuation)}
+                      preparation={preparation}
+                    />
+                  )
+                }
                 history={history}
                 session={saved}
                 onDelete={() => {

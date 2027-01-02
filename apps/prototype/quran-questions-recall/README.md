@@ -144,12 +144,26 @@ If a passage fails to load, tap **Retry verification**. If the preview flags a s
 
 To practise the plural and singular together, paste the [four Al-Isrāʾ endings](test-utils/al-isra-alternatives.json) using the same steps. **Show all matches** highlights ثُمَّ لَا تَجِدُواْ twice and ثُمَّ لَا تَجِدُ twice. Open 17:75 on page 289 or 17:86 on page 290. Recall covers all three words at each matched position on that page. One rating covers the entry. Use the [Qaf project instructions](occurrence-instructions.md) for future exports.
 
-If the answer gives only **Examples**, the list may omit other matches. For a repeated word in one aayah, include enough surrounding words to identify each position. If the page fails to load, keep the JSON and tap **Preview answer** again.
+For **Examples**, the app checks only the cited aayahs. A complete search checks the whole interval. For a repeated word in one aayah, include enough surrounding words to identify each position. If the page fails to load, keep the JSON and tap **Preview answer** again.
+
+Try the [four Musa phrases](test-utils/musa-occurrence-contexts.json) with either QUL edition. **Show all matches** lists 20:22, 27:12 and two positions in 28:32. The context can use آية for ءَايَةً or a written alif where the printed word marks a superscript alif. Preview and recall use the printed words. If the context fails verification, check the spelling and word order against the aayah and keep the full query in the context.
 
 ![Second match with its passage link and marked Arabic phrase](screenshots/occurrence-selected.png)
 ![All three contexts with the option to return to match two](screenshots/occurrences.png)
 ![Page 288 with three hidden words and one recall prompt](screenshots/occurrence-recall.png)
 ![The revealed words and the distinction between 61 and the two openings](screenshots/occurrence-reveal.png)
+
+## Practise a question, an aayah or the whole page
+
+1. Open a page with saved recall questions. Tap a ringed aayah number, or choose **Page menu → Compare and recall** and tap the question count. A question linked to several aayaat counts once on the page.
+2. Find the opening words you recognise. Tap one prompt, the **Practise** button beside an aayah with several questions, or **Practise page**. The four synthetic questions shown below are in the **Page Practice** Storybook example.
+3. Look for the outlined words. Tap **Reveal answer**. Other answers stay covered. **Try again** covers the same prompt without saving a rating. **Recalled** saves one rating and moves to the next question in page order.
+4. If an answer would give another one away, choose **Skip question**. It stays unrated. The result counts only the questions you chose.
+5. Tap **Return to page** or close practice early to resume reading where you started.
+
+![Page 9 with two prompts on 2:58 and one each on 2:59 and 2:60](screenshots/page-practice.png)
+![The first of four questions with its target outlined and the other answers covered](screenshots/page-covered.png)
+![All four recalled with a button to return to page 9](screenshots/page-result.png)
 
 ## Practise one of two questions on 2:58
 
@@ -239,19 +253,43 @@ To add missing screenshots, import the new file and select the same turns again.
 ![Missing word selected with one Start recall button](screenshots/recall-method.png)
 ![The opening word revealed, with rating, cover, flag and pause controls](screenshots/reveal.png)
 
+## Practise a page range
+
+1. In **Recall → Choose questions**, select **Page range**. Enter **From page** and **To page**. Use the same number twice for one page. The count includes each eligible question once, even when it links to several pages in your selected edition.
+2. Check the covered preview and tap **Start range**. If there are no questions, widen the range. If a page fails to load, tap **Retry**.
+3. Tap **Reveal answer**. **Try again** covers the same question without rating it. **Recalled** saves one rating and advances past any empty pages. For comparisons, switch between the two aayah references without leaving the question.
+4. Tap **Pause** to hide the page and answer. **Resume** returns to the covered question. **Change range** reopens the bounds. Refreshing the same tab also recovers the covered question when browser storage is available.
+5. Choose **Repeat range** after the last question or **Finish and return to reading** to leave. Neither action rates an answer.
+
+![Eight questions on pages 9–11 with the first three words covered](screenshots/range-preview.png)
+![Question four starts on page 10 with three covered targets](screenshots/range-turn.png)
+![Paused on question four with Change range and Resume](screenshots/range-pause.png)
+
 ## Practise only flagged questions
 
 1. In **Recall**, choose a group and start a session. Tap **Flag** before or after revealing an answer. Tap **Flagged** to undo. For a comparison, tap either aayah reference to see the covered passage. Both references share one flag.
 2. Tap **Pause** and then **Resume**. The answer starts covered and the flag stays in place. Refreshing the same tab also keeps your progress when browser storage is available.
 3. Finish the group. The summary counts practised and flagged questions separately. Tap **Practise flagged** to repeat just those questions in their original order.
 4. Reveal each answer and choose **Recalled** to clear its flag or **Keep flagged** to practise it again. These extra attempts leave the original review dates alone. When you clear the last flag, the retry button disappears.
-5. Tap **Finish and return to reading** at any point to end the session, discard remaining flags and return to your starting page.
+5. Tap **Finish and return to reading** at any point. Your outstanding flags stay saved on this browser for your account.
 
 ![Flagged beside Pause with the opening word of 2:58 still covered](screenshots/flagged-question.png)
 
 ![Session summary showing three practised questions and two flagged for another pass](screenshots/flagged-summary.png)
 
 ![A flagged retry on page 11 with Recalled and Keep flagged](screenshots/flagged-retry.png)
+
+## Return to saved flags
+
+1. Sign in on the same browser and reopen the reader. It returns to your last page unless you follow a link to a specific page. If browser storage is unavailable, changes may only last for this visit.
+2. Open **Page menu → Saved flags**. Choose **Read without rating** to return to the reader, or review **Entire Mushaf** in your current edition.
+3. For a shorter review, choose **Page range**. Enter both end pages, for example 9 and 11. The preview counts each question once, at its first location in the range. Only pages with questions count.
+4. Tap **Start review** and **Reveal answer**. **Recalled** clears the flag immediately. **Keep flagged** leaves it for another visit. Review skips pages with no flags and leaves review dates unchanged.
+5. Finish early to return to reading, or complete the range to see how many flags remain inside and outside it.
+
+![Entire Mushaf with four saved flags and the first opening covered](screenshots/saved-flags.png)
+![Pages 9–11 with two questions on two pages](screenshots/saved-flags-range.png)
+![The second question opens on page 11, skipping page 10](screenshots/saved-flags-review.png)
 
 ## Compare passages
 

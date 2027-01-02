@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-31T08:09:41Z",
+  "generatedAt": "2027-01-01T08:45:54Z",
   "title": "Personal Tools design language",
   "extensions": {
     "colorMeta": {
@@ -247,7 +247,7 @@
   ],
   "narrative": {
     "northStar": "Content first, quiet controls. Let each tool have its own character.",
-    "overview": "A reader sees the passage. A lifter sees the current exercise and today's sets. A learner sees what to practise next. Keep the information needed to act in view, with a clear way to reach the rest. A blank screen with the work hidden behind a menu misses the point just as much as a crowded one.\n\nFor a new tool or redesign, [choose an independent design, selected principles or a direct match](../../docs/design/review.md#choose-the-direction). An existing tool keeps its approved identity through every state. The tokens above describe the [shared light theme](../../packages/design-tokens/src/styles.css). They are a starting point when no local direction exists.",
+    "overview": "A reader sees the passage. A lifter sees the current exercise and today's sets. A learner sees what to practise next. Keep the information needed to act in view, with a clear way to reach the rest. A blank screen with the work hidden behind a menu misses the point just as much as a crowded one.\n\nFor a new tool or redesign, [choose an independent design, selected principles or a direct match](../../docs/design/review.md#choose-the-direction). An existing tool keeps its approved identity through every state. The tokens above describe the [shared light theme](../../packages/design-tokens/src/styles.css). They are a starting point when no local direction exists.\n\nBefore a tool opens, use the [shared opening screen](README.md#opening-a-tool). Centre the Prototypes mark above a short moving line. Show **Opening…** in place of motion for reduced motion and forced colours. Once the tool appears, keep its content in place while individual sections load.",
     "keyCharacteristics": [
       "Recognisable content at first glance.",
       "Compact actions with comfortable touch targets.",
@@ -257,12 +257,14 @@
     "rules": [],
     "dos": [
       "Do put a 20px search icon in a 44px target beside its field and give it an accessible name.",
+      "Do review controls together in every state, keeping selectors light, secondary actions understated, labels compact and touch targets at least 44px.",
       "Do show the matching words with enough surrounding text to recognise the result.",
       "Do keep choices people compare one tap away. Label the route to infrequent options.",
       "Do check the [screen review](../../docs/design/review.md#review-the-screen) with real content and a return journey."
     ],
     "donts": [
       "Don't give every secondary action a full-width filled button or hide the main action in More.",
+      "Don't cluster chunky, bold, boxed buttons or give a selected option as much visual weight as the primary action.",
       "Don't make a person decode a record number, raw payload or unexplained stage code.",
       "Don't let a status message move a drag handle, cover the selected word or replace the whole task.",
       "Don't reuse another tool's colours simply because its components are shared."
@@ -271,6 +273,6 @@
   "designMdFingerprint": {
     "algorithm": "sha256",
     "normalization": "lf-v1",
-    "digest": "012eeef5ad6ce4366e5854a0c760a42903fd1e01992685e42aec29fcf8de966d"
+    "digest": "6e667672ea812f174695987b76b4b82e265c115991a7c03c190f0e897dee0671"
   }
 }

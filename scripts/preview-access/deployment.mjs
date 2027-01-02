@@ -12,24 +12,42 @@ export async function deployMigration(
 ) {
   const files = await getChanges(github, number, sha)
   const filename = selectMigration(files, version, applied)
-  const source = await github(`contents/${filename}?ref=${sha}`)
-
-  if (
-    source.type !== 'file' ||
-    source.encoding !== 'base64' ||
-    !source.content ||
-    source.sha !== files.find((file) => file.filename === filename).sha
+  const sql = await readPinned(
+    github,
+    sha,
+    files.find((file) => file.filename === filename),
   )
-    throw new Error('Pinned source does not match the reviewed migration')
 
   return inWorkspace(async (directory) => {
+    for (const file of migrationFiles(files)) {
+      if (file.filename === filename) continue
+
+      const pinned = await readPinned(github, sha, file)
+      const [, appliedVersion, name] = file.filename.match(migrationPath)
+      const query = `select name, statements from supabase_migrations.schema_migrations where version = '${appliedVersion}'`
+      const result = await run([
+        'db',
+        'query',
+        '--read-only',
+        query,
+        remote,
+        '--workdir',
+        directory,
+      ])
+      const rows = Array.isArray(result) ? result : result?.rows
+
+      if (
+        !Array.isArray(rows) ||
+        rows.length !== 1 ||
+        rows[0]?.name !== name ||
+        !matchesStatements(pinned.toString('utf8'), rows[0].statements)
+      )
+        throw new Error(`Cannot verify ${file.filename} against QA history`)
+    }
+
     await mkdir(join(directory, 'supabase/migrations'), { recursive: true })
     await run(['migration', 'fetch', remote, '--yes'], directory)
-    await writeFile(
-      join(directory, filename),
-      Buffer.from(source.content, 'base64'),
-      { flag: 'wx' },
-    )
+    await writeFile(join(directory, filename), sql, { flag: 'wx' })
 
     const push = ['db', 'push', remote, '--include-all', '--skip-vault']
     const plan = await run([...push, '--dry-run'], directory)
@@ -60,28 +78,80 @@ export async function deployMigration(
   })
 }
 
-export function selectMigration(files, version, applied) {
-  const migrations = files.filter(({ filename, previous_filename }) =>
+function matchesStatements(sql, statements) {
+  if (!Array.isArray(statements) || !statements.length) return false
+
+  // Supabase stores statements without their separators. Preserve whitespace inside each statement.
+  let remaining = sql.trimStart()
+
+  for (const statement of statements) {
+    if (
+      typeof statement !== 'string' ||
+      !statement.length ||
+      !remaining.startsWith(statement)
+    )
+      return false
+
+    remaining = remaining.slice(statement.length).trimStart()
+    if (!remaining.startsWith(';')) return false
+
+    remaining = remaining.slice(1).trimStart()
+  }
+
+  return remaining === ''
+}
+
+async function readPinned(github, sha, file) {
+  const source = await github(`contents/${file.filename}?ref=${sha}`)
+
+  if (
+    source.type !== 'file' ||
+    source.encoding !== 'base64' ||
+    !source.content ||
+    !file.sha ||
+    source.sha !== file.sha
+  )
+    throw new Error('Pinned source does not match the reviewed migration')
+
+  return Buffer.from(source.content, 'base64')
+}
+
+function migrationFiles(files) {
+  return files.filter(({ filename, previous_filename }) =>
     [filename, previous_filename].some((path) =>
       path?.startsWith('supabase/migrations/'),
     ),
   )
-  const [file] = migrations
+}
+
+const migrationPath = /^supabase\/migrations\/(\d{14})_(\w+)\.sql$/
+
+export function selectMigration(files, version, applied) {
+  const migrations = migrationFiles(files)
+  const versions = migrations.map(
+    (file) => file.filename.match(migrationPath)?.[1],
+  )
+  const pending = migrations.filter(
+    (_, index) => !applied.includes(versions[index]),
+  )
+
+  if (applied.includes(version)) throw new Error('Migration already applied')
 
   if (
-    migrations.length !== 1 ||
-    file.status !== 'added' ||
+    migrations.some(
+      (file) => file.status !== 'added' || file.previous_filename,
+    ) ||
+    versions.includes(undefined) ||
+    new Set(versions).size !== versions.length ||
+    pending.length !== 1 ||
     !/^\d{14}$/.test(version) ||
-    !/^supabase\/migrations\/\d{14}_\w+\.sql$/.test(file.filename) ||
-    !file.filename.startsWith(`supabase/migrations/${version}_`)
+    !pending[0].filename.startsWith(`supabase/migrations/${version}_`)
   )
     throw new Error(
       'Expected exactly one new migration matching the approved version',
     )
 
-  if (applied.includes(version)) throw new Error('Migration already applied')
-
-  return file.filename
+  return pending[0].filename
 }
 
 if (import.meta.main) {

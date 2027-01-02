@@ -149,3 +149,33 @@ it('keeps a quoted match out of the library prompt until reveal', async () => {
   await user.click(screen.getByRole('button', { name: 'Reveal answer' }))
   expect(screen.getByText(recall.reveal)).toBeVisible()
 })
+
+it('counts three linked aayaat as one page question and saves one review', async () => {
+  const { question } = serveOccurrences()
+  const { user } = renderQuranQuestionsRecallPage(
+    '/quran-questions-recall/?page=288',
+  )
+
+  await openStudyTool(user, 'Compare and recall')
+  await user.click(
+    await screen.findByRole('button', { name: '1 question on page 288' }),
+  )
+  const panel = within(await screen.findByRole('dialog'))
+
+  expect(panel.getByText('17:61 · 1 question')).toBeVisible()
+  expect(panel.getByText('17:62 · 1 question')).toBeVisible()
+  expect(panel.getByText('17:63 · 1 question')).toBeVisible()
+  expect(panel.queryByText(/قَالَ/)).toBeNull()
+
+  await user.click(panel.getByRole('button', { name: 'Practise page' }))
+
+  expect(panel.getByText('1 of 1')).toBeVisible()
+
+  await user.click(panel.getByRole('button', { name: 'Reveal answer' }))
+  await user.click(panel.getByRole('button', { name: 'Recalled' }))
+
+  expect(panel.getByText('1 of 1 recalled')).toBeVisible()
+  expect(readStudyReviews(accountId)).toMatchObject([
+    { questionId: question.id },
+  ])
+})

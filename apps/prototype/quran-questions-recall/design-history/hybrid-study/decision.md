@@ -345,9 +345,21 @@ The daily bars use the reader’s sienna alongside numeric counts. Each group na
 
 ## Page and range practice
 
+**Implementation review · #264.** In Storybook, open **Quran Questions & Recall → Page Practice**. The ring around each linked aayah keeps the printed lines intact. Tap a ring or open **Page menu → Compare and recall** and tap the page count. Both routes open the same list. The list withholds protected opening words and prompts that quote an answer.
+
+The D3 prompt keeps its apricot outline, bottom actions on phones and side panel on desktop. Page practice adds a scope choice before the first prompt and a single result at the end. **Try again** repeats the current prompt. Direct recall still saves a rating for that action. A blocked reveal offers an unrated skip.
+
+Impeccable’s reading guidance informed the compact list. UI UX Pro Max’s touch guidance informed the spacing. At 320 px the first layout clipped **Practise page**. The prompts now scroll between the heading and the action. The list buttons have at least 44 px of height. Printed markers retain their smaller edition-specific dimensions. The page count provides a larger way to open the same list.
+
 **Page practice · [#264](https://github.com/usmaanalii/personal-tools/issues/264).** Try page 9 with two questions on aayah 58 and one each on 59 and 60. Tap a marker or the page count. Group prompts by opening words and count. Practise one, both on 58 or the full page. Advance in Mushaf order, count each question once and leave future answers covered. Report completion in the footer and return to reading. An empty page offers no empty session.
 
 **Range practice · [#265](https://github.com/usmaanalii/personal-tools/issues/265).** Preview pages 9–11 with eight questions. Update the count as the bounds change. A single page is valid. Distinguish invalid bounds, no eligible questions and unavailable pages. Cover current and later targets before the preview or the next page appears. Skip empty pages and duplicate links. Return from comparison to the same queue position. Pause covers the answer again. Resume, change range, repeat or finish without an extra rating.
+
+The [Range Practice story](./iframe.html?id=quran-questions-recall--range-practice&viewMode=story) starts with eight synthetic questions on QUL 1405H pages 9–11. Changing the first page to 10 leaves five. The preview uses the walkthrough’s covered page and paired bounds. **Start range** sits beside the page number because a fixed bottom action obscured the last lines on a phone.
+
+At 320, 390 and 1440 px, Chromium showed three covered openings on page 9, three on page 10 and two on page 11. Each target read “Missing word” at insertion and on the following frame. Revealing a word left the adjacent glyphs in place. Pausing after reveal removed the passage and kept the question number.
+
+{{evidence: range-preview-320, range-paused-1440}}
 
 ## Flags and review
 
@@ -357,13 +369,17 @@ The daily bars use the reader’s sienna alongside numeric counts. Each group na
 
 The [Flagged Recall story](./iframe.html?id=quran-questions-recall--flagged-recall&viewMode=story) uses three synthetic questions on QUL 1405H pages 9, 10 and 11. The existing selection allows up to five questions. This smaller example keeps the walkthrough’s two flags and the jump over page 10. Page ranges belong to #265.
 
-**Practise flagged** sits directly below the two counts. The review dates stay below the action so a learner can repeat the difficult words without scanning the schedule. A bookmark and the word **Flagged** confirm the choice. **Cover again** and **Pause** preserve it. Each retry opens with the target covered. **Recalled** and **Keep flagged** change only the immediate practice list.
+**Practise flagged** sits directly below the two counts. The review dates stay below the action so a learner can repeat the difficult words without scanning the schedule. A bookmark and the word **Flagged** confirm the choice. **Cover again** and **Pause** preserve it. Each retry opens with the target covered. **Recalled** and **Keep flagged** update saved flags without changing review dates.
 
 {{evidence: flagged-summary-390, flagged-retry-1440}}
 
 Chromium checks at 320, 390 and 1440 px covered keyboard toggling, reload, pause, the jump from 9 to 11 and the return to page 9. The summary fits the three-question example at 320 × 640 px. The desktop view keeps the dedicated session’s single reading column. Spoken screen reader output still needs a manual check.
 
 **Saved flags · [#267](https://github.com/usmaanalii/personal-tools/issues/267).** Reopen at the last page with flags on pages 9, 11, 288 and 310. Practise pages 9–11, clear one flag, then review the entire Mushaf. Count questions once and distinguish those outside the range. Protect the review on entry. Read without rating. Keep flags local to the learner and browser, and explain when storage is unavailable.
+
+The [Saved Flags story](./iframe.html?id=quran-questions-recall--saved-flags&viewMode=story) recreates those four pages with synthetic questions. Following the later Read ahead decision, normal reading stays uncovered. The review preview covers the first target and places **Read without rating** above the scope choice. Impeccable guided the single reading column. UI UX Pro Max informed the spacing between the two page fields.
+
+Chromium showed both scopes without horizontal overflow at 320, 390 and 1440 px. In the keyboard walkthrough, page 11 initially showed three pages of progress because it counted page 10. The corrected view shows two of two, matching the preview. Keeping page 11 leaves one flag inside and two outside. Spoken output still needs a screen reader check.
 
 **Spaced review · [#268](https://github.com/usmaanalii/personal-tools/issues/268).** Four flagged questions can mean only one due. Again tomorrow uses the local review date. Successful reviews suggest 3, 7, 14 and then 30 days. Show the date, other intervals and retirement. Clearing the immediate retry does not cancel the next review. The walkthrough’s time preview is a demonstration control.
 
