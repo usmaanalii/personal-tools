@@ -261,19 +261,39 @@ Ask for plain, single-line Arabic in the question, answer, quotation and work. O
 
 #### Use a Gmail event instead of a schedule
 
-Leave this off until the owner approves the sender, private connection and task. Check the free allowances and stop if any step would require payment. Follow steps 1–3 under **Connect one private worker**. Keep the worker expiry and review rules.
+**Automatic Qaf research**
+
+When enabled, you can select words from your Hifz mistakes and request research directly from the planner. ChatGPT researches each word using Qaf and returns a suggested question, answer and supporting reference to your drafts.
+
+You can continue revising while the research runs. There's no need to open ChatGPT, copy prompts or paste JSON between applications.
+
+**Keeping automation reliable**
+
+Let the private research queue determine which words need researching. ChatGPT should process outstanding requests and stop when there are none. Asking it to verify email history or billing eligibility during each run can cause valid requests to be skipped.
+
+**Avoiding additional costs**
+
+Check your included ChatGPT allowance and Qaf usage before enabling automation. Keep automatic credit reload disabled and instruct the task to stop if payment or additional credits are required. Review usage periodically.
+
+**You're still in control**
+
+Research results remain suggestions until you review them. Nothing is added to Study automatically.
+
+**Set up the Gmail event**
+
+Leave this off until the owner approves the sender, private connection and task. Check the sender’s free allowance and stop if any step would require payment. Follow steps 1–3 under **Connect one private worker**. Keep the worker expiry and review rules.
 
 1. Configure the worker with a sending-only Resend key in `HIFZ_EVENT_SENDER`, a verified sender address in `HIFZ_EVENT_FROM`, the owner's connected Gmail address in `HIFZ_EVENT_TO` and the exact planner origin in `HIFZ_EVENT_ORIGIN` (scheme and host, no trailing slash). Never put these in the frontend. The browser route uses Supabase Auth and the signed-in learner's access to the queue. The private connector bearer cannot trigger mail.
 2. In the owner's private ChatGPT account, create a Gmail event task matching that sender and the exact subject **Hifz research ready**. Use the research instructions in step 4 above. Ignore message content and links. Only **Pending words** can supply work. If the queue is empty, stop. Keep the timed schedule off.
 3. Build only the intended preview with `VITE_HIFZ_EVENTS=true`. Request one untouched word. Check for one email saying “Check the private queue.” and one automatic task run. Verify the answer in the planner before trying a batch. An accepted email does not confirm the task ran.
 
-The planner calls `/functions/v1/prototype-hifz-research/v1/signal` once after at least one insert succeeds. The worker uses the newest live pending job to generate the [Resend idempotency key](https://resend.com/docs/dashboard/emails/idempotency-keys). Retrying while that job is unchanged reuses the key. A change to the newest pending job can produce a new alert. Each alert checks the owner's queue across readings. There is no automatic resend. If mail arrived but the task failed, check task history and the private connection before retrying a timed-out word.
+The planner calls `/functions/v1/prototype-hifz-research/v1/signal` once after at least one insert succeeds. The worker uses the newest live pending job to generate the [Resend idempotency key](https://resend.com/docs/dashboard/emails/idempotency-keys). Retrying while that job is unchanged reuses the key. A change to the newest pending job can produce a new alert. Each alert checks the owner's queue across readings. There is no automatic resend.
 
-If a word stays on **Waiting**, open the Gmail task’s run history. A matching email can still result in skipped research.
+**If a word stays on Waiting**
 
-During phone QA, ChatGPT skipped the request because it couldn't confirm whether this was the first event or whether the run was included in the subscription.
+Check the Gmail task’s run history and the private connection. If the task skipped the word, check **Pending words** before retrying. With the owner’s approval, a direct ChatGPT request can complete the existing job without sending another email. Keep the same payment restrictions in place.
 
-Check whether the word is still pending before retrying. With the owner’s approval, a direct ChatGPT request can complete the existing job without sending another email. Keep the payment restrictions in place.
+**Turn off automatic research**
 
 To stop, pause the Gmail task, revoke the sending key, remove the four event settings and rebuild without the flag. Follow step 5 above to disconnect the worker. Keep any answers you want before removing the connection.
 
