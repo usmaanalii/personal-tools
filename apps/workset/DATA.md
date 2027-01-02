@@ -327,7 +327,15 @@ Run `pnpm --filter workset test v3/journal.test.ts` for unknown fields, incompat
 
 For a two-profile replay, follow the disposable setup below and add `--grep 'Site starts'` to the browser command. On the owner profile open **Plan → Base → Upper A → Lat Pulldown → Setup**. Increase 50 kg to 52.5 kg and choose **Use setup**. In **Today → Adjust once**, increase to 55 kg, choose **Resume 52.5 kg**, then **Save adjustment**. Wait for **Synced**. The Site should show **55 kg · Once** and open **Start workout** with 55 kg selected.
 
-This rehearsal reads the whole journal for each new write. It trusts the local servers and cannot prove that someone performed a recorded set. A production design still needs a reviewed server identity, credential rotation and bounded reads. Keep the rehearsal isolated from private records.
+The rehearsal trusts the local servers and cannot prove that someone performed a recorded set. A production design still needs a reviewed server identity, credential rotation and limits on memory use. Keep the rehearsal isolated from private records.
+
+### Check incremental validation reads
+
+Run `pnpm --filter workset test v3/journal.test.ts`. The synthetic database fixture returns at most 50 events per page. With 51 saved events the first validation requests cursors 0 and 50. After another event arrives the next validation requests cursor 51 and receives one event. A correction still uses the history before the original workout.
+
+Each loopback server retains its own confirmed events in memory for one journal. It checks access on every write, including retries, and asks the database to confirm existing receipts. It advances its cursor only after collecting all pages and checking for duplicate IDs, missing parent operations and a shrinking journal. A delayed response cannot replace a newer cursor. The database still checks the current cursor under lock.
+
+Restarting the server requires a full read. The cache assumes an append-only journal for that server's lifetime. Discard the server when replacing a database or switching owners. The optimisation reduces network reads. The server still holds and processes the full history in memory.
 
 ### Check paged sync
 

@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest'
-import { forwardSync, isValidSync } from './rehearsal/validation.ts'
+import { z } from 'zod'
+import { createSyncForwarder, isValidSync } from './rehearsal/validation.ts'
 import { type Adjustment, buildRevision, startWorkout, upper } from './plan.ts'
 import { getPosition, getWorkout } from './rounds.ts'
 import {
@@ -11,8 +12,8 @@ import {
   undoFinish,
 } from './journal.ts'
 
-function finishRequest(value: unknown) {
-  return recordRequest(`workout:${upper.id}`, value)
+function finishRequest(value: unknown, since = 0) {
+  return recordRequest(`workout:${upper.id}`, value, since)
 }
 
 test('a self-consistent finish cannot prescribe its own starting load', () => {
@@ -155,6 +156,7 @@ test('a skip is accepted for the scheduled round and rejected for a different ro
 })
 
 test('unreadable history returns 502 without forwarding the finish', async () => {
+  const forwardSync = createSyncForwarder()
   const body = finishRequest(buildRevision(startWorkout(upper)))
   const calls: string[] = []
 
@@ -168,9 +170,68 @@ test('unreadable history returns 502 without forwarding the finish', async () =>
   expect(calls).toEqual([JSON.stringify({ since: 0 })])
 })
 
-function recordRequest(key: string, value: unknown) {
+function historyOfDefaults(count: number) {
+  const empty = journalSchema.parse({})
+  const initial = getTraining(empty)
+
+  return Array.from({ length: count }, (_, i) => i).reduce(
+    (journal, i) =>
+      enqueue(journal, {
+        ...initial,
+        preferences: { ...initial.preferences, seconds: 100 + i },
+      }),
+    empty,
+  ).pending
+}
+
+function journalServer(events: ReturnType<typeof historyOfDefaults>) {
+  const reads: number[] = []
+  const writes: string[] = []
+
+  async function send(body: string) {
+    const input: unknown = JSON.parse(body)
+
+    if (input && typeof input === 'object' && 'request' in input) {
+      writes.push(body)
+
+      return new Response(null, { status: 201 })
+    }
+
+    const { since } = z
+      .strictObject({ since: z.int().nonnegative() })
+      .parse(input)
+    reads.push(since)
+
+    return Response.json({
+      head: events.length,
+      receipt: null,
+      events: events.slice(since, since + 50),
+    })
+  }
+
+  return { send, reads, writes }
+}
+
+test('after 51 records a second save reads only the new event', async () => {
+  const forwardSync = createSyncForwarder()
+  const events = historyOfDefaults(52)
+  const server = journalServer(events.slice(0, 51))
+  const next = journalServer(events)
+  const body = JSON.stringify({ since: 51, request: events.at(-1) })
+  const finish = finishRequest(buildRevision(startWorkout(upper)), 52)
+
+  await forwardSync(body, server.send)
+  await forwardSync(finish, next.send)
+
+  expect(server.reads).toEqual([0, 50])
+  expect(server.writes).toEqual([body])
+  expect(next.reads).toEqual([51])
+  expect(next.writes).toEqual([finish])
+})
+
+function recordRequest(key: string, value: unknown, since = 0) {
   return JSON.stringify({
-    since: 0,
+    since,
     request: {
       id: crypto.randomUUID(),
       changes: [{ key, value, base: null }],
@@ -365,6 +426,122 @@ test('only a recorded workout can receive an explicit deletion', () => {
   expect(
     isValidSync(JSON.stringify({ since: 1, request }), synced.accepted),
   ).toBe(true)
+})
+
+test('a repeated event is rejected and the next read resumes at the last confirmed cursor', async () => {
+  const forward = createSyncForwarder()
+  const events = historyOfDefaults(2)
+  const first = journalServer(events.slice(0, 1))
+  const repeated = journalServer([...events, ...events])
+  const restored = journalServer(events)
+  const body = finishRequest(buildRevision(startWorkout(upper)))
+  await forward(body, first.send)
+
+  const invalid = await forward(body, repeated.send)
+  await forward(body, restored.send)
+
+  expect(invalid.status).toBe(502)
+  expect(repeated.writes).toEqual([])
+  expect(restored.reads).toEqual([1])
+})
+
+test('a missing parent in a later page prevents a write and keeps the earlier history usable', async () => {
+  const forward = createSyncForwarder()
+  const events = historyOfDefaults(3)
+  const first = journalServer(events.slice(0, 1))
+  const gap = journalServer(events.filter((_, index) => index !== 1))
+  const recovered = journalServer(events)
+  const body = finishRequest(buildRevision(startWorkout(upper)))
+  await forward(body, first.send)
+
+  const invalid = await forward(body, gap.send)
+  await forward(body, recovered.send)
+
+  expect(invalid.status).toBe(502)
+  expect(gap.writes).toEqual([])
+  expect(recovered.reads).toEqual([1])
+})
+
+test('a correction uses the original prescription when only later events are fetched', async () => {
+  const forward = createSyncForwarder()
+  const empty = journalSchema.parse({})
+  const saved = buildRevision(startWorkout(upper))
+  const first = enqueue(empty, { ...getTraining(empty), revisions: [saved] })
+  const recent = historyOfDefaults(1)
+  const initial = journalServer(first.pending)
+  const later = journalServer([...first.pending, ...recent])
+  const current = receive(empty, [...first.pending, ...recent])
+  const correction = buildRevision(saved, saved)
+  const [request] = enqueue(current, {
+    ...getTraining(current),
+    revisions: [correction],
+  }).pending
+
+  const body = JSON.stringify({ since: 2, request })
+  await forward(finishRequest(saved), initial.send)
+
+  const response = await forward(body, later.send)
+
+  expect(response.status).toBe(201)
+  expect(later.reads).toEqual([1])
+  expect(later.writes).toEqual([body])
+})
+
+test('a shrinking head mid-read cannot publish an incomplete history', async () => {
+  const forward = createSyncForwarder()
+  const events = historyOfDefaults(51)
+  const first = journalServer(events)
+  const shortened = journalServer(events.slice(0, 50))
+  const body = JSON.stringify({ since: 50, request: events.at(-1) })
+
+  const response = await forward(body, (payload) =>
+    first.reads.length ? shortened.send(payload) : first.send(payload),
+  )
+
+  expect(response.status).toBe(502)
+  expect(shortened.writes).toEqual([])
+})
+
+test('a cached retry still checks access and forwards the same request after access returns', async () => {
+  const forward = createSyncForwarder()
+  const events = historyOfDefaults(1)
+  const server = journalServer(events)
+  const retry = JSON.stringify({ since: 0, request: events[0] })
+  await forward(retry, server.send)
+
+  const denied = await forward(
+    retry,
+    async () => new Response(null, { status: 403 }),
+  )
+
+  const accepted = await forward(retry, server.send)
+
+  expect(denied.status).toBe(403)
+  expect(accepted.status).toBe(201)
+  expect(server.reads).toEqual([0, 1])
+  expect(server.writes).toEqual([retry, retry])
+})
+
+test('an overlapping older read cannot roll back the cursor or send a stale write', async () => {
+  const forward = createSyncForwarder()
+  const events = historyOfDefaults(2)
+  const old = journalServer(events.slice(0, 1))
+  const current = journalServer(events)
+  const body = JSON.stringify({ since: 1, request: events.at(-1) })
+
+  const stale = await forward(body, async (payload) => {
+    const response = await old.send(payload)
+
+    if (!old.writes.length) await forward(body, current.send)
+
+    return response
+  })
+
+  await forward(body, current.send)
+
+  expect(stale.status).toBe(409)
+  expect(old.writes).toEqual([])
+  expect(current.reads).toEqual([0, 2])
 })
 
 function heavierFinish() {

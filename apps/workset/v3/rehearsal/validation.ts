@@ -1,7 +1,12 @@
 import { z } from 'zod'
 import { equal } from '../../sync.ts'
 import { original, selectAttachment } from '../equipment.ts'
-import { getOutcome, getTraining, journalSchema } from '../journal.ts'
+import {
+  getOutcome,
+  getRecordVersions,
+  getTraining,
+  journalSchema,
+} from '../journal.ts'
 import { getLatest, getWorkout } from '../rounds.ts'
 import { getOptions } from '../weights.ts'
 import {
@@ -133,56 +138,74 @@ const journalPage = z.strictObject({
   events: journalSchema.shape.accepted.removeDefault(),
 })
 
-export async function forwardSync(
-  body: string,
-  send: (payload: string) => Promise<Response>,
-) {
-  let input: z.output<typeof requestSchema>
+export function createSyncForwarder() {
+  let confirmed: Accepted = []
 
-  try {
-    input = requestSchema.parse(JSON.parse(body))
-  } catch {
-    return new Response(null, { status: 400 })
-  }
-
-  const { request, since } = input
-
-  if (!request) return send(body)
-
-  const accepted: Accepted = []
-  let head: number
-
-  do {
-    const response = await send(JSON.stringify({ since: accepted.length }))
-
-    if (!response.ok) return response
-
-    let page: z.output<typeof journalPage>
+  return async function forwardSync(
+    body: string,
+    send: (payload: string) => Promise<Response>,
+  ) {
+    let input: z.output<typeof requestSchema>
 
     try {
-      page = journalPage.parse(await response.json())
+      input = requestSchema.parse(JSON.parse(body))
+    } catch {
+      return new Response(null, { status: 400 })
+    }
+
+    const { request, since } = input
+
+    if (!request) return send(body)
+
+    const accepted = [...confirmed]
+    let head = accepted.length
+
+    do {
+      const response = await send(JSON.stringify({ since: accepted.length }))
+
+      if (!response.ok) return response
+
+      let page: z.output<typeof journalPage>
+
+      try {
+        page = journalPage.parse(await response.json())
+      } catch {
+        return new Response(null, { status: 502 })
+      }
+
+      if (page.head < head) return new Response(null, { status: 502 })
+
+      accepted.push(...page.events)
+
+      head = page.head
+
+      if (
+        accepted.length > head ||
+        (!page.events.length && accepted.length < head)
+      )
+        return new Response(null, { status: 502 })
+    } while (accepted.length < head)
+
+    const ids = new Set(accepted.map((event) => event.id))
+
+    if (ids.size !== accepted.length) return new Response(null, { status: 502 })
+
+    try {
+      getRecordVersions(accepted)
     } catch {
       return new Response(null, { status: 502 })
     }
 
-    if (page.events.some((event) => event.id === request.id)) return send(body)
+    if (accepted.length < confirmed.length)
+      return new Response(null, { status: 409 })
+    if (accepted.length > confirmed.length) confirmed = accepted
+    if (ids.has(request.id)) return send(body)
+    if (since !== accepted.length) return new Response(null, { status: 409 })
+    if (!validChanges(request, accepted))
+      return new Response(null, { status: 400 })
 
-    accepted.push(...page.events)
-
-    head = page.head
-
-    if (
-      accepted.length > head ||
-      (!page.events.length && accepted.length < head)
-    )
-      return new Response(null, { status: 502 })
-  } while (accepted.length < head)
-
-  if (since !== accepted.length) return new Response(null, { status: 409 })
-  if (!validChanges(request, accepted))
-    return new Response(null, { status: 400 })
-
-  return send(body)
+    return send(body)
+  }
 }
 
 export function isValidSync(body: string, accepted: Accepted = []) {

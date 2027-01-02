@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test'
 import { createServer } from 'node:http'
 import { text } from 'node:stream/consumers'
 import { rehearse } from './rehearsal/site.ts'
-import { forwardSync } from './rehearsal/validation.ts'
+import { createSyncForwarder } from './rehearsal/validation.ts'
 import { buildRevision, startWorkout, upper } from './plan.ts'
 
 function tap(page: Page, name: string) {
@@ -20,6 +20,7 @@ function createSession(secret = 'synthetic-site', available = () => true) {
     if (!token || !apikey || !validator)
       throw new Error('Missing synthetic credentials')
 
+    const forwardSync = createSyncForwarder()
     let access = true
 
     const server = createServer(async (request, reply) => {
