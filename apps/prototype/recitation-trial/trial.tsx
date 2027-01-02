@@ -40,7 +40,7 @@ export function Trial({
   const [items, setItems] = useState<Item[]>([])
   const [editor, setEditor] = useState<Item | 'new'>()
   const [restart, setRestart] = useState(false)
-  const active = useRef<AbortController>(undefined)
+  const active = useRef<{ task: Job; controller: AbortController }>(undefined)
   const selectionDisabled = !!job || !!editor
   const canImport = !file && !selectionDisabled
   const isIPhone = navigator.userAgent.includes('iPhone')
@@ -62,25 +62,52 @@ export function Trial({
       .catch(() => {
         if (!closed) setError('Storage unavailable. Enter passages manually.')
       })
-    function interrupt() {
+    function interrupt(event?: PageTransitionEvent) {
       if (!active.current) return
-      active.current.abort()
+      if (event?.persisted && active.current.task === 'Analysing') return
+
+      active.current.controller.abort()
       active.current = undefined
       setJob(undefined)
       setNotice('Interrupted. Original unchanged.')
     }
     function visibility() {
-      if (document.hidden) interrupt()
+      if (document.hidden && active.current?.task !== 'Analysing') interrupt()
     }
     window.addEventListener('pagehide', interrupt)
     document.addEventListener('visibilitychange', visibility)
     return () => {
       closed = true
-      active.current?.abort()
+      active.current?.controller.abort()
       window.removeEventListener('pagehide', interrupt)
       document.removeEventListener('visibilitychange', visibility)
     }
   }, [service])
+
+  useEffect(() => {
+    if (job !== 'Analysing' || !navigator.wakeLock) return
+
+    let lock: Promise<WakeLockSentinel | undefined> | undefined
+
+    function release() {
+      void lock?.then((sentinel) => sentinel?.release()).catch(() => {})
+      lock = undefined
+    }
+
+    function update() {
+      if (document.hidden) return release()
+
+      lock ??= navigator.wakeLock.request('screen').catch(() => undefined)
+    }
+
+    update()
+    document.addEventListener('visibilitychange', update)
+
+    return () => {
+      document.removeEventListener('visibilitychange', update)
+      release()
+    }
+  }, [job])
 
   function choose(next?: File) {
     setFile(next)
@@ -120,7 +147,7 @@ export function Trial({
 
   async function run(task: Job) {
     const controller = new AbortController()
-    active.current = controller
+    active.current = { task, controller }
     const { signal } = controller
     setError('')
     setNotice('')
@@ -186,7 +213,7 @@ export function Trial({
           'Setup unavailable. Check your connection and retry or enter passages manually.',
         )
     } finally {
-      if (active.current === controller) {
+      if (active.current?.controller === controller) {
         active.current = undefined
         setJob(undefined)
       }
@@ -358,7 +385,11 @@ export function Trial({
               />
 
               <p role="status" className="m-0">
-                {progress ? `${progress}% · ` : ''}Keep this page open.
+                {progress ? `${progress}% · ` : ''}
+
+                {job === 'Analysing'
+                  ? 'Keep this tab open. Switching apps may pause analysis until you return.'
+                  : 'Keep this page open.'}
               </p>
 
               {job !== 'Removing' && (
@@ -366,7 +397,7 @@ export function Trial({
                   type="button"
                   className={primary}
                   onClick={() => {
-                    active.current?.abort()
+                    active.current?.controller.abort()
                     setNotice('Cancelled. Original unchanged.')
                   }}
                 >

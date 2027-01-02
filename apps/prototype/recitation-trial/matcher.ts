@@ -1,3 +1,5 @@
+import { getSustainedEnd, sampleRate } from './acoustic'
+
 type Aayah = { surah: number; aayah: number; text: string }
 export type HeardWord = { word: string; start: number; end: number }
 export type Passage = {
@@ -51,16 +53,50 @@ export function createMatcher(verses: readonly Aayah[]) {
       .split(/\s+/u)
       .map(normalise)
       .filter(Boolean)
-      .map((word) => ({ surah, aayah, word })),
+      .map((word, index) => ({ surah, aayah, word, index })),
   )
   const positions = new Map<string, number[]>()
-  words.forEach(({ word }, i) => {
+  const surahEnds = new Map<number, number>()
+  words.forEach(({ word, surah }, i) => {
+    surahEnds.set(surah, i)
     const list = positions.get(word)
     if (list) list.push(i)
     else positions.set(word, [i])
   })
   const passages: Passage[] = []
+  const finalWordStarts = new WeakMap<Passage, number>()
+  let fatihahAayahs: ReadonlySet<number> = new Set()
+  let unmatched: readonly HeardWord[] = []
   let previousEnd = -1
+
+  function getOpeningPair(position: number, time: number) {
+    const [left, right] = unmatched
+    const anchor = words[position]
+    const before = words[position - 1]
+
+    if (!left || !right || !anchor || !before || anchor.index !== 0) return
+    if (before.surah !== anchor.surah || before.aayah !== anchor.aayah - 1)
+      return
+    if (before.index < 2 || before.index > 3) return
+    if (
+      left.word === right.word ||
+      Math.max(left.word.length, right.word.length) < 4
+    )
+      return
+    if (left.start <= (passages.at(-1)?.end ?? -1)) return
+    if (left.end > right.start || right.end > time) return
+    if (time - left.start > windowSeconds / 2) return
+
+    const start = position - before.index - 1
+
+    if (
+      left.word !== words[start]?.word ||
+      right.word !== words[start + 1]?.word
+    )
+      return
+
+    return { first: before.aayah, start: left.start, uncertainStart: true }
+  }
 
   function getContinuation(
     time: number,
@@ -69,7 +105,8 @@ export function createMatcher(verses: readonly Aayah[]) {
   ) {
     const previous = passages.at(-1)
 
-    if (!previous || !second || first === second) return
+    if (!previous || !second || first === second || fatihahAayahs.size > 1)
+      return
     if (time - previous.end > windowSeconds) return
     if (Math.max(first.length, second.length) < 4) return
 
@@ -133,7 +170,10 @@ export function createMatcher(verses: readonly Aayah[]) {
     if (distinct.size < 3) return
 
     return {
-      position: candidates.length === 1 ? candidates[0] : undefined,
+      position:
+        candidates.length === 1
+          ? candidates[0]
+          : candidates.find((p) => words[p]?.surah === 1),
       length,
     }
   }
@@ -208,26 +248,41 @@ export function createMatcher(verses: readonly Aayah[]) {
       const match = getMatch(audio, i, offset + start.start)
 
       if (match?.position === undefined) {
+        unmatched = [
+          ...unmatched.slice(-1),
+          {
+            word: start.word,
+            start: offset + start.start,
+            end: offset + start.end,
+          },
+        ]
         i++
         continue
       }
 
-      const previous = passages.at(-1)
       const { position, length } = match
       const end = position + length - 1
       const first = words[position]
       const last = words[end]
       const finish = audio[i + length - 1]
+      const opening =
+        length >= 3 ? getOpeningPair(position, offset + start.start) : undefined
+
+      unmatched = []
       i += length
-      if (
-        !first ||
-        !last ||
-        !finish ||
-        first.surah === 1 ||
-        (offset > 0 && finish.start < 4)
-      )
+
+      if (!first || !last || !finish || (offset > 0 && finish.start < 4))
         continue
-      const before = words[position - 1]
+
+      if (first.surah === 1) {
+        fatihahAayahs = new Set([...fatihahAayahs, first.aayah, last.aayah])
+        continue
+      }
+
+      const previous = fatihahAayahs.size > 1 ? undefined : passages.at(-1)
+
+      fatihahAayahs = new Set()
+
       const after = words[end + 1]
       const passage = {
         surah: first.surah,
@@ -235,33 +290,153 @@ export function createMatcher(verses: readonly Aayah[]) {
         last: last.aayah,
         start: offset + start.start,
         end: offset + getEndCue(audio, i, finish, end),
-        uncertainStart:
-          before?.surah === first.surah && before.aayah === first.aayah,
+        uncertainStart: first.index > 0,
+        ...opening,
         uncertainEnd:
           start.word !== first.word ||
           finish.word !== last.word ||
           (after?.surah === last.surah && after.aayah === last.aayah),
       }
       const overlap = offset > 0 && start.start < 4
+      const next = words[previousEnd + 1]
+      const nearby = previous && passage.start - previous.end <= windowSeconds
+      const bridgesGap =
+        nearby && length >= 3 && passage.first <= previous.last + 3
+      const resumesPhrase =
+        nearby &&
+        next?.aayah === previous.last &&
+        next.surah === previous.surah &&
+        passage.first === previous.last
+
       if (
         previous &&
         previous.surah === passage.surah &&
-        overlap &&
+        (overlap || resumesPhrase) &&
         end <= previousEnd
       )
         continue
+
       if (
         previous &&
         previous.surah === passage.surah &&
-        (position > previousEnd || overlap) &&
-        passage.first <= previous.last + 1
+        (position > previousEnd || overlap || resumesPhrase) &&
+        (passage.first <= previous.last + 1 || bridgesGap)
       ) {
         previous.last = passage.last
         previous.end = passage.end
         previous.uncertainEnd = passage.uncertainEnd
-      } else passages.push(passage)
+        finalWordStarts.set(previous, offset + finish.start)
+      } else {
+        passages.push(passage)
+        finalWordStarts.set(passage, offset + finish.start)
+      }
+
       previousEnd = end
     }
   }
-  return { add, results: () => passages }
+
+  function getRecoveredEnd(
+    passage: Passage,
+    start: number,
+    heard: readonly HeardWord[],
+  ) {
+    const audio = heard.map((item) => ({
+      ...item,
+      word: normalise(item.word),
+    }))
+
+    for (const [i, item] of audio.entries()) {
+      const run = getExactRun(audio, i)
+
+      if (run?.position === undefined) continue
+
+      const end = run.position + run.length - 1
+      const last = words[end]
+      const after = words[end + 1]
+      const finish = audio[i + run.length - 1]
+
+      if (last?.surah !== passage.surah || last.aayah !== passage.last) continue
+      if (after?.surah === last.surah && after.aayah === last.aayah) continue
+      if (!finish || start + finish.end <= passage.end) continue
+      if (start + item.start > passage.end + 4) continue
+
+      return { ...passage, end: start + finish.end, uncertainEnd: false }
+    }
+
+    const last = surahEnds.get(passage.surah)
+
+    if (last === undefined) return passage
+
+    const left = words[last - 1]
+    const right = words[last]
+
+    if (!left || !right || right.aayah !== passage.last + 1) return passage
+    if (right.index !== 1 || left.word === right.word) return passage
+
+    for (const [i, item] of audio.entries()) {
+      const finish = audio[i + 1]
+      const next = audio[i + 2]
+      const gap = start + item.start - passage.end
+
+      if (!finish || !next || gap < 0 || gap > 4) continue
+      if (item.word === finish.word || next.start - finish.end < 1) continue
+      if (Math.max(item.word.length, finish.word.length) < 4) continue
+      if (!matchesWord(item.word, left.word)) continue
+      if (!matchesWord(finish.word, right.word)) continue
+
+      const end =
+        start + finish.end + Math.min((next.start - finish.end) / 2, 1)
+
+      return { ...passage, last: right.aayah, end, uncertainEnd: true }
+    }
+
+    return passage
+  }
+
+  async function refineEnds(
+    samples: Float32Array,
+    recognise: (start: number, end: number) => Promise<readonly HeardWord[]>,
+  ) {
+    const duration = samples.length / sampleRate
+    const ranges = windows(duration)
+    const refined: Passage[] = []
+
+    for (const [i, passage] of passages.entries()) {
+      const limit = passages[i + 1]?.start ?? duration
+      const edge = ranges.find(([, end]) => end >= passage.end)?.[1]
+      const onset = finalWordStarts.get(passage) ?? passage.end
+
+      const pause =
+        !passage.uncertainEnd && passage.end - onset >= 3
+          ? getSustainedEnd(samples, onset + 1, limit)
+          : onset
+
+      if (pause > onset + 1) {
+        refined.push({ ...passage, end: pause })
+        continue
+      }
+
+      if (!edge || edge - passage.end > 4 || edge >= limit) {
+        refined.push(passage)
+        continue
+      }
+
+      const start = edge - windowSeconds / 2
+      const stop = Math.min(start + windowSeconds, limit)
+      const result = passage.uncertainEnd
+        ? getRecoveredEnd(passage, start, await recognise(start, stop))
+        : passage
+      const boundary = passage.uncertainEnd ? stop : edge
+      const end =
+        result.end === boundary
+          ? getSustainedEnd(samples, boundary, limit)
+          : result.end
+
+      refined.push({ ...result, end })
+    }
+
+    return refined
+  }
+
+  return { add, results: () => passages, refineEnds }
 }

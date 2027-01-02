@@ -41,22 +41,23 @@ async function run({ samples, files }: Input) {
     // The WASM session owns its copy of the graph after creation.
     releaseBuffer(model)
 
-    const ranges = windows(samples.length / sampleRate)
-    for (const [i, [start, end]] of ranges.entries()) {
+    const recognise = async (start: number, end: number) => {
       const chunk = samples.subarray(
         start * sampleRate,
         Math.round(end * sampleRate),
       )
-      if (chunk.some((value) => Math.abs(value) > 0.0001)) {
-        const { data, frames, validFrames } = features(chunk, filters)
-        const outputs = await session.run({
-          features: new Tensor('float32', data, [1, 80, frames]),
-          lengths: new Tensor(
-            'int64',
-            BigInt64Array.of(BigInt(validFrames)),
-            [1],
-          ),
-        })
+      if (!chunk.some((value) => Math.abs(value) > 0.0001)) return []
+
+      const { data, frames, validFrames } = features(chunk, filters)
+      const outputs = await session.run({
+        features: new Tensor('float32', data, [1, 80, frames]),
+        lengths: new Tensor(
+          'int64',
+          BigInt64Array.of(BigInt(validFrames)),
+          [1],
+        ),
+      })
+      try {
         const scores = outputs['log_probs']
         const outputFrames = Number(outputs['out_lengths']?.data[0])
         const width = vocabulary.length + 1
@@ -71,15 +72,23 @@ async function run({ samples, files }: Input) {
           throw new Error('Invalid model output')
 
         const validScores = scores.data.subarray(0, outputFrames * width)
-        matcher.add(start, decode(validScores, vocabulary, end - start))
-
+        return decode(validScores, vocabulary, end - start)
+      } finally {
         for (const tensor of Object.values(outputs)) tensor.dispose()
       }
+    }
+
+    const ranges = windows(samples.length / sampleRate)
+
+    for (const [i, [start, end]] of ranges.entries()) {
+      matcher.add(start, await recognise(start, end))
+
       self.postMessage({
-        progress: Math.round(((i + 1) * 100) / ranges.length),
+        progress: Math.round(((i + 1) * 100) / (ranges.length + 1)),
       } satisfies Update)
     }
-    return matcher.results()
+
+    return await matcher.refineEnds(samples, recognise)
   } finally {
     await session.release()
   }

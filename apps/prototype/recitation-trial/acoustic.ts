@@ -2,6 +2,36 @@ import FFT from 'fft.js'
 import type { HeardWord } from './matcher'
 
 export const sampleRate = 16000
+
+export function getSustainedEnd(
+  samples: Float32Array,
+  end: number,
+  limit: number,
+) {
+  const frame = sampleRate / 10
+  const start = Math.round(end * sampleRate)
+  const stop = Math.min(
+    samples.length,
+    limit * sampleRate,
+    start + 5 * sampleRate,
+  )
+  const power = (offset: number, length: number) =>
+    samples
+      .subarray(offset, offset + length)
+      .reduce((sum, value) => sum + value * value, 0) / length
+
+  const threshold = power(Math.max(0, start - 5 * frame), 5 * frame) / 16
+  let quiet = 0
+
+  for (let i = start; i + frame <= stop; i += frame) {
+    quiet = power(i, frame) < threshold ? quiet + 1 : 0
+
+    if (quiet === 5) return (i - 4 * frame) / sampleRate
+  }
+
+  return end
+}
+
 const bands = 80
 const bins = 257
 const hann = Float64Array.from(

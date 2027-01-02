@@ -1,10 +1,33 @@
 import { expect, it } from 'vitest'
+import { sampleRate } from './acoustic'
 import { createMatcher, windows, type HeardWord } from './matcher'
 
 const opening = 'شمس بدر قمر'
 const first = 'أَحْمَر أخضر أزرق'
 const second = 'ليل فجر نهار'
 const last = 'رمل صخر بحر'
+
+it('extends a restarted phrase through its held final word without splitting the passage', async () => {
+  const match = createMatcher([
+    { surah: 6, aayah: 1, text: `${first} ${second} ${last}` },
+  ])
+
+  match.add(0, heard(`${first} ${second}`, 18))
+  const samples = new Float32Array(42 * sampleRate)
+  samples.fill(0.1, 30 * sampleRate, 39 * sampleRate)
+
+  const passages = await match.refineEnds(samples, async (start, end) => [
+    ...heard(second, 21 - start),
+    ...heard(`${second} ${last}`, 26 - start).map((item) =>
+      item.word === 'بحر' ? { ...item, end: end - start } : item,
+    ),
+  ])
+
+  expect(passages).toMatchObject([
+    { first: 1, last: 1, start: 18, end: 39, uncertainEnd: false },
+  ])
+})
+
 const index = [
   { surah: 1, aayah: 1, text: opening },
   { surah: 2, aayah: 5, text: first },
@@ -20,6 +43,97 @@ function heard(text: string, start: number): HeardWord[] {
     .split(' ')
     .map((word, i) => ({ word, start: start + i, end: start + i + 0.5 }))
 }
+
+it('joins exact runs across two missed aayahs within one window', () => {
+  const match = createMatcher([
+    { surah: 6, aayah: 1, text: first },
+    { surah: 6, aayah: 2, text: opening },
+    { surah: 6, aayah: 3, text: last },
+    { surah: 6, aayah: 4, text: second },
+  ])
+
+  match.add(0, heard(first, 1))
+  match.add(20, heard(second, 5))
+
+  expect(match.results()).toMatchObject([
+    { surah: 6, first: 1, last: 4, start: 1, end: 27.5 },
+  ])
+})
+
+it('keeps one passage when a restart first repeats only earlier words of an unfinished aayah', () => {
+  const match = createMatcher([
+    { surah: 6, aayah: 1, text: `${first} ${second} ${last}` },
+  ])
+
+  match.add(0, [...heard(`${first} ${second}`, 1), ...heard(first, 8)])
+  match.add(20, heard(last, 5))
+
+  expect(match.results()).toMatchObject([
+    { first: 1, last: 1, start: 1, end: 27.5, uncertainEnd: false },
+  ])
+})
+
+it('ends a stretched final word at the pause before the next voice inside the window', async () => {
+  const match = createMatcher(index)
+  const samples = new Float32Array(40 * sampleRate)
+  samples.fill(0.1, 16 * sampleRate, 20 * sampleRate)
+  samples.fill(0.1, 22 * sampleRate, 26 * sampleRate)
+  match.add(0, [
+    ...heard('احمر اخضر', 14),
+    { word: 'ازرق', start: 16, end: 24 },
+  ])
+
+  const passages = await match.refineEnds(samples, async () => [])
+
+  expect(passages).toMatchObject([{ first: 5, last: 5, end: 20 }])
+})
+
+it('includes the held tail of a long word ending away from a window boundary', async () => {
+  const match = createMatcher(index)
+  const samples = new Float32Array(30 * sampleRate)
+  samples.fill(0.1, 8 * sampleRate, 13 * sampleRate)
+  match.add(0, [...heard('احمر اخضر', 6), { word: 'ازرق', start: 8, end: 12 }])
+
+  const passages = await match.refineEnds(samples, async () => [])
+
+  expect(passages).toMatchObject([{ first: 5, last: 5, end: 13 }])
+})
+
+it('flags a recovered two-word final aayah before a pause on the second listen', async () => {
+  const match = createMatcher([
+    { surah: 6, aayah: 1, text: `${first} ${second}` },
+    { surah: 6, aayah: 2, text: 'البحار الجبال' },
+  ])
+
+  match.add(0, heard(first, 19))
+  const samples = new Float32Array(42 * sampleRate)
+
+  const passages = await match.refineEnds(samples, async (start) => [
+    ...heard('البحر الجبا', 25 - start),
+    ...heard('صوت', 29 - start),
+  ])
+
+  expect(passages).toMatchObject([
+    { surah: 6, first: 1, last: 2, end: 27.5, uncertainEnd: true },
+  ])
+})
+
+it('keeps the original range when a second listen hears only two short common words', async () => {
+  const match = createMatcher([
+    { surah: 6, aayah: 1, text: `${first} ${second}` },
+    { surah: 6, aayah: 2, text: 'من في' },
+  ])
+
+  match.add(0, heard(first, 19))
+  const samples = new Float32Array(42 * sampleRate)
+
+  const passages = await match.refineEnds(samples, async (start) => [
+    ...heard('من في', 25 - start),
+    ...heard('صوت', 29 - start),
+  ])
+
+  expect(passages).toMatchObject([{ first: 1, last: 1, end: 21.5 }])
+})
 
 it('covers the final samples once the last 24 second window runs short', () => {
   expect(windows(45)).toEqual([
@@ -204,5 +318,98 @@ it('uses a phrase straddling a window boundary once when it advances into new au
 
   expect(match.results()).toMatchObject([
     { surah: 2, first: 5, last: 5, start: 22, end: 24.5 },
+  ])
+})
+
+it('ignores a reversed opening pair from overlapping audio windows', () => {
+  const match = createMatcher(index)
+
+  match.add(0, heard('احمر', 23))
+  match.add(20, heard(`اخضر ${second}`, 1))
+
+  expect(match.results()).toMatchObject([
+    { first: 6, last: 6, start: 22, uncertainStart: false },
+  ])
+})
+
+it('includes a four-word opening aayah when its first half leads into an exact reading', () => {
+  const match = createMatcher([
+    { surah: 6, aayah: 1, text: `${first} شروق` },
+    { surah: 6, aayah: 2, text: second },
+  ])
+
+  match.add(0, heard(`احمر اخضر ${second}`, 1))
+
+  expect(match.results()).toMatchObject([
+    { first: 1, last: 2, start: 1, uncertainStart: true },
+  ])
+})
+
+it('recovers a short opening aayah from a distinctive pair before a confirmed run, including across windows', () => {
+  const match = createMatcher(index)
+
+  match.add(0, heard('احمر اخضر', 21))
+  match.add(20, heard(second, 6))
+  match.add(40, heard(`احمر اخضر ${second}`, 6))
+
+  expect(match.results()).toMatchObject([
+    { first: 5, last: 6, start: 21, uncertainStart: true },
+    { first: 5, last: 6, start: 46, uncertainStart: true },
+  ])
+})
+
+it('joins a restarted unfinished aayah and retains a subsequent full repeat', () => {
+  const match = createMatcher(index)
+
+  match.add(0, heard(`${first} ليل فجر`, 1))
+  match.add(0, heard(second, 8))
+  match.add(0, heard(second, 14))
+
+  expect(match.results()).toMatchObject([
+    { first: 5, last: 6, start: 1, end: 10.5 },
+    { first: 6, last: 6, start: 14, end: 16.5 },
+  ])
+})
+
+it('separates adjacent aayahs after a multi-aayah Al-Fatihah reading', () => {
+  const match = createMatcher([
+    { surah: 1, aayah: 1, text: opening },
+    { surah: 1, aayah: 2, text: last },
+    { surah: 2, aayah: 5, text: first },
+    { surah: 2, aayah: 6, text: second },
+  ])
+
+  match.add(0, heard(first, 1))
+  match.add(20, heard(`${opening} ${last}`, 5))
+  match.add(40, heard(second, 6))
+
+  expect(match.results()).toMatchObject([
+    { first: 5, last: 5, end: 3.5 },
+    { first: 6, last: 6, start: 46 },
+  ])
+})
+
+it('ignores a misleading suffix of a shared Al-Fatihah phrase', () => {
+  const match = createMatcher([
+    { surah: 1, aayah: 2, text: opening },
+    { surah: 6, aayah: 1, text: opening },
+    { surah: 7, aayah: 1, text: 'بدر قمر نجوم' },
+  ])
+
+  match.add(0, heard(`${opening} نجوم`, 1))
+
+  expect(match.results()).toEqual([])
+})
+
+it('keeps one passage when a partial aayah restarts mid-phrase and continues', () => {
+  const match = createMatcher([
+    { surah: 6, aayah: 1, text: `${first} ${second} ${last}` },
+  ])
+
+  match.add(0, heard(`${first} ${second}`, 15))
+  match.add(20, heard(`${second} ${last}`, 5))
+
+  expect(match.results()).toMatchObject([
+    { surah: 6, first: 1, last: 1, start: 15, end: 30.5 },
   ])
 })

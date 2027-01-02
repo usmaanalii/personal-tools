@@ -308,6 +308,87 @@ it('previews each edge, corrects an uncertain endpoint and discards the suggesti
   expect(revoke).toHaveBeenCalledWith('blob:sample')
 })
 
+it('keeps the same analysis and shows its suggestions after switching apps', async () => {
+  const hidden = vi.spyOn(document, 'hidden', 'get')
+  onTestFinished(() => hidden.mockRestore())
+
+  const pending = Promise.withResolvers<(typeof passage)[]>()
+  const analyse = vi.fn<typeof recognition.analyse>(() => pending.promise)
+  await chooseMemo(analyse)
+
+  hidden.mockReturnValue(true)
+  fireEvent(document, new Event('visibilitychange'))
+  hidden.mockReturnValue(false)
+  fireEvent(document, new Event('visibilitychange'))
+  await act(async () => pending.resolve([passage]))
+
+  expect(analyse).toHaveBeenCalledTimes(1)
+  expect(screen.getByText(/Al-Baqarah 2:260–262/)).toBeVisible()
+})
+
+function stubWakeLock(request: () => Promise<unknown>) {
+  Object.defineProperty(navigator, 'wakeLock', {
+    configurable: true,
+    value: { request },
+  })
+
+  onTestFinished(() => {
+    Reflect.deleteProperty(navigator, 'wakeLock')
+  })
+}
+
+it('requests a screen wake lock again on return and releases it when analysis finishes', async () => {
+  const hidden = vi.spyOn(document, 'hidden', 'get')
+  onTestFinished(() => hidden.mockRestore())
+
+  const release = vi.fn().mockResolvedValue(undefined)
+  const request = vi.fn().mockResolvedValue({ release })
+  stubWakeLock(request)
+
+  const pending = Promise.withResolvers<(typeof passage)[]>()
+  await chooseMemo(() => pending.promise)
+
+  hidden.mockReturnValue(true)
+  fireEvent(document, new Event('visibilitychange'))
+  hidden.mockReturnValue(false)
+  fireEvent(document, new Event('visibilitychange'))
+  await act(async () => pending.resolve([]))
+
+  expect(request.mock.calls).toEqual([['screen'], ['screen']])
+  expect(release).toHaveBeenCalledTimes(2)
+  expect(screen.getByText('No confident match')).toBeVisible()
+})
+
+it('explains that switching apps may pause analysis and finishes even if the wake lock is denied', async () => {
+  stubWakeLock(vi.fn().mockRejectedValue(new DOMException('Denied')))
+  const pending = Promise.withResolvers<(typeof passage)[]>()
+  await chooseMemo(() => pending.promise)
+
+  expect(screen.getByText(/Switching apps may pause analysis/)).toBeVisible()
+
+  await act(async () => pending.resolve([passage]))
+
+  expect(screen.getByText(/Al-Baqarah 2:260–262/)).toBeVisible()
+})
+
+it('keeps analysis progress when Safari caches the page for back navigation', async () => {
+  const pending = Promise.withResolvers<(typeof passage)[]>()
+  await chooseMemo((_file, _signal, report) => {
+    report(64)
+
+    return pending.promise
+  })
+
+  fireEvent(window, new PageTransitionEvent('pagehide', { persisted: true }))
+  fireEvent(window, new PageTransitionEvent('pageshow', { persisted: true }))
+
+  expect(screen.getByRole('progressbar', { name: 'Analysing' })).toHaveValue(64)
+
+  await act(async () => pending.resolve([]))
+
+  expect(screen.getByText('No confident match')).toBeVisible()
+})
+
 it('restarts an interrupted analysis and ignores stale results after returning', async () => {
   const delayed = Promise.withResolvers<(typeof passage)[]>()
   const analyse = vi
