@@ -1,6 +1,6 @@
-import { screen } from '@testing-library/react'
+import { fireEvent, screen } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
-import { expect, it } from 'vitest'
+import { expect, it, onTestFinished, vi } from 'vitest'
 import { server } from '@prototype/src/test-server'
 import { servePage } from '../test-utils/comparison-reader'
 import { getQulPassagePage } from '@prototype/src/features/mushaf/qul-passage-page'
@@ -18,6 +18,13 @@ import {
 } from '../test-utils/quran-questions-recall-testing'
 import { readStudyReviews } from '../study-review-schedule'
 import { buildQuestion, openRecall } from '../test-utils/study-recall-testing'
+
+async function expectProgress(page: number, question: number, total: number) {
+  expect(
+    await screen.findByText(`Question ${question} of ${total}`),
+  ).toBeVisible()
+  expect(screen.getByText(`Page ${page}`)).toBeVisible()
+}
 
 function buildRangeQuestions() {
   return [58, 59, 60, 62, 63, 64, 70, 71].map((aayah) =>
@@ -143,7 +150,65 @@ it('previews all three opening words covered and moves the covered preview when 
   expect(screen.getByText('Page 10')).toBeVisible()
 })
 
-it('advances through eight prompts in reading order with every pending word covered on both page turns', async () => {
+it('keeps the start page after previewing a gap and the last covered page', async () => {
+  const entries = buildRangeQuestions().filter(({ page }) => page !== 10)
+  const { user, press } = await chooseRange(entries)
+
+  await press('Next page')
+
+  expect(await screen.findByRole('region', { name: 'Page 10' })).toBeVisible()
+  expect(screen.getByLabelText('From page')).toHaveValue(9)
+
+  await user.keyboard('{ArrowLeft}')
+
+  expect(await screen.findByRole('region', { name: 'Page 11' })).toBeVisible()
+  expect(screen.getAllByText('Missing word')).toHaveLength(2)
+
+  await press('Start range')
+
+  expect(await screen.findByText('Opening of 2:58?')).toBeVisible()
+})
+
+it('swipes to a covered page and refocuses the original page without revealing or rating the question', async () => {
+  const { press, change } = await chooseRange()
+  await change('From page', '10')
+  await press('Start range')
+  await press('Reveal answer')
+  const page = await screen.findByRole('region', { name: 'Page 10' })
+
+  fireEvent.touchStart(page, { touches: [{ clientX: 80, clientY: 120 }] })
+  fireEvent.touchEnd(page, {
+    touches: [],
+    changedTouches: [{ clientX: 220, clientY: 120 }],
+  })
+
+  expect(await screen.findByRole('region', { name: 'Page 11' })).toBeVisible()
+  expect(screen.getAllByText('Missing word')).toHaveLength(2)
+  expect(screen.queryByText('Answer for 2:62')).not.toBeInTheDocument()
+  expect(
+    screen.queryByRole('button', { name: 'Recalled' }),
+  ).not.toBeInTheDocument()
+  expect(
+    screen.queryByRole('button', { name: 'Flag question' }),
+  ).not.toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Next page' })).toBeDisabled()
+
+  await press('Return to question 1')
+
+  expect(screen.getByRole('heading', { name: 'Page 10' })).toHaveFocus()
+  expect(await screen.findByText('Opening of 2:62?')).toBeVisible()
+  expect(await screen.findAllByText('Missing word')).toHaveLength(3)
+  expect(screen.getByRole('button', { name: 'Previous page' })).toBeDisabled()
+  expect(readStudyReviews(accountId)).toHaveLength(0)
+})
+
+it('keeps pending words covered on both page turns and summarises eight recalls with one review date', async () => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  onTestFinished(() => {
+    vi.useRealTimers()
+  })
+
+  vi.setSystemTime(new Date(2027, 0, 1, 12))
   const entries = buildRangeQuestions()
   const { press } = await chooseRange([...entries].reverse())
 
@@ -151,9 +216,8 @@ it('advances through eight prompts in reading order with every pending word cove
 
   for (const [index, question] of entries.entries()) {
     expect(await screen.findByText(question.question)).toBeVisible()
-    expect(
-      screen.getByText(`Page ${question.page} · Question ${index + 1} of 8`),
-    ).toBeVisible()
+    expect(screen.getByText(`Page ${question.page}`)).toBeVisible()
+    expect(screen.getByText(`Question ${index + 1} of 8`)).toBeVisible()
     expect(await screen.findAllByText('Missing word')).toHaveLength(
       entries.slice(index).filter((entry) => entry.page === question.page)
         .length,
@@ -166,7 +230,14 @@ it('advances through eight prompts in reading order with every pending word cove
     await press('Recalled')
   }
 
-  expect(screen.getByText('Practised: 8')).toBeVisible()
+  expect(screen.getByRole('heading', { name: '8 of 8 recalled' })).toBeVisible()
+  expect(screen.getByText('Pages 9–11')).toBeVisible()
+  expect(screen.getByText('Next review 2 January')).toBeVisible()
+  expect(screen.queryByText(/is due/)).not.toBeInTheDocument()
+  expect(
+    screen.queryByText(/Flagged|Skipped|Try again/i),
+  ).not.toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'Return to reading' })).toBeVisible()
   expect(readStudyReviews(accountId)).toHaveLength(8)
 }, 15000)
 
@@ -192,7 +263,7 @@ it('skips a gap, resumes covered after pause and refresh, and retries, repeats o
   unmount()
   openRecall()
 
-  expect(await screen.findByText('Page 11 · Question 2 of 2')).toBeVisible()
+  await expectProgress(11, 2, 2)
   expect(await screen.findByText('Missing word')).toBeVisible()
 
   await press('Reveal answer')
@@ -205,7 +276,7 @@ it('skips a gap, resumes covered after pause and refresh, and retries, repeats o
   await press('Recalled')
   await press('Repeat range')
 
-  expect(await screen.findByText('Page 9 · Question 1 of 2')).toBeVisible()
+  await expectProgress(9, 1, 2)
 
   await press('Pause')
   await press('Change range')
@@ -235,7 +306,7 @@ it('waits for a failed page to be retried before offering a reveal at the same p
   await press('Retry')
 
   expect(await screen.findByText('Missing word')).toBeVisible()
-  expect(screen.getByText('Page 11 · Question 1 of 1')).toBeVisible()
+  await expectProgress(11, 1, 1)
   expect(readStudyReviews(accountId)).toEqual([])
 })
 
@@ -266,7 +337,7 @@ it('covers both comparison excerpts and returns from the linked page to the same
 
   await press('Recalled')
 
-  expect(await screen.findByText('Page 9 · Question 2 of 2')).toBeVisible()
+  await expectProgress(9, 2, 2)
   expect(readStudyReviews(accountId)).toHaveLength(1)
 })
 
@@ -299,7 +370,7 @@ it('hides a prompt quoting its target and blocks an answer that gives away the n
 
   await press('Skip question')
 
-  expect(await screen.findByText('Page 9 · Question 2 of 2')).toBeVisible()
+  await expectProgress(9, 2, 2)
   expect(readStudyReviews(accountId)).toHaveLength(0)
 })
 
@@ -359,15 +430,18 @@ it('keeps the full range available after a flagged retry without rescheduling th
   await press('Recalled')
   await press('Reveal answer')
   await press('Recalled')
-  await press('Practise flagged')
+  await press('Practise flagged (1)')
   await press('Reveal answer')
   await press('Keep flagged')
 
-  expect(screen.getByText('Flagged: 1')).toBeVisible()
+  expect(
+    screen.getByRole('button', { name: 'Practise flagged (1)' }),
+  ).toBeVisible()
+  expect(screen.queryByText(/^Next review/)).not.toBeInTheDocument()
 
   await press('Repeat range')
 
-  expect(await screen.findByText('Page 11 · Question 1 of 2')).toBeVisible()
+  await expectProgress(11, 1, 2)
   expect(readStudyReviews(accountId)).toHaveLength(2)
 })
 
@@ -401,10 +475,14 @@ it('shows page progress for the shortened range and exits a revealed question wi
   await change('From page', '10')
   await press('Start range')
 
-  expect(await screen.findByText('Page 10 · Question 1 of 5')).toBeVisible()
-  expect(screen.getByText('1 of 2 pages')).toBeVisible()
+  await expectProgress(10, 1, 5)
+  expect(screen.getByText('Pages 10–11')).toBeVisible()
+  expect(
+    screen.queryByRole('link', { name: 'Finish and return to reading' }),
+  ).not.toBeInTheDocument()
 
   await press('Reveal answer')
+  await press('Pause')
   await user.click(
     screen.getByRole('link', { name: 'Finish and return to reading' }),
   )

@@ -1,5 +1,6 @@
-import { Button, Input } from '@scratch-pages/ui'
+import { Button, IconButton, Input } from '@scratch-pages/ui'
 import { focusHeading } from '../focus-heading'
+import { usePageKeys } from '@prototype/src/features/mushaf/use-page-keys'
 import type { PageRange, Rating } from './session-storage'
 import { useId, useState, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
@@ -198,27 +199,127 @@ export function RangeSetup({
       </p>
 
       {valid && preview && entries.length > 0 && (
-        <RangePage
-          key={edition}
-          number={preview}
-          edition={edition}
+        <RangePreview
+          key={`${edition}:${preview}:${range.from}:${range.to}`}
+          initial={preview}
+          range={range}
+          savedReview={savedReview}
           reading={reading}
           questions={entries}
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="m-0 font-semibold">Page {preview}</p>
-
-            <Button onClick={() => onStart(range, entries)}>
-              {savedReview ? 'Start review' : 'Start range'}
-            </Button>
-          </div>
-        </RangePage>
+          onStart={() => onStart(range, entries)}
+        />
       )}
     </div>
   )
 }
 
+function RangePreview({
+  initial,
+  range,
+  savedReview,
+  reading,
+  questions,
+  onStart,
+}: {
+  readonly initial: number
+  readonly range: PageRange
+  readonly savedReview: boolean
+  readonly reading: ReadingControls
+  readonly questions: readonly StudyQuestion[]
+  readonly onStart: () => void
+}) {
+  const [page, setPage] = useState(initial)
+  const canBrowse = !savedReview && range.from < range.to
+
+  function turn(destination: number | undefined) {
+    if (destination === undefined || !inRange(destination, range)) return
+
+    setPage(destination)
+  }
+
+  return (
+    <>
+      {canBrowse && <RangeNavigation range={range} page={page} onTurn={turn} />}
+
+      <RangePage
+        number={page}
+        edition={range.edition}
+        reading={reading}
+        questions={questions}
+        onTurn={canBrowse ? turn : undefined}
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          {!canBrowse && <p className="m-0 font-semibold">Page {page}</p>}
+
+          <Button className={canBrowse ? 'w-full' : ''} onClick={onStart}>
+            {savedReview ? 'Start review' : 'Start range'}
+          </Button>
+        </div>
+      </RangePage>
+    </>
+  )
+}
+
+function inRange(page: number, range: PageRange) {
+  return page >= range.from && page <= range.to
+}
+
+export function getRangeLabel({ from, to }: PageRange) {
+  return from === to ? `Page ${from}` : `Pages ${from}–${to}`
+}
+
+function RangeNavigation({
+  practising = false,
+  range,
+  page,
+  onTurn,
+}: {
+  readonly range: PageRange
+  readonly page: number
+  readonly onTurn: (number: number) => void
+  readonly practising?: boolean
+}) {
+  usePageKeys(page, range.to, onTurn)
+
+  return (
+    <nav
+      aria-label="Page navigation"
+      className="flex items-center justify-between"
+    >
+      <IconButton
+        icon="previous"
+        label="Next page"
+        disabled={page >= range.to}
+        onClick={() => onTurn(page + 1)}
+      />
+
+      <div className="text-center tabular-nums" aria-live="polite">
+        <h3
+          key={page}
+          className="m-0 text-lg font-semibold"
+          tabIndex={-1}
+          ref={practising ? focusHeading : undefined}
+        >
+          Page {page}
+        </h3>
+
+        <p className="m-0 text-sm text-ui-muted">{getRangeLabel(range)}</p>
+      </div>
+
+      <IconButton
+        icon="next"
+        label="Previous page"
+        disabled={page <= range.from}
+        onClick={() => onTurn(page - 1)}
+      />
+    </nav>
+  )
+}
+
 export function RangeCard({
+  available,
+  flag,
+  pause,
   reviewPages,
   range,
   current,
@@ -229,6 +330,9 @@ export function RangeCard({
   retryFlagged,
   onRate,
 }: {
+  readonly available: readonly StudyQuestion[]
+  readonly flag: ReactNode
+  readonly pause: ReactNode
   readonly retryFlagged: boolean
   readonly reviewPages: readonly number[] | undefined
   readonly range: PageRange
@@ -242,11 +346,23 @@ export function RangeCard({
   const [revealed, setRevealed] = useState(false)
   const location = getFirstLocation(current, range)
   const [selected, select] = useState<Location>()
+  const [browsePage, setBrowsePage] = useState<number>()
   const comparison = current.capture_details?.comparison
 
   if (!location) return null
 
   const shown = selected ?? location
+  const number = browsePage ?? shown.page
+  const canBrowse =
+    !reviewPages && range.from < range.to && inRange(shown.page, range)
+
+  function turn(destination: number | undefined) {
+    if (destination === undefined || !inRange(destination, range)) return
+
+    setRevealed(false)
+    setBrowsePage(destination === shown.page ? undefined : destination)
+  }
+
   const totalPages = reviewPages?.length ?? range.to - range.from + 1
   const pagePosition = reviewPages
     ? reviewPages.indexOf(location.page) + 1
@@ -260,26 +376,41 @@ export function RangeCard({
       Try again
     </Button>
   )
+  const answerActions = revealed ? (
+    <>
+      {retryAction}
+
+      <Button onClick={() => onRate('recalled')}>Recalled</Button>
+    </>
+  ) : (
+    <Button onClick={() => setRevealed(true)}>Reveal answer</Button>
+  )
 
   return (
     <>
-      <h3
-        tabIndex={-1}
-        ref={focusHeading}
-        className="m-0 flex flex-wrap items-baseline justify-between gap-x-3 font-semibold tabular-nums"
-      >
-        <span>
-          Page {location.page} · Question {position} of {total}
-        </span>
-
-        {totalPages > 1 && (
-          <span className="text-sm font-normal text-ui-muted">
-            {pagePosition} of {totalPages} pages
+      {!canBrowse && (
+        <h3
+          tabIndex={-1}
+          ref={focusHeading}
+          className="m-0 flex flex-wrap items-baseline justify-between gap-x-3 font-semibold tabular-nums"
+        >
+          <span>
+            Page {location.page} · Question {position} of {total}
           </span>
-        )}
-      </h3>
 
-      {comparison && (
+          {totalPages > 1 && (
+            <span className="text-sm font-normal text-ui-muted">
+              {pagePosition} of {totalPages} pages
+            </span>
+          )}
+        </h3>
+      )}
+
+      {canBrowse && (
+        <RangeNavigation practising range={range} page={number} onTurn={turn} />
+      )}
+
+      {comparison && !browsePage && (
         <div className="flex flex-wrap gap-2" dir="rtl">
           {getLocations(current, range.edition).map(
             (link) =>
@@ -300,28 +431,60 @@ export function RangeCard({
         </div>
       )}
 
-      <RangePage
-        number={shown.page}
-        edition={range.edition}
-        reading={reading}
-        questions={[current, ...pending]}
-        active={{ current, revealed, location: shown, onRate }}
-      >
-        {revealed ? (
-          <>
-            {retryAction}
+      {browsePage ? (
+        <>
+          <RangePage
+            number={browsePage}
+            edition={range.edition}
+            reading={reading}
+            questions={available}
+            onTurn={turn}
+          />
 
-            <Button onClick={() => onRate('recalled')}>Recalled</Button>
-          </>
-        ) : (
-          <Button onClick={() => setRevealed(true)}>Reveal answer</Button>
-        )}
-      </RangePage>
+          <div className="border-0 border-t border-solid border-ui-border pt-2">
+            <p className="m-0 text-sm text-ui-muted">
+              Question {position} of {total} · Page {shown.page}
+            </p>
+
+            <p className="m-0 font-semibold">Answers hidden</p>
+          </div>
+
+          <Button onClick={() => setBrowsePage(undefined)}>
+            Return to question {position}
+          </Button>
+        </>
+      ) : (
+        <RangePage
+          number={shown.page}
+          progress={canBrowse && `Question ${position} of ${total}`}
+          onTurn={canBrowse ? turn : undefined}
+          edition={range.edition}
+          reading={reading}
+          questions={[current, ...pending]}
+          active={{ current, revealed, location: shown, onRate }}
+        >
+          {answerActions}
+        </RangePage>
+      )}
+
+      <div
+        className={
+          reviewPages
+            ? 'flex flex-wrap gap-2'
+            : '-mt-2 flex flex-wrap justify-center gap-4'
+        }
+      >
+        {!browsePage && flag}
+
+        {pause}
+      </div>
     </>
   )
 }
 
 function RangePage({
+  progress,
+  onTurn,
   number,
   edition,
   reading,
@@ -329,6 +492,8 @@ function RangePage({
   active,
   children,
 }: {
+  readonly onTurn?: ((destination: number | undefined) => void) | undefined
+  readonly progress?: ReactNode
   readonly number: number
   readonly edition: PageRange['edition']
   readonly reading: ReadingControls
@@ -339,7 +504,7 @@ function RangePage({
     readonly location: Location
     readonly onRate: (rating: Rating) => void
   }
-  readonly children: ReactNode
+  readonly children?: ReactNode
 }) {
   const [source] = useState(() => createEditionSource(edition))
   const client = useAccountQueryClient()
@@ -436,8 +601,11 @@ function RangePage({
     <>
       {!active && children}
 
-      <div className="mx-auto w-full max-w-[max(18rem,calc((100dvh-16rem)*100/183))]">
+      <div
+        className={`mx-auto w-full max-w-[max(18rem,calc((100dvh-16rem)*100/183))] ${onTurn ? '-my-2 [&_.mushaf-page-number]:hidden' : ''}`}
+      >
         <MushafPage
+          onPageSwipe={onTurn}
           number={number}
           source={source}
           reading={reading}
@@ -445,6 +613,12 @@ function RangePage({
           highlightedWords={location?.word ? [location.word] : []}
         />
       </div>
+
+      {progress && (
+        <p className="m-0 -mb-2 border-0 border-t border-solid border-ui-border pt-2 text-sm text-ui-muted">
+          {progress}
+        </p>
+      )}
 
       {prompt && (
         <p className="m-0 wrap-anywhere font-semibold" dir="auto">
