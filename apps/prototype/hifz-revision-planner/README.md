@@ -269,6 +269,12 @@ Leave this off until the owner approves the sender, private connection and task.
 
 The planner calls `/functions/v1/prototype-hifz-research/v1/signal` once after at least one insert succeeds. The worker uses the newest live pending job to generate the [Resend idempotency key](https://resend.com/docs/dashboard/emails/idempotency-keys). Retrying while that job is unchanged reuses the key. A change to the newest pending job can produce a new alert. Each alert checks the owner's queue across readings. There is no automatic resend. If mail arrived but the task failed, check task history and the private connection before retrying a timed-out word.
 
+If a word stays on **Waiting**, open the Gmail task’s run history. A matching email can still result in skipped research.
+
+During phone QA, ChatGPT skipped the request because it couldn't confirm whether this was the first event or whether the run was included in the subscription.
+
+Check whether the word is still pending before retrying. With the owner’s approval, a direct ChatGPT request can complete the existing job without sending another email. Keep the payment restrictions in place.
+
 To stop, pause the Gmail task, revoke the sending key, remove the four event settings and rebuild without the flag. Follow step 5 above to disconnect the worker. Keep any answers you want before removing the connection.
 
 ### Research selected words with Qaf
