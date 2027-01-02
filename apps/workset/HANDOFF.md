@@ -48,7 +48,9 @@ Both finish choices passed against disposable Supabase in Chromium, Firefox and 
 
 **Step 6j.** Each synthetic server [fetches only new journal events](DATA.md#check-incremental-validation-reads) after the initial read. The 52-event fixture checks the requested cursors. Corrections retain the original prescription and retries still require database access. No journal records are pruned.
 
-**Next.** Measure validation time and memory against longer synthetic histories. Review the physical schema, calculation authority, server identity, owner access and offline unlock policy. Test recovery and rollback with both actual clients before requesting release approval. Editable dated plans remain open. Never send a partial history to the legacy save function.
+**Step 6k.** The [synthetic validation benchmark](DATA.md#measure-validation-on-longer-histories) measured 52 to 1000 workouts. At 1000 workouts the primed validator fetched one event, took a median 134 ms and retained an estimated 22.64 MiB of additional JavaScript heap. The benchmark excludes browser, database and network time.
+
+**Next.** Profile the primed save before changing how the validator processes history. Verify any change against the same fixture and the correction, retry and overlapping-read tests. Preserve all journal events. Review the physical schema, calculation authority, server identity, owner access and offline unlock policy. Test recovery and rollback with both actual clients before requesting release approval. Editable dated plans remain open. Never send a partial history to the legacy save function.
 
 **Recovery.** If another tab saved first, reload and check History for the copy marked **For review**. Reconciliation is manual. Keep the browser profile open while reviewing. The sample has no cloud queue, cross-device restore or production account access. Keep the parent settings and redirect unchanged. Leave the private Site alone.
 

@@ -337,6 +337,25 @@ Each loopback server retains its own confirmed events in memory for one journal.
 
 Restarting the server requires a full read. The cache assumes an append-only journal for that server's lifetime. Discard the server when replacing a database or switching owners. The optimisation reduces network reads. The server still holds and processes the full history in memory.
 
+### Measure validation on longer histories
+
+From `apps/workset`, run `node --experimental-strip-types --expose-gc v3/rehearsal/benchmark.ts 500`. The [benchmark](v3/rehearsal/benchmark.ts) uses generated workouts, an in-memory journal and the rehearsal validator. It needs no services or credentials. Run `pnpm test v3/rehearsal/benchmark.test.ts` to check that each path forwards the same save once and reads the expected number of pages.
+
+Each completed workout contributes a logged draft and a finish. The fixture cycles through the four base workouts with seven reps per prescribed set. It omits intermediate edits and retries. The measured operation starts the next workout. The cold validator starts empty. The primed validator has already seen everything except the last finish. Both receive the same new draft. The timer covers JSON handling and validation up to a simulated successful write. It excludes history generation, priming, forced garbage collection, browser, network and database work.
+
+For each of seven rounds, run the command in a fresh process for each of 52, 252, 500 and 1000 workouts in that order. Each process warms up with four workouts, then measures cold followed by primed. The heap figure is the change in Node's heapUsed after garbage collection from before creating the validator to after the measured save. It includes priming and runtime allocations. It does not measure peak memory or the entire process.
+
+Local results on macOS 26.6.2 arm64, Node 22.22.3, validator revision `90ae9885e8fd89058b48d7be7cb21766bb454ad9`. Values are medians with minimum–maximum ranges, rounded to two decimal places.
+
+| Workouts |                Cold ms |              Primed ms |       Cold heap MiB |     Primed heap MiB |
+| -------: | ---------------------: | ---------------------: | ------------------: | ------------------: |
+|       52 |    22.21 (21.70–24.10) |    10.31 (10.15–11.24) |    1.36 (1.36–1.36) |    1.39 (1.39–1.39) |
+|      252 |    89.14 (87.93–90.40) |    36.71 (35.76–39.14) |    6.53 (6.53–6.53) |    5.78 (5.75–5.78) |
+|      500 | 166.42 (161.50–180.07) |    70.02 (69.04–76.05) | 12.85 (12.85–12.85) | 11.30 (11.30–11.33) |
+|     1000 | 316.14 (307.10–324.93) | 133.89 (132.12–140.63) | 25.35 (25.35–25.36) | 22.64 (22.64–22.67) |
+
+All 28 trials forwarded one save per path. Cold reads fetched 104, 504, 1000 and 2000 events respectively. Each primed read fetched one event. Even with that fixed read count, time and retained heap grew with history size. Profile the validator before attributing the cost to a particular function. Treat these measurements as a local baseline, not a phone latency estimate or a CI threshold.
+
 ### Check paged sync
 
 The disposable database returns up to 50 operations per request and the latest journal position. The SQL check writes 51 synthetic operations in a transaction and verifies the boundary between pages before rolling back. Use the rehearsal SQL and client from the same revision.
