@@ -52,7 +52,9 @@ Both finish choices passed against disposable Supabase in Chromium, Firefox and 
 
 **Step 6l.** Across seven [primed save profiles](DATA.md#profile-a-primed-save) with 1000 synthetic workouts, parsing the accepted journal again accounted for a median 68.1% of CPU samples. Validation behaviour is unchanged.
 
-**Next.** Test whether the forwarder can reuse validated events while rejecting malformed pages and duplicate IDs. Verify any change against the same fixture and the correction, retry and overlapping-read tests. Preserve all journal events. Review the physical schema, calculation authority, server identity, owner access and offline unlock policy. Test recovery and rollback with both actual clients before requesting release approval. Editable dated plans remain open. Never send a partial history to the legacy save function.
+**Step 6m.** The rehearsal forwarder [reuses validated pages](DATA.md#reuse-validated-journal-pages). With 1000 synthetic workouts, the median primed save fell from 133.89 ms to 28.16 ms. The full history remains available. The Workset build passed 247 tests, including corrections, retries and overlapping reads. Separate local checks rejected malformed and duplicate event IDs at both validation entry points.
+
+**Next.** Review the physical schema, calculation authority, server identity, owner access and offline unlock policy. Test recovery and rollback with both actual clients before requesting release approval. Editable dated plans remain open. Never send a partial history to the legacy save function.
 
 **Recovery.** If another tab saved first, reload and check History for the copy marked **For review**. Reconciliation is manual. Keep the browser profile open while reviewing. The sample has no cloud queue, cross-device restore or production account access. Keep the parent settings and redirect unchanged. Leave the private Site alone.
 

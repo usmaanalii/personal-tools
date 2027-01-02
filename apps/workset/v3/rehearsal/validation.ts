@@ -201,7 +201,7 @@ export function createSyncForwarder() {
     if (accepted.length > confirmed.length) confirmed = accepted
     if (ids.has(request.id)) return send(body)
     if (since !== accepted.length) return new Response(null, { status: 409 })
-    if (!validChanges(request, accepted))
+    if (!validChanges(request, { ...journalSchema.parse({}), accepted }))
       return new Response(null, { status: 400 })
 
     return send(body)
@@ -212,7 +212,7 @@ export function isValidSync(body: string, accepted: Accepted = []) {
   try {
     const { request } = requestSchema.parse(JSON.parse(body))
 
-    return !request || validChanges(request, accepted)
+    return !request || validChanges(request, journalSchema.parse({ accepted }))
   } catch {
     return false
   }
@@ -321,9 +321,13 @@ function validField(sample: Sample, key: string, value: unknown) {
   }
 }
 
-function validChanges(request: Accepted[number], accepted: Accepted) {
+function validChanges(
+  request: Accepted[number],
+  journal: z.output<typeof journalSchema>,
+) {
   try {
-    const current = getTraining(journalSchema.parse({ accepted }))
+    const { accepted } = journal
+    const current = getTraining(journal)
 
     return request.changes.every(({ key, value }) => {
       if (key !== 'draft' && !key.startsWith('workout:'))
@@ -343,9 +347,7 @@ function validChanges(request: Accepted[number], accepted: Accepted) {
       const sample =
         index < 0
           ? current
-          : getTraining(
-              journalSchema.parse({ accepted: accepted.slice(0, index) }),
-            )
+          : getTraining({ ...journal, accepted: accepted.slice(0, index) })
       const workout = getWorkout(sample, getPlanned(sample))
       const choice = getOpenChoice(sample, workout.lift.slot)
       const skipped = skip.safeParse(value)

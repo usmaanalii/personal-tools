@@ -370,6 +370,21 @@ To repeat the measurement, use Node’s inspector CPU profiler at a 100 µs samp
 
 Each run captured 896–923 samples. The table omits smaller call paths. These shares identify where to investigate. They cannot predict the speedup. The forwarder already validates each page and checks operation IDs across pages. Test whether it can reuse those validated events without parsing the entire journal again. Keep validation for untrusted inputs, record versions and historical corrections.
 
+### Reuse validated journal pages
+
+The rehearsal forwarder validates each page on arrival, then checks IDs and record versions across the combined history. It passes those events directly to training reconstruction. Corrections use the events before the original workout. The standalone `isValidSync` entry point still parses caller-supplied history in full.
+
+On 2 January 2027 the local change on top of `bcf0e66b6db3c89e4324f602c76255fed8c3c7f5` used the [same benchmark and machine](#measure-validation-on-longer-histories). Each cell gives the median and range of seven fresh processes. All 28 trials forwarded one write per path. Each primed save fetched one event.
+
+| Workouts |                Cold ms |           Primed ms |       Cold heap MiB |     Primed heap MiB |
+| -------: | ---------------------: | ------------------: | ------------------: | ------------------: |
+|       52 |    21.11 (20.12–21.59) |    4.15 (4.06–4.30) |    0.72 (0.72–0.72) |    0.86 (0.86–0.86) |
+|      252 |    66.57 (65.52–68.90) |    9.48 (9.09–9.95) |    3.17 (3.17–3.17) |    3.20 (3.20–3.20) |
+|      500 | 113.92 (112.52–114.95) | 17.40 (17.04–18.80) |    6.15 (6.14–6.15) |    6.23 (6.23–6.23) |
+|     1000 | 211.17 (207.86–213.11) | 28.16 (25.90–30.37) | 11.96 (11.96–11.97) | 12.48 (12.48–12.52) |
+
+At 1000 workouts the median primed save fell from 133.89 ms to 28.16 ms. The forwarder still retains every event and rebuilds training state on each new save. The heap figures include runtime allocations. They do not establish a memory bound.
+
 ### Check paged sync
 
 The disposable database returns up to 50 operations per request and the latest journal position. The SQL check writes 51 synthetic operations in a transaction and verifies the boundary between pages before rolling back. Use the rehearsal SQL and client from the same revision.
