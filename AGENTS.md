@@ -56,6 +56,10 @@ This file owns rules shared by the personal-tools workspace. App-specific additi
 - For all other work, push approved changes to `main` unless the user specifies another branch.
 - After completing and committing issue work, assess every acceptance criterion against the committed implementation and verification evidence. Record the assessment on the issue with commit links and any evidence limits. After each issue checkpoint is pushed, name any unchecked acceptance criteria the pushed revision now satisfies and say whether the issue was updated. Mark only satisfied criteria complete, and close the issue as completed only when all criteria are covered. Leave issues with unmet acceptance criteria open and record the remaining work. If the owner explicitly directs closure with criteria still unmet, close the issue as **Not planned**, leave those criteria unchecked, and record the decision and the evidence still missing.
 
+## Pull requests
+
+- When creating or updating a PR, follow the [pull request conventions](docs/development.md#pull-request-conventions) and use the repository PR template. Identify affected features and related issues, apply `humanizer` and its personal notes, verify claims against the current base-to-head diff, and preserve acceptance criteria and verification evidence.
+
 ## Issue categorisation
 
 Apply these conventions when creating, triaging or starting work on issues. Keep the vocabulary small; add labels only when they support a useful filter.

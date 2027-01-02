@@ -17,6 +17,35 @@ Workspace commands run the corresponding script wherever it exists. `test:all` i
 
 Use Vitest for page behaviour and handlers. Reserve Playwright for production builds, direct navigation, refresh and browser behaviour. Each app's `test:smoke` uses an existing deployment and its real backend. [Test allocation](../AGENTS.md#test-allocation) explains how to choose.
 
+## Pull request conventions
+
+Use [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/) for PR titles and the [PR template](../.github/pull_request_template.md) for descriptions.
+
+### Titles
+
+Use `type(scope): description (#issue)`. The issue suffix is optional. Use a lowercase imperative description without a final full stop. Aim for 72 characters; prefer a clear feature name over an obscure abbreviation.
+
+- Type: `feat` (new user-facing capability), `fix` (bug correction), `refactor` (behaviour-preserving restructuring), `perf` (performance), `docs`, `test`, `style` (code formatting), `ci`, `build`, `chore` or `revert`. Use `!` for a breaking change and explain the migration in the description.
+- Scope: use the feature label slug without `feature:`. Drop the common `quran-` prefix when the remaining name is unambiguous; retain version suffixes. Join multiple directly affected features with `+` in issue label order, or alphabetical order for work without an issue. Include the full feature labels or names in the description. For work with no matching label, use the affected app, prototype or shared area (for example `workset`, `design-system`, `pages` or `repo`). Do not create a label just to name a PR.
+- For issue-led work, read the issue title and feature labels, and check the PR diff for scope. For chat-led work, use the agreed scope and changed files. Do not include features solely because they were smoke-tested.
+- Add `(#123)` for the primary associated issue. List additional issues and related PRs in the description. Omit the suffix for work without an issue; do not use a related PR number as an issue number.
+- Automated Dependabot PRs keep their native titles and descriptions.
+
+| Scenario | Title |
+| --- | --- |
+| Issue-led | `feat(vocabulary): add optional review choices (#306)` |
+| Multiple features | `feat(questions-recall-v2+vocabulary): standardise review controls` |
+| Chat-led | `feat(hifz): simplify the revision planner` |
+| Shared area | `ci(pages): reduce deployment time` |
+
+### Descriptions
+
+1. Read the current base-to-head diff, related issues and existing PR description when updating.
+2. Use the [template](../.github/pull_request_template.md). List full feature names or labels and references when applicable. Use `Refs #123` for partial work; use `Closes #123` only when all acceptance criteria are met and the merge should close the issue. Record related PRs separately.
+3. Write a short summary of the problem and outcome, observable changes and significant decisions, then revision-specific verification. Distinguish checks that passed, failed, were skipped or remain pending. For user-facing changes include manual QA with the verified preview, prerequisites, steps and expected results; add screenshots, recordings or Storybook links when useful.
+4. Apply the pinned `humanizer` skill and personal notes. Use plain UK English, consistent technical terms and short sentences. Keep descriptions technical and proportionate to the change.
+5. Compare the result with the diff and existing record. Keep all acceptance checkbox states, evidence, links, revisions, limitations, dependencies and unresolved decisions. Move lengthy supporting QA or historical evidence into labelled collapsible sections where useful, without deleting it. Remove unused template sections and placeholders. Recheck the PR head and description before updating to avoid overwriting concurrent work.
+
 ## Verify a protected Prototype preview
 
 After each approved Prototype push, get `PR_NUMBER` and the full `PR_SHA` from GitHub. Use a clean, reviewed `main` checkout with Node 24 for both steps. Keep PR code, install scripts and untrusted dependencies away from the credential. Install workspace dependencies and [Chromium](../apps/prototype/README.md#tests) before the authenticated step.
