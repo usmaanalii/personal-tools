@@ -175,13 +175,14 @@ test('matching 50 kg on a different tower keeps the planned group at 50 and show
   await tap('View progress')
   screen.getByText('Set 2 · Tower 1 · Wide neutral · Multi-grip bar')
   expect(screen.queryByText(/prescribed reps/)).toBeNull()
+
   await tap('Next workout')
+
   screen.getByText(/Hold · Different setups used/)
-  expect(
-    within(
-      screen.getByRole('list', { name: 'Next working sets' }),
-    ).getAllByText('50 kg'),
-  ).toHaveLength(3)
+  const next = within(screen.getByRole('list', { name: 'Next working sets' }))
+  next.getByText('50 kg')
+  expect(next.queryByText('No change')).toBeNull()
+  screen.getByText('3 sets × 6–8 reps')
 })
 
 test('Plan recovers earned wide 52.5 after close neutral holds 55, even with an edited seat cue', async () => {

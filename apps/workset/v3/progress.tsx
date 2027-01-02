@@ -13,19 +13,11 @@ import { EquipmentIcon, focusElement } from './controls.tsx'
 import { chevron } from './review-controls.tsx'
 import { getTotals } from './details.tsx'
 
-export function Why({
-  current,
-  label = 'Why this load?',
-}: {
-  current: Revision
-  label?: string
-}) {
+export function Why({ current, range }: { current: Revision; range?: string }) {
   const [open, setOpen] = useState(false)
   const loadId = useId()
-  const { plan, results, recommendation } = current
-  const { lift } = plan
-  const first = lift.targets.at(0)
-  const next = recommendation.targets.at(0)
+  const loads = getLoads(current.recommendation.targets)
+  const expanded = range && open
 
   return (
     <div className="border-y border-line py-1">
@@ -33,15 +25,15 @@ export function Why({
         <button
           type="button"
           className="min-h-11 after:absolute after:inset-0"
-          aria-describedby={loadId}
+          aria-describedby={expanded ? undefined : loadId}
           aria-expanded={open}
           onClick={() => setOpen(!open)}
         >
-          {label}
+          {range ? 'Next workout' : 'Why this load?'}
         </button>
 
         <span id={loadId} className="flex items-center gap-3">
-          {getLoads(recommendation.targets)}
+          {!expanded && loads}
 
           <span
             aria-hidden="true"
@@ -50,56 +42,220 @@ export function Why({
         </span>
       </div>
 
-      {open && (
-        <div className="space-y-3 rounded-2xl bg-soft p-4">
-          <strong>{getRule(lift)}</strong>
+      {range && open && <NextTargets current={current} range={range} />}
 
-          <p>
-            Revision {current.number} · {getSummary(results)}
-          </p>
+      {open && !range && <Evidence current={current} history />}
+    </div>
+  )
+}
 
-          <p>{recommendation.reason}</p>
+function NextTargets({ current, range }: { current: Revision; range: string }) {
+  const [why, explain] = useState(false)
+  const { targets } = current.recommendation
+  const mixed = hasOtherSetup(current)
+  const results = mixed ? [] : current.results.filter((row) => !row.additional)
+  const rows = targets.map(({ id, kg }, index) => ({
+    id,
+    kg,
+    set: index + 1,
+    last: results.find((row) => row.target === id)?.kg,
+  }))
+  const groups = rows.filter((row, index) => rows[index - 1]?.kg !== row.kg)
+  const single = groups.length === 1
+  const sets = rows.length === 1 ? '1 set' : `${rows.length} sets`
+  const compare = !single && groups.length === rows.length
 
-          {lift.adjustment && (
-            <p>
-              Adjusted once · {lift.adjustment.original} → {lift.adjustment.kg}{' '}
-              kg · {lift.adjustment.reason}
-            </p>
-          )}
+  return (
+    <div className="space-y-2 wrap-anywhere pb-2 tabular-nums">
+      {compare ? (
+        <table className="w-full text-left">
+          <caption className="sr-only">Next working sets</caption>
 
-          {recommendation.selections.map((item) => (
-            <p key={item.calculated}>
-              {item.addition
-                ? `${item.stack} kg stack + ${item.addition} kg plate`
-                : `Calculated ${item.calculated} kg · Selected ${item.stack} kg`}
-            </p>
-          ))}
+          <thead className="text-muted">
+            <tr>
+              <th scope="col" className="font-medium">
+                Set
+              </th>
 
-          {recommendation.decisions.map((row) => (
-            <p key={row.id}>
-              Set {lift.targets.findIndex((item) => item.id === row.id) + 1} ·{' '}
-              {row.reason}
-            </p>
-          ))}
+              <th scope="col" className="font-medium">
+                Last
+              </th>
 
-          {first &&
-            next &&
-            next.kg === first.kg + lift.rule.step &&
-            !recommendation.decisions.length && (
-              <strong>
-                {first.kg} + {lift.rule.step} = {next.kg} kg
-              </strong>
-            )}
+              <th scope="col" className="text-right font-medium">
+                Next
+              </th>
+            </tr>
+          </thead>
 
-          <ol aria-label="Next working sets">
-            {recommendation.targets.map((target, index) => (
-              <li key={target.id} className="flex justify-between">
-                Set {index + 1}
-                <strong>{target.kg} kg</strong>
-              </li>
+          <tbody>
+            {rows.map(({ id, set, last, kg }) => (
+              <tr key={id}>
+                <th scope="row" className="py-3 pr-2 font-normal">
+                  {set}
+                </th>
+
+                <td className="text-muted">
+                  {last === undefined ? 'Not logged' : `${last} kg`}
+                </td>
+
+                <td className="text-right">
+                  <Target kg={kg} last={last} compact />
+                </td>
+              </tr>
             ))}
-          </ol>
-        </div>
+          </tbody>
+        </table>
+      ) : (
+        <ol aria-label="Next working sets" className="space-y-4">
+          {groups.map(({ id, set, kg, last }, index) => {
+            const end = (groups[index + 1]?.set ?? rows.length + 1) - 1
+            const shared = rows
+              .slice(set - 1, end)
+              .every((row) => row.last === last)
+            const label = end === set ? `Set ${set}` : `Sets ${set}–${end}`
+
+            return (
+              <li
+                key={id}
+                className="flex flex-wrap items-center justify-between gap-x-2"
+              >
+                {!single && <span className="font-medium">{label}</span>}
+
+                <div className={single ? '' : 'ml-auto text-right'}>
+                  <Target kg={kg} last={shared ? last : undefined} />
+                </div>
+              </li>
+            )
+          })}
+        </ol>
+      )}
+
+      <p>
+        {single ? `${sets} × ${range} reps` : `Aim for ${range} reps per set.`}
+      </p>
+
+      {mixed && <p className="text-muted">{current.recommendation.reason}</p>}
+
+      <button
+        type="button"
+        className="min-h-11 font-semibold text-action"
+        aria-expanded={why}
+        onClick={() => explain(!why)}
+      >
+        {single ? 'Why this weight?' : 'Why these weights?'}
+      </button>
+
+      {why && <Evidence current={current} />}
+    </div>
+  )
+}
+
+function Target({
+  kg,
+  last,
+  compact = false,
+}: {
+  kg: number
+  last: number | undefined
+  compact?: boolean
+}) {
+  const delta = last === undefined ? undefined : Number((kg - last).toFixed(3))
+  const change = delta
+    ? `${delta > 0 ? 'Up' : 'Down'} ${Math.abs(delta)} kg`
+    : 'No change'
+
+  if (compact)
+    return (
+      <strong className="flex items-center justify-end gap-1 text-xl">
+        {delta !== undefined && <span className="sr-only">{change}</span>}{' '}
+        {delta === 0 && (
+          <span aria-hidden="true" className="text-muted">
+            —
+          </span>
+        )}
+        {!!delta && <Arrow delta={delta} />}
+        {kg} kg
+      </strong>
+    )
+
+  return (
+    <div>
+      <strong className="flex items-center gap-1 text-3xl">
+        {!!delta && <Arrow delta={delta} />}
+        {kg} kg
+      </strong>
+
+      {delta !== undefined && <p className="text-muted">{change}</p>}
+    </div>
+  )
+}
+
+function Evidence({
+  current,
+  history = false,
+}: {
+  current: Revision
+  history?: boolean
+}) {
+  const { plan, results, recommendation } = current
+  const { lift } = plan
+  const first = lift.targets.at(0)
+  const next = recommendation.targets.at(0)
+
+  return (
+    <div
+      className={
+        history ? 'space-y-3 rounded-2xl bg-soft p-4' : 'space-y-3 text-muted'
+      }
+    >
+      <strong>{getRule(lift)}</strong>
+
+      <p>
+        Revision {current.number} · {getSummary(results)}
+      </p>
+
+      {(history || !hasOtherSetup(current)) && <p>{recommendation.reason}</p>}
+
+      {lift.adjustment && (
+        <p>
+          Adjusted once · {lift.adjustment.original} → {lift.adjustment.kg} kg ·{' '}
+          {lift.adjustment.reason}
+        </p>
+      )}
+
+      {recommendation.selections.map((item) => (
+        <p key={item.calculated}>
+          {item.addition
+            ? `${item.stack} kg stack + ${item.addition} kg plate`
+            : `Calculated ${item.calculated} kg · Selected ${item.stack} kg`}
+        </p>
+      ))}
+
+      {recommendation.decisions.map((row) => (
+        <p key={row.id}>
+          Set {lift.targets.findIndex((item) => item.id === row.id) + 1} ·{' '}
+          {row.reason}
+        </p>
+      ))}
+
+      {first &&
+        next &&
+        next.kg === first.kg + lift.rule.step &&
+        !recommendation.decisions.length && (
+          <strong>
+            {first.kg} + {lift.rule.step} = {next.kg} kg
+          </strong>
+        )}
+
+      {history && (
+        <ol aria-label="Next working sets">
+          {recommendation.targets.map((target, index) => (
+            <li key={target.id} className="flex justify-between">
+              Set {index + 1}
+              <strong>{target.kg} kg</strong>
+            </li>
+          ))}
+        </ol>
       )}
     </div>
   )
@@ -129,6 +285,12 @@ export function Progress({
       (row) => row.plan.id === workout.plan.id && row.plan.lift.slot === slot,
     ) ?? workout
   const { lift } = current.plan
+  const scheme = workout.plan.remaining.find(
+    (item) => item.slot === lift.slot,
+  )?.scheme
+  const fixed =
+    lift.min === lift.max || scheme === `${lift.targets.length} × ${lift.max}`
+  const range = fixed ? String(lift.max) : `${lift.min}–${lift.max}`
   const compatible = sessions.filter(
     (row) =>
       matches(lift.equipment, row.plan.lift.equipment) &&
@@ -237,6 +399,12 @@ export function Progress({
         rounds={rounds}
       />
 
+      <Why
+        key={`next-${current.plan.id}-${slot}`}
+        current={current}
+        range={range}
+      />
+
       {trends.length > 0 && (
         <button
           type="button"
@@ -309,22 +477,28 @@ function Change({
       aria-label={`${metric} ${direction} by ${amount} ${unit}`}
       className="inline-flex min-w-0 items-center gap-1"
     >
-      <svg
-        aria-hidden="true"
-        width="1em"
-        height="1em"
-        viewBox="0 0 24 24"
-        className={delta > 0 ? 'text-increase' : 'rotate-180 text-muted'}
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        fill="none"
-      >
-        <path d="M12 21V3m-8 8 8-8 8 8" />
-      </svg>
+      <Arrow delta={delta} />
       {amount} {unit}
     </span>
+  )
+}
+
+function Arrow({ delta }: { delta: number }) {
+  return (
+    <svg
+      aria-hidden="true"
+      width="1em"
+      height="1em"
+      viewBox="0 0 24 24"
+      className={delta > 0 ? 'text-increase' : 'rotate-180 text-muted'}
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      fill="none"
+    >
+      <path d="M12 21V3m-8 8 8-8 8 8" />
+    </svg>
   )
 }
 
@@ -396,8 +570,6 @@ function Comparison({
             </div>
           )
         })}
-
-        <Why current={current} label="Next workout" />
       </>
     )
 
@@ -409,8 +581,6 @@ function Comparison({
         <p>
           {plan.blockName ?? 'Base'} R{plan.round} · {getSummary(results)}
         </p>
-
-        <Why current={current} label="Next workout" />
       </>
     )
 
@@ -556,8 +726,6 @@ function Comparison({
             ))}
         </div>
       )}
-
-      <Why current={current} label="Next workout" />
     </>
   )
 }

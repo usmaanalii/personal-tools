@@ -6,6 +6,27 @@ import { openTraining } from '../test-utils/training.tsx'
 
 afterEach(cleanup)
 
+test('one fixed-rep working set shows the rep count once in Next workout', async () => {
+  const lift = {
+    ...upper.lift,
+    min: 8,
+    targets: upper.lift.targets.slice(0, 1),
+  }
+  const initial = sampleSchema.parse({
+    draft: { plan: { ...upper, lift }, started: 1, results: [] },
+  })
+
+  const { tap } = openTraining({ initial })
+  await tap('Log set 1')
+  await tap('Finish')
+  await tap('Save & finish')
+  await tap('Progress')
+
+  await tap('Next workout')
+
+  screen.getByText('1 set × 8 reps')
+})
+
 test('a paired prescription logs each side against its own target and preserves the right side on resume', async () => {
   const targets = upper.lift.targets.slice(0, 2).map((row, index) => ({
     ...row,
@@ -204,7 +225,7 @@ test('history keeps resolved split order, frozen targets and switch scope after 
   screen.getByText('This set only · Tower 2 → Tower 1 · 40 kg')
 })
 
-test('Upper A bench earns its own next load and links its totals to the original partial session', async () => {
+test('Upper A bench shows one increased target, reveals its calculation on request and links to the partial session', async () => {
   const { tap, user } = openTraining()
   await tap('Start workout')
   await tap('Bench Press')
@@ -222,7 +243,16 @@ test('Upper A bench earns its own next load and links its totals to the original
     'R5 · Upper A · Bench Press',
   )
   screen.getByRole('heading', { name: 'Bench Press' })
+
   await tap('Next workout')
+
+  screen.getByText('87.5 kg')
+  screen.getByText('3 sets × 6–8 reps')
+  screen.getByText('Up 2.5 kg')
+  expect(screen.queryByText('85 + 2.5 = 87.5 kg')).toBeNull()
+
+  await tap('Why this weight?')
+
   screen.getByText('85 + 2.5 = 87.5 kg')
   await tap('Workout totals')
   await tap('Base R5 85 kg 24')

@@ -26,8 +26,8 @@ test('a tower change after a skip keeps the recorded set number without comparis
   expect(screen.queryByRole('img', { name: /increased|decreased/ })).toBeNull()
 })
 
-test('review keeps the fixed Cable Row target behind its exercise summary', async () => {
-  const { tap } = openTraining()
+test('review and Next workout both show the fixed ten-rep Cable Row target', async () => {
+  const { tap, user } = openTraining()
   await tap('Start workout')
   await tap('Cable Row')
   await tap('Log set 1')
@@ -45,6 +45,18 @@ test('review keeps the fixed Cable Row target behind its exercise summary', asyn
   await tap(/^Cable Row 45 kg/)
 
   review.getByText('Target · 3 × 10 · 45 kg')
+
+  await tap('Save & finish')
+  await tap('Progress')
+  await tap('Change')
+  await user.selectOptions(
+    screen.getByLabelText('Compare workout'),
+    'R5 · Upper A · Cable Row',
+  )
+
+  await tap('Next workout')
+
+  screen.getByText('3 sets × 10 reps')
 })
 
 test('staggered sets identify the heavier sets and the extra rep at the original weight', async () => {
@@ -151,6 +163,25 @@ test('mixed results show load and reps per row without a gain and keep extras ou
     name: 'Base R5 50 kg 24',
   })
   expect(screen.queryByText(/prescribed reps/)).toBeNull()
+})
+
+test('one next weight after a skipped set and mixed loads shows no shared change', async () => {
+  const { tap } = openTraining()
+  await tap('Start workout')
+  await tap('Decrease kg')
+  await tap('Log set 1')
+  await tap('Log set 2')
+  await tap('Skip set 3')
+  await tap('Finish')
+  await tap('Save & finish')
+  await tap('Progress')
+
+  await tap('Next workout')
+
+  const next = within(screen.getByRole('list', { name: 'Next working sets' }))
+  next.getByText('50 kg')
+  screen.getByText('3 sets × 6–8 reps')
+  expect(next.queryByText(/Up |Down |No change/)).toBeNull()
 })
 
 test('different loads keep rep context and each totals row opens the matching round', async () => {

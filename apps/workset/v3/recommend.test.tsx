@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
-import { screen, cleanup } from '@testing-library/react'
+import { screen, cleanup, within } from '@testing-library/react'
 import { test, afterEach, expect } from 'vitest'
 import { openTraining, openPlanSetup } from '../test-utils/training.tsx'
 
 afterEach(cleanup)
 
-test('a saved independent rule shows split weights after 8/8/7 and keeps version 2 in Progress', async () => {
+test('after 8/8/7 Progress groups the two increases, holds set 3 and explains the independent rule', async () => {
   const { tap, user } = openTraining()
   await tap('Lat Pulldown')
   await tap('Progression')
@@ -26,7 +26,24 @@ test('a saved independent rule shows split weights after 8/8/7 and keeps version
 
   screen.getByText('52.5 / 52.5 / 50 kg')
   await tap('Progress')
+
   await tap('Next workout')
+
+  const list = screen.getByRole('list', { name: 'Next working sets' })
+  const [raised, held] = within(list).getAllByRole('listitem')
+
+  if (!raised || !held) throw new Error('Expected two groups of sets')
+
+  within(raised).getByText('Sets 1–2')
+  within(raised).getByText('52.5 kg')
+  within(raised).getByText('Up 2.5 kg')
+  within(held).getByText('Set 3')
+  within(held).getByText('50 kg')
+  within(held).getByText('No change')
+  screen.getByText('Aim for 6–8 reps per set.')
+
+  await tap('Why these weights?')
+
   screen.getByText('Double progression · Independently · v2')
 })
 
@@ -46,7 +63,7 @@ test('lifting heavier requires a decision and progressing from the result preser
   screen.getByText('52.5 kg × 8 / 50 kg × 8 / 50 kg × 8')
 })
 
-test('review keeps planned, actual and custom choices separate in the explanation', async () => {
+test('Progress compares all three choices with the logged 55 kg and explains the held weight', async () => {
   const { tap, user } = openTraining()
   await tap('Start workout')
   for (const n of [1, 2, 3]) {
@@ -64,7 +81,14 @@ test('review keeps planned, actual and custom choices separate in the explanatio
   await tap('Progress')
   await tap('Next workout')
 
-  expect(screen.getAllByText('52.5 / 55 / 60 kg')).toHaveLength(1)
+  const table = within(screen.getByRole('table', { name: 'Next working sets' }))
+  table.getByRole('row', { name: 'Set Last Next' })
+  table.getByRole('row', { name: '1 55 kg Down 2.5 kg 52.5 kg' })
+  table.getByRole('row', { name: '2 55 kg No change 55 kg' })
+  table.getByRole('row', { name: '3 55 kg Up 5 kg 60 kg' })
+
+  await tap('Why these weights?')
+
   screen.getByText('Set 2 · Keep the weight I used')
 })
 
@@ -106,6 +130,7 @@ test('Tower 1 requires confirmation at 42.5 and records the stack and occasional
   await tap('Save & finish')
   await tap('Progress')
   await tap('Next workout')
+  await tap('Why this weight?')
 
   screen.getByText('40 kg stack + 2.5 kg plate')
 })
@@ -203,6 +228,8 @@ test('a used adjustment is consumed, with its reason preserved in Progress inste
   expect(screen.queryByText(/Review your/)).toBeNull()
   await tap('Progress')
   await tap('Next workout')
+  await tap('Why this weight?')
+
   screen.getByText('Adjusted once · 50 → 47.5 kg · Short session')
 })
 

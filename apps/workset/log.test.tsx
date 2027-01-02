@@ -190,12 +190,18 @@ test('Progress compares prescribed reps with R4 and explains the three 52.5 kg t
   screen.getByText('Base R5')
   screen.getByRole('img', { name: 'Reps increased by 1 rep' })
   screen.getByText('23 → 24 prescribed reps at 50 kg')
+
   await tap('Next workout')
+
+  const targets = screen.getByRole('list', { name: 'Next working sets' })
+  within(targets).getByText('52.5 kg')
+  screen.getByText('3 sets × 6–8 reps')
+
+  await tap('Why this weight?')
+
   screen.getByText('Revision 2 · 50 kg × 8 / 8 / 8')
   screen.getByText('Double progression · Together · v1')
   screen.getByText('50 + 2.5 = 52.5 kg')
-  const targets = screen.getByRole('list', { name: 'Next working sets' })
-  expect(within(targets).getAllByText('52.5 kg')).toHaveLength(3)
 
   await tap('Today')
   screen.getByRole('heading', { name: 'Lower A' })
@@ -219,8 +225,10 @@ test('changing Squat to 95 kg once leaves all three 52.5 kg pulldown targets alo
   screen.getByText('Round 6 · Lat Pulldown · 52.5 kg')
   await tap('Progress')
   await tap('Next workout')
+
   const targets = screen.getByRole('list', { name: 'Next working sets' })
-  expect(within(targets).getAllByText('52.5 kg')).toHaveLength(3)
+  within(targets).getByText('52.5 kg')
+  screen.getByText('3 sets × 6–8 reps')
 })
 
 test('a correction flags the earlier 47.5 kg choice for review while keeping the new 52.5 kg recommendation', async () => {
@@ -327,13 +335,15 @@ test('a lighter final set holds the whole group and shows mixed loads without cl
 
   await tap('Progress')
   await tap('Next workout')
+  await tap('Why this weight?')
 
   screen.getByText(/Revision 1 · 50 kg × 8 \/ 50 kg × 8 \/ 47.5 kg × 8/)
   screen.getByRole('row', { name: /Set 3 50 kg × 7 47.5 kg × 8/ })
   screen.getByText('Hold · Set 3 was below 50 kg.')
   expect(screen.queryByText(/prescribed reps at/)).toBeNull()
   const targets = screen.getByRole('list', { name: 'Next working sets' })
-  expect(within(targets).getAllByText('50 kg')).toHaveLength(3)
+  within(targets).getByText('50 kg')
+  screen.getByText('3 sets × 6–8 reps')
 })
 
 test('the saved lift opens the 50 kg hold explanation before Continue', async () => {
