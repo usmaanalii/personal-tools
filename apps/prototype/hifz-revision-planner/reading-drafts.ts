@@ -130,8 +130,56 @@ async function request(
   ]
 }
 
+const researchStatus = entry.extend({
+  scheduled_date: z.iso.date(),
+  ref: currentMark.shape.ref,
+  deadline: z.iso.datetime({ offset: true }),
+  kind: z.string().nullish(),
+})
+
+async function loadResearchStatus(account: BookAccount, signal: AbortSignal) {
+  const config = getSupabaseConfig()
+  if (!config) throw new Error('Missing Supabase configuration')
+
+  const url = new URL('/rest/v1/prototype_hifz__research', config.supabaseUrl)
+  url.searchParams.set('user_id', `eq.${account.accountId}`)
+  url.searchParams.set(
+    'select',
+    'edition,page,first_aayah,last_aayah,start_date,scheduled_date,ref,deadline,kind:suggestion->>type',
+  )
+
+  const response = await fetch(url, {
+    cache: 'no-store',
+    signal: AbortSignal.any([signal, AbortSignal.timeout(15000)]),
+    headers: {
+      authorization: `Bearer ${await account.getToken(account.accountId)}`,
+      apikey: config.supabasePublishableKey,
+    },
+  })
+
+  if (!response.ok) throw new Error('Research status unavailable')
+
+  return researchStatus.array().parse(await response.json())
+}
+
 export function useReadingDrafts(account: BookAccount, enabled: boolean) {
   const client = useAccountQueryClient()
+  const events = import.meta.env.VITE_HIFZ_EVENTS === 'true'
+  const progress = useQuery(
+    {
+      queryKey: ['research-status', account.accountId],
+      enabled: enabled && events,
+      queryFn: ({ signal }) => loadResearchStatus(account, signal),
+      refetchOnWindowFocus: true,
+      refetchInterval: ({ state }) =>
+        state.data?.some(
+          (job) => !job.kind && Date.parse(job.deadline) > Date.now(),
+        )
+          ? 30000
+          : false,
+    },
+    client,
+  )
   const options = queryOptions({
     queryKey: ['reading-drafts', account.accountId],
     queryFn: ({ signal }) => request(account, signal),
@@ -262,7 +310,22 @@ export function useReadingDrafts(account: BookAccount, enabled: boolean) {
       return 'saved'
     }
 
-    return { rows, keep, accept, scheduled_date }
+    const research =
+      progress.data?.filter(
+        (job) =>
+          pageKey(job) === pageKey(page) &&
+          job.scheduled_date === scheduled_date &&
+          !rows.some((row) => row.ref === job.ref),
+      ) ?? []
+
+    return {
+      rows,
+      keep,
+      accept,
+      scheduled_date,
+      research,
+      refreshResearch: events ? progress.refetch : undefined,
+    }
   }
 
   return { forReading, query }

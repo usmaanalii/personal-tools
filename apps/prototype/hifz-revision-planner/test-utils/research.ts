@@ -18,10 +18,7 @@ import { buildBookPage } from './book-page'
 
 export const today = '2026-12-24'
 
-export async function openResearch(
-  records = createDraftStore(),
-  secondWord = '17:95:5',
-) {
+export function openResearchBook(records = createDraftStore()) {
   setToday(today)
   const page = buildBookPage({
     page: 291,
@@ -68,6 +65,15 @@ export async function openResearch(
   )
 
   const book = openBook(undefined, undefined, records)
+
+  return { ...book, page }
+}
+
+export async function openResearch(
+  records = createDraftStore(),
+  secondWord = '17:95:5',
+) {
+  const book = openResearchBook(records)
   const { user } = book
   await user.click(await screen.findByText('Study drafts'))
   await user.click(screen.getByRole('button', { name: /Page 291 .* drafts/ }))
@@ -77,5 +83,5 @@ export async function openResearch(
   )
   await user.click(await screen.findByRole('button', { name: 'Qaf research' }))
 
-  return { ...book, page }
+  return book
 }

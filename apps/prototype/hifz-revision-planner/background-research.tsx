@@ -4,7 +4,7 @@ import { z } from 'zod'
 import { getSupabaseConfig } from '../src/app/supabase-config'
 import { useAccountQueryClient } from '../src/app/use-account-query-client'
 import { StudyAccount } from './reading-drafts'
-import { outlineButton } from './recitation-styles'
+import { backButton, outlineButton } from './recitation-styles'
 import { entry, type BookPage } from './enrolment'
 import type { ReadingDrafts } from './reading-drafts'
 import type { useDraftWords } from './draft-words'
@@ -24,8 +24,12 @@ export function BackgroundResearch({
   page,
   words,
   storage,
+  manual,
+  review,
   children,
 }: {
+  readonly review: boolean
+  readonly manual: React.ReactNode
   readonly children: (
     results: Awaited<ReturnType<typeof checkAnswers>>,
   ) => React.ReactNode
@@ -33,7 +37,8 @@ export function BackgroundResearch({
   readonly words: NonNullable<ReturnType<typeof useDraftWords>['data']>
   readonly storage: ReadingDrafts
 }) {
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(review)
+  const [manualOpen, setManualOpen] = useState(false)
   const [sending, setSending] = useState(false)
   const [failed, setFailed] = useState(false)
   const reading = {
@@ -206,42 +211,86 @@ export function BackgroundResearch({
 
     if (events && outcome.includes(true)) await sendAlert()
 
-    await queue.refetch()
+    await Promise.all([queue.refetch(), storage.refreshResearch?.()])
     setFailed(outcome.includes(false))
     setSending(false)
   }
 
   if (!open)
     return (
-      <button
-        type="button"
-        className={`${outlineButton} w-full`}
-        onClick={() => setOpen(true)}
-      >
-        Background research
-      </button>
+      <>
+        <button
+          type="button"
+          className={`${outlineButton} w-full`}
+          onClick={() => setOpen(true)}
+        >
+          Background research
+        </button>
+
+        {manual}
+      </>
     )
   if (connection.isError || connection.data === false)
     return (
-      <p>No research connection. Copy a request or import answers below.</p>
+      <>
+        <p>No research connection. Copy a request or import answers below.</p>
+
+        {manual}
+      </>
     )
 
   if (queue.isError)
     return (
-      <button
-        type="button"
-        className={outlineButton}
-        onClick={() => queue.refetch()}
-      >
-        Retry loading research
-      </button>
+      <>
+        <button
+          type="button"
+          className={outlineButton}
+          onClick={() => queue.refetch()}
+        >
+          Retry loading research
+        </button>
+
+        {manual}
+      </>
     )
   if (!queue.data) return <p role="status">Checking connection…</p>
+  if (review && !ready.length)
+    return (
+      <p role="status">
+        This answer is no longer available. Return to your drafts.
+      </p>
+    )
 
   const waiting = queue.data.filter(
     (job) => !job.suggestion && available.some((word) => word.ref === job.ref),
   )
   const live = waiting.some((job) => Date.parse(job.deadline) > Date.now())
+  const answers = results.data && (
+    <div key={ready.map((job) => job.job).join()}>{children(results.data)}</div>
+  )
+
+  if (review) {
+    const outstanding = queue.data.filter(
+      (job) => !job.suggestion && Date.parse(job.deadline) > Date.now(),
+    )
+    const count = queue.data.filter((job) => job.suggestion).length
+
+    return (
+      <>
+        <strong className="font-book-slab">
+          {count} ready · {outstanding.length} waiting
+        </strong>
+
+        {answers}
+
+        {outstanding.map((job) => (
+          <p className="text-sm text-book-muted" key={job.job}>
+            {job.ref} · Waiting
+          </p>
+        ))}
+      </>
+    )
+  }
 
   return (
     <section aria-label="Background research">
@@ -318,13 +367,28 @@ export function BackgroundResearch({
         ),
       )}
 
-      {results.data && (
-        <div key={ready.map((job) => job.job).join()}>
-          {children(results.data)}
-        </div>
-      )}
+      {answers}
 
-      <strong className="mt-4 block font-book-slab">Manual option</strong>
+      {events ? (
+        <>
+          <button
+            type="button"
+            aria-expanded={manualOpen}
+            className={backButton}
+            onClick={() => setManualOpen(!manualOpen)}
+          >
+            Manual option
+          </button>
+
+          {manualOpen && manual}
+        </>
+      ) : (
+        <>
+          <strong className="mt-4 block font-book-slab">Manual option</strong>
+
+          {manual}
+        </>
+      )}
     </section>
   )
 }

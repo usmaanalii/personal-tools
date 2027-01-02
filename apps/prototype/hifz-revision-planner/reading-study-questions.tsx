@@ -56,6 +56,7 @@ export function OutstandingDrafts({
 }) {
   const [active, setActive] = useState('')
   const summary = useRef<HTMLElement>(null)
+  const review = useRef<HTMLButtonElement>(null)
   const groups = pages
     .flatMap((page) =>
       page.completions.map((read) => {
@@ -74,6 +75,14 @@ export function OutstandingDrafts({
     .filter(({ key, count }) => count || key === active)
     .sort((a, b) => compareReadings(b.read, a.read))
   const total = groups.reduce((sum, group) => sum + group.count, 0)
+  const research = groups.flatMap((group) => group.storage.research)
+  const ready = research.filter((job) => job.kind).length
+  const waiting = research.filter(
+    (job) => !job.kind && Date.parse(job.deadline) > Date.now(),
+  ).length
+  const firstReady = groups.find((group) =>
+    group.storage.research.some((job) => job.kind),
+  )
 
   if (!groups.length) return null
 
@@ -87,9 +96,32 @@ export function OutstandingDrafts({
         </small>
       </summary>
 
+      {ready + waiting > 0 && (
+        <div className="flex items-center justify-between gap-2 bg-book-wash px-3 py-2 text-sm">
+          <div>
+            <strong className="font-book-slab text-base">Qaf research</strong>
+
+            <div role="status">
+              {ready} ready · {waiting} waiting
+            </div>
+          </div>
+
+          {firstReady && (
+            <button
+              type="button"
+              className={backButton}
+              onClick={() => review.current?.click()}
+            >
+              Review <Icon name="next" />
+            </button>
+          )}
+        </div>
+      )}
+
       {groups.map(({ key, page, read, storage, count }) => (
         <ReadingStudyQuestions
           key={key}
+          reviewTrigger={key === firstReady?.key ? review : null}
           page={page}
           read={read}
           storage={storage}
@@ -106,6 +138,7 @@ export function OutstandingDrafts({
 }
 
 export function ReadingStudyQuestions({
+  reviewTrigger,
   onReview,
   requested,
   onReturn,
@@ -118,6 +151,7 @@ export function ReadingStudyQuestions({
   readonly requested?: string | null
   readonly onReturn?: () => void
   readonly onReview?: (open: boolean) => void
+  readonly reviewTrigger?: React.RefObject<HTMLButtonElement | null> | null
   readonly storage: ReadingDrafts
 }) {
   const { marks } = read
@@ -155,7 +189,7 @@ export function ReadingStudyQuestions({
       <DialogTrigger asChild>
         <button
           type="button"
-          ref={trigger}
+          ref={reviewTrigger ?? trigger}
           aria-label={
             onReview ? undefined : `Study questions, ${count}, ${reading}`
           }
@@ -279,6 +313,7 @@ function DraftList({
   const [active, setActive] = useState('')
   const [saving, setSaving] = useState(false)
   const [selected, setSelected] = useState<readonly CurrentMark['ref'][]>([])
+  const [reviewing, setReviewing] = useState('')
   const later = useRef<HTMLButtonElement>(null)
   const { data: originals, isError, refetch } = useDraftWords(page, drafts)
   const answers = changes.filter((change) =>
@@ -356,6 +391,7 @@ function DraftList({
           saved?.capture_details?.comparison ??
           saved?.capture_details?.explanation
         const match = getMatch(ref)
+        const job = storage.research.find((item) => item.ref === ref)
         const language = saved ? undefined : 'ar'
         const prompt = originals
           ? (saved?.question ?? question)
@@ -366,26 +402,44 @@ function DraftList({
             key={ref}
             className="border-0 border-t border-solid border-book-rule py-1"
           >
-            <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-sm">
-              <input
-                type="checkbox"
-                disabled={saving}
-                className="m-0 size-5 accent-book-ink"
-                checked={selected.includes(ref)}
-                onChange={(event) => {
-                  setFailure(undefined)
-                  setSelected(
-                    event.target.checked
-                      ? [...selected, ref]
-                      : selected.filter((item) => item !== ref),
-                  )
-                }}
-              />
+            <div className="flex flex-wrap items-center justify-between gap-x-2">
+              <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  disabled={saving}
+                  className="m-0 size-5 accent-book-ink"
+                  checked={selected.includes(ref)}
+                  onChange={(event) => {
+                    setFailure(undefined)
+                    setSelected(
+                      event.target.checked
+                        ? [...selected, ref]
+                        : selected.filter((item) => item !== ref),
+                    )
+                  }}
+                />
 
-              <strong>
-                {ref} · {kind}
-              </strong>
-            </label>
+                <strong>
+                  {ref} · {kind}
+                </strong>
+              </label>
+
+              {originals && (job?.kind || reviewing === ref) && (
+                <QafResearch
+                  page={page}
+                  originals={originals}
+                  words={originals.filter((word) => word.ref === ref)}
+                  storage={storage}
+                  disabled={saving}
+                  review={ref}
+                  onOpenChange={(open) => setReviewing(open ? ref : '')}
+                />
+              )}
+
+              {job && !job.kind && Date.parse(job.deadline) > Date.now() && (
+                <span className="text-sm text-book-muted">Qaf · Waiting</span>
+              )}
+            </div>
 
             <p
               lang={originals ? language : 'en'}

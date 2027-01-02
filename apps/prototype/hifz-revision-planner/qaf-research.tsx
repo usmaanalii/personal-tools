@@ -39,7 +39,11 @@ export function QafResearch({
   storage,
   words,
   disabled,
+  review,
+  onOpenChange,
 }: {
+  readonly review?: string
+  readonly onOpenChange?: (open: boolean) => void
   readonly page: BookPage
   readonly words: Words
   readonly disabled: boolean
@@ -47,12 +51,22 @@ export function QafResearch({
   readonly storage: ReadingDrafts
 }) {
   return (
-    <DialogRoot>
+    <DialogRoot
+      onOpenChange={(open) => {
+        onOpenChange?.(open)
+        if (!open) void storage.refreshResearch?.()
+      }}
+    >
       <DialogTrigger
         disabled={disabled}
-        className={`${outlineButton} w-full my-2`}
+        aria-label={review ? `Review answer ${review}` : undefined}
+        className={
+          review
+            ? 'min-h-11 cursor-pointer border-0 bg-transparent px-0 font-sans text-sm text-book-mark'
+            : `${outlineButton} w-full my-2`
+        }
       >
-        Qaf research
+        {review ? 'Review answer ›' : 'Qaf research'}
       </DialogTrigger>
 
       <DialogContent overlayClassName={draftOverlay} className={draftDialog}>
@@ -70,22 +84,44 @@ export function QafResearch({
           Page {page.page} · {getAssignedPassage(page)}
         </p>
 
-        <strong className="font-book-slab">
-          {words.length} {words.length === 1 ? 'question' : 'questions'} · Ḥafṣ
-        </strong>
+        {!review && (
+          <>
+            <strong className="font-book-slab">
+              {words.length} {words.length === 1 ? 'question' : 'questions'} ·
+              Ḥafṣ
+            </strong>
 
-        <div className="my-3 flex flex-wrap gap-2 font-book-mono">
-          {words.map(({ ref }) => (
-            <span
-              key={ref}
-              className="border-0 border-b border-solid border-book-rule py-1"
-            >
-              {ref}
-            </span>
-          ))}
-        </div>
+            <div className="my-3 flex flex-wrap gap-2 font-book-mono">
+              {words.map(({ ref }) => (
+                <span
+                  key={ref}
+                  className="border-0 border-b border-solid border-book-rule py-1"
+                >
+                  {ref}
+                </span>
+              ))}
+            </div>
+          </>
+        )}
 
-        <BackgroundResearch page={page} words={words} storage={storage}>
+        <BackgroundResearch
+          review={!!review}
+          page={page}
+          words={words}
+          storage={storage}
+          manual={
+            <>
+              <CopyRequest words={words} />
+
+              <ImportAnswers
+                page={page}
+                words={words}
+                originals={originals}
+                storage={storage}
+              />
+            </>
+          }
+        >
           {(results) => (
             <CheckedAnswers
               results={results}
@@ -94,15 +130,6 @@ export function QafResearch({
             />
           )}
         </BackgroundResearch>
-
-        <CopyRequest words={words} />
-
-        <ImportAnswers
-          page={page}
-          words={words}
-          originals={originals}
-          storage={storage}
-        />
 
         <DialogClose className={`${backButton} w-full justify-center`}>
           Back to drafts

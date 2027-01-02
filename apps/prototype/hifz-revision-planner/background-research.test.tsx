@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { expect, it, vi } from 'vitest'
 import { z } from 'zod'
@@ -6,7 +6,7 @@ import { server } from '../src/test-server'
 import { account, backend, createDraftStore } from './test-utils/book'
 import { entry } from './enrolment'
 import comparison from './design-history/reading-study-drafts/Al-Isra-90-91.json'
-import { openResearch, today } from './test-utils/research'
+import { openResearch, openResearchBook, today } from './test-utils/research'
 
 const workers = `${backend}/rest/v1/prototype_hifz__workers`
 const queue = `${backend}/rest/v1/prototype_hifz__research`
@@ -28,6 +28,25 @@ it('keeps copy and import available with background research disconnected', asyn
 function connectWorker() {
   server.use(http.get(workers, () => HttpResponse.json([{ user_id: account }])))
 }
+
+it('collapses manual tools for a connected event worker and lets the learner open them', async () => {
+  vi.stubEnv('VITE_HIFZ_EVENTS', 'true')
+  const { user } = await openResearch()
+  connectWorker()
+  server.use(http.get(queue, () => HttpResponse.json([])))
+
+  await user.click(screen.getByRole('button', { name: 'Background research' }))
+
+  expect(await screen.findByText(/email alert/)).toBeVisible()
+  expect(screen.queryByRole('button', { name: 'Copy Qaf request' })).toBeNull()
+
+  await user.click(screen.getByText('Manual option'))
+
+  expect(screen.getByRole('button', { name: 'Copy Qaf request' })).toBeVisible()
+  expect(
+    screen.getByRole('button', { name: 'Import Qaf answers' }),
+  ).toBeVisible()
+})
 
 it('alerts the worker once after both words queue without saving a draft', async ({
   onTestFinished,
@@ -111,6 +130,143 @@ function returnedJobs() {
     },
   ]
 }
+
+it('shows waiting next to both queued words when returning to the drafts', async () => {
+  vi.stubEnv('VITE_HIFZ_EVENTS', 'true')
+  const jobs: unknown[] = []
+  connectWorker()
+  server.use(
+    http.get(queue, () => HttpResponse.json(jobs)),
+    http.post(queue, async ({ request }) => {
+      const body = z.record(z.string(), z.unknown()).parse(await request.json())
+      jobs.push({
+        ...body,
+        job: crypto.randomUUID(),
+        deadline: '2099-01-01T01:00:00Z',
+        suggestion: null,
+      })
+
+      return new HttpResponse(null, { status: 201 })
+    }),
+    http.post(eventUrl, () => new HttpResponse(null, { status: 204 })),
+  )
+
+  const { user } = await openResearch()
+  await user.click(screen.getByRole('button', { name: 'Background research' }))
+  await user.click(
+    await screen.findByRole('button', { name: 'Request research' }),
+  )
+  await screen.findByText('17:90:6 · Waiting')
+
+  await user.click(screen.getByRole('button', { name: 'Back to drafts' }))
+
+  expect(await screen.findAllByText('Qaf · Waiting')).toHaveLength(2)
+})
+
+function openPartialResearch() {
+  vi.stubEnv('VITE_HIFZ_EVENTS', 'true')
+  const book = openResearchBook()
+  const jobs = returnedJobs().map((job) => ({
+    ...entry.parse(book.page),
+    scheduled_date: today,
+    ...job,
+    deadline: '2099-01-01T01:00:00Z',
+  }))
+
+  connectWorker()
+  server.use(
+    http.get(queue, ({ request }) => {
+      const params = new URL(request.url).searchParams
+      if (params.get('user_id') !== `eq.${account}`) return HttpResponse.error()
+      if (params.has('scheduled_date')) return HttpResponse.json(jobs)
+
+      return HttpResponse.json(
+        jobs.map(({ suggestion, ...row }) => ({
+          ...row,
+          kind: suggestion?.type ?? null,
+        })),
+      )
+    }),
+  )
+
+  return book
+}
+
+it('summarises partial research on Today and opens the reading with the ready word', async () => {
+  const { user } = openPartialResearch()
+
+  await user.click(await screen.findByText('Study drafts'))
+
+  expect(await screen.findByText('1 ready · 1 waiting')).toBeVisible()
+
+  await user.click(screen.getByRole('button', { name: 'Review' }))
+
+  expect(
+    await screen.findByRole('button', { name: 'Review answer 17:90:6' }),
+  ).toBeEnabled()
+  expect(screen.getByText('Qaf · Waiting')).toBeVisible()
+  expect(screen.getByRole('checkbox', { name: /17:95:5/ })).not.toBeChecked()
+})
+
+it('opens a concealed answer from its word without selecting the waiting word', async () => {
+  const { user } = openPartialResearch()
+  await user.click(await screen.findByText('Study drafts'))
+  await user.click(screen.getByRole('button', { name: /Page 291 .* drafts/ }))
+
+  await user.click(
+    await screen.findByRole('button', { name: 'Review answer 17:90:6' }),
+  )
+
+  expect(
+    await screen.findByRole('button', { name: 'Reveal answer' }),
+  ).toBeEnabled()
+  expect(screen.queryByText(comparison.answer)).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Retry alert' })).toBeNull()
+})
+
+it('explains a vanished answer without offering to queue the word again', async () => {
+  const { user } = openPartialResearch()
+  await user.click(await screen.findByText('Study drafts'))
+  await user.click(await screen.findByRole('button', { name: 'Review' }))
+  server.use(http.get(queue, () => HttpResponse.json([])))
+
+  await user.click(
+    await screen.findByRole('button', { name: 'Review answer 17:90:6' }),
+  )
+
+  expect(await screen.findByText(/answer is no longer available/)).toBeVisible()
+  expect(screen.queryByRole('button', { name: 'Request research' })).toBeNull()
+
+  await user.click(screen.getByRole('button', { name: 'Back to drafts' }))
+
+  await screen.findByRole('checkbox', { name: /17:90:6/ })
+  await waitFor(() =>
+    expect(screen.queryByRole('button', { name: /Review answer/ })).toBeNull(),
+  )
+})
+
+it('keeps the other word waiting after reviewing and keeping a single answer', async () => {
+  const { user } = openPartialResearch()
+  await user.click(await screen.findByText('Study drafts'))
+  await user.click(await screen.findByRole('button', { name: 'Review' }))
+  await user.click(
+    await screen.findByRole('button', { name: 'Review answer 17:90:6' }),
+  )
+
+  expect(await screen.findByText('17:95:5 · Waiting')).toBeVisible()
+  const review = within(screen.getByRole('dialog', { name: 'Qaf research' }))
+  expect(review.getByText('1 ready · 1 waiting')).toBeVisible()
+  expect(review.queryByText('Manual option')).toBeNull()
+  await user.click(await screen.findByRole('button', { name: 'Reveal answer' }))
+  await user.click(screen.getByRole('button', { name: 'Keep as draft' }))
+  await user.click(
+    await screen.findByRole('button', { name: 'Back to drafts' }),
+  )
+
+  expect(await screen.findByText('Qaf comparison')).toBeVisible()
+  expect(screen.getByText('Qaf · Waiting')).toBeVisible()
+  expect(screen.queryByRole('button', { name: /Review answer/ })).toBeNull()
+})
 
 it('recovers an unattended answer behind reveal and keeps it only on request', async () => {
   const records = createDraftStore()
