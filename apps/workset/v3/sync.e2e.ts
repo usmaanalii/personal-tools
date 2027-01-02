@@ -7,7 +7,7 @@ function tap(page: Page, name: string) {
   return page.getByRole('button', { name, exact: true }).click()
 }
 
-function createSession(secret = 'synthetic-site') {
+function createSession(secret = 'synthetic-site', available = () => true) {
   const scenario = crypto.randomUUID()
 
   return async function connect(page: Page, site: boolean, dropFinish = false) {
@@ -15,6 +15,8 @@ function createSession(secret = 'synthetic-site') {
     const apikey = process.env['REHEARSAL_KEY']
 
     if (!token || !apikey) throw new Error('Missing synthetic credentials')
+
+    let access = true
 
     const server = createServer(async (request, reply) => {
       const path = request.url ?? ''
@@ -38,9 +40,14 @@ function createSession(secret = 'synthetic-site') {
         return reply.writeHead(403).end()
 
       const body = await text(request)
+
+      if (!available()) return reply.writeHead(503).end()
+
+      const key = access ? secret : 'invalid'
+      const authorization = access ? `Bearer ${token}` : 'Bearer expired'
       const headers = site
-        ? { apikey, 'X-Workset-Key': secret }
-        : { apikey, Authorization: 'Bearer ' + token }
+        ? { apikey, 'X-Workset-Key': key }
+        : { apikey, Authorization: authorization }
       const forward = () =>
         fetch('http://127.0.0.1:54321/rest/v1/rpc/workset_rehearse', {
           method: 'POST',
@@ -86,10 +93,19 @@ function createSession(secret = 'synthetic-site') {
     const origin = 'http://127.0.0.1:' + address.port
     await page.goto(origin + '/workset/')
     await page.evaluate(() => navigator.serviceWorker.ready.then(() => true))
+
+    return {
+      expire() {
+        access = false
+      },
+      renew() {
+        access = true
+      },
+    }
   }
 }
 
-test('a rejected Site credential blocks access instead of opening an empty plan', async ({
+test('a rejected Site credential keeps training locked across an offline reload', async ({
   page,
 }) => {
   test.skip(!process.env['REHEARSAL_TOKEN'], 'Requires isolated local Supabase')
@@ -98,9 +114,100 @@ test('a rejected Site credential blocks access instead of opening an empty plan'
   await connect(page, true)
 
   await expect(page.getByText('Access denied')).toBeVisible()
+  await page.context().setOffline(true)
+  await page.reload()
+
+  await expect(page.getByText('Access denied')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Start workout' })).toHaveCount(
     0,
   )
+})
+
+test('an expired Auth session keeps its queued workout hidden during an outage', async ({
+  page,
+}) => {
+  test.skip(!process.env['REHEARSAL_TOKEN'], 'Requires isolated local Supabase')
+  let available = true
+  const connect = createSession('synthetic-site', () => available)
+  const session = await connect(page, false)
+  await expect(page.getByText('Synced')).toBeVisible()
+  session.expire()
+  await tap(page, 'Start workout')
+  await expect(page.getByText('Access denied')).toBeVisible()
+
+  available = false
+  await page.reload()
+
+  await expect(page.getByText('Access denied')).toBeVisible()
+  await expect(page.getByText('Log set 1')).toHaveCount(0)
+})
+
+test('renewed Auth reads before sending the queued draft and restores offline access', async ({
+  page,
+  browser,
+}) => {
+  test.skip(!process.env['REHEARSAL_TOKEN'], 'Requires isolated local Supabase')
+  const connect = createSession()
+  const session = await connect(page, false)
+  await expect(page.getByText('Synced')).toBeVisible()
+  session.expire()
+  await tap(page, 'Start workout')
+  await expect(page.getByText('Access denied')).toBeVisible()
+
+  session.renew()
+  const first = page.waitForRequest('**/api/rehearsal')
+  await page.reload()
+
+  expect((await first).postDataJSON()).toEqual({ since: 0 })
+  await expect(page.getByText('Synced')).toBeVisible()
+  await page.context().setOffline(true)
+  await page.reload()
+  await expect(page.getByText('Log set 1')).toBeVisible()
+
+  const site = await browser.newPage()
+  await connect(site, true)
+  await expect(site.getByText('Log set 1')).toBeVisible()
+  await site.close()
+})
+
+test('renewed Site access reopens the queued workout on reconnect', async ({
+  page,
+}) => {
+  test.skip(!process.env['REHEARSAL_TOKEN'], 'Requires isolated local Supabase')
+  const connect = createSession()
+  const session = await connect(page, true)
+  await expect(page.getByText('Synced')).toBeVisible()
+  session.expire()
+  await tap(page, 'Start workout')
+  await expect(page.getByText('Access denied')).toBeVisible()
+  await page.context().setOffline(true)
+  await page.reload()
+  await expect(page.getByText('Access denied')).toBeVisible()
+
+  session.renew()
+  await page.context().setOffline(false)
+
+  await expect(page.getByText('Synced')).toBeVisible()
+  await expect(page.getByText('Log set 1')).toBeVisible()
+  await expect(page.getByText('Access denied')).toHaveCount(0)
+})
+
+test('access denial hides the workout in a second open tab', async ({
+  page,
+}) => {
+  test.skip(!process.env['REHEARSAL_TOKEN'], 'Requires isolated local Supabase')
+  const connect = createSession()
+  const session = await connect(page, false)
+  const other = await page.context().newPage()
+  await other.goto(page.url())
+  await expect(other.getByText('Synced')).toBeVisible()
+
+  session.expire()
+  await tap(page, 'Start workout')
+
+  await expect(page.getByText('Access denied')).toBeVisible()
+  await expect(other.getByText('Access denied')).toBeVisible()
+  await expect(other.getByText('Upper A')).toHaveCount(0)
 })
 
 test('two profiles resume the original rest and share one offline finish and the next defaults', async ({

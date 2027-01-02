@@ -21,6 +21,7 @@ const responseSchema = z.strictObject({
 })
 type Journal = z.output<typeof journalSchema>
 class AccessDenied extends Error {}
+const deniedKey = 'workset-rehearsal-denied'
 
 async function start(app: HTMLElement) {
   const root = createRoot(app)
@@ -41,6 +42,18 @@ async function start(app: HTMLElement) {
     if (status) status.textContent = message
   }
 
+  let denied = false
+
+  function showDenied() {
+    denied = true
+    root.render(<p role="alert">Access denied</p>)
+    report('')
+  }
+
+  window.addEventListener('storage', (event) => {
+    if (event.key === deniedKey && event.newValue) showDenied()
+  })
+
   function update(change?: (journal: Journal) => Journal) {
     return new Promise<Journal>((resolve, reject) => {
       const tx = db.transaction('training', 'readwrite')
@@ -59,8 +72,11 @@ async function start(app: HTMLElement) {
     })
   }
 
-  async function send(current: Journal, refresh = false): Promise<Journal> {
-    const request = refresh ? undefined : current.pending[0]
+  async function send(
+    current: Journal,
+    mode: 'sync' | 'conflict' | 'verify' = 'sync',
+  ): Promise<Journal> {
+    const request = mode === 'sync' ? current.pending[0] : undefined
     const since = current.accepted.length
     const response = await fetch('/api/rehearsal', {
       method: 'POST',
@@ -69,7 +85,7 @@ async function start(app: HTMLElement) {
       redirect: 'error',
     })
 
-    if (response.status === 409 && request) return send(current, true)
+    if (response.status === 409 && request) return send(current, 'conflict')
 
     if (response.status === 401 || response.status === 403)
       throw new AccessDenied()
@@ -78,7 +94,8 @@ async function start(app: HTMLElement) {
 
     const { events, receipt } = responseSchema.parse(await response.json())
 
-    if (refresh && !events.length) throw new Error('Unresolved conflict')
+    if (mode === 'conflict' && !events.length)
+      throw new Error('Unresolved conflict')
 
     if (request && (!receipt || events[receipt - since - 1]?.id !== request.id))
       throw new Error('Missing receipt')
@@ -104,28 +121,38 @@ async function start(app: HTMLElement) {
   async function sync() {
     return navigator.locks.request('workset-rehearsal', async () => {
       const current = await update()
+      const locked = denied || Boolean(localStorage.getItem(deniedKey))
 
       try {
         if (!navigator.onLine) {
-          report('Pending sync')
           checkConnection()
+
+          if (locked) throw new AccessDenied()
+
+          report('Pending sync')
 
           return current
         }
 
-        let next = await send(current)
+        let next = await send(current, locked ? 'verify' : 'sync')
 
         while (next.pending.length) next = await send(next)
 
-        if (next.conflicts.length > current.conflicts.length) render(next)
+        if (locked) {
+          localStorage.removeItem(deniedKey)
+          denied = false
+        }
+
+        if (locked || next.conflicts.length > current.conflicts.length)
+          render(next)
 
         report(next.conflicts.length ? 'Conflict · Check History' : 'Synced')
 
         return next
       } catch (error) {
-        if (error instanceof AccessDenied) {
-          root.render(<p role="alert">Access denied</p>)
-          report('')
+        if (error instanceof AccessDenied || locked) {
+          showDenied()
+          localStorage.setItem(deniedKey, '1')
 
           return null
         }

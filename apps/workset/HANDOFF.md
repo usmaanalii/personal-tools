@@ -36,6 +36,8 @@ Both finish choices passed against disposable Supabase in Chromium, Firefox and 
 
 **Step 6d.** The [rollback rehearsal](DATA.md#rehearse-rollback-after-new-saves) reconstructs a synthetic snapshot in memory after later saves. Private export, storage and restore through both deployed clients remain unverified.
 
+**Step 6e.** The [access rehearsal](DATA.md#check-access-after-a-rejected-sync) hides training after the server denies access. It keeps the unsent draft and checks access before retrying. Only the disposable Site and Auth fixtures exercise this path. The hosted preview still runs the local sample.
+
 **Next.** Keep the rehearsal separate until review of the physical schema, server validation and calculation authority, owner access and offline unlock policy. Test recovery and rollback with both actual clients before requesting release approval. Editable dated plans remain open. Never send a partial history to the legacy save function.
 
 **Recovery.** If another tab saved first, reload and check History for the copy marked **For review**. Reconciliation is manual. Keep the browser profile open while reviewing. The sample has no cloud queue, cross-device restore or production account access. Keep the parent settings and redirect unchanged. Leave the private Site alone.

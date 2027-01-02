@@ -309,6 +309,16 @@ Run the same debug command with `--grep 'History opens the first'` to use the se
 4. Use the right progress mark for #13. Choose **Tower 2 · Wide neutral**. Check **Setup saved**, then **Undo**. Choose it again. Reload and return to History. Expect **All reviewed** if both included workouts have setups. Today still starts at Upper A.
 5. Close the disposable profiles. Run `pnpm --filter workset build:v3` to restore the standard sample.
 
+### Check access after a rejected sync
+
+Follow [steps 1–3 below](#check-both-profiles-with-a-disposable-database) to prepare the disposable database and rehearsal build. Run `WORKSET_REHEARSAL=1 pnpm --filter workset exec playwright test sync.e2e.ts --browser=all --grep 'open tab|renewed|expired Auth|rejected Site'`. The fixture substitutes invalid credentials and simulates an outage. It never changes a real account.
+
+- After a 401 or 403, expect **Access denied** in both tabs of the same origin. A reload offline or during an outage must keep the workout hidden.
+- Restore the synthetic owner session. The first request reads the journal before sending any queued draft. Check that the Site can resume the draft and the owner can reopen it offline.
+- Restore the Site key while offline and reconnect. Expect **Synced** and **Log set 1** without another reload.
+
+The browser remembers a denial in local storage. This only controls what the rehearsal displays. It cannot detect revocation while disconnected, encrypt cached records or establish who owns the device. Production still needs an offline access policy and a trusted identity for each client.
+
 ### Check both profiles with a disposable database
 
 The [rehearsal SQL](v3/rehearsal/journal.sql) disables legacy writes in an empty disposable database. Keep it outside the deployment migrations. Never apply it to an existing archive. The [browser fixture](v3/sync.e2e.ts) binds two loopback servers on temporary ports. One sends a synthetic Auth token. The other supplies a test Site identity and a separate key. Each scenario has a fresh journal and separate browser storage.
