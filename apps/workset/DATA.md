@@ -266,6 +266,16 @@ For an interactive check, replace `--browser=all` with `--debug` and pause when 
 
 Close the test profiles and run `pnpm --filter workset build:v3` to restore the sample build.
 
+### Rehearse the switch on a populated archive
+
+From `apps/workset`, with Docker running and the Supabase Postgres image `public.ecr.aws/supabase/postgres:17.12.0.006` available, run `WORKSET_POPULATED=1 pnpm test backup.test.ts`. The two database tests skip unless you opt in. Each runs PostgreSQL in a new disposable container with networking disabled and no host mounts. Docker removes it on exit. No Supabase project, personal files or credentials are needed.
+
+The [test](backup.test.ts) loads [synthetic roles](v3/rehearsal/roles.sql) and the two legacy migrations. Run [journal.sql](v3/rehearsal/journal.sql) through psql with `ON_ERROR_STOP=1`. It refuses a pre-existing singleton or workout rows before loading the optional synthetic fixture. Only the test supplies `workset_fixture`. It writes two ordered workouts and a plan through the legacy owner save alongside an imported row and a placeholder seed. The switch blocks legacy writes and captures the recovery copy in the same transaction.
+
+The [access checks](v3/rehearsal/populated.sql) reject an unrelated account and a Site request without a key. Neither authorised role can replace the snapshot or delete local history. The owner commits a finish. A Site retry in a new transaction must return the same receipt. The test combines the private export with a separate device draft, then replays the journal twice in memory. Expect the original records in order, unchanged settings and import, the device draft and exactly one new finish.
+
+This checks the database roles with simulated claims. The hosted clients, identity providers, private export storage and a restore into a second database still need separate verification. Keep this SQL outside deployment migrations.
+
 ### Rehearse rollback after new saves
 
 Run `pnpm --filter workset test backup.test.ts v3/migration.test.ts` from the workspace root. The tests use synthetic snapshots in memory. They need no credentials, private files or database.

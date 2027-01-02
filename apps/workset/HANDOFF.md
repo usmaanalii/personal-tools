@@ -54,7 +54,9 @@ Both finish choices passed against disposable Supabase in Chromium, Firefox and 
 
 **Step 6m.** The rehearsal forwarder [reuses validated pages](DATA.md#reuse-validated-journal-pages). With 1000 synthetic workouts, the median primed save fell from 133.89 ms to 28.16 ms. The full history remains available. The Workset build passed 247 tests, including corrections, retries and overlapping reads. Separate local checks rejected malformed and duplicate event IDs at both validation entry points.
 
-**Next.** Review the physical schema, calculation authority, server identity, owner access and offline unlock policy. Test recovery and rollback with both actual clients before requesting release approval. Editable dated plans remain open. Never send a partial history to the legacy save function.
+**Step 6n.** The [populated archive rehearsal](DATA.md#rehearse-the-switch-on-a-populated-archive) passed locally with synthetic SQL identities. Both roles lost legacy write access. An owner finish and Site retry produced one receipt. In-memory rollback preserved the old records, plan, device draft and new finish. The build passed 249 tests with the database checks enabled.
+
+**Next.** Restore the synthetic export into a second isolated database and verify both access paths after replay. Production still needs an archive-scoped schema, trusted calculation and identity checks, an offline unlock policy and recovery through both actual clients before release approval. Editable dated plans remain open. Never send a partial history to the legacy save function.
 
 **Recovery.** If another tab saved first, reload and check History for the copy marked **For review**. Reconciliation is manual. Keep the browser profile open while reviewing. The sample has no cloud queue, cross-device restore or production account access. Keep the parent settings and redirect unchanged. Leave the private Site alone.
 

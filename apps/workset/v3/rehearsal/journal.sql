@@ -1,11 +1,27 @@
 -- Disposable rehearsal only. Never install over a provisioned archive.
 begin;
+lock table public.prototype_workset__sync, public.prototype_workset__workouts in share mode;
 do $$
 begin
-  if exists (select from public.prototype_workset__sync) then
+  if exists (select from public.prototype_workset__sync)
+     or exists (select from public.prototype_workset__workouts) then
     raise exception 'Requires an empty Workset database';
   end if;
 end $$;
+
+\if :{?workset_fixture}
+insert into auth.users(id) values ('11111111-1111-4111-8111-111111111111');
+insert into public.prototype_workset__sync(owner_id, key_digest, seed_gzip_base64)
+  values ('11111111-1111-4111-8111-111111111111',
+    encode(sha256(convert_to('synthetic-site','UTF8')), 'hex'), 'synthetic-gzip');
+insert into public.prototype_workset__workouts(id, source, position, record)
+  values ('gym-hero:7', 'imported', 2,
+    '{"id":"gym-hero:7","source":"imported","date":"2025-01-01","title":"Pull","exercises":[]}');
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"11111111-1111-4111-8111-111111111111"}';
+select public.prototype_workset__save(0, :'workset_fixture') as legacy \gset
+reset role;
+\endif
 
 revoke execute on function public.prototype_workset__save(bigint,jsonb) from public, anon, authenticated;
 revoke insert, update, delete on public.prototype_workset__sync, public.prototype_workset__workouts
@@ -150,4 +166,32 @@ begin
 end
 $$;
 revoke all on function public.workset_backfill() from public, anon, authenticated;
+
+\if :{?workset_fixture}
+do $$ begin perform public.workset_backfill(); end $$;
+create table workset_private.snapshot as
+  select revision, settings, seed_gzip_base64 as seed from public.prototype_workset__sync;
+revoke all on workset_private.snapshot from public, anon, authenticated;
+
+create function workset_private.recovery()
+returns jsonb language sql stable security invoker set search_path = '' as $$
+  select jsonb_build_object(
+    'snapshot', jsonb_build_object(
+      'version', 3,
+      'records', s.settings || jsonb_build_object('workouts', (
+        select coalesce(jsonb_agg(record order by position, id),'[]')
+        from public.workset_recovery_rows where source = 'local')),
+      'archive', jsonb_build_object(
+        'singleton', to_jsonb(s),
+        'journal', '{}'::jsonb,
+        'imported', (select coalesce(jsonb_agg(jsonb_build_object(
+          'id',id,'position',position,'record',record) order by position, id),'[]')
+          from public.workset_recovery_rows where source = 'imported'))),
+    'feed', (select jsonb_build_object('cursor', coalesce(max(cursor_id),0),
+      'events', coalesce(jsonb_agg(operation order by cursor_id),'[]'))
+      from public.workset_rehearsal_events where scenario = 'default')
+  ) from workset_private.snapshot s
+$$;
+revoke all on function workset_private.recovery() from public, anon, authenticated;
+\endif
 commit;

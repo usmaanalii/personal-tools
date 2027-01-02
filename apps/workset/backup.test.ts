@@ -1,5 +1,12 @@
+import { execFileSync } from 'node:child_process'
+import { readFileSync } from 'node:fs'
 import { expect, test } from 'vitest'
+import { z } from 'zod'
 import { validateBackup, validateRecords } from './backup.ts'
+import { createDraft } from './draft.ts'
+import { enqueue, getTraining, journalSchema } from './v3/journal.ts'
+import { buildRevision, startWorkout, upper } from './v3/plan.ts'
+import { isValidSync } from './v3/rehearsal/validation.ts'
 import {
   buildRecovery,
   restoreRecovery,
@@ -359,6 +366,150 @@ async function recoveryFixture() {
 
   return { copy, archive, synced, draft }
 }
+
+const databaseTest = test.runIf(process.env['WORKSET_POPULATED'] === '1')
+
+function runCutover(checks: string, variables: string[] = [], before = '') {
+  const input = [
+    readFileSync('v3/rehearsal/roles.sql', 'utf8'),
+    readFileSync(
+      '../../supabase/migrations/20261229075206_workset_training_sync.sql',
+      'utf8',
+    ),
+    readFileSync(
+      '../../supabase/migrations/20261229184831_workset_owner_sync.sql',
+      'utf8',
+    ),
+    before,
+    readFileSync('v3/rehearsal/journal.sql', 'utf8'),
+    checks,
+  ].join('\n')
+
+  return execFileSync(
+    'docker',
+    [
+      'run',
+      '--rm',
+      '-i',
+      '--network',
+      'none',
+      '--user',
+      'postgres',
+      '--entrypoint',
+      'sh',
+      'public.ecr.aws/supabase/postgres:17.12.0.006',
+      '-ec',
+      `initdb -D /tmp/workset -A trust --no-locale -E UTF8 >/dev/null
+pg_ctl -D /tmp/workset -l /tmp/start.log -o "-k /tmp -h ''" -w start >/dev/null || { cat /tmp/start.log; exit 1; }
+exec psql -h /tmp -XqAt -v ON_ERROR_STOP=1 "$@"`,
+      'sh',
+      ...variables.flatMap((item) => ['-v', item]),
+    ],
+    { input, encoding: 'utf8', stdio: 'pipe' },
+  )
+}
+
+databaseTest(
+  'the populated archive rehearsal refuses orphaned workouts before the switch',
+  { timeout: 60_000 },
+  () => {
+    const before = `insert into public.prototype_workset__workouts(id, source, record)
+    values ('old', 'local', '{"id":"old","source":"local","date":"2025-04-05","title":"Pull","exercises":[]}');`
+
+    expect(() => runCutover('', [], before)).toThrow(
+      'Requires an empty Workset database',
+    )
+  },
+)
+
+databaseTest(
+  'a populated archive restores its plan, workouts, import, device draft and one later finish after retry',
+  { timeout: 60_000 },
+  async () => {
+    const { version, ...backup } = modernBackup()
+    const previous = first(legacyBackup().workouts)
+    const records = {
+      ...backup,
+      workouts: [
+        ...backup.workouts,
+        { ...previous, id: 'local:0', title: 'Earlier workout' },
+      ],
+    }
+
+    const { workouts, ...settings } = records
+    const device = { draft: createDraft('gym:1') }
+    const empty = journalSchema.parse({})
+    const draft = startWorkout(upper)
+    const results = draft.plan.lift.targets.map(({ id, kg }) => ({
+      target: id,
+      kg,
+      reps: 8,
+      at: draft.started,
+      equipment: draft.plan.lift.equipment,
+      drops: [],
+    }))
+
+    const finish = buildRevision({ ...draft, results })
+    const request = first(
+      enqueue(empty, {
+        ...getTraining(empty),
+        revisions: [finish],
+      }).pending,
+    )
+
+    const output = runCutover(
+      readFileSync('v3/rehearsal/populated.sql', 'utf8'),
+      [
+        `workset_fixture=${JSON.stringify(records)}`,
+        `finish=${JSON.stringify(request)}`,
+      ],
+    )
+
+    const { snapshot, feed, saved, retried } = z
+      .strictObject({
+        snapshot: z.record(z.string(), z.json()),
+        feed: z.json(),
+        saved: z.json(),
+        retried: z.json(),
+      })
+      .parse(JSON.parse(output))
+
+    const restored = await restoreRollback(
+      JSON.parse(JSON.stringify({ ...snapshot, device })),
+      feed,
+    )
+    const again = await restoreRollback(restored, feed)
+
+    expect(isValidSync(JSON.stringify({ since: 0, request }))).toBe(true)
+    expect(saved).toEqual({ receipt: 1, head: 1, events: [request] })
+    expect(retried).toEqual(saved)
+    expect(again).toEqual(restored)
+    expect(restored.records).toEqual(validateBackup({ version, ...records }))
+    expect(restored.records.workouts.map(({ id }) => id)).toEqual(
+      workouts.map(({ id }) => id),
+    )
+    expect(restored.device).toEqual(device)
+    expect(restored.archive.singleton).toEqual({
+      revision: 1,
+      settings,
+      seed: 'synthetic-gzip',
+    })
+    expect(restored.archive.imported).toEqual([
+      {
+        id: 'gym-hero:7',
+        position: 2,
+        record: {
+          id: 'gym-hero:7',
+          source: 'imported',
+          date: '2025-01-01',
+          title: 'Pull',
+          exercises: [],
+        },
+      },
+    ])
+    expect(getTraining(restored.archive.journal).revisions).toEqual([finish])
+  },
+)
 
 test('recovery retains the protected source, accepted receipt and pending draft edit together', async () => {
   const { copy, archive } = await recoveryFixture()
