@@ -356,6 +356,20 @@ Local results on macOS 26.6.2 arm64, Node 22.22.3, validator revision `90ae9885e
 
 All 28 trials forwarded one save per path. Cold reads fetched 104, 504, 1000 and 2000 events respectively. Each primed read fetched one event. Even with that fixed read count, time and retained heap grew with history size. Profile the validator before attributing the cost to a particular function. Treat these measurements as a local baseline, not a phone latency estimate or a CI threshold.
 
+### Profile a primed save
+
+On 2 January 2027, seven fresh Node 22.22.3 processes ran the 1000-workout fixture at `cfcbfb662372b467f3fe8f78807300c4785a525b` on the same Mac. Each primed save read one event and forwarded one write.
+
+To repeat the measurement, use Node’s inspector CPU profiler at a 100 µs sampling interval. Start immediately before the measured `save(body, events.length)` in the primed 2000-event run. Stop when it returns, before measuring heap. Exclude warm-up, the cold run, priming and the cursor probe. Count each sample once. Divide the samples in each call subtree by all samples in that run, including garbage collection.
+
+| Work during the save                                                        | Median share |      Range |
+| --------------------------------------------------------------------------- | -----------: | ---------: |
+| Parsing the accepted journal directly under `validChanges`                  |        68.1% | 67.1–68.9% |
+| Rebuilding training state in `getTraining`, including its own schema checks |        18.4% | 17.4–18.9% |
+| Garbage collection                                                          |        11.5% | 10.8–11.8% |
+
+Each run captured 896–923 samples. The table omits smaller call paths. These shares identify where to investigate. They cannot predict the speedup. The forwarder already validates each page and checks operation IDs across pages. Test whether it can reuse those validated events without parsing the entire journal again. Keep validation for untrusted inputs, record versions and historical corrections.
+
 ### Check paged sync
 
 The disposable database returns up to 50 operations per request and the latest journal position. The SQL check writes 51 synthetic operations in a transaction and verifies the boundary between pages before rolling back. Use the rehearsal SQL and client from the same revision.
