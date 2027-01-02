@@ -451,40 +451,44 @@ export function ProtectedPage({
           </ReferenceButton>
         )}
 
-        {direct.length > 0 && <span className="text-ui-muted">Recall</span>}
+        {direct.length > 0 && (
+          <div className="flex flex-wrap items-center gap-x-2">
+            <span className="text-ui-muted">Recall</span>
 
-        {direct.map(({ reference, prompts }) => (
-          <DialogRoot key={reference}>
-            <DialogTrigger asChild>
-              <ReferenceButton
-                aria-label={`Recall ${reference}`}
-                ref={(element) => {
-                  const target = page.highlightedWords?.find(
-                    (word) =>
-                      getAayahReference(word) === reference &&
-                      covered.includes(word),
-                  )
+            {direct.map(({ reference, prompts }) => (
+              <DialogRoot key={reference}>
+                <DialogTrigger asChild>
+                  <ReferenceButton
+                    aria-label={`Recall ${reference}`}
+                    ref={(element) => {
+                      const target = page.highlightedWords?.find(
+                        (word) =>
+                          getAayahReference(word) === reference &&
+                          covered.includes(word),
+                      )
 
-                  if (target) page.onWordElement?.(target, element)
-                }}
-              >
-                <bdi>{reference}</bdi>
-              </ReferenceButton>
-            </DialogTrigger>
+                      if (target) page.onWordElement?.(target, element)
+                    }}
+                  >
+                    <bdi>{reference}</bdi>
+                  </ReferenceButton>
+                </DialogTrigger>
 
-            <DialogContent className="grid h-dvh! max-h-dvh! w-full! max-w-5xl grid-rows-[minmax(0,1fr)_auto] overflow-hidden! rounded-none! border-0! **:box-border lg:grid-cols-[36rem_1fr] lg:grid-rows-1">
-              <Practice
-                reading={page.reading}
-                reference={reference}
-                prompts={prompts}
-                groups={groups}
-                number={number}
-                source={source}
-                onRate={onRate}
-              />
-            </DialogContent>
-          </DialogRoot>
-        ))}
+                <DialogContent className="grid h-dvh! max-h-dvh! w-full! max-w-5xl grid-rows-[minmax(0,1fr)_auto] overflow-hidden! rounded-none! border-0! **:box-border lg:grid-cols-[36rem_1fr] lg:grid-rows-1">
+                  <Practice
+                    reading={page.reading}
+                    reference={reference}
+                    prompts={prompts}
+                    groups={groups}
+                    number={number}
+                    source={source}
+                    onRate={onRate}
+                  />
+                </DialogContent>
+              </DialogRoot>
+            ))}
+          </div>
+        )}
       </div>
     ),
   )
@@ -726,14 +730,13 @@ function Practice({
         ),
     )
   const switcher = choices.length > 1 && !both && (
-    <div className="flex flex-wrap gap-2">
+    <div className="flex flex-1 flex-wrap gap-2">
       {choices.map((choice, index) => {
         const prompt = getPrompt(choice, groups)
 
         return (
           <Button
             key={choice.question.id}
-            className="min-w-11"
             size="compact"
             variant="ghost"
             aria-label={`Question ${index + 1} · ${prompt}`}
@@ -754,7 +757,8 @@ function Practice({
       {canPractiseBoth && (
         <Button
           size="compact"
-          variant="outline"
+          variant="ghost"
+          className="ms-auto text-ui-primary!"
           onClick={() => {
             select(choices[0])
             setMode('covered')
@@ -768,9 +772,10 @@ function Practice({
   )
 
   const readingActions = (
-    <div className="flex flex-wrap gap-2">
+    <div className="flex flex-wrap gap-2 border-t border-ui-border pt-1.5">
       <Button
-        variant="outline"
+        variant="ghost"
+        icon="read"
         size="compact"
         onClick={() => setMode(mode === 'reading' ? 'covered' : 'reading')}
       >
@@ -779,6 +784,7 @@ function Practice({
 
       <Button
         variant="ghost"
+        icon="library"
         size="compact"
         onClick={() => setMode(mode === 'study' ? 'covered' : 'study')}
       >
@@ -906,7 +912,9 @@ function Practice({
           {!steps && (
             <Button
               size="compact"
-              variant={revealed ? 'outline' : 'primary'}
+              variant={revealed ? 'soft' : 'primary'}
+              className={revealed ? 'flex-1' : ''}
+              icon={revealed ? 'reset' : undefined}
               onClick={() => {
                 setMode(revealed ? 'covered' : 'revealed')
                 setFailed(false)
@@ -921,6 +929,9 @@ function Practice({
           {revealed && !blocked && (!steps || index === steps.length - 1) && (
             <DialogClose asChild>
               <Button
+                variant="soft"
+                className="flex-1"
+                icon="check"
                 onClick={(event) => {
                   if (progress) event.preventDefault()
 

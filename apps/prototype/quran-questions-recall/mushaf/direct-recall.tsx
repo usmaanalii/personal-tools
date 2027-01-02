@@ -115,7 +115,9 @@ export function DirectRecall({
         {!retry && (!revealed || answer) && (
           <Button
             ref={focusAction}
-            variant={revealed ? 'outline' : 'primary'}
+            variant={revealed ? 'soft' : 'primary'}
+            className={revealed ? 'flex-1' : ''}
+            icon={revealed ? 'reset' : undefined}
             onClick={() => {
               if (!revealed) return onReveal()
               if (onRetry) return onRetry()
@@ -128,7 +130,14 @@ export function DirectRecall({
         )}
 
         {!retry && revealed && answer && (
-          <Button onClick={() => saveRating('recalled')}>Recalled</Button>
+          <Button
+            variant="soft"
+            className="flex-1"
+            icon="check"
+            onClick={() => saveRating('recalled')}
+          >
+            Recalled
+          </Button>
         )}
       </div>
 

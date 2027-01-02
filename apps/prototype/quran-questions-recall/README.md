@@ -175,7 +175,7 @@ Try the [four Musa phrases](test-utils/musa-occurrence-contexts.json) with eithe
 ## Practise one of two questions on 2:58
 
 1. Keep the sample comparison above. Paste the [sample explanation](test-utils/explanation.json) separately. Preview it and check **Commentary**, page 9, word 6. Expand **Connector** and **Sources and works** to see the cited note. Save and choose **Keep both** when the library finds the related comparison.
-2. On QUL 1405H page 9, choose **Page menu → Compare and recall** and tap **2:58** beside **Recall**. Both answers start covered. Use the numbered buttons to switch questions. The outline marks the words for the current prompt.
+2. On QUL 1405H page 9, choose **Page menu → Compare and recall** and tap **2:58** beside **Recall**. Both answers start covered. Tap a number to switch questions. The underline marks the active question and the outline marks its words on the page.
 3. Choose the order prompt and tap **Reveal answer**. Words 10–15 appear while word 6 stays covered. Switch to the explanation. The order disappears before you reveal word 6. Try the prompts in reverse order too.
 4. After revealing, use **Read phrase** to read one occurrence or **Study** to check the evidence. Neither records a review. Tap **Reveal answer** again to rate the question.
 5. Choose **Recalled** or **Try again**. Check the saved result and next date, then tap **Return to page 9**. Only the selected question gets a rating.
@@ -184,7 +184,7 @@ Try the [four Musa phrases](test-utils/musa-occurrence-contexts.json) with eithe
 If two questions share words, those words stay covered. When the short answer would give the other one away, the reader explains why it cannot show the answer. Open the saved question in **Library** to review the full text.
 
 ![Preview of the synthetic commentary and its matched word](screenshots/explanation-preview.png)
-![The explanation selected with both answers covered](screenshots/one-at-a-time.png)
+![Question 2 underlined with both answers covered](screenshots/one-at-a-time.png)
 ![Adaptive practice with word six outlined and the other question still covered](screenshots/adaptive-practice.png)
 ![Only the order revealed, with word six covered](screenshots/order-reveal.png)
 ![Only word six revealed, with the order covered](screenshots/explanation-reveal.png)

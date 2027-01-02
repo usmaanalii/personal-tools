@@ -39,7 +39,8 @@ for (const [route, paper, action, slider = action] of [
     await menu.getByRole('button', { name: /Reading settings/ }).click()
     await adaptive.click()
 
-    await expect(adaptive).toHaveCSS('background-color', action)
+    await expect(adaptive).toHaveCSS('text-decoration-line', 'underline')
+    await expect(adaptive).toHaveCSS('text-decoration-color', action)
     await expect(menu.getByRole('button', { name: 'Done' })).toHaveCSS(
       'background-color',
       action,

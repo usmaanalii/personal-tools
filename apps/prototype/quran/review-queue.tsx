@@ -106,7 +106,7 @@ function FlagList({
       <div className="my-3 flex flex-wrap gap-2">
         <Button
           size="compact"
-          variant={resolved ? 'outline' : 'primary'}
+          variant="ghost"
           aria-pressed={!resolved}
           onClick={() => setResolved(false)}
         >
@@ -115,7 +115,7 @@ function FlagList({
 
         <Button
           size="compact"
-          variant={resolved ? 'primary' : 'outline'}
+          variant="ghost"
           aria-pressed={resolved}
           onClick={() => setResolved(true)}
         >

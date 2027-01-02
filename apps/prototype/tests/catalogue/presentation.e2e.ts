@@ -269,25 +269,29 @@ for (const composition of ['stacked', 'parallel-translation']) {
   })
 }
 
-test('gives the control a different background in the alternate theme', async ({
+test('underlines the selected view in the accent colour of each theme', async ({
   page,
 }) => {
   // Generated utilities must resolve each panel's semantic tokens in the browser.
   await page.goto(
     'iframe.html?id=foundations-semantic-themes--comparison&viewMode=story',
   )
-  const defaultControl = page
-    .getByRole('region', { name: 'Default light' })
-    .getByRole('button', { name: 'All chapters', pressed: true })
-  const alternateControl = page
-    .getByRole('region', { name: 'Alternate slate' })
-    .getByRole('button', { name: 'All chapters', pressed: true })
-  await expect(alternateControl).toBeVisible()
-  const background = (element: Element) =>
-    getComputedStyle(element).backgroundColor
-  expect(await alternateControl.evaluate(background)).not.toBe(
-    await defaultControl.evaluate(background),
-  )
+
+  for (const name of ['Default light', 'Alternate slate']) {
+    const panel = page.getByRole('region', { name })
+    const control = panel.getByRole('button', {
+      name: 'All chapters',
+      pressed: true,
+    })
+
+    const accent = await panel
+      .getByRole('button', { name: 'Audio coming soon' })
+      .evaluate((button) => getComputedStyle(button).backgroundColor)
+
+    await expect(control).toHaveCSS('text-decoration-line', 'underline')
+    await expect(control).toHaveCSS('text-decoration-color', accent)
+    await expect(control).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+  }
 })
 
 test('shows the Learned Words screenshot and design choices at 320 CSS pixels', async ({
