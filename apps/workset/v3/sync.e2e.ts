@@ -1,8 +1,7 @@
 import { test, expect, type Page } from '@playwright/test'
 import { createServer } from 'node:http'
 import { text } from 'node:stream/consumers'
-import { rehearse } from './rehearsal/site.ts'
-import { createSyncForwarder } from './rehearsal/validation.ts'
+import { createStagingSync } from './rehearsal/site.ts'
 import { buildRevision, startWorkout, upper } from './plan.ts'
 
 function tap(page: Page, name: string) {
@@ -22,7 +21,11 @@ function createSession(
     if (!token || !apikey || !validator)
       throw new Error('Missing synthetic credentials')
 
-    const forwardSync = createSyncForwarder()
+    const owner = 'synthetic-owner'
+    const config = { apikey, validator, scenario }
+    const sync = createStagingSync(
+      site ? { ...config, site: { owner, key: secret } } : config,
+    )
     let access = true
 
     const server = createServer(async (request, reply) => {
@@ -39,47 +42,29 @@ function createSession(
         return reply.end(new Uint8Array(await file.arrayBuffer()))
       }
 
-      if (
-        path !== '/api/rehearsal' ||
-        request.method !== 'POST' ||
-        request.headers.origin !== origin
-      )
-        return reply.writeHead(403).end()
-
+      if (request.method !== 'POST') return reply.writeHead(405).end()
       const body = await text(request)
 
       if (!available()) return reply.writeHead(503).end()
 
-      const key = access ? secret : 'invalid'
-      const authorization = access ? `Bearer ${token}` : 'Bearer expired'
-      const headers = site
-        ? { apikey, 'X-Workset-Key': key }
-        : { apikey, Authorization: authorization }
-      const forward = () =>
-        forwardSync(body, (payload) =>
-          fetch('http://127.0.0.1:54321/rest/v1/rpc/workset_rehearse', {
-            method: 'POST',
-            headers: {
-              ...headers,
-              'Content-Type': 'application/json',
-              'X-Workset-Rehearsal': scenario,
-              'X-Workset-Validator': validator,
-            },
-            body: payload,
-            redirect: 'error',
-          }),
+      const headers = new Headers({
+        Origin: request.headers.origin ?? '',
+        'Content-Type': request.headers['content-type'] ?? '',
+      })
+
+      if (site) headers.set('oai-authenticated-user-id', access ? owner : '')
+      else
+        headers.set(
+          'Authorization',
+          access ? `Bearer ${token}` : 'Bearer expired',
         )
-      const owner = 'synthetic-owner'
+
       const incoming = new Request(origin + path, {
         method: 'POST',
-        headers: {
-          Origin: request.headers.origin,
-          'oai-authenticated-user-id': owner,
-        },
+        headers,
+        body,
       })
-      const response = await (site
-        ? rehearse(incoming, owner, forward)
-        : forward())
+      const response = await sync(incoming)
 
       if (dropFinish && response.ok && body.includes('"key":"workout:')) {
         dropFinish = false
@@ -87,10 +72,7 @@ function createSession(
         return reply.writeHead(502).end()
       }
 
-      reply.writeHead(response.status, {
-        'Content-Type': 'application/json',
-        'Cache-Control': 'no-store',
-      })
+      reply.writeHead(response.status, Object.fromEntries(response.headers))
       return reply.end(await response.text())
     })
     await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))

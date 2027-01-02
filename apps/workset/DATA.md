@@ -312,6 +312,10 @@ WORKSET_SYNTHETIC_ROLLBACK="$tmp" pnpm test backup.test.ts
 
 ### Deployment boundaries
 
+The [staging handler](v3/rehearsal/site.ts) accepts same-origin JSON POST requests at `/api/rehearsal`. Each instance serves one synthetic journal on loopback Supabase. The Auth path forwards the bearer token for database verification. The Site path checks the owner identity and supplies its own key. Both rebuild the database headers from server configuration, validate proposed writes against the accepted history and return private, uncached responses. A database rejection keeps its status and drops the error body. A connection failure returns 503.
+
+Run `pnpm --filter workset test worker.test.ts` for the HTTP contract. The two-profile checks below use the same handler with local Auth and a simulated Site identity. The fixture supplies the credentials on the server. Keep this handler off public routes. A hosted version needs a dedicated database, an authenticated client session, a provider-controlled Site identity header and server-only bindings.
+
 The rehearsal keeps one archive. Each receipt references its singleton, so replacing the singleton cannot strand the old journal. Unlinking the Auth account preserves the archive and independent Site access. Only a server with the validator credential may write or select a separate test journal. The normal read uses the default journal after checking the owner or Site credential. Keep the validator on the server and omit the test scenario selector from any hosted contract.
 
 The hosted preview still uses device storage. The private Site still uses whole-archive saves. Before switching either, verify that the hosted owner session and the Site's trusted identity reach the same archive, the server checks prescriptions against the accepted history, and older writers are blocked. Rehearse conversion and rollback through both deployed builds on isolated data. The local Site identity is simulated. Local verification cannot establish that a hosting provider strips client-supplied identity headers.

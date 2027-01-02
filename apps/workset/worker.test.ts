@@ -2,6 +2,7 @@ import { http, HttpResponse } from 'msw'
 import { setupServer } from 'msw/node'
 import { afterAll, afterEach, beforeAll, expect, test } from 'vitest'
 import { createWorker } from './worker.ts'
+import { createStagingSync } from './v3/rehearsal/site.ts'
 import type { ArchiveRecords, Workout } from './model.ts'
 
 const origin = 'https://log.example'
@@ -200,4 +201,127 @@ test('the isolated sync Worker denies missing or unrelated Site identities and c
   )
 
   expect(responses.map(({ status }) => status)).toEqual([403, 403, 403])
+})
+
+const staging = {
+  apikey: 'synthetic-public',
+  validator: 'server-only',
+  scenario: 'default',
+}
+
+function syncRequest(headers: Record<string, string>) {
+  return new Request(origin + '/api/rehearsal', {
+    method: 'POST',
+    headers: { Origin: origin, 'Content-Type': 'application/json', ...headers },
+    body: JSON.stringify({ since: 0 }),
+  })
+}
+
+const syncRpc = 'http://127.0.0.1:54321/rest/v1/rpc/workset_rehearse'
+
+test('the staging owner reads through Auth without passing client-supplied Site or validator credentials', async () => {
+  const handle = createStagingSync(staging)
+  const page = { head: 0, receipt: null, events: [] }
+  const Authorization = 'Bearer synthetic-owner'
+
+  server.use(
+    http.post(syncRpc, ({ request }) => {
+      expect(request.headers.get('Authorization')).toBe(Authorization)
+      expect(request.headers.get('X-Workset-Key')).toBeNull()
+      expect(request.headers.get('X-Workset-Validator')).toBe(staging.validator)
+      expect(request.headers.get('X-Workset-Rehearsal')).toBe(staging.scenario)
+      return HttpResponse.json(page, {
+        headers: { 'X-Workset-Validator': staging.validator },
+      })
+    }),
+  )
+
+  const response = await handle(
+    syncRequest({
+      Authorization,
+      'X-Workset-Key': 'untrusted',
+      'X-Workset-Rehearsal': 'other',
+      'X-Workset-Validator': 'untrusted',
+    }),
+  )
+
+  expect(response.status).toBe(200)
+  expect(response.headers.get('Cache-Control')).toContain('no-store')
+  expect(response.headers.get('X-Workset-Validator')).toBeNull()
+  expect(await response.json()).toEqual(page)
+})
+
+test('a missing owner token or cross-origin request never reaches the staging database', async () => {
+  const handle = createStagingSync(staging)
+  let calls = 0
+  server.use(
+    http.post(syncRpc, () => {
+      calls++
+      return HttpResponse.json({})
+    }),
+  )
+
+  const missing = await handle(syncRequest(user))
+  const crossOrigin = await handle(
+    syncRequest({
+      Origin: 'https://other.example',
+      Authorization: 'Bearer test',
+    }),
+  )
+
+  expect(missing.status).toBe(401)
+  expect(crossOrigin.status).toBe(403)
+  expect(calls).toBe(0)
+})
+
+test('only the configured Site owner can read with the server key even when a bearer token is supplied', async () => {
+  const site = { owner: user['oai-authenticated-user-id'], key: 'private-key' }
+  const handle = createStagingSync({ ...staging, site })
+  const Authorization = 'Bearer unwanted'
+
+  server.use(
+    http.post(syncRpc, ({ request }) => {
+      expect(request.headers.get('Authorization')).toBeNull()
+      expect(request.headers.get('X-Workset-Key')).toBe(site.key)
+      return HttpResponse.json({ head: 0, events: [], receipt: null })
+    }),
+  )
+
+  const denied = await handle(syncRequest({ Authorization }))
+  const allowed = await handle(syncRequest({ ...user, Authorization }))
+
+  expect(denied.status).toBe(403)
+  expect(allowed.status).toBe(200)
+})
+
+test('staging keeps database error details private and reports a network failure as unavailable', async () => {
+  const handle = createStagingSync(staging)
+  const auth = { Authorization: 'Bearer synthetic-owner' }
+
+  server.use(
+    http.post(syncRpc, () =>
+      HttpResponse.text('sensitive detail', { status: 403 }),
+    ),
+  )
+  const denied = await handle(syncRequest(auth))
+  server.use(http.post(syncRpc, () => HttpResponse.error()))
+  const outage = await handle(syncRequest(auth))
+
+  expect(denied.status).toBe(403)
+  expect(await denied.text()).toBe('')
+  expect(outage.status).toBe(503)
+})
+
+test('staging rejects unsupported routes, methods and non-JSON bodies before sync', async () => {
+  const handle = createStagingSync(staging)
+  const headers = { Origin: origin, Authorization: 'Bearer synthetic-owner' }
+  const url = origin + '/api/rehearsal'
+
+  const wrongPath = await handle(visit('/api/workset', headers))
+  const get = await handle(visit('/api/rehearsal', headers))
+  const plain = await handle(
+    new Request(url, { method: 'POST', headers, body: '{}' }),
+  )
+
+  expect([wrongPath.status, get.status, plain.status]).toEqual([404, 405, 415])
 })
