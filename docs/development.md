@@ -19,7 +19,7 @@ Use Vitest for page behaviour and handlers. Reserve Playwright for production bu
 
 ## Pull request conventions
 
-Use [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/) for PR titles and the [PR template](../.github/pull_request_template.md) for descriptions.
+Use [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/) for PR titles and their Codex session titles. Use the [PR template](../.github/pull_request_template.md) for descriptions.
 
 ### Titles
 
@@ -37,6 +37,15 @@ Use `type(scope): description (#issue)`. The issue suffix is optional. Use a low
 | Multiple features | `feat(questions-recall-v2+vocabulary): standardise review controls` |
 | Chat-led | `feat(hifz): simplify the revision planner` |
 | Shared area | `ci(pages): reduce deployment time` |
+
+### Codex session titles
+
+Use the PR title format above for Codex sessions, including work that starts from chat without an issue.
+
+1. Before planning or implementation, read the issue title and labels if present. For QA-only work use `test(scope): verify outcome (#issue)`, omitting the issue suffix if none exists. For implementation, reuse the exact title of an existing PR for this work; otherwise derive a title from the intended type, affected features and primary issue.
+2. Use the native session-title tool or supported equivalent for the current session. Preserve a title the user explicitly chose. If the tool is unavailable or refuses a rename, suggest the title once and continue; do not edit session storage or rename other sessions.
+3. If the agreed scope changes, update the generated session title. When creating or updating its PR, use the same canonical title, including the issue suffix. For continuation in a fresh session, reuse the current PR title. Update the current session if the authorised PR title changes.
+4. Read back the saved title when the tool supports it. Recheck at handoff and report any mismatch or host truncation. Leave explicitly named sessions unchanged.
 
 ### Descriptions
 

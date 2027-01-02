@@ -64,10 +64,7 @@ This file owns rules shared by the personal-tools workspace. App-specific additi
 
 Apply these conventions when creating, triaging or starting work on issues. Keep the vocabulary small; add labels only when they support a useful filter.
 
-- When starting work on a repository issue, read its title and labels, then name the current Codex chat `#<number>(<acronym>) - <short description>`, as in `#306(QV) - Add optional choices to vocabulary review`. Preserve any name the user explicitly chose. Use a supported session-title tool if available. If it is unavailable, suggest the title once and continue.
-  - Use only `feature:*` labels. Drop `feature:` and take the uppercase initials of the hyphenated words. Use the digits alone for a version such as `v2`. Join multiple acronyms with `+` in label order, as in `#282(QSL+QQR2) - Review Qaf imports and retry failed turns`. With no feature label, use `#<number> - <short description>`.
-  - For QA chats, put `QA` before the issue number, as in `QA #254(QRL) - Match Voice Memos offline on iPhone`.
-  - Summarise the issue in a few words that distinguish it from other pinned chats. Leave the GitHub title unchanged.
+- When starting or resuming work in Codex, follow the [shared Codex and PR title convention](docs/development.md#codex-session-titles). Use the same title for the session and its PR, preserving explicitly user-assigned session names and existing GitHub issue titles.
 - Do not include model or reasoning-effort recommendations in issues or handoffs, or gate issue work on model selection.
 - Choose exactly one work type: `type:feature` (new capability), `type:refactor` (restructure or standardise existing functionality), `type:design` (design exploration, specification or application), `type:bug` (correct a defect), or `type:maintenance` (routine upkeep).
 - Apply one or more relevant areas: `area:quran`, `area:design-system`, `area:prototype`, and `area:next-app`. Use the shared area alone for repository-wide design-system work; add app areas when they identify concrete consumers affected by the issue.
