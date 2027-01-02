@@ -251,6 +251,30 @@ test('the staging owner reads through Auth without passing client-supplied Site 
   expect(await response.json()).toEqual(page)
 })
 
+test('QA sends the owner token to the staging journal without a rehearsal selector', async () => {
+  const handle = createStagingSync({ ...staging, target: 'qa' })
+  const Authorization = 'Bearer synthetic-owner'
+  const page = { head: 0, receipt: null, events: [] }
+
+  server.use(
+    http.post(
+      'https://bponobzvbmaxxawybiac.supabase.co/rest/v1/rpc/prototype_workset__stage',
+      ({ request }) => {
+        expect(request.headers.get('Authorization')).toBe(Authorization)
+        expect(request.headers.get('X-Workset-Validator')).toBe(
+          staging.validator,
+        )
+        expect(request.headers.has('X-Workset-Rehearsal')).toBe(false)
+        return HttpResponse.json(page)
+      },
+    ),
+  )
+
+  const response = await handle(syncRequest({ Authorization }))
+
+  expect(await response.json()).toEqual(page)
+})
+
 test('a missing owner token or cross-origin request never reaches the staging database', async () => {
   const handle = createStagingSync(staging)
   let calls = 0

@@ -14,13 +14,18 @@ export function rehearse(
   return forward()
 }
 
-export function createStagingSync(config: {
-  apikey: string
-  validator: string
-  scenario: string
-  site?: { owner: string; key: string }
-}) {
+export function createStagingSync(
+  config: {
+    apikey: string
+    validator: string
+    site?: { owner: string; key: string }
+  } & ({ target: 'qa' } | { target?: 'local'; scenario: string }),
+) {
   const forward = createSyncForwarder()
+  const endpoint =
+    config.target === 'qa'
+      ? 'https://bponobzvbmaxxawybiac.supabase.co/rest/v1/rpc/prototype_workset__stage'
+      : 'http://127.0.0.1:54321/rest/v1/rpc/workset_rehearse'
 
   return async function sync(request: Request) {
     const { origin, pathname } = new URL(request.url)
@@ -44,16 +49,18 @@ export function createStagingSync(config: {
     const headers = new Headers({
       apikey: config.apikey,
       'Content-Type': 'application/json',
-      'X-Workset-Rehearsal': config.scenario,
       'X-Workset-Validator': config.validator,
     })
+
+    if (config.target !== 'qa')
+      headers.set('X-Workset-Rehearsal', config.scenario)
 
     if (config.site) headers.set('X-Workset-Key', config.site.key)
     else if (authorization) headers.set('Authorization', authorization)
 
     const send = async () =>
       forward(await request.text(), (body) =>
-        fetch('http://127.0.0.1:54321/rest/v1/rpc/workset_rehearse', {
+        fetch(endpoint, {
           method: 'POST',
           headers,
           body,

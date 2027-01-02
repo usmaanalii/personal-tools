@@ -28,9 +28,11 @@ flowchart TB
   relation_12["public.prototype_quran_questions_recall__questions"]
   relation_13["public.prototype_quran_questions_recall__word_links"]
   relation_14["public.prototype_quran_vocabulary__known_words"]
-  relation_15["public.prototype_workset__sync"]
-  relation_16["public.quran_reader_dictionary_flags"]
-  relation_17["public.quran_reader_hans_wehr"]
+  relation_15["public.prototype_workset__events"]
+  relation_16["public.prototype_workset__staging"]
+  relation_17["public.prototype_workset__sync"]
+  relation_18["public.quran_reader_dictionary_flags"]
+  relation_19["public.quran_reader_hans_wehr"]
   relation_1 -->|"intents_account_id_fkey"| relation_2
   relation_1 -->|"intents_audit_id_fkey"| relation_0
   relation_3 -->|"prototype_hifdh_companion__sessions_user_id_fkey"| relation_2
@@ -49,9 +51,11 @@ flowchart TB
   relation_12 -->|"study_question_parent"| relation_12
   relation_13 -->|"prototype_study_word_links_user_id_question_id_fkey"| relation_12
   relation_14 -->|"prototype_quran_vocabulary__known_words_user_id_fkey"| relation_2
-  relation_15 -->|"prototype_workset__sync_owner_id_fkey"| relation_2
-  relation_16 -->|"quran_reader_dictionary_flags_owner_id_fkey"| relation_2
-  relation_17 -->|"quran_reader_hans_wehr_owner_id_fkey"| relation_2
+  relation_15 -->|"prototype_workset__events_owner_id_fkey"| relation_16
+  relation_16 -->|"prototype_workset__staging_owner_id_fkey"| relation_2
+  relation_17 -->|"prototype_workset__sync_owner_id_fkey"| relation_2
+  relation_18 -->|"quran_reader_dictionary_flags_owner_id_fkey"| relation_2
+  relation_19 -->|"quran_reader_hans_wehr_owner_id_fkey"| relation_2
 ```
 
 </details>
@@ -76,6 +80,8 @@ flowchart TB
 | <code>public.prototype_quran_questions_recall__questions</code> | <code>public.prototype_quran_questions_recall__questions</code> | <code>study_question_parent</code> |
 | <code>public.prototype_quran_questions_recall__word_links</code> | <code>public.prototype_quran_questions_recall__questions</code> | <code>prototype_study_word_links_user_id_question_id_fkey</code> |
 | <code>public.prototype_quran_vocabulary__known_words</code> | <code>auth.users</code> | <code>prototype_quran_vocabulary__known_words_user_id_fkey</code> |
+| <code>public.prototype_workset__events</code> | <code>public.prototype_workset__staging</code> | <code>prototype_workset__events_owner_id_fkey</code> |
+| <code>public.prototype_workset__staging</code> | <code>auth.users</code> | <code>prototype_workset__staging_owner_id_fkey</code> |
 | <code>public.prototype_workset__sync</code> | <code>auth.users</code> | <code>prototype_workset__sync_owner_id_fkey</code> |
 | <code>public.quran_reader_dictionary_flags</code> | <code>auth.users</code> | <code>quran_reader_dictionary_flags_owner_id_fkey</code> |
 | <code>public.quran_reader_hans_wehr</code> | <code>auth.users</code> | <code>quran_reader_hans_wehr_owner_id_fkey</code> |
@@ -714,6 +720,73 @@ Enabled: Yes. Forced for owner: No.
 | --- | --- | --- | --- | --- | --- |
 | <code>known_words_owner_read</code> | <code>PERMISSIVE</code> | <code>SELECT</code> | <code>authenticated</code> | <code>((( SELECT auth.uid() AS uid) = user_id) AND (removal_id IS NULL))</code> | — |
 
+## <code>public.prototype_workset__events</code>
+
+Table
+
+| Column | Type | Default or generation | Nullable |
+| --- | --- | --- | --- |
+| <code>owner_id</code> | <code>uuid</code> | — | No |
+| <code>cursor_id</code> | <code>bigint</code> | — | No |
+| <code>operation</code> | <code>jsonb</code> | — | No |
+| <code>operation_id</code> | <code>text</code> | <code>GENERATED ALWAYS AS ((operation -&gt;&gt; &#x27;id&#x27;::text))</code> | No |
+
+### Constraints
+
+| Name | Definition |
+| --- | --- |
+| <code>prototype_workset__events_operation_id_key</code> | <code>UNIQUE (operation_id)</code> |
+| <code>prototype_workset__events_owner_id_fkey</code> | <code>FOREIGN KEY (owner_id) REFERENCES public.prototype_workset__staging(owner_id) ON DELETE CASCADE</code> |
+| <code>prototype_workset__events_pkey</code> | <code>PRIMARY KEY (cursor_id)</code> |
+
+### Indexes
+
+| Name | Definition |
+| --- | --- |
+| <code>prototype_workset__events_operation_id_key</code> | <code>CREATE UNIQUE INDEX prototype_workset__events_operation_id_key ON public.prototype_workset__events USING btree (operation_id)</code> |
+| <code>prototype_workset__events_pkey</code> | <code>CREATE UNIQUE INDEX prototype_workset__events_pkey ON public.prototype_workset__events USING btree (cursor_id)</code> |
+
+### Row level security
+
+Enabled: Yes. Forced for owner: No.
+
+No policies.
+
+## <code>public.prototype_workset__staging</code>
+
+Table
+
+| Column | Type | Default or generation | Nullable |
+| --- | --- | --- | --- |
+| <code>singleton</code> | <code>boolean</code> | <code>true</code> | No |
+| <code>owner_id</code> | <code>uuid</code> | — | No |
+| <code>validator_digest</code> | <code>bytea</code> | — | No |
+| <code>site_digest</code> | <code>bytea</code> | — | No |
+
+### Constraints
+
+| Name | Definition |
+| --- | --- |
+| <code>prototype_workset__staging_check</code> | <code>CHECK (((octet_length(site_digest) = 32) AND (site_digest &lt;&gt; validator_digest)))</code> |
+| <code>prototype_workset__staging_owner_id_fkey</code> | <code>FOREIGN KEY (owner_id) REFERENCES auth.users(id) ON DELETE CASCADE</code> |
+| <code>prototype_workset__staging_owner_id_key</code> | <code>UNIQUE (owner_id)</code> |
+| <code>prototype_workset__staging_pkey</code> | <code>PRIMARY KEY (singleton)</code> |
+| <code>prototype_workset__staging_singleton_check</code> | <code>CHECK (singleton)</code> |
+| <code>prototype_workset__staging_validator_digest_check</code> | <code>CHECK ((octet_length(validator_digest) = 32))</code> |
+
+### Indexes
+
+| Name | Definition |
+| --- | --- |
+| <code>prototype_workset__staging_owner_id_key</code> | <code>CREATE UNIQUE INDEX prototype_workset__staging_owner_id_key ON public.prototype_workset__staging USING btree (owner_id)</code> |
+| <code>prototype_workset__staging_pkey</code> | <code>CREATE UNIQUE INDEX prototype_workset__staging_pkey ON public.prototype_workset__staging USING btree (singleton)</code> |
+
+### Row level security
+
+Enabled: Yes. Forced for owner: No.
+
+No policies.
+
 ## <code>public.prototype_workset__sync</code>
 
 Table
@@ -1203,6 +1276,22 @@ Direct grants to roles other than the object owner, including defaults for PUBLI
 | <code>Relation</code> | <code>public.prototype_quran_vocabulary__known_words</code> | <code>service_role</code> | <code>postgres</code> | <code>TRIGGER</code> | No |
 | <code>Relation</code> | <code>public.prototype_quran_vocabulary__known_words</code> | <code>service_role</code> | <code>postgres</code> | <code>TRUNCATE</code> | No |
 | <code>Relation</code> | <code>public.prototype_quran_vocabulary__known_words</code> | <code>service_role</code> | <code>postgres</code> | <code>UPDATE</code> | No |
+| <code>Relation</code> | <code>public.prototype_workset__events</code> | <code>service_role</code> | <code>postgres</code> | <code>DELETE</code> | No |
+| <code>Relation</code> | <code>public.prototype_workset__events</code> | <code>service_role</code> | <code>postgres</code> | <code>INSERT</code> | No |
+| <code>Relation</code> | <code>public.prototype_workset__events</code> | <code>service_role</code> | <code>postgres</code> | <code>MAINTAIN</code> | No |
+| <code>Relation</code> | <code>public.prototype_workset__events</code> | <code>service_role</code> | <code>postgres</code> | <code>REFERENCES</code> | No |
+| <code>Relation</code> | <code>public.prototype_workset__events</code> | <code>service_role</code> | <code>postgres</code> | <code>SELECT</code> | No |
+| <code>Relation</code> | <code>public.prototype_workset__events</code> | <code>service_role</code> | <code>postgres</code> | <code>TRIGGER</code> | No |
+| <code>Relation</code> | <code>public.prototype_workset__events</code> | <code>service_role</code> | <code>postgres</code> | <code>TRUNCATE</code> | No |
+| <code>Relation</code> | <code>public.prototype_workset__events</code> | <code>service_role</code> | <code>postgres</code> | <code>UPDATE</code> | No |
+| <code>Relation</code> | <code>public.prototype_workset__staging</code> | <code>service_role</code> | <code>postgres</code> | <code>DELETE</code> | No |
+| <code>Relation</code> | <code>public.prototype_workset__staging</code> | <code>service_role</code> | <code>postgres</code> | <code>INSERT</code> | No |
+| <code>Relation</code> | <code>public.prototype_workset__staging</code> | <code>service_role</code> | <code>postgres</code> | <code>MAINTAIN</code> | No |
+| <code>Relation</code> | <code>public.prototype_workset__staging</code> | <code>service_role</code> | <code>postgres</code> | <code>REFERENCES</code> | No |
+| <code>Relation</code> | <code>public.prototype_workset__staging</code> | <code>service_role</code> | <code>postgres</code> | <code>SELECT</code> | No |
+| <code>Relation</code> | <code>public.prototype_workset__staging</code> | <code>service_role</code> | <code>postgres</code> | <code>TRIGGER</code> | No |
+| <code>Relation</code> | <code>public.prototype_workset__staging</code> | <code>service_role</code> | <code>postgres</code> | <code>TRUNCATE</code> | No |
+| <code>Relation</code> | <code>public.prototype_workset__staging</code> | <code>service_role</code> | <code>postgres</code> | <code>UPDATE</code> | No |
 | <code>Relation</code> | <code>public.prototype_workset__sync</code> | <code>service_role</code> | <code>postgres</code> | <code>DELETE</code> | No |
 | <code>Relation</code> | <code>public.prototype_workset__sync</code> | <code>service_role</code> | <code>postgres</code> | <code>INSERT</code> | No |
 | <code>Relation</code> | <code>public.prototype_workset__sync</code> | <code>service_role</code> | <code>postgres</code> | <code>MAINTAIN</code> | No |
@@ -1286,6 +1375,9 @@ Direct grants to roles other than the object owner, including defaults for PUBLI
 | <code>Routine</code> | <code>public.prototype_workset__save(expected_revision bigint, payload jsonb)</code> | <code>anon</code> | <code>postgres</code> | <code>EXECUTE</code> | No |
 | <code>Routine</code> | <code>public.prototype_workset__save(expected_revision bigint, payload jsonb)</code> | <code>authenticated</code> | <code>postgres</code> | <code>EXECUTE</code> | No |
 | <code>Routine</code> | <code>public.prototype_workset__save(expected_revision bigint, payload jsonb)</code> | <code>service_role</code> | <code>postgres</code> | <code>EXECUTE</code> | No |
+| <code>Routine</code> | <code>public.prototype_workset__stage(since bigint, request jsonb)</code> | <code>anon</code> | <code>postgres</code> | <code>EXECUTE</code> | No |
+| <code>Routine</code> | <code>public.prototype_workset__stage(since bigint, request jsonb)</code> | <code>authenticated</code> | <code>postgres</code> | <code>EXECUTE</code> | No |
+| <code>Routine</code> | <code>public.prototype_workset__stage(since bigint, request jsonb)</code> | <code>service_role</code> | <code>postgres</code> | <code>EXECUTE</code> | No |
 | <code>Routine</code> | <code>public.quran_mushaf_publish_edition(expected_revision integer, next_checkpoint text, next_pages jsonb, next_unpublished jsonb)</code> | <code>service_role</code> | <code>postgres</code> | <code>EXECUTE</code> | No |
 | <code>Routine</code> | <code>public.quran_mushaf_read_page(page_number integer)</code> | <code>service_role</code> | <code>postgres</code> | <code>EXECUTE</code> | No |
 | <code>Routine</code> | <code>public.quran_reader_hans_wehr_lookup(lemma text, root text)</code> | <code>authenticated</code> | <code>postgres</code> | <code>EXECUTE</code> | No |
