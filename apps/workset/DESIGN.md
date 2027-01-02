@@ -27,6 +27,14 @@ Make rows comfortable to tap with one thumb. Keep interactive targets at least 4
 
 Compare the [rejected checklist](design-history/import-review/screens/previous.png) with the [grouped list](design-history/import-review/screens/grouped.png). Look at the alignment of the dates, how the month count reads and where the eye lands first. Check the [short list](design-history/import-review/screens/short.png) alongside the [empty selection](design-history/import-review/screens/empty.png). For confirmation, compare [one save](design-history/import-review/screens/setup.png) and [a batch](design-history/import-review/screens/saved.png).
 
+### Reviewing and comparing workouts
+
+Use the [review sheet and Progress examples](design-history/workout-review/decision.md) when changing these screens. **Finish** opens a sheet over the current workout. Keep **Edit** and **Save & finish** explicit. A small equipment drawing helps identify each exercise. Show one summary for a uniform exercise. Open staggered, skipped, mixed-setup and partly logged exercises so the lifter can check each set. Keep repeated setup details out of ordinary set rows.
+
+Lead Progress with what changed. Keep the previous and current results aligned by set. Use a slim up arrow in deep teal (`increase`, #006964) and a down arrow in warm charcoal (`muted`, #605D59). Keep numbers in ink. For unchanged totals use a muted dash and words. Name the direction, quantity and unit for assistive technology. Reserve burnt orange for interaction and selection. A lighter workout may be intentional.
+
+Compare like setups only. At a common weight, show the rep difference with that weight. When the uniform load changes, show weight and rep differences separately with both original results. For staggered loads show changes alongside the corresponding sets. Never count a skipped or missing set as zero. Keep the next prescription and its reasoning together under **Next workout**.
+
 ### Logging and training
 
 Follow the [approved mobile v3 walkthrough](https://github.com/usmaanalii/personal-tools/pull/274#issuecomment-8250495419) for the synthetic branch. Today, Plan, History and Progress share a white surface, system type, tabular numbers and burnt orange actions. Keep working sets visible around one editor. Show the calculation on request. The [handoff](HANDOFF.md) records the current scope.

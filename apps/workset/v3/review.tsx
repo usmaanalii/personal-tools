@@ -1,15 +1,237 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
+import { duration } from '../rest.ts'
+import { Details } from './details.tsx'
+import { getDescription } from './equipment.ts'
+import { chevron } from './review-controls.tsx'
 import { getOptions } from './weights.ts'
 import type { Setup } from './equipment.ts'
-import { Row, primary } from './controls.tsx'
+import { EquipmentIcon, Row, primary } from './controls.tsx'
 import {
   buildRevision,
+  getExerciseDraft,
+  getLoads,
+  getSummary,
+  getScheme,
   hasOtherSetup,
   type Draft,
   type Revision,
 } from './plan.ts'
 
 type Selection = Revision['recommendation']['selections'][number]
+
+function ReviewExercise({
+  draft,
+  extra,
+}: {
+  draft: Draft
+  extra?: Draft['extras'][number]
+}) {
+  const {
+    plan: { lift },
+    results,
+    skipped,
+  } = draft
+  const mixed = hasOtherSetup(draft)
+  const separate = extra && !extra.name
+  const prescription =
+    extra && (separate || extra.reps !== 8)
+      ? `${lift.targets.length} × ${extra.reps} · ${getLoads(lift.targets)}`
+      : getScheme(lift)
+  const name = separate
+    ? `Separate exercise · ${getDescription(lift.equipment)}`
+    : lift.name
+  const staggered = results.some((row) => row.kg !== results[0]?.kg)
+  const incomplete = lift.targets.some(
+    (target) => !results.some((row) => row.target === target.id),
+  )
+  const [expanded, expand] = useState(
+    mixed ||
+      staggered ||
+      (incomplete && results.length > 0) ||
+      lift.targets.some((target) => skipped.includes(target.id)),
+  )
+  const summary = results.length
+    ? getSummary(results)
+    : 'Not started · Keep target'
+
+  return (
+    <section className="border-b border-line py-2 last:border-none">
+      <button
+        type="button"
+        aria-expanded={expanded}
+        onClick={() => expand(!expanded)}
+        className="flex min-h-14 w-full items-center gap-3 text-left"
+      >
+        <EquipmentIcon setup={lift.equipment} />
+
+        <span className="min-w-0 flex-1 wrap-anywhere">
+          <strong className="block text-lg">{name}</strong>{' '}
+          <span className="text-sm text-muted">
+            {expanded && !separate ? getDescription(lift.equipment) : summary}
+          </span>
+        </span>
+
+        <span
+          aria-hidden="true"
+          className={chevron + (expanded ? ' rotate-45' : '')}
+        />
+      </button>
+
+      {expanded && (
+        <div className="space-y-2 py-2">
+          {mixed && <p>Different setups used</p>}
+
+          <p className="text-sm text-muted">Target · {prescription}</p>
+
+          {lift.targets.map((target, index) => {
+            const row = results.find((result) => result.target === target.id)
+            const missing = skipped.includes(target.id)
+              ? 'Skipped'
+              : 'Not logged'
+
+            return (
+              <div key={target.id}>
+                <p className="flex flex-wrap justify-between gap-1">
+                  <span>Set {index + 1}</span>
+
+                  <strong>{row ? getSummary([row]) : missing}</strong>
+                </p>
+
+                {row && <SetNotes row={row} mixed={mixed} />}
+              </div>
+            )
+          })}
+
+          {results
+            .filter((row) => row.additional)
+            .map((row) => (
+              <div key={row.target}>
+                <p>Additional set · {getSummary([row])}</p>
+
+                <SetNotes row={row} mixed />
+              </div>
+            ))}
+        </div>
+      )}
+    </section>
+  )
+}
+
+function SetNotes({
+  row,
+  mixed,
+}: {
+  row: Draft['results'][number]
+  mixed: boolean
+}) {
+  return (
+    <div className="wrap-anywhere text-sm text-muted">
+      {mixed && <p>{getDescription(row.equipment)}</p>}
+
+      {row.rest !== undefined && <p>Rest {duration(row.rest)}</p>}
+
+      {(row.note ||
+        row.partials ||
+        row.pauseReps ||
+        (row.side && row.side !== 'Both') ||
+        row.stack !== undefined ||
+        row.addition !== undefined ||
+        mixed) && <Details row={row} />}
+
+      {row.drops.map((drop, index) => (
+        <p key={drop.at}>
+          Drop {index + 1} · {drop.kg}{' '}
+          {drop.equipment?.unit ?? row.equipment.unit} × {drop.reps}
+        </p>
+      ))}
+    </div>
+  )
+}
+
+function showReview(dialog: HTMLDialogElement | null) {
+  if (!dialog) return
+
+  if (dialog.showModal) dialog.showModal()
+  else dialog.open = true
+  dialog.querySelector('h1')?.focus()
+}
+
+export function ReviewSheet({
+  draft,
+  saving,
+  save,
+  edit,
+  children,
+}: {
+  draft: Draft
+  saving: boolean
+  save: (revision: Revision) => void
+  edit: () => void
+  children: ReactNode
+}) {
+  const count =
+    draft.results.length +
+    draft.extras.reduce((total, item) => total + item.results.length, 0)
+
+  return (
+    <dialog
+      ref={showReview}
+      aria-label="Review workout"
+      onCancel={(event) => {
+        if (saving) event.preventDefault()
+      }}
+      onClose={edit}
+      className="fixed inset-x-0 top-auto bottom-0 mx-auto max-h-[94dvh] w-full max-w-md flex-col gap-3 overflow-y-auto overscroll-contain rounded-t-3xl bg-white px-5 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-ink tabular-nums open:flex backdrop:bg-black/35"
+    >
+      <header className="flex shrink-0 items-center justify-between">
+        <div>
+          <h1
+            tabIndex={-1}
+            className="wrap-anywhere text-2xl font-bold outline-none"
+          >
+            <span className="sr-only">Review workout · </span>
+
+            {draft.plan.name}
+          </h1>
+
+          <p className="text-muted">
+            Round {draft.plan.round} · {count} {count === 1 ? 'set' : 'sets'}
+          </p>
+        </div>
+
+        <button
+          className="min-h-11 min-w-11 font-semibold text-action"
+          type="button"
+          disabled={saving}
+          onClick={(event) => {
+            const dialog = event.currentTarget.closest('dialog')
+
+            if (dialog?.close) dialog.close()
+            else edit()
+          }}
+        >
+          Edit
+        </button>
+      </header>
+
+      <div className="shrink-0">
+        <ReviewExercise draft={draft} />
+
+        {draft.extras.map((item) => (
+          <ReviewExercise
+            key={item.id}
+            draft={getExerciseDraft(draft, item)}
+            extra={item}
+          />
+        ))}
+      </div>
+
+      {children}
+
+      <ReviewTargets draft={draft} saving={saving} save={save} />
+    </dialog>
+  )
+}
 
 export function ChooseLoad({
   equipment,

@@ -33,7 +33,7 @@ On a phone, check that the numeric keyboard leaves the active action reachable. 
 2. Tap **Start workout**. With warm-ups off, expect three planned 50 kg sets of 6–8 and zero logged. Reload once. Log set 1, **Drop on set 1 → Log drop** at 35 kg × 6, then log set 2. Decrease reps once and log set 3.
 3. Choose **Finish → Save & finish**. Expect a partial Upper A, a 50 kg hold for round 6, and unchanged 85 and 45 kg targets. Reload before Continue. Lower A should be next in round 5.
 4. Open **History → R5 · Upper A → Lat Pulldown → Set 3**. Increase reps to eight and choose **Save & recalculate**. Open **Earlier versions**. Revision 1 should still show 8/8/7. The drop stays under set 1. Total reps change from 29 to 30.
-5. Choose **View progress → Why this load?**. Check 23 → 24 prescribed reps against R4 and three 52.5 kg targets from revision 2. Under Today, adjust Squat to 95 kg once and choose to resume 100 kg. Upper A should still show 52.5 kg.
+5. Choose **View progress → Next workout**. Check 23 → 24 prescribed reps against R4 and three 52.5 kg targets from revision 2. Under Today, adjust Squat to 95 kg once and choose to resume 100 kg. Upper A should still show 52.5 kg.
 
 **Cleanup.** Close the private session when finished. No account changes or archive cleanup are needed.
 
@@ -50,7 +50,7 @@ Use the v3 build containing **Switch**. If the button is missing after **Start w
 | **Start a separate exercise** | Enter 2 sets and 10 reps per set. Tap **Start separate exercise → Log set 1**. After **Work 2 of 2** appears, reload. Check 40 kg × 10. Tap **Resume planned exercise** and check that set 2 is still open at 50 kg. |
 | **Keep current setup**        | Check 50 kg, the drop, the rest timer and focus on **Switch**.                                                                                                                                                       |
 
-**Review mixed sets.** After either of the first two paths, tap **Log set 3 → Finish**. Check for **Different setups used**. Tap **Save & finish** and wait for **Upper A saved**. Reload, then choose **History → R5 · Upper A · Partial → Lat Pulldown → View progress → Why this load?**. Each set identifies its tower. The next planned load stays at 50 kg.
+**Review mixed sets.** After either of the first two paths, tap **Log set 3 → Finish**. Check for **Different setups used**. Tap **Save & finish** and wait for **Upper A saved**. Reload, then choose **History → R5 · Upper A · Partial → Lat Pulldown → View progress → Next workout**. Each set identifies its tower. The next planned load stays at 50 kg.
 
 **Check grip history.** In a fresh sample, tap **Start workout** and log all three sets at 50 kg × 8. Choose **Finish → Save & finish → Plan → Base → Upper A → Lat Pulldown → Setup**. Choose **Close** with neutral palms. Expect 55 kg and 8/8/7. Enter **Seat 4** under **Setup cue** and tap **Use setup**. Reopen **Setup → Wide**. Expect 52.5 kg and 8/8/8. Choose **Attachment → Parallel handle** and check that the grip is fixed at close neutral.
 
@@ -60,10 +60,10 @@ Use the v3 build containing **Switch**. If the button is missing after **Start w
 
 Start at `/workset/` on the v3 build with **Adjust once** on Today. Use a fresh private session for each check with browser storage enabled. Confirm **Sample data · Local only**, Upper A and warm-ups off. Stop if Workset asks for an account or an import.
 
-1. **Independent sets.** Choose Plan → Base → Upper A → Lat Pulldown → Progression. Set Progress sets to Independently → Done → Today → Start workout. Log sets 1 and 2 at 50 kg × 8. Decrease reps once and log set 3. Wait for the round 6 weights, reload and check 52.5 / 52.5 / 50 kg. Finish → Save & finish → Progress → Why this load? identifies the sets that increase.
+1. **Independent sets.** Choose Plan → Base → Upper A → Lat Pulldown → Progression. Set Progress sets to Independently → Done → Today → Start workout. Log sets 1 and 2 at 50 kg × 8. Decrease reps once and log set 3. Wait for the round 6 weights, reload and check 52.5 / 52.5 / 50 kg. Finish → Save & finish → Progress → Next workout identifies the sets that increase.
 2. **Missing set.** Repeat the first check and tap Finish after set 2. Save & finish. Expect all three weights to hold at 50 kg.
 3. **Higher result.** Start workout → Increase kg once → Log set 1. Log the two remaining sets at 50 kg × 8. Finish → Progress from my result → Save & finish. Check 55 / 52.5 / 52.5 kg. A second heavier set also gives the All heavier sets option.
-4. **Plate confirmation.** Choose Lat Pulldown → Setup → Machine → Tower 1 → Use setup → Today. Start workout, log three 40 kg × 8 sets and finish. Check for 40 kg, 45 kg and Use 42.5 kg. Choose the last option. Save & finish → Progress → Why this load? shows a 40 kg stack and 2.5 kg plate.
+4. **Plate confirmation.** Choose Lat Pulldown → Setup → Machine → Tower 1 → Use setup → Today. Start workout, log three 40 kg × 8 sets and finish. Check for 40 kg, 45 kg and Use 42.5 kg. Choose the last option. Save & finish → Progress → Next workout shows a 40 kg stack and 2.5 kg plate.
 5. **Adjust once.** Choose Lat Pulldown → Setup. Set Work kg to 87.5 → Use setup → Today → Adjust once → Decrease kg once → Resume 87.5 kg → Save adjustment. Start workout, log 85 kg × 8 / 8 / 7 and finish. Save & finish shows 87.5 kg. Repeat with Recalculate from this workout to get 85 kg. With three eights, both policies give 87.5 kg.
 
 On a phone, repeat with VoiceOver or TalkBack. Check the selected rule, proposed loads and the decision required before saving. Close the private session to discard the sample.

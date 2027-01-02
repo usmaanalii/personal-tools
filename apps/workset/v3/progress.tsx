@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import {
   previous as baseline,
   getExercises,
@@ -9,10 +9,17 @@ import {
   type Revision,
 } from './plan.ts'
 import { getDescription, matches } from './equipment.ts'
-import { Bar } from './controls.tsx'
+import { EquipmentIcon, focusElement } from './controls.tsx'
+import { chevron } from './review-controls.tsx'
 import { getTotals } from './details.tsx'
 
-export function Why({ current }: { current: Revision }) {
+export function Why({
+  current,
+  label = 'Why this load?',
+}: {
+  current: Revision
+  label?: string
+}) {
   const [open, setOpen] = useState(false)
   const loadId = useId()
   const { plan, results, recommendation } = current
@@ -30,11 +37,16 @@ export function Why({ current }: { current: Revision }) {
           aria-expanded={open}
           onClick={() => setOpen(!open)}
         >
-          Why this load?
+          {label}
         </button>
 
-        <span id={loadId} className="text-action">
+        <span id={loadId} className="flex items-center gap-3">
           {getLoads(recommendation.targets)}
+
+          <span
+            aria-hidden="true"
+            className={chevron + (open ? ' rotate-45' : '')}
+          />
         </span>
       </div>
 
@@ -109,6 +121,8 @@ export function Progress({
   select: (id: string) => void
 }) {
   const [slot, setSlot] = useState(workout.plan.lift.slot)
+  const [changing, setChanging] = useState(false)
+  const [totals, showTotals] = useState(false)
   const sessions = workouts.flatMap(getExercises)
   const current =
     sessions.find(
@@ -121,23 +135,52 @@ export function Progress({
       !hasOtherSetup(row) &&
       row.results.length,
   )
-  const prior = compatible.findLast(
-    (row) => sessions.indexOf(row) < sessions.indexOf(current),
-  )
-  const previous = prior
-    ? { ...prior.plan, results: prior.results.filter((row) => !row.additional) }
-    : baseline
+  const earlier = compatible
+    .filter((row) => sessions.indexOf(row) < sessions.indexOf(current))
+    .map((row) => ({
+      ...row.plan,
+      results: row.results.filter((result) => !result.additional),
+    }))
+  const rounds = matches(lift.equipment, baseline.lift.equipment)
+    ? [baseline, ...earlier]
+    : earlier
   const trends = compatible.map((row) => {
     const results = row.results.filter((result) =>
       matches(result.equipment, lift.equipment),
     )
 
-    return { id: row.plan.id, round: row.plan.round, ...getTotals(results) }
+    return {
+      id: row.plan.id,
+      label: `${row.plan.blockName ?? 'Base'} R${row.plan.round}`,
+      unit: lift.equipment.unit,
+      ...getTotals(results),
+    }
   })
 
   return (
     <>
-      {sessions.length > 1 && (
+      <div className="flex items-center justify-between">
+        <h1
+          tabIndex={-1}
+          ref={focusElement}
+          className="text-2xl font-bold outline-none"
+        >
+          Progress
+        </h1>
+
+        {sessions.length > 1 && (
+          <button
+            type="button"
+            aria-expanded={changing}
+            onClick={() => setChanging(!changing)}
+            className="min-h-11 font-semibold text-action"
+          >
+            Change
+          </button>
+        )}
+      </div>
+
+      {changing && (
         <label>
           Compare workout
           <select
@@ -153,6 +196,8 @@ export function Progress({
 
               setSlot(row.plan.lift.slot)
               select(row.plan.id)
+              setChanging(false)
+              showTotals(false)
             }}
           >
             {sessions.map(({ plan }) => (
@@ -167,37 +212,69 @@ export function Progress({
         </label>
       )}
 
+      <div className="my-2 flex items-center gap-4">
+        <EquipmentIcon setup={lift.equipment} />
+
+        <div className="min-w-0 wrap-anywhere">
+          <h2
+            key={current.plan.id + slot}
+            tabIndex={-1}
+            ref={focusElement}
+            className="text-xl font-bold outline-none"
+          >
+            {lift.name}
+          </h2>
+
+          <p className="text-muted">
+            {lift.setup} · {lift.attachment}
+          </p>
+        </div>
+      </div>
+
       <Comparison
         key={current.plan.id + slot}
         current={current}
-        previous={previous}
+        rounds={rounds}
       />
 
       {trends.length > 0 && (
-        <section className="mt-3">
-          <h2 className="text-xl font-bold">Heaviest set</h2>
+        <button
+          type="button"
+          className="min-h-11 self-start text-action"
+          aria-expanded={totals}
+          onClick={() => showTotals(!totals)}
+        >
+          Workout totals
+        </button>
+      )}
 
-          {trends.map((row) => (
+      {totals && (
+        <section className="wrap-anywhere">
+          <div className="grid grid-cols-3 gap-2 text-sm text-muted">
+            <span>Round</span>
+
+            <span>Heaviest set</span>
+
+            <span>Total reps</span>
+          </div>
+
+          {trends.toReversed().map((row) => (
             <button
               type="button"
               key={row.id}
-              className="block min-h-11 text-action"
+              aria-description="Round, heaviest set, total reps"
+              className="grid min-h-12 w-full grid-cols-3 items-center gap-2 text-left"
               onClick={() => open(row.id)}
             >
-              R{row.round} · Heaviest set · {row.heaviest} kg
-            </button>
-          ))}
+              <span>{row.label}</span>{' '}
+              <span>
+                {row.heaviest} {row.unit}
+              </span>{' '}
+              <span className="flex items-center justify-between">
+                {row.total}
 
-          <h2 className="text-xl font-bold">Total reps</h2>
-
-          {trends.map((row) => (
-            <button
-              type="button"
-              key={row.id}
-              className="block min-h-11 text-action"
-              onClick={() => open(row.id)}
-            >
-              R{row.round} · Total reps · {row.total}
+                <span aria-hidden="true" className={chevron} />
+              </span>
             </button>
           ))}
         </section>
@@ -206,59 +283,145 @@ export function Progress({
   )
 }
 
+function Change({
+  metric,
+  delta,
+}: {
+  metric: 'Weight' | 'Reps'
+  delta: number
+}) {
+  const amount = Number(Math.abs(delta).toFixed(3))
+
+  if (!amount)
+    return (
+      <span className="text-muted">
+        <span aria-hidden="true">— </span>Same {metric.toLowerCase()}
+      </span>
+    )
+
+  const reps = amount === 1 ? 'rep' : 'reps'
+  const unit = metric === 'Weight' ? 'kg' : reps
+  const direction = delta > 0 ? 'increased' : 'decreased'
+
+  return (
+    <span
+      role="img"
+      aria-label={`${metric} ${direction} by ${amount} ${unit}`}
+      className="inline-flex min-w-0 items-center gap-1"
+    >
+      <svg
+        aria-hidden="true"
+        width="1em"
+        height="1em"
+        viewBox="0 0 24 24"
+        className={delta > 0 ? 'text-increase' : 'rotate-180 text-muted'}
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        fill="none"
+      >
+        <path d="M12 21V3m-8 8 8-8 8 8" />
+      </svg>
+      {amount} {unit}
+    </span>
+  )
+}
+
+function getSetChanges(current: Revision, previous: typeof baseline) {
+  const targets = current.plan.lift.targets
+  const changes = targets.flatMap((target, index) => {
+    const prior = previous.results.find((row) => row.target === target.id)
+    const now = current.results.find(
+      (row) => !row.additional && row.target === target.id,
+    )
+
+    if (!prior || !now) return []
+
+    return [{ set: String(index + 1), delta: now.kg - prior.kg }]
+  })
+
+  if (changes.length !== targets.length) return 'Compare logged sets'
+
+  const changed = changes.filter((item) => item.delta !== 0)
+
+  if (!changed.length) return 'Compare sets'
+
+  const heavier = changed.every((item) => item.delta > 0)
+  const lighter = changed.every((item) => item.delta < 0)
+
+  if (!heavier && !lighter) return 'Mixed weight changes'
+
+  const sets = new Intl.ListFormat('en-GB').format(
+    changed.map((item) => item.set),
+  )
+
+  return `${heavier ? 'Heavier' : 'Lighter'} on ${changed.length === 1 ? 'set' : 'sets'} ${sets}`
+}
+
 function Comparison({
   current,
-  previous,
+  rounds,
 }: {
   current: Revision
-  previous: typeof baseline
+  rounds: (typeof baseline)[]
 }) {
+  const [selected, select] = useState<string>()
+  const [choosing, choose] = useState(false)
+  const compareButton = useRef<HTMLButtonElement>(null)
+  const previous = rounds.find((row) => row.id === selected) ?? rounds.at(-1)
   const { plan } = current
   const results = current.results.filter((row) => !row.additional)
   const { lift } = plan
-  const before = getReps(previous.results)
-  const after = getReps(results)
-  const change = after - before
 
   if (hasOtherSetup(current))
     return (
       <>
         <p>Different setups used</p>
 
-        {results.map((row, index) => (
-          <div key={row.target} className="border-b border-line py-3">
-            <strong>
-              Set {index + 1} · {getDescription(row.equipment)}
-            </strong>
+        {lift.targets.map((target, index) => {
+          const row = results.find((result) => result.target === target.id)
+          const missing = current.skipped.includes(target.id)
+            ? 'Skipped'
+            : 'Not logged'
 
-            <p>{getSummary([row])}</p>
-          </div>
-        ))}
+          return (
+            <div key={target.id} className="border-b border-line py-3">
+              <strong>
+                Set {index + 1} ·{' '}
+                {row ? getDescription(row.equipment) : missing}
+              </strong>
 
-        <Why current={current} />
+              {row && <p>{getSummary([row])}</p>}
+            </div>
+          )
+        })}
+
+        <Why current={current} label="Next workout" />
       </>
     )
 
-  if (!matches(lift.equipment, previous.lift.equipment))
+  if (!previous)
     return (
       <>
-        <strong>
-          {lift.setup} · {lift.attachment}
-        </strong>
-
         <p>One comparable workout</p>
 
         <p>
           {plan.blockName ?? 'Base'} R{plan.round} · {getSummary(results)}
         </p>
 
-        <Why current={current} />
+        <Why current={current} label="Next workout" />
       </>
     )
 
+  const before = getReps(previous.results)
+  const after = getReps(results)
+  const change = after - before
   const kg = previous.results.at(0)?.kg
   const nowKg = results.at(0)?.kg
   const uniform =
+    kg !== undefined &&
+    nowKg !== undefined &&
     lift.equipment.role === previous.lift.equipment.role &&
     lift.min === previous.lift.min &&
     lift.max === previous.lift.max &&
@@ -274,30 +437,25 @@ function Comparison({
 
   return (
     <>
-      <div className="flex items-center gap-3">
-        <Bar />
-
-        <span>
-          {lift.setup}
-
-          <br />
-
-          {lift.attachment}
-        </span>
-      </div>
-
       {uniform && !comparable && (
-        <p className="font-bold">
-          {kg} kg × {before} reps → {nowKg} kg × {after} reps
-        </p>
+        <div>
+          <div className="flex flex-wrap gap-x-6 text-2xl font-bold">
+            <Change metric="Weight" delta={nowKg - kg} />
+
+            <Change metric="Reps" delta={change} />
+          </div>
+
+          <p className="text-muted">
+            {kg} kg × {before} reps → {nowKg} kg × {after} reps
+          </p>
+        </div>
       )}
 
       {comparable && (
-        <div className="mt-4">
-          <h2 className="text-3xl font-bold">
-            {change > 0 ? '+' : ''}
-            {change} {Math.abs(change) === 1 ? 'rep' : 'reps'}
-          </h2>
+        <div>
+          <div className="flex flex-wrap items-center gap-x-2 text-2xl font-bold">
+            <Change metric="Reps" delta={change} /> at {kg} kg
+          </div>
 
           <p className="text-muted">
             {before} → {after} prescribed reps at {kg} kg
@@ -305,87 +463,110 @@ function Comparison({
         </div>
       )}
 
-      <div className="grid grid-cols-2 gap-4 border-y border-line py-4">
+      {!uniform && (
+        <p className="text-xl font-bold">{getSetChanges(current, previous)}</p>
+      )}
+
+      <table className="w-full wrap-anywhere text-left tabular-nums">
+        <caption className="sr-only">Working sets</caption>
+
+        <thead className="text-muted">
+          <tr>
+            <th scope="col">
+              <span className="sr-only">Set</span>
+            </th>
+
+            <th scope="col" className="font-medium">
+              {previous.blockName ?? 'Base'} R{previous.round}
+            </th>
+
+            <th scope="col" className="font-medium">
+              {plan.blockName ?? 'Base'} R{plan.round}
+            </th>
+          </tr>
+        </thead>
+
+        <tbody>
+          {lift.targets.map((target, index) => {
+            const old = previous.results.find((row) => row.target === target.id)
+            const row = results.find((result) => result.target === target.id)
+            const missing = current.skipped.includes(target.id)
+              ? 'Skipped'
+              : 'Not logged'
+
+            return (
+              <tr key={target.id}>
+                <th scope="row" className="py-3 pr-2 font-normal">
+                  Set {index + 1}
+                </th>
+
+                <td>{old ? getSetResult(old, comparable) : 'Not logged'}</td>
+
+                <td className="py-2 font-bold">
+                  {row ? getSetResult(row, comparable) : missing}
+
+                  {!uniform &&
+                    old &&
+                    row &&
+                    (row.kg !== old.kg || row.reps !== old.reps) && (
+                      <div className="flex flex-wrap gap-x-2 text-sm font-medium">
+                        {row.kg !== old.kg && (
+                          <Change metric="Weight" delta={row.kg - old.kg} />
+                        )}
+
+                        {row.reps !== old.reps && (
+                          <Change metric="Reps" delta={row.reps - old.reps} />
+                        )}
+                      </div>
+                    )}
+                </td>
+              </tr>
+            )
+          })}
+        </tbody>
+      </table>
+
+      {rounds.length > 1 && (
         <div>
-          <strong className="text-action">
-            {previous.blockName ?? 'Base'} R{previous.round}
-          </strong>
-
-          <p>{getSummary(previous.results)}</p>
-        </div>
-
-        <div>
-          <strong className="text-action">
-            {plan.blockName ?? 'Base'} R{plan.round}
-          </strong>
-
-          <p>{getSummary(results)}</p>
-        </div>
-      </div>
-
-      {lift.targets.map((target, index) => {
-        if (!uniform) {
-          const old = previous.results.find((row) => row.target === target.id)
-          const row = results.find((result) => result.target === target.id)
-          const missing = current.skipped.includes(target.id)
-            ? 'Skipped'
-            : 'Not logged'
-
-          return (
-            <p key={target.id}>
-              Set {index + 1} · {old ? getSummary([old]) : 'Not logged'} →{' '}
-              {row ? getSummary([row]) : missing}
-            </p>
-          )
-        }
-
-        const prior = previous.results.find(
-          (row) => row.target === target.id,
-        )?.reps
-        const now = results.find((row) => row.target === target.id)?.reps
-        const maximum = Math.max(lift.max, prior ?? 0, now ?? 0)
-
-        return (
-          <div
-            className="flex items-center gap-3 font-semibold"
-            key={target.id}
+          <button
+            ref={compareButton}
+            className="min-h-11 font-semibold text-action"
+            type="button"
+            aria-expanded={choosing}
+            onClick={() => choose(!choosing)}
           >
-            {prior ?? '–'}
+            Compare another round
+          </button>
 
-            <svg
-              aria-hidden="true"
-              className="h-2 min-w-0 flex-1 rotate-180 rounded-full text-muted/50"
-            >
-              <rect
-                width={`${(100 * (prior ?? 0)) / maximum}%`}
-                height="100%"
-                rx="4"
-                fill="currentColor"
-              />
-            </svg>
+          {choosing &&
+            rounds.toReversed().map((round) => (
+              <button
+                key={round.id}
+                type="button"
+                className="block min-h-11 w-full text-left aria-pressed:font-bold"
+                aria-pressed={previous.id === round.id}
+                onClick={() => {
+                  compareButton.current?.focus()
+                  select(round.id)
+                  choose(false)
+                }}
+              >
+                {round.blockName ?? 'Base'} · Round {round.round}
+              </button>
+            ))}
+        </div>
+      )}
 
-            <span className="text-sm font-normal text-muted">
-              Set {index + 1}
-            </span>
-
-            <svg
-              aria-hidden="true"
-              className="h-2 min-w-0 flex-1 rounded-full text-action"
-            >
-              <rect
-                width={`${(100 * (now ?? 0)) / maximum}%`}
-                height="100%"
-                rx="4"
-                fill="currentColor"
-              />
-            </svg>
-
-            {now ?? '–'}
-          </div>
-        )
-      })}
-
-      <Why current={current} />
+      <Why current={current} label="Next workout" />
     </>
   )
+}
+
+function getSetResult(
+  row: (typeof baseline.results)[number],
+  comparable: boolean,
+) {
+  if (comparable) return `${row.reps} reps`
+
+  return getSummary([row])
 }

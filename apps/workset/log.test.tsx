@@ -188,9 +188,9 @@ test('Progress compares prescribed reps with R4 and explains the three 52.5 kg t
 
   screen.getByText('Base R4')
   screen.getByText('Base R5')
-  screen.getByText('+1 rep')
+  screen.getByRole('img', { name: 'Reps increased by 1 rep' })
   screen.getByText('23 → 24 prescribed reps at 50 kg')
-  await tap('Why this load?')
+  await tap('Next workout')
   screen.getByText('Revision 2 · 50 kg × 8 / 8 / 8')
   screen.getByText('Double progression · Together · v1')
   screen.getByText('50 + 2.5 = 52.5 kg')
@@ -218,7 +218,7 @@ test('changing Squat to 95 kg once leaves all three 52.5 kg pulldown targets alo
   screen.getByText('95 kg · Once')
   screen.getByText('Round 6 · Lat Pulldown · 52.5 kg')
   await tap('Progress')
-  await tap('Why this load?')
+  await tap('Next workout')
   const targets = screen.getByRole('list', { name: 'Next working sets' })
   expect(within(targets).getAllByText('52.5 kg')).toHaveLength(3)
 })
@@ -310,7 +310,7 @@ test('a failed finish keeps the draft available and explains how to retry', asyn
   expect(screen.getByRole('alert').textContent).toMatch(
     /workout is still open/i,
   )
-  await tap('Back to workout')
+  await tap('Edit')
   screen.getByText('1 logged')
   screen.getByRole('button', { name: 'Log set 2' })
 })
@@ -326,9 +326,10 @@ test('a lighter final set holds the whole group and shows mixed loads without cl
   await tap('Save & finish')
 
   await tap('Progress')
-  await tap('Why this load?')
+  await tap('Next workout')
 
-  screen.getByText('50 kg × 8 / 50 kg × 8 / 47.5 kg × 8')
+  screen.getByText(/Revision 1 · 50 kg × 8 \/ 50 kg × 8 \/ 47.5 kg × 8/)
+  screen.getByRole('row', { name: /Set 3 50 kg × 7 47.5 kg × 8/ })
   screen.getByText('Hold · Set 3 was below 50 kg.')
   expect(screen.queryByText(/prescribed reps at/)).toBeNull()
   const targets = screen.getByRole('list', { name: 'Next working sets' })

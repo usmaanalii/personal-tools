@@ -175,7 +175,7 @@ test('matching 50 kg on a different tower keeps the planned group at 50 and show
   await tap('View progress')
   screen.getByText('Set 2 · Tower 1 · Wide neutral · Multi-grip bar')
   expect(screen.queryByText(/prescribed reps/)).toBeNull()
-  await tap('Why this load?')
+  await tap('Next workout')
   screen.getByText(/Hold · Different setups used/)
   expect(
     within(

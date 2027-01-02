@@ -1,4 +1,47 @@
 import { useId } from 'react'
+import type { Setup } from './equipment.ts'
+
+export function EquipmentIcon({ setup }: { setup: Setup }) {
+  const rack = setup.station === 'rack'
+
+  if (!rack && setup.attachment !== 'parallel') return <Bar />
+
+  return (
+    <svg
+      aria-hidden="true"
+      className="w-14 shrink-0"
+      viewBox="0 0 104 48"
+      stroke="currentColor"
+      strokeWidth="3"
+      strokeLinecap="round"
+      fill="none"
+    >
+      {rack ? (
+        <>
+          <path d="M4 21h12m8 0h56m8 0h12M4 27h12m8 0h56m8 0h12M16 6h8v36h-8zM80 6h8v36h-8z" />
+
+          <path
+            className="text-action"
+            strokeWidth="6"
+            d="M10 19v10m84-10v10"
+          />
+        </>
+      ) : (
+        <>
+          <circle cx="52" cy="7" r="5" />
+
+          <path d="M20 36 52 12 84 36" />
+
+          <path
+            className="text-action"
+            strokeWidth="7"
+            d="M17 39 34 26m36 0 17 13"
+          />
+        </>
+      )}
+    </svg>
+  )
+}
 
 export const primary =
   'mt-auto min-h-13 w-full rounded-2xl bg-action px-4 text-lg font-semibold text-white hover:brightness-90 disabled:opacity-60'

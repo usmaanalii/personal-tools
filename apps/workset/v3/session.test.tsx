@@ -216,13 +216,16 @@ test('Upper A bench earns its own next load and links its totals to the original
 
   screen.getByText('3 × 6–8 · 87.5 kg')
   await tap('Progress')
+  await tap('Change')
   await user.selectOptions(
     screen.getByLabelText('Compare workout'),
     'R5 · Upper A · Bench Press',
   )
-  await tap('Why this load?')
+  screen.getByRole('heading', { name: 'Bench Press' })
+  await tap('Next workout')
   screen.getByText('85 + 2.5 = 87.5 kg')
-  await tap('R5 · Total reps · 24')
+  await tap('Workout totals')
+  await tap('Base R5 85 kg 24')
   screen.getByText('85 kg × 8 / 8 / 8')
   screen.getByText('Target · 3 × 6–8 · 85 kg')
 })

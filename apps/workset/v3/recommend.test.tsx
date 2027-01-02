@@ -26,7 +26,7 @@ test('a saved independent rule shows split weights after 8/8/7 and keeps version
 
   screen.getByText('52.5 / 52.5 / 50 kg')
   await tap('Progress')
-  await tap('Why this load?')
+  await tap('Next workout')
   screen.getByText('Double progression · Independently · v2')
 })
 
@@ -62,7 +62,7 @@ test('review keeps planned, actual and custom choices separate in the explanatio
   await tap('Choose another weight')
   await tap('Save & finish')
   await tap('Progress')
-  await tap('Why this load?')
+  await tap('Next workout')
 
   expect(screen.getAllByText('52.5 / 55 / 60 kg')).toHaveLength(1)
   screen.getByText('Set 2 · Keep the weight I used')
@@ -105,7 +105,7 @@ test('Tower 1 requires confirmation at 42.5 and records the stack and occasional
   await tap('Use 42.5 kg')
   await tap('Save & finish')
   await tap('Progress')
-  await tap('Why this load?')
+  await tap('Next workout')
 
   screen.getByText('40 kg stack + 2.5 kg plate')
 })
@@ -202,7 +202,7 @@ test('a used adjustment is consumed, with its reason preserved in Progress inste
 
   expect(screen.queryByText(/Review your/)).toBeNull()
   await tap('Progress')
-  await tap('Why this load?')
+  await tap('Next workout')
   screen.getByText('Adjusted once · 50 → 47.5 kg · Short session')
 })
 

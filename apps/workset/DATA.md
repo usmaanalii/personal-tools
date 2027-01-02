@@ -175,7 +175,7 @@ Compare each set to its own prescription even when planned loads differ. A mid-w
 
 ### Suggestions and one-off adjustments
 
-For Bench Press with three working sets progressing together at 6–8 reps and a 2.5 kg step, double progression holds at 85 kg after 8/8/7. Correcting the last set to 8 earns 87.5 kg. Show the qualifying sets and rule version under **Why this load?**
+For Bench Press with three working sets progressing together at 6–8 reps and a 2.5 kg step, double progression holds at 85 kg after 8/8/7. Correcting the last set to 8 earns 87.5 kg. Show the qualifying sets and rule version under **Next workout** in Progress and **Why this load?** in History.
 
 **Ask at every one-off target adjustment how the following appearance should progress.** If the lifter changes 87.5 kg to 85 kg once before training, show the prior value and require a choice before saving.
 

@@ -16,7 +16,6 @@ import { SetupEditor } from './setup.tsx'
 import { getDescription, matches, stations } from './equipment.ts'
 import {
   type Revision,
-  hasOtherSetup,
   getPlanned,
   getSummary,
   getRule,
@@ -31,7 +30,7 @@ import {
   type Adjustment,
 } from './plan.ts'
 import { Adjust } from './editor.tsx'
-import { ReviewTargets, ChooseLoad } from './review.tsx'
+import { ReviewSheet, ChooseLoad } from './review.tsx'
 import { getOptions } from './weights.ts'
 import { SampleConflict } from './storage.ts'
 import { Evidence, History, SeparateExercises } from './history.tsx'
@@ -211,7 +210,8 @@ export function Training({
     </p>
   )
 
-  if (draft && page === 'Review') {
+  if (draft && (page === 'Review' || page === 'Today')) {
+    const reviewing = page === 'Review'
     const finish = async (revision: Revision) => {
       const saved = await commit({
         ...sample,
@@ -227,46 +227,8 @@ export function Training({
     }
 
     return (
-      <main className={shell}>
-        <button
-          type="button"
-          className="min-h-11 self-start font-semibold text-action"
-          onClick={() => go('Today')}
-        >
-          Back to workout
-        </button>
-
-        <h1
-          ref={focusElement}
-          tabIndex={-1}
-          className="text-3xl font-bold outline-none"
-        >
-          Review workout
-        </h1>
-
-        <p>
-          {draft.plan.name} · Round {draft.plan.round}
-        </p>
-
-        <Row title={draft.plan.lift.name} note={getSummary(draft.results)} />
-
-        {hasOtherSetup(draft) && (
-          <p className="text-action">Different setups used</p>
-        )}
-
-        <SeparateExercises skipped={draft.skipped} extras={draft.extras} />
-
-        {warning}
-
-        <ReviewTargets draft={draft} saving={saving} save={finish} />
-      </main>
-    )
-  }
-
-  if (draft && page === 'Today') {
-    return (
       <>
-        {warning}
+        {!reviewing && warning}
 
         <fieldset className="min-w-0" disabled={saving}>
           <Logger
@@ -277,6 +239,17 @@ export function Training({
             update={(next) => commit({ ...sample, draft: next })}
           />
         </fieldset>
+
+        {reviewing && (
+          <ReviewSheet
+            draft={draft}
+            saving={saving}
+            save={finish}
+            edit={() => go('Today')}
+          >
+            {warning}
+          </ReviewSheet>
+        )}
       </>
     )
   }
@@ -1051,7 +1024,7 @@ export function Training({
     Imports: '',
     Workout: viewed?.plan.name ?? upper.name,
     Evidence: viewed?.plan.lift.name ?? lift.name,
-    Progress: viewed?.plan.lift.name ?? lift.name,
+    Progress: 'Progress',
     Today: between ? 'Freestyle' : position.name,
     'Finish block': 'Finish block',
     'Draft block': 'Draft block',
@@ -1100,7 +1073,7 @@ export function Training({
         </div>
       </header>
 
-      {page !== 'Imports' && (
+      {page !== 'Imports' && !(page === 'Progress' && viewed) && (
         <div className="flex items-center justify-between">
           <h1
             key={page + sample.conflicts.length}
