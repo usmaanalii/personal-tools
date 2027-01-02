@@ -1,5 +1,18 @@
 version: 1
 owners:
+  workset:
+    kind: active
+    source: apps/workset
+    purpose: Keep one Workset deployment’s training records and settings in sync.
+    tables:
+      - public.prototype_workset__events
+      - public.prototype_workset__staging
+      - public.prototype_workset__sync
+      - public.prototype_workset__workouts
+    routines:
+      - public.prototype_workset__read()
+      - public.prototype_workset__save(bigint, jsonb)
+      - public.prototype_workset__stage(bigint, jsonb)
   account_deletion:
     kind: shared
     purpose: Verify deletion requests, bind intents to sessions and reconcile claims.

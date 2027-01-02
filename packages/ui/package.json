@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./sign-in-actions": "./src/sign-in-actions.tsx",
     "./styles.css": "./src/styles.css",
     "./google-sign-in.png": "./src/google-sign-in.png"
   },

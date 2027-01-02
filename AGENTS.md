@@ -32,6 +32,7 @@ This file owns rules shared by the personal-tools workspace. App-specific additi
 - When adding, changing or removing a Supabase Edge Function API operation, update the matching OpenAPI entry in `scripts/api-docs/` in the same change. Reuse the handler's request and response schemas where available and run `pnpm test:api-docs` and `pnpm test:functions`. Get owner approval for changes to the public subset. The Pages release regenerates and publishes the approved reference. [Edge Function API documentation steps](supabase/functions/README.md#change-an-operation)
 - Keep plans and review records on their issue by default. Label historical snapshots, record superseding decisions and link verification to exact commits. Follow an explicit storage request across related issues. Local plans need approval before committing.
 - Keep maintained architecture and usage guides here. Use `record-lesson` to separate shared techniques from workspace decisions before adding project instructions.
+- Keep shared database guidance and the domain directory in the [database guide](docs/database/README.md). For each app with substantial database behaviour, maintain `apps/<name>/DATA.md` and link it from the app README and the directory. Record app-specific invariants, persistence behaviour, migration safeguards and verified failure modes there. Distinguish current behaviour from agreed changes and open decisions.
 - When completing work that produces maintained guidance needed by an open follow-up issue, link that guidance from the follow-up issue so its implementer can find the current source.
 - Follow [Keep documentation current](docs/development.md#keep-documentation-current) for every change, including removals. In the same change, update affected behaviour, setup, environment variables, commands, checks and deployment steps in the app README or its linked guides. Update the root overview when affected.
 - Keep the root README's **Quick access** section at the top as a concise directory of live app and tool entry points. Group top-level links by purpose and give each a short description. Leave supporting pages, legacy URLs and individual Storybook entries to in-app navigation or the relevant documentation. Update links when entry points or domains change, and do not present an undeployed URL as live.
@@ -47,6 +48,7 @@ This file owns rules shared by the personal-tools workspace. App-specific additi
 
 ## Git workflow
 
+- After merging branches that both changed `pnpm-lock.yaml`, run `pnpm install --frozen-lockfile` in a clean checkout before pushing, even if Git merged the lockfile automatically.
 - When shell access to GitHub fails, check the connected GitHub tools for the required access and verify the remote head before applying authorized changes.
 - In a new checkout, including a fresh Cloud workspace, run `pnpm hooks:install` after installing dependencies. Before committing, verify that `git config --local --get core.hooksPath` reports `.githooks`. This setting persists per checkout.
 - The pre-commit hook checks staged files. To catch repository lint failures in unchanged files before pushing, run the repository-wide Biome and Ruff checks in [Development checks](docs/development.md#before-committing).
@@ -90,6 +92,8 @@ See [the style guide](docs/style-guide/README.md) for current ownership and [the
 - Keep Quran-specific content rendering separate from generic branding. Preserve source-specific mushaf fonts, glyphs and canonical line layout; theme the surrounding interface without overriding those requirements.
 
 ## UX/UI design investigation and prototyping
+
+For Workset screens, follow [the Workset review steps](apps/workset/AGENTS.md) before designing, implementing or reviewing a change.
 
 Start UI design, mockups, reviews, design tickets and implementation with [the Impeccable workflow](docs/design/SKILLS.md#impeccable-workflow). Use it to decide what the user should see and do, including on small refinements. Use UI UX Pro Max for supporting research. Record what informed the decision and what you verified.
 

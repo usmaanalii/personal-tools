@@ -23,6 +23,9 @@ import {
 } from '../features/mushaf/mushaf-source'
 import {
   type Auth,
+  type AuthCallback,
+  type CallbackResult,
+  takeAuthCallback,
   createAuthenticatedSession,
   type EmailLinkAuth,
   type Session,
@@ -32,11 +35,6 @@ import {
   studyDefaultsSchema,
   type StudyDefaults,
 } from '../features/quran/study-works'
-import {
-  type AuthCallback,
-  type CallbackResult,
-  takeAuthCallback,
-} from './auth-callback'
 import type { AccountDeletion } from '@scratch-pages/ui'
 import type { DeletionCallbackResult } from './reader-account'
 

@@ -1,0 +1,97 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Workset — design walkthrough</title><meta name="viewport" content="width=device-width, initial-scale=1"><style>@font-face{font-family:Nunito;src:url(walkthrough/nunito.woff2) format('woff2');font-weight:200 1000}*{box-sizing:border-box}body{margin:0;background:#f4f3f1;color:#292829;font-family:Nunito,system-ui,sans-serif}header{border-bottom:1px solid #d8d5d2}header>div,main{width:min(94%,1210px);margin:auto}header>div{display:flex;align-items:center;gap:32px;padding:16px 0}.wordmark{display:inline-flex;align-items:center;gap:10px;font-weight:1000;font-size:24px;letter-spacing:-1px}.wordmark svg{background:#e93e0e;border-radius:10px;padding:5px;width:36px;height:36px}nav{display:flex;gap:16px;margin-left:auto;align-items:center}a{font-size:15px;text-decoration:none;color:#514e4a;padding:10px 3px;display:inline-block;font-weight:750;border-bottom:3px solid transparent}a[aria-current]{color:#bc340b;border-bottom-color:#e93e0e}a:focus-visible{outline:3px solid #e93e0e}section{padding:28px 0}h1{margin:0;font-size:clamp(29px,3.25vw,46px);font-weight:930;letter-spacing:-1.6px;line-height:1.12}h1+div{color:#676363;font-weight:600}.heading{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:28px}.screens{display:grid;grid-template-columns:repeat(3,1fr);gap:4.2%;margin:auto}.mobile{margin:0;min-width:0}.mobile img{display:block;width:100%;max-width:338px;border:6px solid #282729;border-radius:26px;box-shadow:0 9px 16px #1c110a12;margin:0 auto 22px}.mobile h2{margin:0;font-size:21px;letter-spacing:-.55px;line-height:1.27;font-weight:850}.n{font-size:14px;font-weight:950;color:#bc340b;margin-right:8px}.mobile p,.wide p,footer{font-size:16px;line-height:1.48;color:#565455;margin:7px 0 0}footer{border-top:1px solid #d8d5d2;margin:0 auto;padding:14px 0 22px;font-size:14px;display:flex;justify-content:space-between;gap:20px}.wide img{width:100%;display:block;border:1px solid #d7d3ce;border-radius:12px}.wide p{margin-top:20px;max-width:930px}.wide h2{margin-bottom:0}body.print nav{display:none}body.print header>div:after{content:'MOBILE PROTOTYPE    /    01';font-weight:850;font-size:13px;color:#ad2c08;letter-spacing:1.7px;margin-left:auto}body.print .mobile img{max-width:328px}body.print main,body.print header>div{width:92%}body.print footer{font-size:14px}body.print .screens{gap:4%}@media(max-width:940px){header>div{display:block;padding-bottom:0}nav{overflow:auto;gap:16px}a{white-space:nowrap}main{width:91%}.screens{gap:20px}.mobile h2{font-size:19px}.heading,footer{align-items:flex-start;flex-direction:column}.heading{display:block}.heading div{margin-top:6px}}@media(max-width:720px){.screens{display:block}.mobile{margin-bottom:38px}.mobile img{width:min(100%,336px);margin-bottom:16px}.mobile figcaption{max-width:400px;margin:auto}.wide{overflow:auto}.wide img{width:1024px;max-width:none}footer{gap:6px}}@media print{section[hidden]{display:block}section{break-after:page}nav{display:none}.screens{display:grid}}</style></head><body><header><div><div class="wordmark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 12h22M3 9v6m3-9v12M18 6v12m3-9v6" transform="rotate(-32 12 12)" stroke-width="2.4" stroke-linecap="round" stroke="#fff"/></svg>WORKSET</div><nav><a href="#view-1">Logging</a><a href="#view-2">Machines</a><a href="#view-3">Planning</a><a href="#view-4">Overview</a></nav></div></header><main><section id="view-1" ><div class="heading"><h1>Log between sets</h1><div>Phone view · 390 × 844</div></div><div class="screens"><figure class="mobile"><img src="walkthrough/repeat.png" alt="Start with a familiar workout"><figcaption><h2><span class="n">01</span>Start with a familiar workout</h2><p>Repeat your last workout, then open just the exercise you need. Here, four variations carry over from Chest and Back.</p></figcaption></figure><figure class="mobile"><img src="walkthrough/drops.png" alt="Record a drop set"><figcaption><h2><span class="n">02</span>Record a drop set</h2><p>Repeat the first set and adjust the load. The 20 kg drop stays attached to the 32.5 kg set, even when the exercise is copied.</p></figcaption></figure><figure class="mobile"><img src="walkthrough/plan.png" alt="Plan a lighter week"><figcaption><h2><span class="n">03</span>Plan a lighter week</h2><p>Save the session as a template, then choose days and weeks. Here, the third Monday is a deload. You decide how much to lift.</p></figcaption></figure></div></section><section id="view-2" hidden><div class="heading"><h1>Find the right cable</h1><div>Phone view · 390 × 844</div></div><div class="screens"><figure class="mobile"><img src="walkthrough/machines.png" alt="Identify each machine"><figcaption><h2><span class="n">04</span>Identify each machine</h2><p>Two stations in the same gym can have different pulley ratios. Each has its own record, setup notes and optional photo.</p></figcaption></figure><figure class="mobile"><img src="walkthrough/swap.png" alt="Switch when a station is busy"><figcaption><h2><span class="n">05</span>Switch when a station is busy</h2><p>Changing an untouched plan to the rack cable clears the window cable’s weights. If you already entered sets, Workset keeps them on the original machine.</p></figcaption></figure><figure class="mobile"><img src="walkthrough/setup.png" alt="Correct a past workout"><figcaption><h2><span class="n">06</span>Correct a past workout</h2><p>Use Edit setup in History to tag the gym, purpose and individual machines. The CSV remains intact.</p></figcaption></figure></div></section><section id="view-3" hidden><div class="heading"><h1>Reuse a training block</h1><div>Phone view · 390 × 844</div></div><div class="screens"><figure class="mobile"><img src="walkthrough/start.png" alt="Open today’s log"><figcaption><h2><span class="n">07</span>Open today’s log</h2><p>On the phone, the shortcut opens the session planned for today or repeats the last workout. You can also begin with a blank row.</p></figcaption></figure><figure class="mobile"><img src="walkthrough/prefill.png" alt="Choose the source"><figcaption><h2><span class="n">08</span>Choose the source</h2><p>Prefill can start from any of your templates, an upcoming session or a recent workout. An existing draft stays safe until you agree to replace it.</p></figcaption></figure><figure class="mobile"><img src="walkthrough/planned.png" alt="Work from your last set"><figcaption><h2><span class="n">09</span>Work from your last set</h2><p>Compare each row with the last time you used this variation and machine. Save the workout to mark the scheduled session complete.</p></figcaption></figure></div></section><section id="view-4" hidden><div class="heading"><h1>Explore the archive</h1><div>900 workouts · 17,573 sets · 915 variations</div></div><div class="wide"><img src="walkthrough/desktop.png" alt="Desktop overview of the imported Gym Hero history"><h2>Compare similar performances</h2><p>Workset suggests 129 families. Bench Press alone has 76 labels. Family grouping helps you find variations, while the load chart uses one exact variation, equipment setup and unit. Monthly or yearly counts show activity across all workouts, including those with a blank weight.</p></div></section><footer><span>Private walkthrough · Screens captured from Workset</span><span>Gym Hero history with illustrative gyms, machines and plans</span></footer></main><script>
+function show(){const target=document.getElementById(location.hash.substring(1))||document.querySelector('section');document.querySelectorAll('section').forEach(s=>{s.hidden=s!==target}); document.querySelectorAll('nav a').forEach(a=> {if (a.hash==='#'+target.id)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});window.scrollTo(0,0)}
+show();window.onhashchange=show
+</script><!-- Copyright 2014 The Nunito Project Authors (https://github.com/googlefonts/nunito)
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is copied below, and is also available with a FAQ at:
+http://scripts.sil.org/OFL
+
+
+- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- --
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- --
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded,
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting - - in part or in whole - - any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION & CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.
+ --></body></html>

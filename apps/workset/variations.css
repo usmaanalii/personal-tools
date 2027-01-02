@@ -1,0 +1,111 @@
+@reference "./styles.css";
+
+@layer components {
+  .variation-dialog {
+    @apply fixed inset-0 m-auto max-h-[calc(100dvh-1rem)] w-[calc(100%-1rem)] max-w-[33rem] overflow-y-auto rounded-xl border border-line bg-white text-ink shadow-xl sm:max-h-[calc(100dvh-3rem)];
+  }
+
+  .variation-dialog::backdrop {
+    @apply bg-ink/40;
+  }
+
+  .variation-form {
+    @apply grid min-w-0 gap-4 p-4 sm:p-5;
+  }
+
+  .variation-form h2 {
+    @apply text-xl leading-snug font-bold tracking-tight;
+  }
+
+  .variation-field {
+    @apply grid min-w-0 gap-1.5;
+  }
+
+  .variation-field[hidden] {
+    @apply hidden;
+  }
+
+  .variation-field > span,
+  .variation-photo legend {
+    @apply text-sm leading-tight font-semibold text-ink;
+  }
+
+  .variation-field small,
+  .variation-photo small {
+    @apply ml-1 text-xs font-normal text-muted;
+  }
+
+  .variation-field :is(input, select, textarea) {
+    @apply min-h-11 w-full min-w-0 rounded-lg border border-line bg-white px-3 py-2 text-base text-ink placeholder:text-muted md:text-sm;
+  }
+
+  .variation-field input[readonly] {
+    @apply bg-ground;
+  }
+
+  .variation-field [aria-invalid="true"] {
+    @apply border-red-700;
+  }
+
+  .variation-field textarea {
+    @apply resize-y;
+  }
+
+  .variation-photo {
+    @apply min-w-0 space-y-2;
+  }
+
+  .variation-photo legend {
+    @apply mb-1.5;
+  }
+
+  .variation-photo-actions,
+  .variation-form-actions {
+    @apply flex min-w-0 flex-wrap gap-2;
+  }
+
+  .variation-form-actions {
+    @apply justify-end;
+  }
+
+  .variation-file-button {
+    @apply relative cursor-pointer overflow-hidden;
+  }
+
+  .variation-file-button:focus-within {
+    @apply outline-2 outline-offset-2 outline-action;
+  }
+
+  .variation-file-button input {
+    @apply absolute inset-0 w-full cursor-pointer opacity-0;
+  }
+
+  .variation-status {
+    @apply text-xs leading-relaxed text-muted empty:hidden;
+  }
+
+  .variation-error {
+    @apply rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-800 empty:hidden;
+  }
+
+  .variation-photo img,
+  .variation-profile img {
+    @apply block w-full rounded-lg bg-ground object-contain object-left;
+  }
+
+  .variation-photo img {
+    @apply max-h-40;
+  }
+
+  .variation-profile {
+    @apply grid min-w-0 gap-2.5 rounded-lg border border-line bg-ground p-3 text-sm leading-relaxed text-ink;
+  }
+
+  .variation-profile img {
+    @apply max-h-64 sm:max-h-80;
+  }
+
+  .variation-profile > p {
+    @apply whitespace-pre-wrap;
+  }
+}

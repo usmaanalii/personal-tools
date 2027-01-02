@@ -29,6 +29,8 @@ The generator renders the PNG from the same Mermaid source and records that sour
 
 ## Domains
 
+Use this directory to find the guide that owns each domain's behaviour. Applications with substantial database behaviour keep their data decisions and safeguards in `apps/<name>/DATA.md`.
+
 | Data                       | Where to check behaviour and access                                                                                                  |
 | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
 | Deletion intents and audit | [Account deletion](../operations/account-deletion.md#recovery-and-audit). Intents cascade with the user. The private audit survives. |
@@ -36,6 +38,11 @@ The generator renders the PNG from the same Mermaid source and records that sour
 | Learned words              | [Learning records and catalogue](../architecture/quran-vocabulary-identities.md#learning-records)                                    |
 | Study questions            | [Private questions and attachments](../../apps/prototype/quran-questions-recall/reference.md#data-api)                               |
 | Design decisions           | [Owner permission and publication](../design/history.md#review-and-publish)                                                          |
+| Workouts and plans         | [Workset data guide](../../apps/workset/DATA.md)                                                                                     |
+
+### Workset
+
+See [archive ownership and access](../../apps/workset/DATA.md#archive-ownership-and-access) before changing sign-in or retiring the archive. Check [how saves replace local workouts](../../apps/workset/DATA.md#current-save-contract) before changing sync or pagination.
 
 ### Hifz Revision Planner
 

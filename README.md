@@ -15,6 +15,10 @@
 
 Choose your edition, layout, translation and tafsir in [Profile](https://usmaanalii.github.io/personal-tools/profile/). [Reading preferences guide](apps/prototype/profile/README.md)
 
+### Training
+
+- [Workset PR preview](https://personal-tools-preview-git-codex-workset-e84ac6-usyyys-projects.vercel.app/workset/) · [Owner-only Site](https://workset-training-log.steelyhoneysuckle.chatgpt.site) — Log workouts and plan training blocks.
+
 ### Technology investigations
 
 - <img src="apps/prototype/src/app/logos/translation.svg" width="22" height="22" alt="" align="absmiddle"> [Quran Word Sources](https://usmaanalii.github.io/personal-tools/quran-translation-grammar/) — Compare grammar, dictionary entries, translations and tafsir for a Quran word. Test how each source should appear in other prototypes.
@@ -40,7 +44,7 @@ The [Tilawa Lab guide](apps/prototype/tilawa-lab/README.md) covers offline prepa
 
 The [DigitalKhatt guide](apps/prototype/digitalkhatt/README.md) shows how to try all three reading modes locally.
 
-This pnpm workspace contains two apps. Prototype serves the reading and study tools on GitHub Pages. The Next.js lab calls the same chapter service from a Vercel server.
+This pnpm workspace contains three apps. Prototype serves the reading and study tools on GitHub Pages. The Next.js lab calls the same chapter service from a Vercel server. [Workset](apps/workset/README.md) is a mobile workout log with Gym Hero import and optional Supabase sync.
 
 The [Recitation Library guide](apps/prototype/recitation-library/README.md) covers importing Voice Memos, finding recordings by Quran words or reciter, saving links and restoring backups. Storybook uses a separate demo library.
 
@@ -58,6 +62,7 @@ corepack pnpm hooks:install
 | Reading and study tools | `pnpm dev`                                  | [Prototype routes, public settings and tests](apps/prototype/README.md)                    |
 | Quran.com Explorer      | `pnpm --filter prototype dev`               | [Live translations and API catalogue](apps/prototype/quran-com-content-explorer/README.md) |
 | Next.js connection lab  | `pnpm dev:next`                             | [Next.js server settings and authentication](apps/next-vercel-supabase-app/README.md)      |
+| Personal gym log        | `pnpm --filter workset dev`                 | [Workset import, logging and backups](apps/workset/README.md)                              |
 | Shared controls         | `pnpm --filter @scratch-pages/ui storybook` | [Storybook and browser checks](packages/ui/README.md)                                      |
 
 ## Change the project

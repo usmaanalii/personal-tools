@@ -2,6 +2,10 @@
 
 Run the Quran reading and study tools locally or add a route to the static site. Each route has its own HTML entry so direct links and refresh work on GitHub Pages.
 
+The Vercel preview build also mounts [Workset](../workset/README.md#vercel-preview) at `/workset/` when its two branch-specific settings are present. This standalone app has a separate Supabase login. The Pages build stays unchanged.
+
+The stacked `feat/274-workset-v3` preview runs the Workset tests and mounts a synthetic, local-only build at the same path on its own origin. It needs no Workset settings or sign-in redirect.
+
 ## Mobile guides
 
 To save the whole collection on iPhone, open [Prototype home](https://usmaanalii.github.io/personal-tools/) in Safari and choose **Share → Add to Home Screen**. Look for the green and gold icon beside **Prototypes**. To save just one tool with its own icon, open that tool first.

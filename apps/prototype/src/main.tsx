@@ -1,7 +1,7 @@
 import { StrictMode } from 'react'
 import { createPrototypeRoot } from './app/tool-recovery'
 import App, { getPrototypeRoute } from './app/app'
-import { takeAuthCallback } from './app/auth-callback'
+import { takeAuthCallback } from '@scratch-pages/auth'
 import { getSupabaseConfig } from './app/supabase-config'
 import { getPrototypeTool } from './app/prototype-home'
 import {

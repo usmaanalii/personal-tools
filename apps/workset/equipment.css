@@ -1,0 +1,203 @@
+@reference "./styles.css";
+
+@layer components {
+  .equipment-page-head {
+    @apply items-start;
+  }
+
+  .equipment-columns {
+    @apply grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(15rem,0.85fr)_minmax(0,1.65fr)];
+  }
+
+  .equipment-directory,
+  .equipment-detail {
+    @apply grid min-w-0 gap-4 p-4 sm:p-5;
+  }
+
+  .equipment-directory h2,
+  .equipment-detail h2,
+  .equipment-dialog h2 {
+    @apply text-lg leading-snug font-bold tracking-[-.025em] text-ink;
+  }
+
+  .equipment-directory-actions,
+  .equipment-form-actions,
+  .equipment-photo-actions {
+    @apply flex flex-wrap gap-2;
+  }
+
+  .equipment-machine-list {
+    @apply grid min-w-0 divide-y divide-line overflow-hidden rounded-lg border border-line;
+  }
+
+  .equipment-machine-row {
+    @apply flex min-h-14 w-full min-w-0 items-center gap-2.5 bg-white px-2.5 py-2 text-left transition-colors hover:bg-tint focus-visible:-outline-offset-2;
+  }
+
+  .equipment-machine-row[aria-current="true"] {
+    @apply bg-tint text-action-dark;
+  }
+
+  .equipment-machine-row-text {
+    @apply grid min-w-0 flex-1 gap-0.5;
+  }
+
+  .equipment-machine-row-text strong {
+    @apply break-words text-sm leading-snug font-semibold;
+  }
+
+  .equipment-machine-row-text > span,
+  .equipment-empty {
+    @apply text-[.79rem] leading-relaxed text-muted;
+  }
+
+  .equipment-machine-arrow {
+    @apply shrink-0 text-action;
+  }
+
+  .equipment-thumb {
+    @apply size-9 shrink-0 rounded-md object-cover;
+  }
+
+  .equipment-placeholder {
+    @apply grid place-items-center bg-ground text-action;
+  }
+
+  .equipment-detail-heading {
+    @apply flex flex-wrap items-start justify-between gap-3;
+  }
+
+  .equipment-detail-heading > div {
+    @apply min-w-0;
+  }
+
+  .equipment-detail-heading p {
+    @apply mt-1 text-[.86rem] text-muted;
+  }
+
+  .equipment-hero {
+    @apply block max-h-72 w-full rounded-lg bg-ground object-contain object-left sm:max-h-80;
+  }
+
+  .equipment-facts {
+    @apply grid gap-3 rounded-lg bg-ground p-3;
+  }
+
+  .equipment-facts dt,
+  .equipment-detail-section h3 {
+    @apply text-sm font-semibold text-ink;
+  }
+
+  .equipment-facts dd,
+  .equipment-detail-section p {
+    @apply mt-1 text-sm leading-relaxed text-muted;
+  }
+
+  .equipment-facts dd {
+    @apply whitespace-pre-wrap;
+  }
+
+  .equipment-detail-section {
+    @apply grid min-w-0 gap-1.5;
+  }
+
+  .equipment-chip-list {
+    @apply flex min-w-0 flex-wrap gap-1.5;
+  }
+
+  .equipment-chip-list li {
+    @apply max-w-full;
+  }
+
+  .equipment-chip {
+    @apply max-w-full rounded-md bg-tint px-2 py-1 text-xs leading-relaxed font-medium break-words text-action-dark;
+  }
+
+  .equipment-chip-remove {
+    @apply inline-flex min-h-11 items-center gap-2 text-left hover:bg-line;
+  }
+
+  .equipment-chip-remove span {
+    @apply text-base leading-none;
+  }
+
+  .equipment-field {
+    @apply grid min-w-0 gap-1.5;
+  }
+
+  .equipment-field > span,
+  .equipment-field legend {
+    @apply text-sm leading-snug font-semibold text-ink;
+  }
+
+  .equipment-field legend {
+    @apply mb-1.5;
+  }
+
+  .equipment-field small {
+    @apply ml-1 text-xs font-normal text-muted;
+  }
+
+  .equipment-field input:not([type="file"]),
+  .equipment-field select,
+  .equipment-field textarea {
+    @apply min-h-11 w-full min-w-0 rounded-lg border border-line bg-white px-3 py-2 text-base text-ink placeholder:text-muted md:text-sm;
+  }
+
+  .equipment-field textarea {
+    @apply resize-y;
+  }
+
+  .equipment-form-grid {
+    @apply grid min-w-0 gap-3 sm:grid-cols-2;
+  }
+
+  .equipment-dialog {
+    @apply fixed inset-0 m-auto max-h-[calc(100dvh-1rem)] w-[calc(100%-1rem)] max-w-[38rem] overflow-y-auto rounded-xl border border-line bg-white text-ink shadow-lg sm:max-h-[calc(100dvh-3rem)];
+  }
+
+  .equipment-dialog::backdrop {
+    @apply bg-slate-950/40;
+  }
+
+  .equipment-form {
+    @apply grid gap-4 p-4 sm:p-5;
+  }
+
+  .equipment-form-actions {
+    @apply justify-end;
+  }
+
+  .equipment-form-error {
+    @apply text-sm font-medium text-red-800;
+  }
+
+  .equipment-form-error:empty,
+  .equipment-field-status:empty {
+    @apply hidden;
+  }
+
+  .equipment-field-status {
+    @apply text-xs leading-relaxed text-muted;
+  }
+
+  .equipment-match {
+    @apply block min-h-11 w-full rounded-md px-2 py-1.5 text-left text-sm leading-snug text-action-dark hover:bg-tint;
+  }
+
+  .equipment-file-button {
+    @apply relative cursor-pointer overflow-hidden;
+  }
+
+  .equipment-file-button:focus-within {
+    @apply outline-2 outline-offset-2 outline-action;
+  }
+
+  .equipment-file-button input {
+    @apply absolute inset-0 cursor-pointer opacity-0;
+  }
+
+  .equipment-photo-preview {
+    @apply mb-1 max-h-36 max-w-full rounded-md bg-ground object-contain object-left;
+  }
+}

@@ -1,0 +1,50 @@
+@import "tailwindcss" source(none);
+@source "./*.tsx";
+
+@theme {
+  --color-ink: #201f1d;
+  --color-muted: #605d59;
+  --color-line: #e6e2de;
+  --color-soft: #f5f4f2;
+  --color-action: #bb3904;
+  --color-increase: #006964;
+  --color-tint: #fff3e9;
+  --font-sans: system-ui, sans-serif;
+}
+
+@layer base {
+  button {
+    @apply cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-action;
+  }
+
+  [data-page="History"] > header {
+    flex-wrap: wrap;
+  }
+
+  :is([data-page="Progress"], [data-page="Imports"], [data-page="History"]) {
+    overflow-wrap: anywhere;
+  }
+
+  :is([data-page="Progress"], [data-page="Imports"], [data-page="History"])
+    > nav {
+    flex-wrap: wrap;
+  }
+
+  :is([data-page="Progress"], [data-page="Imports"], [data-page="History"])
+    > nav
+    > button {
+    min-width: 4rem;
+  }
+
+  [data-page="Imports"] > nav {
+    @apply sticky bottom-0 z-10 bg-white;
+  }
+
+  [data-page="Imports"] :is(button, summary, select, input) {
+    @apply scroll-mb-24;
+  }
+
+  #app:has([data-page="Imports"]) + #toast {
+    display: none;
+  }
+}

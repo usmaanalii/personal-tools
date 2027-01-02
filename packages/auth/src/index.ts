@@ -1,3 +1,9 @@
+export {
+  takeAuthCallback,
+  type AuthCallback,
+  type CallbackResult,
+} from './auth-callback'
+
 export type Identity = {
   /** An opaque account identifier. Applications must never match accounts by label. */
   readonly id: string

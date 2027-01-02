@@ -1,0 +1,829 @@
+@import "tailwindcss";
+@import "@scratch-pages/ui/styles.css";
+@source "./*.tsx";
+@source "./*.ts";
+@source "./*.js";
+
+/* Bundle the Latin face so the private standalone file needs no font server. */
+@font-face {
+  font-family: Nunito;
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 1000;
+  src: url("@fontsource-variable/nunito/files/nunito-latin-wght-normal.woff2")
+    format("woff2");
+}
+
+@theme {
+  --color-ground: #f1f1f3;
+  --color-brand: #e93e0e;
+  --color-ink: #282729;
+  --color-muted: #626166;
+  --color-line: #e1e0e3;
+  --color-action: #c4350a;
+  --color-action-dark: #a92b09;
+  --color-tint: #fff1eb;
+  --font-sans: "Nunito", "Segoe UI", system-ui, sans-serif;
+}
+
+@layer base {
+  :root {
+    color-scheme: light;
+  }
+  body {
+    @apply bg-ground text-ink font-sans antialiased;
+  }
+  button:not(:disabled),
+  select,
+  summary,
+  .file-picker {
+    @apply cursor-pointer;
+  }
+  button:disabled {
+    @apply cursor-not-allowed opacity-60;
+  }
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-action;
+  }
+  ::selection {
+    @apply bg-action text-white;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  h1:focus,
+  main:focus {
+    outline: none;
+  }
+  p {
+    overflow-wrap: anywhere;
+  }
+}
+
+@layer components {
+  .starting {
+    @apply p-8 text-muted;
+  }
+  .skip {
+    @apply fixed -top-24 left-4 z-50 rounded-lg bg-white px-4 py-3 font-semibold text-action;
+  }
+  .skip:focus {
+    @apply top-3;
+  }
+  .shell {
+    @apply min-h-screen md:grid md:grid-cols-[204px_minmax(0,1fr)] xl:grid-cols-[220px_minmax(0,1fr)];
+  }
+  .rail {
+    @apply flex min-h-14 items-center justify-between border-b border-transparent bg-brand px-4 md:sticky md:top-0 md:h-dvh md:flex-col md:items-stretch md:justify-start md:border-r md:border-b-0 md:border-line md:bg-white md:px-3 lg:px-4;
+  }
+  .brand {
+    @apply flex min-h-12 w-fit items-center gap-2.5 rounded-lg text-[1.4rem] leading-none font-[1000] tracking-[-.035em] text-white uppercase md:mt-6 md:text-action md:mb-10 md:ml-2;
+  }
+  .brand-mark {
+    @apply grid size-8 shrink-0 place-items-center rounded-[9px] bg-white text-brand md:bg-brand md:text-white;
+  }
+
+  .desktop-nav {
+    @apply hidden gap-1 md:grid;
+  }
+  .desktop-nav a {
+    @apply flex min-h-11 items-center gap-2.5 rounded-lg px-3 text-[.9rem] font-bold text-[#424242] hover:bg-tint hover:text-action;
+  }
+  .desktop-nav a[aria-current] {
+    @apply bg-tint font-extrabold text-action;
+  }
+  .rail-bottom {
+    @apply mt-auto hidden md:block;
+  }
+  .rail-bottom p {
+    @apply mt-4 flex items-center gap-2 border-t border-line px-3 pt-4 pb-6 text-xs text-muted;
+  }
+  .rail-light {
+    @apply size-1.5 rounded-full bg-brand;
+  }
+  .mobile-tools {
+    @apply flex items-center md:hidden;
+  }
+  .mobile-data {
+    @apply grid size-11 place-items-center rounded-lg text-white hover:bg-white/15 md:hidden;
+  }
+
+  .mobile-nav {
+    @apply fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-[#ffffff] px-1 pb-[env(safe-area-inset-bottom)] md:hidden;
+  }
+  .mobile-nav a {
+    @apply flex min-h-15 min-w-0 flex-col items-center justify-center gap-1 rounded-t-lg text-[.7rem] font-bold text-muted;
+  }
+  .mobile-nav a[aria-current] {
+    @apply bg-[#fff2ed] text-action;
+  }
+  .main {
+    @apply mx-auto w-full min-w-0 max-w-[1530px] px-4 pt-4 pb-24 sm:px-6 md:px-7 md:pt-8 md:pb-12 lg:px-9 xl:px-11;
+  }
+  .view-head,
+  .archive-header {
+    @apply mb-5 flex min-w-0 flex-wrap items-center justify-between gap-4 md:mb-7;
+  }
+  .view-head h1,
+  .archive-header h1 {
+    @apply text-[1.9rem] leading-tight font-extrabold tracking-[-.04em] md:text-[2.35rem];
+  }
+  .view-head p,
+  .archive-header p {
+    @apply mt-1.5 text-[.9rem] leading-relaxed text-muted;
+  }
+  .archive-header {
+    @apply block;
+  }
+  .date-range {
+    @apply flex flex-wrap items-center gap-2;
+  }
+  .button,
+  .archive-button {
+    @apply inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-lg border border-transparent px-3.5 py-2 text-sm leading-tight font-bold transition-colors duration-150;
+  }
+  .primary,
+  .archive-primary {
+    @apply border-action bg-action text-white hover:bg-action-dark;
+  }
+  .secondary,
+  .archive-button:not(.archive-primary) {
+    @apply border-line bg-white text-action-dark hover:bg-tint;
+  }
+  .ghost {
+    @apply text-action hover:bg-tint;
+  }
+  .panel,
+  .archive-card,
+  .log-card {
+    @apply min-w-0 rounded-[12px] border border-line bg-white;
+  }
+  .panel-head {
+    @apply flex min-w-0 items-start justify-between gap-3;
+  }
+  .panel-head h2,
+  .data-panel h2,
+  .welcome-panel h2 {
+    @apply text-lg leading-snug font-bold tracking-[-.025em];
+  }
+  .panel-head p,
+  .data-panel p {
+    @apply mt-1 text-sm text-muted;
+  }
+  .panel-icon {
+    @apply grid size-8 shrink-0 place-items-center rounded-md bg-tint text-action;
+  }
+  .text-link,
+  .archive-link {
+    @apply inline-flex min-h-11 items-center gap-1.5 rounded-sm text-sm font-semibold text-action hover:underline;
+  }
+  .metrics {
+    @apply mb-4 grid grid-cols-2 overflow-hidden rounded-[12px] border border-line bg-white sm:grid-cols-4 md:mb-5;
+  }
+  .metric {
+    @apply flex min-w-0 items-start gap-2.5 border-line p-3 sm:border-r sm:p-4 xl:gap-3 xl:p-5;
+  }
+  .metric:nth-child(odd) {
+    @apply border-r;
+  }
+  .metric:nth-child(-n + 2) {
+    @apply border-b sm:border-b-0;
+  }
+  .metric:last-child {
+    @apply border-r-0;
+  }
+  .metric-icon {
+    @apply grid size-8 shrink-0 place-items-center rounded-[8px] bg-tint text-action sm:size-9;
+  }
+  .metric dt {
+    @apply text-xs leading-tight font-semibold text-muted sm:text-sm;
+  }
+  .metric dd {
+    @apply mt-0.5 text-[1.5rem] leading-tight font-bold tracking-[-.035em] tabular-nums sm:text-[1.75rem] xl:text-[2rem];
+  }
+  .metric :where(dd) + span {
+    @apply hidden text-xs text-muted lg:block;
+  }
+  .dashboard-layout {
+    @apply grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(230px,.44fr)] xl:grid-cols-[minmax(0,1fr)_minmax(270px,.41fr)] lg:gap-5;
+  }
+  .dashboard-main,
+  .dashboard-side {
+    @apply grid min-w-0 content-start gap-4 lg:gap-5;
+  }
+  .chart-panel,
+  .family-panel,
+  .note-panel {
+    @apply p-4 sm:p-5;
+  }
+  .chart-period select {
+    @apply max-w-full rounded-lg border border-line bg-ground px-2 py-2 text-xs font-semibold text-ink sm:px-3 sm:text-sm;
+  }
+  .chart {
+    @apply mt-5 grid h-44 grid-cols-[1.6rem_minmax(0,1fr)] sm:h-[215px];
+  }
+  .chart-scale {
+    @apply flex h-[calc(100%-1.55rem)] flex-col justify-between pr-1 text-xs leading-none text-muted tabular-nums;
+  }
+  .chart-area {
+    @apply relative;
+  }
+  .chart-grid {
+    @apply absolute inset-x-0 top-1.5 bottom-6 flex flex-col justify-between;
+  }
+  .chart-grid span {
+    @apply w-full border-t border-[#e6e4e3];
+  }
+  .chart-bars {
+    @apply absolute inset-x-0 top-1.5 bottom-0 grid gap-1.5 px-1 sm:gap-2.5 sm:px-2;
+    grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+  }
+  .chart-column {
+    @apply grid min-w-0 grid-rows-[minmax(0,1fr)_1.55rem] justify-items-center;
+  }
+  .chart-track {
+    @apply flex h-full w-full max-w-10 items-end;
+  }
+  .chart-bar {
+    @apply w-full rounded-t-[3px] bg-[#f27646];
+    height: var(--bar-height);
+  }
+  .chart-latest {
+    @apply bg-action;
+  }
+  .chart-month {
+    @apply self-center text-[.6rem] font-medium text-muted sm:text-xs;
+  }
+  .chart-caption {
+    @apply mt-3 flex items-center gap-2 border-t border-line pt-3 text-xs text-muted;
+  }
+  .chart-caption span {
+    @apply size-2 shrink-0 rounded-xs bg-action;
+  }
+  .recent-panel > .panel-head {
+    @apply items-center px-4 pt-2 sm:px-5;
+  }
+  .recent-table {
+    @apply mt-1;
+  }
+  .recent-table-head,
+  .recent-row {
+    @apply grid w-full min-w-0 grid-cols-[minmax(0,1fr)_78px_30px_14px] items-center gap-2 px-4 text-left sm:grid-cols-[minmax(0,1fr)_100px_42px_18px] sm:gap-3 sm:px-5;
+  }
+  .recent-table-head {
+    @apply border-y border-line bg-ground py-2 text-xs font-semibold text-muted;
+  }
+  .recent-row {
+    @apply min-h-[61px] border-b border-line py-2 text-sm last:rounded-b-[14px] last:border-b-0 hover:bg-ground;
+  }
+  .recent-title {
+    @apply flex min-w-0 items-center gap-2 text-sm leading-snug font-semibold;
+    overflow-wrap: anywhere;
+  }
+  .recent-title small {
+    @apply mt-0.5 block text-xs font-medium text-muted;
+  }
+  .row-icon {
+    @apply hidden size-8 shrink-0 place-items-center rounded-lg bg-tint text-action sm:grid;
+  }
+  .recent-date,
+  .recent-count {
+    @apply text-xs text-muted tabular-nums sm:text-sm;
+  }
+  .recent-arrow {
+    @apply text-muted;
+  }
+  .family-link {
+    @apply flex min-h-15 w-full items-center justify-between gap-2 border-b border-line px-0 text-left text-action hover:text-action-dark;
+  }
+  .family-link strong {
+    @apply block text-sm font-semibold text-ink;
+  }
+  .family-link small {
+    @apply mt-0.5 block text-xs text-muted;
+  }
+  .side-link {
+    @apply mt-1 flex min-h-11 w-fit items-center gap-2 rounded-sm text-sm font-semibold text-action hover:underline;
+  }
+  .note-preview {
+    @apply mt-3 rounded-lg bg-tint p-3.5;
+  }
+  .note-preview p {
+    @apply line-clamp-4 text-sm leading-relaxed text-ink;
+    white-space: pre-line;
+  }
+  .note-preview div,
+  .panel-empty {
+    @apply mt-2 text-xs leading-relaxed text-muted;
+  }
+  .welcome-panel {
+    @apply grid justify-items-start gap-3 p-5 sm:p-7;
+  }
+  .welcome-panel p {
+    @apply text-sm text-muted;
+  }
+  .data-grid {
+    @apply grid gap-4 lg:grid-cols-2;
+  }
+  .data-panel {
+    @apply p-4 sm:p-5;
+  }
+  .data-panel h2 {
+    @apply mt-3;
+  }
+  :where(.data-panel) .file-picker,
+  :where(.data-panel) .data-actions {
+    @apply mt-4;
+  }
+  :where(.data-panel .data-actions) .file-picker {
+    @apply mt-0;
+  }
+  .data-actions {
+    @apply flex flex-wrap gap-2;
+  }
+  .data-panel .data-hint {
+    @apply mt-3 text-xs;
+  }
+  .data-message {
+    @apply mt-4 text-sm font-medium text-[#8b342d];
+  }
+  .data-warning {
+    @apply mb-4 rounded-lg border border-[#e4c897] bg-[#fbf1df] p-3 text-sm text-[#634213];
+  }
+  .file-picker {
+    @apply relative overflow-hidden;
+  }
+  .file-picker input {
+    @apply absolute inset-0 opacity-0;
+  }
+  .file-picker:focus-within {
+    @apply outline-2 outline-offset-2 outline-action;
+  }
+  dialog {
+    @apply fixed inset-0 m-auto max-w-[min(90vw,420px)] rounded-[12px] border border-line bg-white p-5 text-ink;
+  }
+  dialog::backdrop {
+    @apply bg-ink/50;
+  }
+  #restore-dialog h2 {
+    @apply text-xl font-bold;
+  }
+  #restore-dialog p {
+    @apply my-3 text-sm leading-relaxed text-muted;
+  }
+  #toast {
+    @apply pointer-events-none fixed right-4 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] left-4 z-40 rounded-lg bg-action-dark px-4 py-3 text-sm font-semibold text-white opacity-0 md:right-7 md:bottom-6 md:left-auto;
+  }
+  #toast.show-toast {
+    @apply opacity-100;
+  }
+}
+
+@layer components {
+  .archive-control,
+  .log-field {
+    @apply grid min-w-0 gap-1.5;
+  }
+  .archive-control > span,
+  .log-label {
+    @apply text-sm font-semibold text-ink;
+  }
+  .archive-control :is(input, select),
+  .log-field :is(input, select, textarea) {
+    @apply min-h-11 w-full min-w-0 rounded-lg border border-[#c5c4c7] bg-white px-3 py-2 text-base text-ink placeholder:text-muted;
+  }
+  .archive-control :is(input, select) {
+    @apply sm:text-sm;
+  }
+  .archive-toolbar {
+    @apply flex flex-wrap items-end gap-3 rounded-[12px] border border-line bg-white p-3 sm:p-4;
+  }
+  .archive-toolbar > .archive-control:not(.archive-control-search) {
+    @apply w-[calc(50%-0.5rem)] sm:w-auto;
+  }
+  .archive-control-search {
+    @apply w-full min-w-0 grow sm:w-auto sm:min-w-52;
+  }
+  .archive-control-search input {
+    @apply min-w-0;
+  }
+  .archive-check {
+    @apply inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-ink;
+  }
+  .archive-check input {
+    @apply size-4 accent-action;
+  }
+  .archive-reset:empty {
+    @apply hidden;
+  }
+  .archive-result-count {
+    @apply my-3 text-xs font-medium text-muted;
+  }
+  .archive-empty {
+    @apply rounded-[12px] border border-line bg-white p-5;
+  }
+  .archive-empty h2,
+  .archive-families h2,
+  .archive-detail h2 {
+    @apply text-lg leading-snug font-bold tracking-[-.025em];
+  }
+  .archive-empty p {
+    @apply mt-1 text-sm text-muted;
+  }
+  .archive-month {
+    @apply mt-5 mb-2 text-sm font-bold text-muted;
+  }
+  .archive-session {
+    @apply mb-1;
+  }
+  .archive-session-summary {
+    @apply grid min-h-14 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0.5 rounded-[12px] px-3 py-2 hover:bg-ground sm:grid-cols-[105px_minmax(0,1.5fr)_minmax(0,1fr)_auto_18px] sm:px-4;
+    list-style: none;
+  }
+  .archive-session-summary::-webkit-details-marker {
+    display: none;
+  }
+  .archive-session-title {
+    @apply order-first min-w-0 font-semibold text-ink sm:order-none;
+    overflow-wrap: anywhere;
+  }
+  .archive-session-date {
+    @apply col-start-1 text-xs text-muted sm:col-start-auto sm:text-sm;
+  }
+  .archive-session-meta {
+    @apply col-start-1 min-w-0 text-xs text-muted sm:col-start-auto sm:text-sm;
+  }
+  .archive-session-badges {
+    @apply col-start-1 flex flex-wrap gap-1 sm:col-start-auto;
+  }
+  .archive-session-badges:empty {
+    @apply hidden sm:block;
+  }
+  .archive-disclosure {
+    @apply col-start-2 row-start-1 text-muted sm:col-start-auto sm:row-start-auto;
+  }
+  .archive-session[open] .archive-session-summary {
+    @apply rounded-b-none border-b border-line bg-tint;
+  }
+  .archive-session-content {
+    @apply grid gap-3 p-3 sm:p-4;
+  }
+  .archive-exercise-list {
+    @apply grid grid-cols-1 gap-3 lg:grid-cols-2;
+  }
+  .archive-exercise {
+    @apply min-w-0 rounded-lg border border-line p-3;
+  }
+  .archive-exercise header {
+    @apply flex flex-wrap items-baseline gap-x-2;
+  }
+  .archive-exercise h3,
+  .archive-note h3,
+  .archive-variant-detail h3 {
+    @apply font-semibold text-ink;
+    overflow-wrap: anywhere;
+  }
+  .archive-table {
+    @apply mt-2 w-full table-auto border-collapse text-left text-sm tabular-nums;
+  }
+  .archive-table th,
+  .archive-table td {
+    @apply border-b border-line px-2 py-1.5;
+  }
+  .archive-table th {
+    @apply bg-ground font-semibold text-muted;
+  }
+  .archive-table td {
+    @apply text-ink;
+    overflow-wrap: anywhere;
+  }
+  .archive-table tr:last-child td {
+    @apply border-b-0;
+  }
+  .archive-muted,
+  .archive-caption {
+    @apply text-xs leading-relaxed text-muted;
+  }
+  .archive-note {
+    @apply rounded-lg bg-tint px-3 py-2.5;
+  }
+  .archive-note-text {
+    @apply mt-1 leading-relaxed text-ink;
+    white-space: pre-wrap;
+  }
+  .archive-grid {
+    @apply grid items-start gap-3 lg:grid-cols-[minmax(240px,.53fr)_minmax(0,1fr)];
+  }
+  .archive-families {
+    @apply overflow-hidden;
+  }
+  .archive-families h2 {
+    @apply px-4 py-3;
+  }
+  .archive-families ul {
+    @apply max-h-48 overflow-auto border-t border-line lg:max-h-[490px];
+  }
+  .archive-family-row {
+    @apply flex min-h-11 w-full items-center justify-between gap-2 border-b border-line px-4 py-2 text-left text-sm font-semibold hover:bg-ground;
+  }
+  .archive-family-row[aria-current] {
+    @apply bg-tint text-action-dark;
+  }
+  .archive-family-row:focus-visible {
+    @apply -outline-offset-2;
+  }
+  .archive-family-row > span:first-child {
+    overflow-wrap: anywhere;
+  }
+  .archive-family-row > span:last-child {
+    @apply shrink-0 font-medium;
+  }
+  .archive-detail {
+    @apply space-y-3 p-4 sm:p-5;
+  }
+  .archive-detail-header {
+    @apply flex flex-wrap items-start justify-between gap-2;
+  }
+  .archive-pill {
+    @apply inline-block w-fit rounded-full bg-tint px-2 py-0.5 text-xs leading-relaxed font-semibold text-action-dark;
+  }
+  .archive-actions {
+    @apply mt-2 flex flex-wrap items-center gap-2;
+  }
+  .archive-variant-detail {
+    @apply space-y-2;
+  }
+  .archive-variant-history {
+    @apply mt-3 space-y-2;
+  }
+  .archive-variant-entry,
+  .archive-family-editor {
+    @apply rounded-lg border border-line;
+  }
+  .archive-variant-entry summary,
+  .archive-family-editor summary {
+    @apply min-h-11 px-3 py-2.5 text-sm font-semibold text-action-dark;
+  }
+  .archive-variant-entry-content,
+  .archive-family-editor form {
+    @apply border-t border-line px-3 py-2.5;
+  }
+  .archive-more {
+    @apply flex flex-wrap items-center gap-2 px-3 py-2;
+  }
+  .archive-notes-list {
+    @apply grid gap-3 lg:grid-cols-2;
+  }
+  .archive-note-card {
+    @apply flex flex-col items-start gap-2 p-4;
+  }
+  .archive-note-card h2 {
+    @apply text-base font-semibold;
+  }
+  .archive-note-card > .archive-note-text {
+    @apply w-full flex-1 rounded-lg bg-tint p-3 text-sm;
+  }
+  .log-form {
+    @apply grid max-w-[720px] gap-3;
+  }
+  .log-exercises {
+    @apply grid gap-3;
+  }
+  .log-exercise {
+    @apply grid gap-3 p-3.5 sm:p-5;
+  }
+  .log-section-head {
+    @apply flex min-w-0 flex-wrap items-center justify-between gap-1.5;
+  }
+  .log-section-head h3 {
+    @apply text-base font-bold;
+  }
+  .log-exercise-head .button {
+    @apply -my-1;
+  }
+  .log-details-summary {
+    @apply min-h-11 rounded-[12px] px-3.5 py-3 text-sm font-semibold hover:bg-tint sm:px-5;
+  }
+  .log-details-date {
+    @apply ml-1 text-xs font-medium text-muted;
+  }
+  .log-workout-details > div,
+  .log-workout-details > label {
+    @apply mx-3.5 mb-3.5 sm:mx-5;
+  }
+  .log-meta {
+    @apply grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(137px,.48fr)];
+  }
+
+  .log-optional {
+    @apply text-xs font-normal text-muted;
+  }
+  .log-exercise-body > [data-action="add-set"] {
+    @apply border-[#ffd5c5] bg-tint hover:bg-[#ffe4d9];
+  }
+  .log-context {
+    @apply space-y-1.5 rounded-lg border border-[#f5d5c9] bg-tint px-3 py-2.5;
+  }
+  .log-context-date,
+  .log-context-note {
+    @apply text-sm text-muted;
+  }
+  .log-context-note span {
+    white-space: pre-wrap;
+  }
+  .log-context-sets {
+    @apply flex flex-wrap gap-1.5 text-xs tabular-nums;
+  }
+  .log-context-sets li {
+    @apply rounded-md bg-white px-2 py-1 text-ink;
+  }
+  .log-suggestions {
+    @apply rounded-lg border border-line px-2.5 py-2;
+  }
+  .log-suggestions p {
+    @apply px-1 pb-1.5;
+  }
+  .log-suggestion {
+    @apply min-h-11 w-full rounded-lg border-t border-line px-2 py-1.5 text-left text-sm font-medium text-action-dark hover:bg-tint focus-visible:bg-tint;
+    overflow-wrap: anywhere;
+  }
+  .log-exercise > div:empty {
+    @apply hidden;
+  }
+  .log-set-list {
+    @apply grid gap-2;
+  }
+  .log-set {
+    @apply grid grid-cols-[18px_minmax(0,1fr)_minmax(0,1fr)_minmax(54px,.8fr)_44px] items-end gap-1.5 sm:grid-cols-[33px_minmax(0,1fr)_minmax(0,1fr)_minmax(64px,.7fr)_44px] sm:gap-3;
+  }
+  .log-set .log-field :is(input, select) {
+    @apply px-2 tabular-nums sm:px-3;
+  }
+  .log-set-number {
+    @apply grid min-h-11 place-items-center text-xs font-semibold text-muted tabular-nums;
+  }
+  .log-remove-set {
+    @apply min-w-0 px-0 text-lg;
+  }
+  .log-exercise-note {
+    @apply min-w-0 border-t border-line pt-1;
+  }
+  .log-exercise-note summary {
+    @apply min-h-11 py-2.5 text-sm font-semibold;
+  }
+  .log-footer {
+    @apply sticky bottom-[calc(3.75rem+env(safe-area-inset-bottom))] z-20 -mx-4 grid grid-cols-2 items-center gap-2 border-y border-line bg-[#ffffff] px-4 py-2 sm:mx-0 sm:rounded-lg sm:border-x md:static md:grid-cols-[auto_minmax(0,1fr)_auto];
+  }
+  .log-draft-status {
+    @apply col-span-2 row-start-2 min-h-0 text-xs text-muted empty:hidden md:col-span-1 md:row-start-auto;
+  }
+  .log-error {
+    @apply rounded-lg border border-[#e9ccc3] bg-[#fff0ed] px-3 py-2 text-sm font-semibold text-[#8b342d];
+  }
+}
+
+@media (max-width: 470px) {
+  .chart-many .chart-column:nth-child(even):not(:last-child) .chart-month {
+    visibility: hidden;
+  }
+}
+
+@layer components {
+  .variant-chart {
+    @apply rounded-lg border border-line bg-ground p-3;
+  }
+  .variant-chart-head {
+    @apply mb-3 flex flex-wrap items-center justify-between gap-2;
+  }
+  .variant-chart-head h4 {
+    @apply text-sm font-semibold;
+  }
+  .variant-chart-unit {
+    @apply min-h-11 max-w-full rounded-lg border border-line bg-white px-2 text-sm;
+  }
+  .variant-chart-bars {
+    @apply flex items-stretch gap-1 sm:gap-2;
+  }
+  .variant-chart-point {
+    @apply grid min-w-0 flex-1 grid-rows-[auto_78px_auto] justify-items-center gap-0.5 text-center;
+  }
+  .variant-chart-value {
+    @apply text-[.64rem] leading-tight font-semibold text-ink tabular-nums sm:text-xs;
+  }
+  .variant-chart-track {
+    @apply flex w-full max-w-9 items-end border-b border-[#bdbac1];
+  }
+  .variant-chart-bar {
+    @apply w-full rounded-t-xs bg-[#e93e0e];
+    height: var(--bar-height);
+  }
+  .variant-chart-date {
+    @apply text-[.58rem] leading-tight text-muted sm:text-xs;
+  }
+  .log-set:not(:first-child) .log-label {
+    @apply sr-only;
+  }
+  .log-remove-set {
+    @apply min-w-11;
+  }
+}
+
+@layer components {
+  .log-heading {
+    @apply mb-3 max-w-[720px] gap-1;
+  }
+  .log-heading h1 {
+    @apply text-[1.6rem] sm:text-[1.9rem];
+  }
+  .log-heading [data-quick-start] {
+    @apply px-2.5 sm:px-3.5;
+  }
+  .prefill-dialog {
+    @apply w-[min(92vw,420px)] max-h-[80dvh] overflow-auto pt-0;
+  }
+  .prefill-heading {
+    @apply sticky top-0 flex items-center justify-between border-b border-line bg-white py-1;
+  }
+  .prefill-heading h2 {
+    @apply font-bold;
+  }
+  .prefill-dialog h3 {
+    @apply mt-4 text-sm font-bold text-muted;
+  }
+  .prefill-row {
+    @apply flex min-h-12 w-full items-center gap-2 border-b border-line py-2 text-left text-sm font-semibold hover:bg-tint;
+  }
+  .prefill-row small {
+    @apply ml-auto shrink-0 font-medium text-muted;
+  }
+  .prefill-row svg {
+    @apply shrink-0 text-action;
+  }
+  .log-form,
+  .log-exercises,
+  .log-set-list,
+  .log-exercise,
+  .log-session-settings {
+    @apply min-w-0;
+  }
+  .log-set-block {
+    @apply relative;
+  }
+  .log-session-settings .log-label {
+    @apply text-[.8rem];
+  }
+  .log-set input {
+    @apply font-bold;
+  }
+  .log-exercise-head h3 {
+    @apply text-action-dark;
+  }
+  .log-footer .button {
+    @apply px-1.5;
+  }
+  .log-footer .primary {
+    @apply min-h-12;
+  }
+  .log-draft-status {
+    @apply text-center;
+  }
+  .log-exercise .log-context-date {
+    @apply text-xs;
+  }
+  .log-card .log-machine-detail {
+    @apply min-w-0;
+  }
+  .main :is(input, select, textarea, button, summary) {
+    @apply scroll-mb-44;
+  }
+}
+
+/* Map shared controls onto Workset's Gym Hero-inspired theme. */
+:root {
+  --theme-font-body: var(--font-sans);
+  --theme-primary: var(--color-action);
+  --theme-primary-hover: var(--color-action-dark);
+  --theme-on-primary: white;
+  --theme-foreground: var(--color-ink);
+  --theme-muted: var(--color-muted);
+  --theme-focus: var(--color-action);
+  --theme-border: var(--color-line);
+  --theme-background: var(--color-ground);
+}
+
+.workset-access {
+  --theme-font-body: var(--font-sans);
+  --theme-primary: var(--color-action);
+  --theme-primary-hover: var(--color-action-dark);
+  --theme-focus: var(--color-action);
+  --theme-muted: var(--color-muted);
+  --theme-foreground: var(--color-ink);
+  --theme-surface: white;
+}
+
+.workset-access .ui-button:has(img) {
+  display: flex;
+  margin-inline: auto;
+}

@@ -5,7 +5,7 @@
   "description": "A React and TypeScript Prototype app with a public Supabase Edge Function demo.",
   "scripts": {
     "dev": "pnpm quran:data --notices-only && pnpm lane:data --notices-only && pnpm mufradat:data --notices-only && vite",
-    "build": "pnpm quran:data --notices-only --require-publication && pnpm lane:data --notices-only && pnpm mufradat:data --notices-only && tsc -b && vite build --configLoader runner",
+    "build": "pnpm quran:data --notices-only --require-publication && pnpm lane:data --notices-only && pnpm mufradat:data --notices-only && tsc -b && vite build --configLoader runner && node scripts/build-workset-preview.mjs",
     "build:preview": "pnpm quran:data --notices-only && pnpm lane:data --notices-only && pnpm mufradat:data --notices-only && tsc -b && vite build --configLoader runner",
     "quran:data": "node ../../supabase/functions/quran-reader/assets/scripts/quran-data/import.mjs",
     "quran:vocabulary": "node scripts/vocabulary/generate.ts",
