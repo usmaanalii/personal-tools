@@ -95,7 +95,10 @@ it('alerts the worker once after both words queue without saving a draft', async
   )
 
   expect(await screen.findByText('17:90:6 · Waiting')).toBeVisible()
-  expect(screen.getByText(/No need to paste/)).toBeVisible()
+  expect(
+    screen.getByText(/Answers usually start arriving within 1–2 minutes/),
+  ).toBeVisible()
+  expect(screen.getByText(/You can continue revising/)).toBeVisible()
   expect(screen.getByText('Manual option')).toBeVisible()
   expect(screen.getByText('17:95:5 · Waiting')).toBeVisible()
   expect(jobs).toEqual(
@@ -358,6 +361,10 @@ it('retries a failed alert without adding the waiting words again', async ({
   )
 
   expect(await screen.findByText(/Couldn’t confirm the alert/)).toBeVisible()
+  expect(
+    screen.getByText(/Retry the alert or use the manual option/),
+  ).toBeVisible()
+  expect(screen.queryByText(/1–2 minutes/)).toBeNull()
   expect(await screen.findByText('17:90:6 · Waiting')).toBeVisible()
   expect(screen.queryByText(/No need to paste/)).toBeNull()
 
@@ -385,6 +392,10 @@ it('offers alert recovery for waiting words on reopening without sending automat
   await user.click(screen.getByRole('button', { name: 'Background research' }))
 
   expect(await screen.findByText(/email alert/)).toBeVisible()
+  expect(screen.queryByText(/1–2 minutes/)).toBeNull()
+  expect(
+    screen.getByText(/You can close this and return to the same words/),
+  ).toBeVisible()
   expect(screen.getByRole('button', { name: 'Retry alert' })).toBeEnabled()
   expect(screen.getByRole('button', { name: 'Retry 17:95:5' })).toBeEnabled()
   expect(screen.queryByText(/scheduled ChatGPT agent/)).toBeNull()

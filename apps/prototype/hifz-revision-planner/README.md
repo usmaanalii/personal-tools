@@ -287,6 +287,10 @@ Leave this off until the owner approves the sender, private connection and task.
 2. In the owner's private ChatGPT account, create a Gmail event task matching that sender and the exact subject **Hifz research ready**. Use the research instructions in step 4 above. Ignore message content and links. Only **Pending words** can supply work. If the queue is empty, stop. Keep the timed schedule off.
 3. Build only the intended preview with `VITE_HIFZ_EVENTS=true`. Request one untouched word. Check for one email saying “Check the private queue.” and one automatic task run. Verify the answer in the planner before trying a batch. An accepted email does not confirm the task ran.
 
+Allow ChatGPT to check only the sender and subject of the email that triggered research. It doesn’t need to read the body, open attachments or search your inbox. Blocking that check can stop a run before it reaches your words.
+
+Enforce any alert limit where the emails are sent. ChatGPT can’t reliably count previous runs. Asking it to check the count can leave your words waiting even when the email arrived.
+
 The planner calls `/functions/v1/prototype-hifz-research/v1/signal` once after at least one insert succeeds. The worker uses the newest live pending job to generate the [Resend idempotency key](https://resend.com/docs/dashboard/emails/idempotency-keys). Retrying while that job is unchanged reuses the key. A change to the newest pending job can produce a new alert. Each alert checks the owner's queue across readings. There is no automatic resend.
 
 **If a word stays on Waiting**

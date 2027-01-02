@@ -327,7 +327,8 @@ export function BackgroundResearch({
 
       {alertFailed && live && (
         <p role="alert">
-          Couldn’t confirm the alert. Your words are still queued.
+          Couldn’t confirm the alert. Your words are still queued. Retry the
+          alert or use the manual option.
         </p>
       )}
 
@@ -344,8 +345,10 @@ export function BackgroundResearch({
 
       {!alertFailed && live && (
         <p role="status">
-          No need to paste anything. You can close this and return to the same
-          words. Retry after two hours if needed.
+          {events && alertFailed === false
+            ? 'Answers usually start arriving within 1–2 minutes. You can continue revising and come back later.'
+            : 'You can close this and return to the same words.'}{' '}
+          No need to paste anything. Retry after two hours if needed.
         </p>
       )}
 
