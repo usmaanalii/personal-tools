@@ -31,12 +31,12 @@ Use `type(scope): description (#issue)`. The issue suffix is optional. Use a low
 - Add `(#123)` for the primary associated issue. List additional issues and related PRs in the description. Omit the suffix for work without an issue; do not use a related PR number as an issue number.
 - Automated Dependabot PRs keep their native titles and descriptions.
 
-| Scenario | Title |
-| --- | --- |
-| Issue-led | `feat(vocabulary): add optional review choices (#306)` |
+| Scenario          | Title                                                               |
+| ----------------- | ------------------------------------------------------------------- |
+| Issue-led         | `feat(vocabulary): add optional review choices (#306)`              |
 | Multiple features | `feat(questions-recall-v2+vocabulary): standardise review controls` |
-| Chat-led | `feat(hifz): simplify the revision planner` |
-| Shared area | `ci(pages): reduce deployment time` |
+| Chat-led          | `feat(hifz): simplify the revision planner`                         |
+| Shared area       | `ci(pages): reduce deployment time`                                 |
 
 ### Codex session titles
 
