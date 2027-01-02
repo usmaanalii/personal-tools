@@ -30,6 +30,7 @@ type Interaction = Pick<
   MushafPageProps,
   | 'onWordActivate'
   | 'concealedWords'
+  | 'recall'
   | 'renderAdaptiveWord'
   | 'onWordElement'
   | 'highlightedWords'
@@ -96,6 +97,9 @@ export default function AdaptiveText({
                 {...interaction}
               />
             )
+
+          if (interaction.recall && !interaction.recall.showSurahOpenings)
+            return null
 
           const key =
             type === 'basmallah' ? `opening-${blocks[index - 1]?.text}` : text
@@ -193,6 +197,7 @@ function AdaptiveLoading({
 }
 
 function AdaptivePassage({
+  recall,
   concealedWords,
   onSettled,
   renderAdaptiveWord,
@@ -218,15 +223,26 @@ function AdaptivePassage({
   const firstHighlight = onWordActivate
     ? -1
     : targets.findIndex(({ ref }) => ref && highlightedWords?.includes(ref))
-  const mask = concealedWords?.length
-    ? tokens
-        .map(({ ref, text }) => {
-          const bit = ref && concealedWords.includes(ref) ? '1' : '0'
+  function hidden(index: number) {
+    const ref = tokens[index]?.ref
 
-          return bit.repeat(text.trim().split(/\s+/u).length)
-        })
-        .join('')
-    : undefined
+    if (!recall) return ref && concealedWords?.includes(ref)
+
+    const word = ref ?? tokens[index - 1]?.ref
+
+    return !word || !recall.visible.has(word)
+  }
+
+  const mask =
+    recall || concealedWords?.length
+      ? tokens
+          .map(({ text }, index) => {
+            const bit = hidden(index) ? '1' : '0'
+
+            return bit.repeat(text.trim().split(/\s+/u).length)
+          })
+          .join('')
+      : undefined
   const touched = useRef<ReturnType<typeof getTouchedWord>>(undefined)
   const draw = useCallback(
     (element: HTMLElementTagNameMap['dk-text'] | null) => {
@@ -307,6 +323,8 @@ function AdaptivePassage({
       )}
 
       {targets.map(({ key, ref, text, style, tokenIndex }, index) => {
+        if (recall && hidden(tokenIndex)) return null
+
         if (!ref && renderMarker)
           return renderMarker(
             key,

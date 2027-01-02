@@ -121,7 +121,7 @@ export function Practice({
           {recommended ? getAssignedPassage(range) : 'Whole passage'}
         </h3>
 
-        <PassagePreview range={range} />
+        <PassagePreview range={range} practiceMarks={[]} />
 
         <p className={paragraph} role="status">
           {recited && `Recited in salah · ${formatDate(today)}`}

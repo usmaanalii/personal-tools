@@ -2,6 +2,8 @@ import type { MemorizationPassage, WordRef, PositionEvent } from '@tilawa/core'
 import type { MushafSource, WordReference } from '../mushaf/mushaf-source'
 import { getQulPassagePage } from '../mushaf/qul-passage-page'
 import { getAayahs, reference } from './reference'
+import { getHint } from './repetitions'
+export { initialProgress } from './repetitions'
 
 export function getObservation(event: PositionEvent) {
   return event.state === 'locked' ? event.observed[0]?.word : undefined
@@ -58,19 +60,12 @@ export type Progress = {
   readonly hint?: WordReference
 }
 
-export const initialProgress: Progress = { through: -1, current: undefined }
-
 export function getProgress(
-  plan: Plan,
+  plan: Pick<Plan, 'words'>,
   previous: Progress,
   word: WordRef | undefined | 'hint',
 ): Progress {
-  if (word === 'hint') {
-    const through = previous.through + 1
-    const hint = plan.words[through]
-
-    return hint ? { ...previous, through, hint } : previous
-  }
+  if (word === 'hint') return getHint(plan.words, previous)
 
   if (!word) return { ...previous, current: undefined }
 

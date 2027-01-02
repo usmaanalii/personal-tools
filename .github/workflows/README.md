@@ -80,7 +80,7 @@ node scripts/preview-access/vercel.mjs
 [Deploy reviewed QA backend](qa-backend.yml) runs only on a fresh owner dispatch from `main`. All previews share the result. A branch push never deploys SQL. Keep incompatible changes in a disposable local project.
 
 1. Review the SQL at the full PR head SHA. Check for collisions with other open PRs, permissions, row-level security, compatibility and recovery. Test the migrations together locally. The plan validates the file selection. It cannot decide whether SQL is safe.
-2. Run the following command with the open PR number, reviewed SHA and 14-digit version. Confirm the summary names the exact file and SHA. The runner fetches QA history into a temporary directory and adds only the pinned SQL file. It rejects changed history, multiple migrations, replays and unexpected plan targets, roles or seeds.
+2. Run the following command with the open PR number, reviewed SHA and 14-digit version. Confirm the summary names the exact file and SHA. The PR may include migrations already applied to QA. The runner skips each one only after matching its version, name and ordered SQL statements against QA history. Keep applied files unchanged. If history is missing or differs, stop and investigate. Exactly one migration must remain pending. The runner fetches QA history into a temporary directory and adds only that pinned file. It rejects duplicate versions, edits, renames, removals, replays and unexpected plan targets, roles or seeds.
 
    ```sh
    gh workflow run qa-backend.yml --ref main -f pr="$PR" -f sha="$SHA" -f version="$VERSION" -f apply=false

@@ -329,6 +329,42 @@ test('locates marks across the full sheet between a chapter heading and page num
   ])
 })
 
+test('locates the first and last marks below the Surah heading and Basmala on page 282', async ({
+  page,
+}) => {
+  await page.goto(story)
+  await page.getByRole('spinbutton', { name: 'Page number' }).fill('282')
+  const sheet = page.getByRole('region', { name: 'Reference page 282' })
+  const words = getMushafWords(sheet)
+
+  await words
+    .first()
+    .evaluate((word) => word.style.setProperty('color', '#875029'))
+
+  await words
+    .last()
+    .evaluate((word) => word.style.setProperty('color', '#d51932'))
+
+  const buffer = await sheet.screenshot({
+    style: `
+      section[aria-label="Reference page 282"] {
+        padding-block: 110px 60px;
+      }
+    `,
+  })
+
+  await page.getByLabel('Screenshot', { exact: true }).setInputFiles({
+    name: 'surah-opening.png',
+    mimeType: 'image/png',
+    buffer,
+  })
+
+  await expect(page.getByRole('listitem')).toHaveText([
+    'Peek · 17:1:1',
+    'Mistake · 17:7:23',
+  ])
+})
+
 test.describe('high-resolution phone screenshot', () => {
   test.use({
     viewport: { width: 393, height: 852 },

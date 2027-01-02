@@ -10,6 +10,29 @@ import { getAayahs } from '../src/features/recitation/reference'
 
 const chapter = z.int().min(1).max(114)
 const duration = z.int().nonnegative()
+const pageNumber = z.int().min(1).max(604)
+const boundary = z.object({ at: duration, complete: z.boolean() })
+const continuation = z.object({
+  selection: z.union([
+    z.object({
+      surah: chapter,
+      fromAyah: z.int().positive(),
+      toAyah: z.int().positive(),
+    }),
+    z.object({ page: pageNumber, last: pageNumber }),
+  ]),
+  next: wordReferenceSchema,
+  heard: z.array(z.string()),
+  boundaries: z.record(z.string(), boundary),
+  manual: wordReferenceSchema.array(),
+})
+const sitting = z.object({
+  started_at: z.iso.datetime({ offset: true }),
+  ended_at: z.iso.datetime({ offset: true }),
+  active_ms: duration,
+  from: wordReferenceSchema,
+  to: wordReferenceSchema.optional(),
+})
 const read = z.object({
   surah: chapter,
   from: z.int().positive(),
@@ -19,7 +42,10 @@ const read = z.object({
   complete: z.boolean(),
   scoring: z.literal('retained-marks').optional(),
   active_ms: duration,
-  pages: z.array(z.int().min(1).max(604)).nonempty(),
+  pages: pageNumber.array().nonempty(),
+  continuation: continuation.optional(),
+  away_ms: duration.optional(),
+  sittings: sitting.array().optional(),
 })
 export const recitation = z
   .object({
@@ -60,6 +86,58 @@ export const rule = z.object({
 })
 export type Recitation = z.infer<typeof recitation>
 export type Read = Recitation['reads'][number]
+
+export function getContinuation(session: Recitation) {
+  const checkpoint = session.reads.at(-1)?.continuation
+
+  if (!checkpoint) return
+
+  const { selection, next } = checkpoint
+
+  if ('page' in selection && selection.last < selection.page) return
+
+  if (
+    'surah' in selection &&
+    (selection.fromAyah > selection.toAyah ||
+      selection.toAyah > getAayahs(selection.surah).length)
+  )
+    return
+
+  const plan =
+    'page' in selection
+      ? buildPlan(selection.page, session.edition, selection.last)
+      : buildPlan(selection, session.edition)
+  const index = plan.words.indexOf(next)
+
+  if (index < 1) return
+
+  const [surah, ayah, word] = next.split(':').map(Number)
+  const from = plan.verses.find(
+    (verse) => verse.surah === surah && verse.ayah === ayah,
+  )
+  const to = plan.verses.at(-1)
+
+  if (!from || !to || !word) return
+
+  const manual = checkpoint.manual.filter((ref) =>
+    session.mistakes.includes(ref),
+  )
+  const hints = session.hints.filter((ref) => !manual.includes(ref))
+
+  return {
+    plan,
+    restartAt: index - word + 1,
+    savedThrough: index - 1,
+    from,
+    to,
+    heard: new Set(checkpoint.heard),
+    boundaries: checkpoint.boundaries,
+    hints,
+    manual,
+  }
+}
+
+export type Continuation = NonNullable<ReturnType<typeof getContinuation>>
 export type Rule = z.infer<typeof rule>
 
 export function threshold(rules: Rule[], surah: number) {
@@ -71,7 +149,7 @@ export function threshold(rules: Rule[], surah: number) {
 }
 
 export function startClock(now: number) {
-  return { start: now, since: now as number | null, elapsed: 0 }
+  return { start: now, since: now as number | null, elapsed: 0, away: 0 }
 }
 export type Clock = ReturnType<typeof startClock>
 
@@ -110,20 +188,28 @@ export function displayTime(ms: number, timer = false) {
 
 // Record the active-time boundary when the last word of each surah is heard.
 // Hints reveal words too, so the visible prefix alone cannot prove completion.
-export type Boundaries = Readonly<
-  Record<number, { at: number; complete: boolean }>
->
+export type Boundaries = Readonly<Record<number, z.infer<typeof boundary>>>
 
 export function finishRead(
   plan: Plan,
   edition: MushafSource['edition'],
-  through: number,
+  trackedThrough: number,
   hints: readonly WordReference[],
   boundaries: Boundaries,
   clock: Clock,
   now: number,
   mistakes: readonly WordReference[] = [],
+  resumed?: {
+    readonly session: Recitation
+    readonly continuation: Continuation
+  },
+  heard: ReadonlySet<string> = new Set(),
 ): Recitation {
+  const previous = resumed?.session
+  const through = Math.max(
+    trackedThrough,
+    resumed?.continuation.savedThrough ?? -1,
+  )
   const active = elapsed(clock, now)
   const reads: Read[] = []
   let previousEnd = 0
@@ -154,6 +240,46 @@ export function finishRead(
     current.complete = current.from === 1 && !!boundaries[surah]?.complete
   }
   const last = reads.at(-1)
+  const next = plan.words[through + 1]
+  const first = plan.words[0]
+  const end = plan.words.at(-1)
+
+  const prior = previous?.reads.at(-1)
+  const startIndex = resumed?.continuation.restartAt ?? 0
+  const from = plan.words[startIndex]
+  const to =
+    trackedThrough >= startIndex ? plan.words[trackedThrough] : undefined
+  const started_at = new Date(clock.start).toISOString()
+  const ended_at = new Date(now).toISOString()
+
+  if (last && clock.away) last.away_ms = clock.away
+
+  if (last && from && (!previous || prior?.sittings)) {
+    last.sittings = [
+      ...(prior?.sittings ?? []),
+      {
+        started_at,
+        ended_at,
+        active_ms: active - (previous?.active_ms ?? 0),
+        from,
+        to,
+      },
+    ]
+  }
+
+  if (last && next && first && end) {
+    last.continuation = {
+      selection: plan.passage ?? {
+        page: plan.pageOf(first),
+        last: plan.pageOf(end),
+      },
+      next,
+      heard: [...heard],
+      boundaries,
+      manual: mistakes.filter((ref) => !hints.includes(ref)),
+    }
+  }
+
   const finalWord = plan.words[through]
   if (
     last &&
@@ -165,15 +291,21 @@ export function finishRead(
 
   // Hints and manual marks can overlap when a phrase is repeated.
   const marks = [...new Set([...hints, ...mistakes])]
+  const excluded = new Set(
+    previous?.hints.filter((ref) => !previous.mistakes.includes(ref)),
+  )
+
   return {
-    id: crypto.randomUUID(),
+    id: previous?.id ?? crypto.randomUUID(),
     edition,
-    started_at: new Date(clock.start).toISOString(),
-    ended_at: new Date(now).toISOString(),
+    started_at: previous?.started_at ?? started_at,
+    ended_at,
     active_ms: active,
     reads,
     hints: marks,
-    mistakes: [...marks],
+    mistakes: marks.filter(
+      (ref) => !excluded.has(ref) || mistakes.includes(ref),
+    ),
   }
 }
 

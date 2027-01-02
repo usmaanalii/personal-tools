@@ -167,6 +167,8 @@ it('keeps the saved reading visible and focuses Study questions after retry', as
   expect(await screen.findByRole('alert')).toHaveTextContent(
     'Couldn’t load Study questions',
   )
+  await user.click(screen.getByText('Details'))
+
   expect(screen.getByText('Edit reading')).toBeVisible()
   await user.click(
     screen.getByRole('button', { name: 'Retry Study questions' }),

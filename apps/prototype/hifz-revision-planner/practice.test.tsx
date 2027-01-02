@@ -174,6 +174,7 @@ it('saves eight corrected events, shows two for 17:92 in history and limits prac
   await user.click(form.getByRole('button', { name: /Complete/ }))
 
   await user.click(await screen.findByText('Reading results'))
+  await user.click(await screen.findByText('Details'))
   expect(screen.queryByText(/score/i)).toBeNull()
   expect(
     within(screen.getByRole('region', { name: 'Reading results' })).getByText(
@@ -331,6 +332,7 @@ it('saves two recurring runs as two mistakes without suggesting extra practice',
   await user.click(form.getByRole('button', { name: 'Add mark' }))
   await user.click(form.getByRole('button', { name: /Complete/ }))
   await user.click(await screen.findByText('Reading results'))
+  await user.click(await screen.findByText('Details'))
 
   expect(
     await within(

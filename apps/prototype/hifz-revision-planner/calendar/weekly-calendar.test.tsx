@@ -28,10 +28,7 @@ it('summarises outstanding pages in order and labels the cycle boundary', async 
   const previews = within(surah).getAllByRole('button', {
     name: /Preview page/,
   })
-  expect(previews.map((button) => button.textContent)).toEqual([
-    'Page 2',
-    'Page 10',
-  ])
+  expect(previews.map((button) => button.textContent)).toEqual(['2', '10'])
   expect(screen.getByText('Wed 30 Dec').parentElement).toHaveTextContent(
     'New cycle',
   )

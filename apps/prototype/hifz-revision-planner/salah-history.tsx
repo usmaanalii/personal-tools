@@ -10,7 +10,11 @@ import { getAssignedPassage } from './practice-passages'
 
 type Reading = BookPage['completions'][number]
 
-function countMistakes(page: BookPage, read: Reading, range: AayahRange) {
+export function countMistakes(
+  page: BookPage,
+  read: Reading,
+  range: AayahRange,
+) {
   if (getAssignedPassage(page) === getAssignedPassage(range))
     return read.mistakes
   if (read.mistakes === 0) return 0
@@ -80,6 +84,7 @@ function getFollowUps(page: BookPage) {
       key,
       passage,
       kind: entry.kind,
+      attempt: entry.attempt_id,
       date: formatBookDate(entry.recited_date),
       ...compareReadings(page, range, ambiguous ? undefined : before, after),
     }
@@ -145,7 +150,7 @@ export function SalahHistory({ page }: { readonly page: BookPage }) {
 
           <ol className="m-0 list-none border-0 border-s-2 border-solid border-book-rule ps-3">
             {item.timeline.map((log) => (
-              <li className="py-1" key={log.date + log.kind}>
+              <li className="py-1" key={log.attempt ?? log.date + log.kind}>
                 {log.date} · {log.kind}
               </li>
             ))}

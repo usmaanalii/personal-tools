@@ -8,6 +8,7 @@ import {
 } from 'react'
 import type { Tilawa } from '@tilawa/core'
 import { prepareMicrophone } from '@tilawa/core/web'
+import { aayahRounds, isGap } from '../src/features/recitation/repetitions'
 import {
   DialogRoot,
   DialogTrigger,
@@ -62,7 +63,7 @@ export function Aayah({
         const underline =
           'aria-current:shadow-[inset_0_-2px_var(--color-green-700)]'
 
-        if (word > current && (round === 2 || (round === 1 && marked)))
+        if (word > current && isGap(round + 1, marked))
           return (
             <span key={key}>
               <span
@@ -95,12 +96,6 @@ export function Aayah({
     </p>
   )
 }
-
-const rounds = [
-  '1 of 3 · Read aloud',
-  '2 of 3 · Fill the gaps',
-  '3 of 3 · Recite from memory',
-]
 
 const firstRound = { round: 0, current: 0, shown: false, complete: false }
 
@@ -224,7 +219,7 @@ export function Practice({
   }
 
   const finishRound = useEffectEvent(() => {
-    if (round === rounds.length - 1) return changeOpen(false)
+    if (round === aayahRounds.length - 1) return changeOpen(false)
 
     setProgress({ ...firstRound, round: round + 1 })
   })
@@ -281,9 +276,9 @@ export function Practice({
         )}
 
         <div role="status" className="font-medium text-green-900">
-          {complete && round === rounds.length - 1
+          {complete && round === aayahRounds.length - 1
             ? 'Practice complete'
-            : rounds[round]}
+            : aayahRounds[round]}
         </div>
 
         <div

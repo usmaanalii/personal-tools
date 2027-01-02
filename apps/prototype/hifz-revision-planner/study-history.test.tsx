@@ -382,6 +382,7 @@ it('shows each reading’s Study questions in word order for the full assignment
   )
 
   const { user } = openBook()
+  await user.click(await screen.findByText('Details'))
   await user.click(await screen.findByText('Change passage'))
   const first = screen.getByLabelText('First aayah')
   await user.clear(first)
