@@ -367,6 +367,9 @@ importers:
       '@scratch-pages/api-contracts':
         specifier: workspace:*
         version: link:../../packages/api-contracts
+      mcp-lite:
+        specifier: 0.10.0
+        version: 0.10.0
       parse5:
         specifier: 8.1.1
         version: 8.1.1
@@ -1804,6 +1807,9 @@ packages:
   '@rolldown/pluginutils@1.1.2':
     resolution: {integrity: sha512-9r1cDtD0TxNBF9lVoW3Xj29xy+K+6581w4SN++wpqCDp+PG7i6hL1iU6H3pxy0ULkApALahn4s8uvN/AsKAIWA==}
 
+  '@standard-schema/spec@1.1.0':
+    resolution: {integrity: sha512-l2aFy5jALhniG5HgqrD6jXLi/rUWrKvqN/qJx6yoJsgKhblVd+iqqU4RCXavm/jPityDo5TCvKMnpjKnOriy0w==}
+
   '@storybook/addon-docs@11.1.0':
     resolution: {integrity: sha512-JAJOv800HYBJRjWVu+/RfGMFcypWn2uK4LBWMb03c51f1Q1/rvHJN4/zZeyJ18IuEJY3qHnvOmO3r8rOEkkyiA==}
     peerDependencies:
@@ -3004,6 +3010,9 @@ packages:
 
   markdown-table@3.1.0:
     resolution: {integrity: sha512-xpeSCdM+B+6P3ncfgaB7FoDbtJ30xAe6Z18TGT7AgXJsHqCElCICZovQqdRMm7kHgpTyYv36EupqewoFFSB8vw==}
+
+  mcp-lite@0.10.0:
+    resolution: {integrity: sha512-ts1PgXO5+MER3W77YjYUMqngF45l6eyh2V4Vc0O4S+oKU55ghvd3Q+/XpA4kqtMISqI9v5s1E8pChDICudxwXQ==}
 
   mdast-util-find-and-replace@3.0.5:
     resolution: {integrity: sha512-of3wZLEBWpK8mSYy8wmKnwyxfUKjhCkXxGLz45DVBqfcahTP37LscCK+0oAZh+ReZ5OunPDkB2zdGMIxrojLhw==}
@@ -4914,6 +4923,8 @@ snapshots:
 
   '@rolldown/pluginutils@1.1.2': {}
 
+  '@standard-schema/spec@1.1.0': {}
+
   '@storybook/addon-docs@11.1.0(@types/react@19.3.4)(storybook@11.1.0(@types/react@19.3.4)(prettier@3.9.10)(react@19.3.1))':
     dependencies:
       '@mdx-js/react': 3.1.1(@types/react@19.3.4)(react@19.3.1)
@@ -5933,6 +5944,10 @@ snapshots:
       source-map-js: 1.3.0
 
   markdown-table@3.1.0: {}
+
+  mcp-lite@0.10.0:
+    dependencies:
+      '@standard-schema/spec': 1.1.0
 
   mdast-util-find-and-replace@3.0.5:
     dependencies:

@@ -10,7 +10,9 @@ import { getAssignedPassage } from './practice-passages'
 export function PassageExcerpt({
   record,
   client,
+  stacked = false,
 }: {
+  readonly stacked?: boolean
   readonly record: Entry
   readonly client: QueryClient
 }) {
@@ -45,11 +47,7 @@ export function PassageExcerpt({
         )
           throw new Error('Incomplete passage')
 
-        const text = words.map((word) => word.text)
-
-        if (text.length <= 6) return text.join(' ')
-
-        return [...text.slice(0, 3), '…', ...text.slice(-3)].join(' ')
+        return words.map((word) => word.text)
       },
       staleTime: Infinity,
     },
@@ -59,13 +57,31 @@ export function PassageExcerpt({
   if (isError)
     return <span className="text-book-muted">{getAssignedPassage(record)}</span>
 
+  if (stacked && data && data.length > 8)
+    return (
+      <span
+        dir="rtl"
+        lang="ar"
+        className="grid text-start font-serif text-2xl leading-loose"
+      >
+        <span>{data.slice(0, 4).join(' ')} …</span>
+
+        <span>… {data.slice(-4).join(' ')}</span>
+      </span>
+    )
+
+  const excerpt =
+    data && data.length > 6
+      ? [...data.slice(0, 3), '…', ...data.slice(-3)]
+      : data
+
   return (
     <span
       dir="rtl"
       lang="ar"
       className="min-h-10 text-start font-serif text-xl leading-loose"
     >
-      {data}
+      {excerpt?.join(' ')}
     </span>
   )
 }

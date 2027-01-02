@@ -6,9 +6,9 @@ Workset is the mobile-first training log in Personal Tools. [Open the owner-only
 
 ## Mobile v3 sample
 
-Use `pnpm --filter workset dev --mode workset-v3` for the [v3 walkthrough](https://github.com/usmaanalii/personal-tools/pull/274#issuecomment-8250495419). The stacked branch `feat/274-workset-v3` builds this entry at `/workset/` in Preview. Look for **Sample data · Local only**. Start in a fresh private window. Closing all private windows discards the sample.
+Use `pnpm --filter workset dev --mode workset-v3` for the [v3 walkthrough](https://github.com/usmaanalii/personal-tools/pull/274#issuecomment-8250495419). The branch `feat/274-workset-v3` builds this entry at `/workset/` in Preview. Look for **Sample data · Local only**. Start in a fresh private window. Closing all private windows discards the sample.
 
-The sample opens only the `workset-v3-synthetic` IndexedDB database. It has no login, remote save, import or shared archive. Keep both Workset Supabase settings scoped to the parent branch. The regular build, standalone file and Site still use the original logger described below.
+The sample opens only the `workset-v3-synthetic` IndexedDB database. It has no login, remote save, import or shared archive. Keep both Workset Supabase settings scoped to `codex/workset-workout-log`. The regular build, standalone file and Site still use the original logger described below.
 
 Run `pnpm --filter workset build:v3` followed by `pnpm --filter workset exec playwright test` with Chromium installed to check the built sample. These commands replace the local Prototype build’s `dist/workset` directory.
 
@@ -27,7 +27,7 @@ On a phone, check that the numeric keyboard leaves the active action reachable. 
 
 ### Check the sample on a phone
 
-**Setup.** Open the [stacked preview](https://personal-tools-preview-git-feat-274-workset-v3-usyyys-projects.vercel.app/workset/) in a fresh private window with JavaScript and browser storage enabled. Vercel may require project access. Look for **Sample data · Local only**. If Workset asks you to sign in or import an archive, stop and check the branch.
+**Setup.** Open the [v3 preview](https://personal-tools-preview-git-feat-274-workset-v3-usyyys-projects.vercel.app/workset/) in a fresh private window with JavaScript and browser storage enabled. Vercel may require project access. Look for **Sample data · Local only**. If Workset asks you to sign in or import an archive, stop and check the branch.
 
 1. Inspect **Plan → Base → Upper A → Lat Pulldown**. Look for Tower 2, wide neutral, the multi-grip bar and a grouped 2.5 kg increase. Return to Today.
 2. Tap **Start workout**. With warm-ups off, expect three planned 50 kg sets of 6–8 and zero logged. Reload once. Log set 1, **Drop on set 1 → Log drop** at 35 kg × 6, then log set 2. Decrease reps once and log set 3.

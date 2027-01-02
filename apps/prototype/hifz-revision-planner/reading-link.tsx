@@ -1,4 +1,5 @@
 import { createContext, useContext, useState, type ReactNode } from 'react'
+import type { PracticeSave } from './practice-log'
 import {
   DialogRoot,
   DialogTitle,
@@ -22,6 +23,7 @@ import { ReadingForm } from './reading-form'
 import { backButton, primaryButton } from './recitation-styles'
 
 export const ReadingActions = createContext<{
+  savePractice: PracticeSave['mutateAsync']
   edit: EditReading
   start: (page: BookPage, date: string) => void
 } | null>(null)

@@ -111,7 +111,9 @@ function servePages(...pages: number[]) {
   }
 }
 
-async function preparePassage(mode: 'passage' | 'page' | 'range' = 'passage') {
+async function preparePassage(
+  mode: 'passage' | 'page' | 'range' | 'short' = 'passage',
+) {
   vi.stubGlobal(
     'AudioContext',
     class {
@@ -135,7 +137,13 @@ async function preparePassage(mode: 'passage' | 'page' | 'range' = 'passage') {
   const user = userEvent.setup()
   render(<Companion />)
 
-  if (mode !== 'passage') {
+  if (mode === 'short') {
+    await user.click(screen.getByRole('button', { name: /Al-Ikhlas/ }))
+    await user.selectOptions(screen.getByLabelText('To'), '2')
+    await user.click(screen.getByRole('button', { name: 'Done' }))
+  }
+
+  if (mode === 'page' || mode === 'range') {
     await user.click(screen.getByRole('button', { name: /Al-Ikhlas/ }))
     await user.click(screen.getByRole('button', { name: 'Page' }))
     if (mode === 'range') {
@@ -159,8 +167,10 @@ async function preparePassage(mode: 'passage' | 'page' | 'range' = 'passage') {
   return start
 }
 
-async function startReciting() {
+async function startReciting(at?: Date) {
   const start = await preparePassage()
+
+  if (at) vi.setSystemTime(at)
 
   await act(async () => {
     fireEvent.click(start)
@@ -1192,6 +1202,256 @@ it('mutes the mic, holds the page and restarts a full hint delay after resuming'
   expect(screen.getByText(/^Partial read ·/)).toBeVisible()
 })
 
+it('shows the aayah opening on the resume button and confirmation without a numbered position', async () => {
+  const phrase = 'قُلْ هُوَ ٱللَّهُ'
+  await startReciting()
+  hear(1)
+  click('Finish')
+  click('Summary')
+
+  expect(screen.queryByText(/Through word/)).not.toBeInTheDocument()
+
+  click(`Resume from ${phrase}`)
+
+  const dialog = within(screen.getByRole('dialog', { name: 'Resume session?' }))
+
+  expect(dialog.getByText(phrase)).toBeVisible()
+  expect(dialog.queryByText(/Start at aayah|word \d/i)).not.toBeInTheDocument()
+})
+
+it('restarts the unfinished aayah from history and updates one session with both marks and only active time', async () => {
+  await startReciting(new Date(2027, 0, 1, 12))
+  hear(1)
+  click('Hint')
+  advance(3000)
+  click('Finish')
+  click('Done')
+  advance(60000)
+  click('History & flags')
+  fireEvent.click(screen.getByRole('button', { name: /الإخلاص/ }))
+
+  click('Resume from قُلْ هُوَ ٱللَّهُ')
+
+  expect(screen.getByRole('dialog', { name: 'Resume session?' })).toBeVisible()
+  expect(screen.getByText('Al-Ikhlas · 1–4')).toBeVisible()
+
+  click('Cancel')
+
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+
+  click('Resume from قُلْ هُوَ ٱللَّهُ')
+  await act(async () => click('Resume recitation'))
+  click('Show page controls')
+  advance(2000)
+
+  expect(screen.getByText('00:05')).toBeVisible()
+  expect(screen.queryByText('قُلۡ')).not.toBeInTheDocument()
+
+  click('Hint')
+
+  expect(
+    screen.getByRole('button', { name: /Remove mark .*word 1/ }),
+  ).toBeVisible()
+
+  click('Finish')
+  click('Summary')
+
+  expect(screen.getByRole('row', { name: 'Mistakes 2' })).toBeVisible()
+
+  fireEvent.click(screen.getByText('2 sessions over 1 day'))
+
+  expect(screen.getByText('Paused during sessions · 0s')).toBeVisible()
+
+  click('Back to history')
+
+  expect(screen.getAllByRole('button', { name: /الإخلاص/ })).toHaveLength(1)
+  expect(screen.getByText('5s')).toBeVisible()
+})
+
+it('keeps excluded hints out of the mistake total after resuming', async () => {
+  await startReciting()
+  click('Hint')
+  await act(async () => click('Finish'))
+  await act(async () => click('Practise aayah 1, word 1 · قُلۡ'))
+  click('Exclude mistake · Word 1')
+  click('Back to review')
+  click('Summary')
+
+  click('Resume from قُلْ هُوَ ٱللَّهُ')
+  await act(async () => click('Resume recitation'))
+  click('Show page controls')
+  hear(1)
+  click('Hint')
+  click('Finish')
+  click('Summary')
+
+  expect(screen.getByRole('row', { name: 'Mistakes 1' })).toBeVisible()
+  expect(
+    screen.getByRole('button', {
+      name: 'Review marked words (2) · 1 excluded',
+    }),
+  ).toBeVisible()
+})
+
+it('shows two dated sessions within one full read and removes Resume at the selected end', async () => {
+  await startReciting(new Date(2027, 0, 1, 14, 42))
+  advance(3000)
+  hear(4, 1, 1, { ayah: 1, word: 1 })
+  click('Finish')
+  click('Summary')
+  vi.setSystemTime(new Date(2027, 0, 2, 8, 37))
+
+  click('Resume from ٱللَّهُ ٱلصَّمَدُ')
+  await act(async () => click('Resume recitation'))
+  click('Show page controls')
+  advance(2000)
+  hear(2, 2, 1, { ayah: 2, word: 1 })
+  hear(4, 3, 1, { ayah: 3, word: 1 })
+  hear(5, 4, 1, { ayah: 4, word: 1 })
+  click('Finish')
+
+  expect(screen.getByText('First full read')).toBeVisible()
+  expect(
+    screen.queryByRole('button', { name: /Resume/ }),
+  ).not.toBeInTheDocument()
+  expect(screen.getByText('Full surah completed · 1–2 Jan')).toBeVisible()
+  expect(
+    screen.getByRole('columnheader', { name: 'This read 1–2 Jan' }),
+  ).toBeVisible()
+  expect(screen.getByText('5s active reading')).toBeVisible()
+  expect(screen.getByText('1 Jan · Aayah 1')).not.toBeVisible()
+
+  fireEvent.click(screen.getByText('2 sessions over 2 days'))
+
+  const sessions = screen.getAllByRole('listitem')
+  expect(sessions[0]).toHaveTextContent(
+    /1 Jan · Aayah 1.*3s.*2:42:00.*2:42:03 PM/,
+  )
+  expect(sessions[1]).toHaveTextContent(
+    /2 Jan · Aayahs 2–4.*2s.*8:37:00.*8:37:02 AM/,
+  )
+})
+
+it('shows no words tracked for a resumed sitting stopped before the next aayah', async () => {
+  await startReciting()
+  hear(4, 1, 1, { ayah: 1, word: 1 })
+  click('Finish')
+  click('Summary')
+
+  click('Resume from ٱللَّهُ ٱلصَّمَدُ')
+  await act(async () => click('Resume recitation'))
+  click('Show page controls')
+  advance(1000)
+  click('Finish')
+  click('Summary')
+  fireEvent.click(screen.getByText(/2 sessions over/))
+
+  expect(screen.getByText(/· No words tracked/)).toBeVisible()
+  expect(
+    screen.getByRole('button', { name: 'Resume from ٱللَّهُ ٱلصَّمَدُ' }),
+  ).toBeVisible()
+})
+
+it('keeps the first surah’s active time and full read when resuming on the next surah of a page', async () => {
+  const start = await preparePassage('page')
+  await act(async () => fireEvent.click(start))
+  click('Show page controls')
+  advance(3000)
+  hear(4, 1, 1, { ayah: 1, word: 1 })
+  hear(2, 2, 1, { ayah: 2, word: 1 })
+  hear(4, 3, 1, { ayah: 3, word: 1 })
+  hear(5, 4, 1, { ayah: 4, word: 1 })
+  click('Finish')
+
+  click('Resume from قُلْ أَعُوذُ بِرَبِّ')
+  await act(async () => click('Resume recitation'))
+  click('Show page controls')
+  advance(2000)
+  hear({ surah: 113, ayah: 1, word: 1 })
+  click('Finish')
+
+  expect(screen.getByText('First full read')).toBeVisible()
+  expect(screen.getByRole('row', { name: 'Active time 3s' })).toBeVisible()
+})
+
+it('shows two days after reloading and finishing a short selection across midnight without further Resume', async () => {
+  const start = await preparePassage('short')
+  vi.setSystemTime(new Date(2027, 0, 1, 23, 59, 50))
+  await act(async () => fireEvent.click(start))
+  click('Show page controls')
+  hear(4, 1, 1, { ayah: 1, word: 1 })
+  click('Finish')
+  cleanup()
+  render(<Companion />)
+
+  click('History & flags')
+  fireEvent.click(screen.getByRole('button', { name: /الإخلاص/ }))
+  click('Resume from ٱللَّهُ ٱلصَّمَدُ')
+
+  expect(screen.getByText('Al-Ikhlas · 2')).toBeVisible()
+
+  await act(async () => click('Prepare offline'))
+  vi.setSystemTime(new Date(2027, 0, 1, 23, 59, 59))
+  await act(async () => click('Resume recitation'))
+  click('Show page controls')
+  advance(2000)
+  hear(2, 2, 1, { ayah: 2, word: 1 })
+  click('Finish')
+  click('Summary')
+
+  expect(screen.getByText('Al-Ikhlas · 1–2')).toBeVisible()
+  expect(screen.getByText('2 sessions over 2 days')).toBeVisible()
+  expect(
+    screen.queryByRole('button', { name: /Resume/ }),
+  ).not.toBeInTheDocument()
+})
+
+function recitePage602() {
+  act(() => {
+    for (const ref of buildPlan(602, 'qul-1405h').words) {
+      const [surah, ayah, word] = ref.split(':')
+
+      hear({ surah: Number(surah), ayah: Number(ayah), word: Number(word) })
+    }
+  })
+}
+
+it('opens the next page and surah when resuming at a page boundary', async () => {
+  const start = await preparePassage('range')
+  await act(async () => fireEvent.click(start))
+  click('Show page controls')
+  recitePage602()
+  click('Finish')
+
+  click('Resume from قُلْ يَـٰٓأَيُّهَا ٱلْكَـٰفِرُونَ')
+  await act(async () => click('Resume recitation'))
+  click('Show page controls')
+
+  expect(
+    screen.getByRole('heading', { name: /Al-Kafirun Page 603/ }),
+  ).toBeVisible()
+})
+
+it('keeps a manual mistake marked without offering hint practice after resume', async () => {
+  await startReciting()
+  hear(1)
+  fireEvent.click(screen.getByRole('button', { name: /Mark mistake.*word 1/ }))
+  click('Finish')
+  click('Summary')
+
+  click('Resume from قُلْ هُوَ ٱللَّهُ')
+  await act(async () => click('Resume recitation'))
+  click('Show page controls')
+  hear(1)
+
+  expect(
+    screen.getByRole('button', { name: /Remove mark .*word 1/ }),
+  ).toBeVisible()
+  expect(
+    screen.queryByRole('button', { name: 'Practise aayah 1' }),
+  ).not.toBeInTheDocument()
+})
+
 it('undoes the latest mark with bars hidden, keeps the word revealed and cancels automatic practice', async () => {
   const start = await preparePassage()
   click('Automatic hints, 5s')
@@ -1295,12 +1555,7 @@ it('browses only recited pages while paused, clears a past mark and resumes at t
   await act(async () => fireEvent.click(start))
   click('Show page controls')
   click('Hint')
-  act(() => {
-    for (const ref of buildPlan(602, 'qul-1405h').words) {
-      const [surah, ayah, word] = ref.split(':')
-      hear({ surah: Number(surah), ayah: Number(ayah), word: Number(word) })
-    }
-  })
+  recitePage602()
   hear({ surah: 109, ayah: 1, word: 1 })
   click('Pause')
   vi.useRealTimers()

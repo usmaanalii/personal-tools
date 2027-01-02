@@ -19,7 +19,7 @@ import {
   getStudyPassageWord,
 } from '@prototype/src/features/study/study-mushaf-location'
 import { exposesAnswer } from '../mushaf/recall-targets'
-import { getExcerptSpans } from '../verify-comparison'
+import { getExcerptSpans } from '@prototype/src/features/study/verify-comparison'
 import { readableArabic } from '@prototype/src/features/mushaf/mushaf-source'
 import { createEditionSource } from '@prototype/src/features/mushaf/edition-source'
 import {

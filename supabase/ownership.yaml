@@ -139,8 +139,24 @@ owners:
     kind: active
     source: apps/prototype/hifz-revision-planner
     purpose: Schedule revision and record recitation practice for Hifz Revision Planner.
-    tables: [public.prototype_hifz__salah, public.prototype_hifz__repeats]
-    routines: [public.prototype_hifz__classify_reading()]
+    edge: prototype-hifz-research
+    release: manual
+    procedure: apps/prototype/hifz-revision-planner/README.md
+    tables:
+      [
+        public.prototype_hifz__salah,
+        public.prototype_hifz__repeats,
+        public.prototype_hifz__drafts,
+        public.prototype_hifz__research,
+        public.prototype_hifz__workers,
+      ]
+    routines:
+      [
+        public.prototype_hifz__classify_reading(),
+        public.prototype_hifz__link_question(),
+        public.prototype_hifz__invalidate_research(),
+        public.prototype_hifz__guard_delivery(),
+      ]
     legacy:
       reason: Hifz Revision Planner uses single separators and private bounds helpers.
       transition: apps/prototype/hifz-revision-planner/README.md

@@ -127,7 +127,7 @@ function AccountStudy({
     removeFromCache,
     reload,
     operations,
-  } = useStudyQuestions(accountId, getAccessToken)
+  } = useStudyQuestions(accountId, getAccessToken, 'library')
   const saved = useSavedFlags(accountId, questions)
   const [requestedQuestion] = useState(
     () =>

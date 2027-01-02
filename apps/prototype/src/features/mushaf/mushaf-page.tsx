@@ -92,6 +92,7 @@ export type MushafPageProps = {
   readonly recall?:
     | {
         readonly visible: ReadonlySet<WordReference>
+        readonly hidePlaceholders?: boolean
         readonly renderWord?: (
           ref: WordReference,
           text: string,
@@ -460,6 +461,7 @@ function PageContent({
               <AdaptiveText
                 number={number}
                 adaptiveReady={reading.adaptiveReady}
+                recall={recall}
                 onAdaptiveReady={reading.onAdaptiveReady}
                 concealedWords={concealedWords}
                 renderAdaptiveWord={renderAdaptiveWord}
@@ -816,7 +818,7 @@ function MushafLineContent({
       <>
         {concealed ? (
           <span className="sr-only" lang="en" dir="ltr">
-            Missing word
+            {!recall?.hidePlaceholders && 'Missing word'}
           </span>
         ) : (
           <span className="sr-only">{text}</span>
@@ -834,7 +836,13 @@ function MushafLineContent({
       </>
     )
 
-    if (recall) {
+    if (
+      recall &&
+      (!recall.hidePlaceholders ||
+        concealed ||
+        !onWordActivate ||
+        recall.renderWord)
+    ) {
       return (
         <span
           key={ref}

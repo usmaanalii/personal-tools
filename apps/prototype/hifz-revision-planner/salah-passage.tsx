@@ -50,7 +50,11 @@ export function SalahPassage({
           <div key={reference} className="grid gap-1">
             <strong>{reference}</strong>
 
-            <PassagePreview range={recorded} marks={marks}>
+            <PassagePreview
+              record={page}
+              range={recorded}
+              practiceMarks={marks}
+            >
               {controls(recorded)}
             </PassagePreview>
 
@@ -105,7 +109,7 @@ export function SalahPassage({
 
       {selected && (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <PassagePreview range={selected} marks={marks}>
+          <PassagePreview record={page} range={selected} practiceMarks={marks}>
             {controls(selected)}
           </PassagePreview>
 

@@ -4,7 +4,7 @@
 
 [Tracker and checks](https://github.com/usmaanalii/personal-tools/pull/347) · [Synthetic preview](https://personal-tools-preview-git-feat-274-workset-v3-usyyys-projects.vercel.app/workset/) · [Mobile v3 designs and walkthrough](https://github.com/usmaanalii/personal-tools/pull/274#issuecomment-8250495419) · [Training decisions](DATA.md#agreed-training-behaviour)
 
-Continue on `feat/274-workset-v3` in the separate `workset-v3` worktree. Check the current remote tips, comments and preview before continuing. The base is `codex/workset-workout-log` at [94b0a90](https://github.com/usmaanalii/personal-tools/commit/94b0a9014aece36ad77b9ee78412c21683611207), which includes main through `77dd3a5`. Keep both drafts open pending review. Merging the child updates the parent deployment.
+Continue on `feat/274-workset-v3` in the separate `workset-v3` worktree. Check the current remote tips, comments and preview before continuing. Draft #347 targets `main` and includes the full history of #274 through `94b0a90`. Use #347 for review. Leave the legacy branch and its deployment settings intact.
 
 **Step 1.** The sample starts with warm-ups off. Only Lat Pulldown is interactive in Upper A. Bench Press and Cable Row demonstrate a partial finish. Lower A exposes a one-off Squat target. History keeps corrections, and Progress compares the accepted revision with Base R4. See [mobile checks](README.md#check-the-sample-on-a-phone). A new private session gives a fresh sample.
 
@@ -22,7 +22,7 @@ Continue on `feat/274-workset-v3` in the separate `workset-v3` worktree. Check t
 
 The synthetic build passed 150 tests and 51 browser checks in Chromium, WebKit and Firefox. Offline QA covered trial recovery, deferral, keeping and tweaking the plan, adding a trial, starting Strength and reopening History. The 320 px Chromium scan found no axe violations or horizontal overflow on eight screens. Physical phone and spoken feedback remain unverified for Step 5.
 
-**Step 5 phone QA passed.** Main and the Workset lockfile repair reached draft #347 at `0891e56b293a4a60331c5e6cc3cef9262463a80a`. The previously failing Pages contract check passed. The protected preview still uses the local sample. Keep #274 open.
+**Step 5 phone QA passed.** Main and the Workset lockfile repair reached draft #347 at `0891e56b293a4a60331c5e6cc3cef9262463a80a`. The previously failing Pages contract check passed. The protected preview still uses the local sample.
 
 **Step 6 · local rehearsal.** See [setup and checks](DATA.md#synthetic-sync-rehearsal). Two browser profiles shared a disposable Supabase journal. Replaying eight operations twice into a second database returned the same eight receipts and identical ordered events. The old backup formats, device state, source reconciliation and SQL backfill have separate tests. No hosted archive or owner credentials were used.
 

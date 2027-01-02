@@ -86,13 +86,32 @@ The review header shows the page number. On narrow screens with multiple marked 
 <img src="screenshots/review.png" width="250" alt="Page 436 with three words in Fatir 12 highlighted and the reading controls hidden">
 <img src="screenshots/review-practice.png" width="250" alt="Practice sheet for Fatir 12 with the marked words highlighted">
 
+## Resume an unfinished passage
+
+1. Tap **Finish** before the end of a passage. Open **Summary** now or choose the session later in **History & flags**.
+2. Tap **Resume from** and check the Arabic opening words in the confirmation sheet. If you stopped mid-aayah, you’ll repeat that aayah from the beginning. If you finished it, you’ll start at the next aayah. Tap **Cancel** to return to review without starting the microphone.
+3. Tap **Prepare offline** if prompted, then **Resume recitation**. Continue to the original end or tap **Finish** early again. Companion updates the same history entry and keeps your marks, exclusions and active time. Time between sittings counts towards neither active time nor pauses.
+4. Open **Session review**. Tap the green summary (for example, **2 sessions over 2 days**) to see each session’s date, aayah range, start and end times and active reading time. Tap again to collapse it. **Pause** and **Resume** stay within the same session.
+
+History and comparisons show the date range for a read that spans midnight. Older reads without individual session timings show the original start and end dates and times.
+
+**Partial read** describes how much of the surah you recited. If you selected aayaat 36–48 and reached the end of 48, you finished your selection. Resume only appears when Companion recorded progress and knows there are words left. Older sessions without a saved selection remain available for review.
+
+<img src="screenshots/resume-review.png" width="250" alt="Session review with the opening words of Al-Ikhlas on the Resume from button">
+<img src="screenshots/resume-sheet.png" width="250" alt="Confirmation showing Al-Ikhlas 1–4 and the opening words above Resume recitation and Cancel">
+<img src="screenshots/sittings.png" width="250" alt="Al-Ikhlas completed over two days with 37 seconds of active reading">
+<img src="screenshots/sittings-expanded.png" width="250" alt="The first two aayaat on 1 January and the final two on 2 January with five seconds paused during the sessions">
+
 ## Compare full and partial reads
 
 1. Recite from aayah 1 through the final word and tap **Finish**. Companion must track speech in every aayah and reach the spoken final word. Revealing a whole passage with hints cannot complete a surah. Page 604 can produce three separate full reads.
 2. Open **Summary** from the Mushaf. Check the session’s start, end and paused time. Select a surah when the session covers several. Its active time excludes pauses and aayah practice. On a multi-surah page the timer splits at the end of each surah.
 3. Companion finds the latest earlier read in the same edition that covers your entire passage. For example, a read of aayaat 10–15 can be compared with 8–20 or the full surah. Only mistakes in 10–15 count, even on shared pages. Both active times are shown. When the ranges differ, each time has its own range beneath it and the change column shows a dash. Older sessions record the final aayah only. New sessions also record where you stopped mid-aayah. Tap a page number to review that page. Each retained mark counts once. On older sessions, previously unconfirmed marks now count too. Exclude any you do not want in the totals.
-4. From setup, tap **History & flags** to revisit a session in the current edition or correct a mark.
+4. From setup, tap **History & flags**. The duration appears on the left with the start time for a single day or the date range for several days. Tap a row to review the timing details.
+5. For a partial read within one surah, look below the Arabic name. The first aayah is on the right and the last aayah reached is on the left. A single aayah appears once. Full reads have no numbers.
+6. For a partial read across surahs, each aayah number sits beside its surah name. Read from right to left. When the names wrap, the second line starts with إلى and shows where you stopped.
 
+<img src="screenshots/history.png" width="250" alt="History with a range below a single surah and aayah numbers beside each name for readings across surahs">
 <img src="screenshots/partial-counts.png" width="250" alt="Partial read of Al-Ahzab 36–73 compared with the same passage in a full read, with both active times labelled by range">
 <img src="screenshots/comparison.png" width="250" alt="Full Al-Ikhlas comparison with the last read, active time, counted mistakes and the page flag">
 

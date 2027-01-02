@@ -1,16 +1,7 @@
-import type {
-  Comparison,
-  Explanation,
-} from '../src/features/study/qaf-comparison'
-import {
-  getAayahReference,
-  getPassagePages,
-} from '../src/features/study/study-mushaf-location'
-import {
-  confirmPassages,
-  parseStudyPassage,
-} from '../src/features/study/study-passages'
-import { aayahCounts } from '../src/features/mushaf/aayah-counts'
+import type { Comparison, Explanation } from './qaf-comparison'
+import { getAayahReference, getPassagePages } from './study-mushaf-location'
+import { confirmPassages, parseStudyPassage } from './study-passages'
+import { aayahCounts } from '../mushaf/aayah-counts'
 import { CaptureInputError, type ImportAttempt } from './import-attempt'
 
 export function parseImportReference(reference: string, field: string) {

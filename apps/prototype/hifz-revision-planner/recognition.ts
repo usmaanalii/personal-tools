@@ -153,14 +153,21 @@ function getSheetBounds(
   if (ratio > 1) return null
 
   const printed = new Set(boxes.map((box) => box.top + box.height / 2))
-  const centres = getTextCentres(image)
 
-  if (centres.length !== printed.size || printed.size < 2) return null
+  if (printed.size < 2) return null
 
-  const first = Math.min(...centres)
-  const last = Math.max(...centres)
   const top = Math.min(...printed)
   const bottom = Math.max(...printed)
+  const lineHeight = (bottom - top) / (printed.size - 1)
+  const bands = getTextCentres(image)
+  const extra = bands.length - printed.size
+
+  // A Surah heading and Basmala can register as ink above the first word row.
+  if (extra < 0 || top - sheet.top < (extra + 0.5) * lineHeight) return null
+
+  const centres = bands.slice(extra)
+  const first = Math.min(...centres)
+  const last = Math.max(...centres)
   const scale = (last - first) / (bottom - top)
   const spacing = (last - first) / (centres.length - 1)
 

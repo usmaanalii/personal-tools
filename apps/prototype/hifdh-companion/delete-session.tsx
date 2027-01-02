@@ -9,14 +9,18 @@ import { useId } from 'react'
 import { chapters } from '../src/features/recitation/reference'
 import { displayTime, timeOfDay, type Recitation } from './recitations'
 
-export function sessionTitle(session: Recitation) {
+export function sessionTitle(
+  session: Recitation,
+  names: readonly string[] = chapters,
+) {
   const first = session.reads[0]
   const last = session.reads.at(-1)
+
   if (!first) return 'Session'
-  const title = chapters[first.surah - 1]
-  return last && first !== last
-    ? `${title} – ${chapters[last.surah - 1]}`
-    : title
+
+  const title = names[first.surah - 1]
+
+  return last && first !== last ? `${title} – ${names[last.surah - 1]}` : title
 }
 
 function sessionDate(session: Recitation) {

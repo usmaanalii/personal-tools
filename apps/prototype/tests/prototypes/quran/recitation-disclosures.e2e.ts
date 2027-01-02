@@ -60,6 +60,7 @@ test('the Arabic aayah stays in place while scrolling to the end of an expanded 
   await expect(preview).toBeVisible()
   await page.reload()
   await preview.click()
+  await page.getByRole('button', { name: /View on page/ }).click()
   await page.getByRole('button', { name: 'Aayah 2:2' }).press('Enter')
   const popup = page.getByRole('dialog', { name: 'Aayah 2:2' })
   const aayah = popup.getByText(/^ذَٰلِكَ/)

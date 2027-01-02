@@ -24,8 +24,14 @@ import {
   suppliedSourceSchema,
 } from '@prototype/src/features/study/study-question-client'
 import { normalizeStudySearch } from './study-search'
-import { CaptureInputError, type ImportAttempt } from './import-attempt'
-import { confirmImportPassage, parseImportReference } from './verify-comparison'
+import {
+  CaptureInputError,
+  type ImportAttempt,
+} from '../src/features/study/import-attempt'
+import {
+  confirmImportPassage,
+  parseImportReference,
+} from '../src/features/study/verify-comparison'
 
 const importReferenceSchema = z.object({
   range: z

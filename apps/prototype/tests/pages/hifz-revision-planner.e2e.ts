@@ -49,6 +49,149 @@ async function openPracticePassage(page: Page) {
   await page.getByRole('button', { name: 'Preview passage 17:89–96' }).click()
 }
 
+test('orders the aayaat from right to left and narrows the range with inward arrow keys', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('./hifz-revision-planner/')
+  await openPracticePassage(page)
+  const dialog = page.getByRole('dialog')
+
+  await dialog.getByRole('button', { name: 'Practise passage' }).click()
+  await dialog.getByRole('button', { name: 'Custom range' }).click()
+  const first = dialog.getByRole('slider', { name: 'First aayah' })
+  const last = dialog.getByRole('slider', { name: 'Last aayah' })
+
+  await first.press('ArrowLeft')
+  await last.press('ArrowRight')
+
+  await expect(first).toHaveAttribute('aria-valuetext', '17:90')
+  await expect(last).toHaveAttribute('aria-valuetext', '17:95')
+
+  const tickPosition = (number: string) =>
+    dialog
+      .getByText(number, { exact: true })
+      .evaluate((tick) => tick.getBoundingClientRect().x)
+
+  expect(await tickPosition('89')).toBeGreaterThan(await tickPosition('96'))
+})
+
+test('narrows the continuous page highlight as the first aayah moves and keeps confirmation on screen', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 680 })
+  await page.goto('./hifz-revision-planner/')
+  await openPracticePassage(page)
+  const dialog = page.getByRole('dialog')
+
+  await dialog.getByRole('button', { name: 'Practise passage' }).click()
+  await dialog.getByRole('button', { name: 'Custom range' }).click()
+  const first = dialog.getByRole('slider', { name: 'First aayah' })
+
+  const shadedLines = () =>
+    dialog
+      .locator('[data-centered]')
+      .evaluateAll(
+        (lines) =>
+          lines.filter((line) =>
+            getComputedStyle(line).backgroundImage.includes('linear-gradient'),
+          ).length,
+      )
+
+  await expect.poll(shadedLines).toBeGreaterThan(5)
+
+  await first.press('End')
+
+  await expect(first).toHaveAttribute('aria-valuetext', '17:96')
+  await expect.poll(shadedLines).toBeLessThan(5)
+  await expect.poll(shadedLines).toBeGreaterThan(0)
+  await expect(
+    dialog.getByRole('button', { name: 'Use this range' }),
+  ).toBeInViewport()
+})
+
+test('the sample passage still offers manual repetitions when voice preparation fails on a narrow phone', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 680 })
+  await page.route('https://tilawa.dev/**', (route) => route.abort())
+  await page.goto('./hifz-revision-planner/')
+  await openPracticePassage(page)
+  const dialog = page.getByRole('dialog')
+  const practise = dialog.getByRole('button', { name: 'Practise passage' })
+
+  await practise.click()
+  await dialog.getByRole('button', { name: 'Prepare voice tracking' }).click()
+
+  await expect(dialog.getByRole('alert')).toContainText('practise manually')
+
+  await dialog.getByRole('button', { name: 'Practise manually' }).click()
+
+  await expect(dialog.getByRole('alert')).toHaveCount(0)
+  await expect(dialog.getByRole('button', { name: 'Finish' })).toBeInViewport()
+  await expect(
+    dialog.getByRole('button', { name: 'Close preview' }),
+  ).toBeInViewport()
+  expect(
+    await dialog.evaluate(
+      (element) => element.scrollWidth <= element.clientWidth,
+    ),
+  ).toBe(true)
+
+  await dialog.getByRole('button', { name: 'Finish' }).click()
+  await expect(
+    dialog.getByRole('button', { name: 'Practise again' }),
+  ).toBeVisible()
+  await dialog.getByRole('button', { name: 'Back to preview' }).click()
+
+  await expect(practise).toBeFocused()
+})
+
+test('Adaptive range selection narrows the shaded lines to a single aayah', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await openAdaptivePassage(page)
+  const dialog = page.getByRole('dialog')
+  const bands = dialog.locator('[data-passage-line]')
+
+  await dialog.getByRole('button', { name: 'Practise passage' }).click()
+  await dialog.getByRole('button', { name: 'Custom range' }).click()
+
+  await expect.poll(() => bands.count()).toBeGreaterThan(5)
+
+  await dialog.getByRole('slider', { name: 'Last aayah' }).press('Home')
+
+  await expect(
+    dialog.getByRole('heading', { name: 'Page 291 · 17:89' }),
+  ).toBeVisible()
+  await expect.poll(() => bands.count()).toBeLessThan(5)
+  await expect(bands.first()).toBeVisible()
+})
+
+test('Adaptive practice conceals the printed words and aayah markers until a hint', async ({
+  page,
+}) => {
+  await openAdaptivePassage(page)
+  const dialog = page.getByRole('dialog')
+
+  await dialog.getByRole('button', { name: 'Practise passage' }).click()
+  await dialog.getByRole('button', { name: 'Practise manually' }).click()
+
+  await expect(dialog.locator('dk-text').first()).toHaveAttribute(
+    'data-conceal',
+    /^1+$/,
+  )
+  await expect(dialog.getByText('Missing word')).toHaveCount(0)
+
+  await dialog.getByRole('button', { name: 'Hint' }).click()
+
+  await expect(dialog.locator('dk-text').first()).toHaveAttribute(
+    'data-conceal',
+    /^1+01+$/,
+  )
+})
+
 async function openAdaptivePassage(page: Page) {
   await page.goto('./hifz-revision-planner/')
   await openPracticePassage(page)

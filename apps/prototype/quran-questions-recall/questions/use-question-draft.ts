@@ -13,7 +13,7 @@ import {
 } from '@prototype/src/features/study/study-passages'
 import { findRelatedQuestions } from '../study-search'
 import type { EditorLocation } from './location-picker'
-import { saveImportedQuestion } from '../import-attempt'
+import { saveImportedQuestion } from '../../src/features/study/import-attempt'
 
 export type DraftComparison = {
   readonly content: QuestionContent

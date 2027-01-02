@@ -26,6 +26,26 @@ import { formatBookDate } from './book-date'
 import { SalahHistory } from './salah-history'
 import { MarkedAayah } from './marked-aayah'
 import { compareReadings, readingTime } from './reading-insights'
+import { useAayahWords } from './aayah-words'
+import { getPrompt, useSavedPrompts } from './reading-drafts'
+import { PromptCheck, SavedQuestionLink } from './saved-question-link'
+
+function VerbComparison({ page }: { readonly page: BookPage }) {
+  const { data } = useAayahWords(page.edition, '17:91')
+  const verb = data?.find((word) => word.ref === '17:91:8')
+
+  return (
+    <p className="my-1 flex flex-wrap items-center justify-between gap-2">
+      <span>Compare with 17:91:8?</span>
+
+      {verb && (
+        <bdi lang="ar" dir="rtl" className="font-serif text-2xl">
+          {verb.text}
+        </bdi>
+      )}
+    </p>
+  )
+}
 
 export function AayahRows({
   page,
@@ -53,6 +73,7 @@ function HistoryRows({
   readonly selected: Reading | undefined
 }) {
   const [byReading, setByReading] = useState(Boolean(selected))
+  const prompts = useSavedPrompts(!byReading && page.completions.length > 1)
   const sessions = [...page.completions].sort(
     (a, b) =>
       compareReadings(b, a) || b.scheduled_date.localeCompare(a.scheduled_date),
@@ -133,6 +154,54 @@ function HistoryRows({
                   {readings.length === 1 ? 'reading' : 'readings'}
                 </summary>
 
+                {words.map(({ ref }) => {
+                  const dates = readings
+                    .filter(({ words }) =>
+                      words.some((word) => word.ref === ref),
+                    )
+                    .map(({ read }) => read.completed_date)
+                    .reverse()
+                  const distinct = [...new Set(dates)]
+
+                  if (distinct.length < 2) return null
+
+                  const comparison =
+                    ref === '17:90:6' &&
+                    prompts.data?.find((item) =>
+                      item.matches?.some(
+                        ({ left, right }) =>
+                          left?.start === ref &&
+                          left.end === ref &&
+                          right?.start === '17:91:8' &&
+                          right.end === right.start,
+                      ),
+                    )
+                  const saved =
+                    comparison ||
+                    prompts.data?.find(
+                      (item) =>
+                        item.word === ref && item.question === getPrompt(ref),
+                    )
+
+                  return (
+                    <div key={ref} className="py-2 text-sm">
+                      <strong>
+                        {ref} · {dates.length} readings
+                      </strong>
+
+                      <div className="text-book-muted">
+                        {distinct
+                          .map((date) => formatBookDate(date))
+                          .join(', ')}
+                      </div>
+
+                      {ref === '17:90:6' && <VerbComparison page={page} />}
+
+                      {saved && <SavedQuestionLink id={saved.id} word={ref} />}
+                    </div>
+                  )
+                })}
+
                 {readings.map(({ read, words: items }) => (
                   <article
                     key={read.scheduled_date}
@@ -168,6 +237,8 @@ function HistoryRows({
               </details>
             </section>
           ))}
+
+          <PromptCheck prompts={prompts} />
 
           {manual.length > 0 && (
             <section aria-label="Unassigned">

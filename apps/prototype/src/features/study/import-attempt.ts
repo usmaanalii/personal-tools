@@ -1,13 +1,13 @@
 import { ZodError } from 'zod'
-import { startDiagnostic, type ToolFailure } from '../src/app/diagnostics'
-import { createEditionSource } from '../src/features/mushaf/edition-source'
-import { ChapterFailure } from '../src/features/quran/chapter-failure'
-import { getChapters } from '../src/features/quran/quran-api'
+import { startDiagnostic, type ToolFailure } from '../../app/diagnostics'
+import { createEditionSource } from '../mushaf/edition-source'
+import { ChapterFailure } from '../quran/chapter-failure'
+import { getChapters } from '../quran/quran-api'
 import {
   type createStudyQuestionClient,
   type StudyQuestion,
   StudySessionExpiredError,
-} from '../src/features/study/study-question-client'
+} from './study-question-client'
 
 export class CaptureInputError extends Error {}
 
