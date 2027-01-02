@@ -26,6 +26,13 @@ const continuation = z.object({
   boundaries: z.record(z.string(), boundary),
   manual: wordReferenceSchema.array(),
 })
+const sitting = z.object({
+  started_at: z.iso.datetime({ offset: true }),
+  ended_at: z.iso.datetime({ offset: true }),
+  active_ms: duration,
+  from: wordReferenceSchema,
+  to: wordReferenceSchema.optional(),
+})
 const read = z.object({
   surah: chapter,
   from: z.int().positive(),
@@ -38,6 +45,7 @@ const read = z.object({
   pages: pageNumber.array().nonempty(),
   continuation: continuation.optional(),
   away_ms: duration.optional(),
+  sittings: sitting.array().optional(),
 })
 export const recitation = z
   .object({
@@ -185,15 +193,23 @@ export type Boundaries = Readonly<Record<number, z.infer<typeof boundary>>>
 export function finishRead(
   plan: Plan,
   edition: MushafSource['edition'],
-  through: number,
+  trackedThrough: number,
   hints: readonly WordReference[],
   boundaries: Boundaries,
   clock: Clock,
   now: number,
   mistakes: readonly WordReference[] = [],
-  previous?: Recitation,
+  resumed?: {
+    readonly session: Recitation
+    readonly continuation: Continuation
+  },
   heard: ReadonlySet<string> = new Set(),
 ): Recitation {
+  const previous = resumed?.session
+  const through = Math.max(
+    trackedThrough,
+    resumed?.continuation.savedThrough ?? -1,
+  )
   const active = elapsed(clock, now)
   const reads: Read[] = []
   let previousEnd = 0
@@ -228,7 +244,28 @@ export function finishRead(
   const first = plan.words[0]
   const end = plan.words.at(-1)
 
+  const prior = previous?.reads.at(-1)
+  const startIndex = resumed?.continuation.restartAt ?? 0
+  const from = plan.words[startIndex]
+  const to =
+    trackedThrough >= startIndex ? plan.words[trackedThrough] : undefined
+  const started_at = new Date(clock.start).toISOString()
+  const ended_at = new Date(now).toISOString()
+
   if (last && clock.away) last.away_ms = clock.away
+
+  if (last && from && (!previous || prior?.sittings)) {
+    last.sittings = [
+      ...(prior?.sittings ?? []),
+      {
+        started_at,
+        ended_at,
+        active_ms: active - (previous?.active_ms ?? 0),
+        from,
+        to,
+      },
+    ]
+  }
 
   if (last && next && first && end) {
     last.continuation = {
@@ -261,8 +298,8 @@ export function finishRead(
   return {
     id: previous?.id ?? crypto.randomUUID(),
     edition,
-    started_at: new Date(clock.start).toISOString(),
-    ended_at: new Date(now).toISOString(),
+    started_at: previous?.started_at ?? started_at,
+    ended_at,
     active_ms: active,
     reads,
     hints: marks,

@@ -95,6 +95,32 @@ it('shows the start time to the minute in history and to the second in session r
   expect(screen.getByText('5:41:51 PM')).toBeVisible()
 })
 
+it('dates the start and end of an older overnight read without inventing sessions', async () => {
+  const start = new Date(2027, 0, 1, 23, 59, 30)
+  const session = read(start.getTime())
+  const reads = session.reads.map((item) => ({ ...item, sittings: undefined }))
+  const key = 'hifdh-companion:history:guest'
+  localStorage.setItem(
+    key,
+    JSON.stringify({ sessions: [{ ...session, reads }], rules: [] }),
+  )
+
+  onTestFinished(() => localStorage.removeItem(key))
+  const user = userEvent.setup()
+  render(<Companion />)
+
+  await user.click(screen.getByRole('button', { name: 'History & flags' }))
+
+  const row = screen.getByRole('button', { name: /الإخلاص/ })
+  expect(row).toHaveTextContent('1–2 Jan')
+
+  await user.click(row)
+
+  expect(screen.getByText('1 Jan · 11:59:30 PM')).toBeVisible()
+  expect(screen.getByText('2 Jan · 12:00:20 AM')).toBeVisible()
+  expect(screen.queryByText(/sessions over/)).not.toBeInTheDocument()
+})
+
 it('pairs each Arabic surah name with its own aayah in a partial cross-surah read', async () => {
   const session = finishRead(
     plan,

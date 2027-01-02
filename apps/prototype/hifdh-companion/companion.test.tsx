@@ -167,8 +167,10 @@ async function preparePassage(
   return start
 }
 
-async function startReciting() {
+async function startReciting(at?: Date) {
   const start = await preparePassage()
+
+  if (at) vi.setSystemTime(at)
 
   await act(async () => {
     fireEvent.click(start)
@@ -1218,7 +1220,7 @@ it('shows the aayah opening on the resume button and confirmation without a numb
 })
 
 it('restarts the unfinished aayah from history and updates one session with both marks and only active time', async () => {
-  await startReciting()
+  await startReciting(new Date(2027, 0, 1, 12))
   hear(1)
   click('Hint')
   advance(3000)
@@ -1255,7 +1257,10 @@ it('restarts the unfinished aayah from history and updates one session with both
   click('Summary')
 
   expect(screen.getByRole('row', { name: 'Mistakes 2' })).toBeVisible()
-  expect(screen.getByText('0s')).toBeVisible()
+
+  fireEvent.click(screen.getByText('2 sessions over 1 day'))
+
+  expect(screen.getByText('Paused during sessions · 0s')).toBeVisible()
 
   click('Back to history')
 
@@ -1288,15 +1293,18 @@ it('keeps excluded hints out of the mistake total after resuming', async () => {
   ).toBeVisible()
 })
 
-it('credits a full surah across resumed sittings and removes Resume at the selected end', async () => {
-  await startReciting()
+it('shows two dated sessions within one full read and removes Resume at the selected end', async () => {
+  await startReciting(new Date(2027, 0, 1, 14, 42))
+  advance(3000)
   hear(4, 1, 1, { ayah: 1, word: 1 })
   click('Finish')
   click('Summary')
+  vi.setSystemTime(new Date(2027, 0, 2, 8, 37))
 
   click('Resume from ٱللَّهُ ٱلصَّمَدُ')
   await act(async () => click('Resume recitation'))
   click('Show page controls')
+  advance(2000)
   hear(2, 2, 1, { ayah: 2, word: 1 })
   hear(4, 3, 1, { ayah: 3, word: 1 })
   hear(5, 4, 1, { ayah: 4, word: 1 })
@@ -1306,6 +1314,42 @@ it('credits a full surah across resumed sittings and removes Resume at the selec
   expect(
     screen.queryByRole('button', { name: /Resume/ }),
   ).not.toBeInTheDocument()
+  expect(screen.getByText('Full surah completed · 1–2 Jan')).toBeVisible()
+  expect(
+    screen.getByRole('columnheader', { name: 'This read 1–2 Jan' }),
+  ).toBeVisible()
+  expect(screen.getByText('5s active reading')).toBeVisible()
+  expect(screen.getByText('1 Jan · Aayah 1')).not.toBeVisible()
+
+  fireEvent.click(screen.getByText('2 sessions over 2 days'))
+
+  const sessions = screen.getAllByRole('listitem')
+  expect(sessions[0]).toHaveTextContent(
+    /1 Jan · Aayah 1.*3s.*2:42:00.*2:42:03 PM/,
+  )
+  expect(sessions[1]).toHaveTextContent(
+    /2 Jan · Aayahs 2–4.*2s.*8:37:00.*8:37:02 AM/,
+  )
+})
+
+it('shows no words tracked for a resumed sitting stopped before the next aayah', async () => {
+  await startReciting()
+  hear(4, 1, 1, { ayah: 1, word: 1 })
+  click('Finish')
+  click('Summary')
+
+  click('Resume from ٱللَّهُ ٱلصَّمَدُ')
+  await act(async () => click('Resume recitation'))
+  click('Show page controls')
+  advance(1000)
+  click('Finish')
+  click('Summary')
+  fireEvent.click(screen.getByText(/2 sessions over/))
+
+  expect(screen.getByText(/· No words tracked/)).toBeVisible()
+  expect(
+    screen.getByRole('button', { name: 'Resume from ٱللَّهُ ٱلصَّمَدُ' }),
+  ).toBeVisible()
 })
 
 it('keeps the first surah’s active time and full read when resuming on the next surah of a page', async () => {
@@ -1330,8 +1374,9 @@ it('keeps the first surah’s active time and full read when resuming on the nex
   expect(screen.getByRole('row', { name: 'Active time 3s' })).toBeVisible()
 })
 
-it('offers preparation after reload and stops offering Resume when a short selection is finished', async () => {
+it('shows two days after reloading and finishing a short selection across midnight without further Resume', async () => {
   const start = await preparePassage('short')
+  vi.setSystemTime(new Date(2027, 0, 1, 23, 59, 50))
   await act(async () => fireEvent.click(start))
   click('Show page controls')
   hear(4, 1, 1, { ayah: 1, word: 1 })
@@ -1346,13 +1391,16 @@ it('offers preparation after reload and stops offering Resume when a short selec
   expect(screen.getByText('Al-Ikhlas · 2')).toBeVisible()
 
   await act(async () => click('Prepare offline'))
+  vi.setSystemTime(new Date(2027, 0, 1, 23, 59, 59))
   await act(async () => click('Resume recitation'))
   click('Show page controls')
+  advance(2000)
   hear(2, 2, 1, { ayah: 2, word: 1 })
   click('Finish')
   click('Summary')
 
   expect(screen.getByText('Al-Ikhlas · 1–2')).toBeVisible()
+  expect(screen.getByText('2 sessions over 2 days')).toBeVisible()
   expect(
     screen.queryByRole('button', { name: /Resume/ }),
   ).not.toBeInTheDocument()

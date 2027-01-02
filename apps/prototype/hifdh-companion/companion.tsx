@@ -300,13 +300,13 @@ function Recorder({ owner }: { readonly owner: string | undefined }) {
     const result = finishRead(
       plan,
       source.edition,
-      Math.max(progress.through, resumed?.savedThrough ?? -1),
+      progress.through,
       hints,
       boundaries,
       clock,
       Date.now(),
       mistakes,
-      resumed ? saved : undefined,
+      resumed && saved ? { session: saved, continuation: resumed } : undefined,
       heard,
     )
     history.save(result)
@@ -472,7 +472,7 @@ function Recorder({ owner }: { readonly owner: string | undefined }) {
           heard: resume.heard,
           boundaries: resume.boundaries,
           clock: {
-            start: Date.parse(saved.started_at),
+            start: now,
             since: now,
             elapsed: saved.active_ms,
             away:
