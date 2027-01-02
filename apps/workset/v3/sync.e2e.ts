@@ -222,25 +222,18 @@ test('resolving divergent finishes leaves both profiles with one seven-rep sessi
   await expect(second.getByText('Conflict · Check History')).toBeVisible()
   await expect(second.getByRole('heading', { name: 'Lower A' })).toBeVisible()
   await tap(second, 'History')
-  const losingReps = process.env['SITE_FIRST'] ? 8 : 7
-  await expect(
-    second.getByText(`For review · 50 kg × ${losingReps}`),
-  ).toHaveCount(1)
+  const review = second.getByRole('button', { name: 'Review Upper A' })
+  await expect(review).toHaveCount(1)
   await second.reload()
   await tap(second, 'History')
+  await expect(review).toHaveCount(1)
+  await review.click()
+  const source = process.env['SITE_FIRST'] ? 'Synced' : 'This device'
+  await second.getByRole('radio', { name: `${source} 50 kg × 7` }).check()
+  await tap(second, 'Keep 50 kg × 7')
   await expect(
-    second.getByText(`For review · 50 kg × ${losingReps}`),
-  ).toHaveCount(1)
-  await expect(
-    second.getByRole('button', { name: 'R5 · Upper A · Partial' }),
-  ).toHaveCount(1)
-
-  await second.getByText(`For review · 50 kg × ${losingReps}`).click()
-  await tap(
-    second,
-    process.env['SITE_FIRST'] ? 'Keep synced' : 'Use this device',
-  )
-  await expect(second.getByText('Synced', { exact: true })).toBeVisible()
+    second.getByRole('status').filter({ hasText: /^Synced$/ }),
+  ).toBeVisible()
 
   for (const profile of [first, second]) {
     await profile.reload()
@@ -250,7 +243,9 @@ test('resolving divergent finishes leaves both profiles with one seven-rep sessi
     ).toBeVisible()
     await tap(profile, 'History')
 
-    await expect(profile.getByText(/For review/)).toHaveCount(0)
+    await expect(
+      profile.getByRole('button', { name: 'Review Upper A' }),
+    ).toHaveCount(0)
     await expect(
       profile.getByRole('button', { name: 'R5 · Upper A · Partial' }),
     ).toHaveCount(1)
@@ -259,6 +254,58 @@ test('resolving divergent finishes leaves both profiles with one seven-rep sessi
     ).toBeVisible()
   }
 
+  await site.close()
+})
+
+test('divergent skip and offline finish reopen on Lower A with one review and Undo restores the skip across profiles', async ({
+  page,
+  browser,
+}) => {
+  test.skip(!process.env['REHEARSAL_TOKEN'], 'Requires isolated local Supabase')
+  const site = await browser.newPage()
+  const connect = createSession()
+  await connect(page, false)
+  await connect(site, true)
+  await expect(site.getByText('Synced')).toBeVisible()
+  await site.context().setOffline(true)
+  await tap(site, 'Start workout')
+  await tap(site, 'Log set 1')
+  await tap(site, 'Finish')
+  await tap(site, 'Save & finish')
+  await expect(
+    site.getByRole('heading', { name: 'Upper A saved' }),
+  ).toBeVisible()
+  await tap(page, 'Skip workout')
+  await tap(page, 'Confirm skip')
+  await expect(page.getByRole('heading', { name: 'Lower A' })).toBeVisible()
+  await expect(page.getByText('Synced')).toBeVisible()
+
+  await site.context().setOffline(false)
+  await expect(site.getByText('Conflict · Check History')).toBeVisible()
+  await site.reload()
+
+  await expect(site.getByRole('heading', { name: 'Lower A' })).toBeVisible()
+  await tap(site, 'History')
+  await tap(site, 'Review Upper A')
+  await site.getByRole('radio', { name: /This device.*50 kg × 8/ }).check()
+  await tap(site, 'Keep 50 kg × 8')
+  await expect(
+    site.getByRole('status').filter({ hasText: /^Synced$/ }),
+  ).toBeVisible()
+  await page.reload()
+  await tap(page, 'History')
+  await expect(
+    page.getByText('Lat Pulldown · 50 kg × 8', { exact: true }),
+  ).toBeVisible()
+  await tap(site, 'Undo')
+  await expect(site.getByText('Conflict · Check History')).toBeVisible()
+  await page.reload()
+  await expect(page.getByRole('heading', { name: 'Lower A' })).toBeVisible()
+  await tap(page, 'History')
+  await expect(page.getByText('Skipped', { exact: true })).toBeVisible()
+  await expect(
+    page.getByText('Lat Pulldown · 50 kg × 8', { exact: true }),
+  ).toHaveCount(0)
   await site.close()
 })
 

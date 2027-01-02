@@ -1,8 +1,15 @@
 import { Fragment, useState, type ReactNode } from 'react'
-import { TrialRows, action } from './freestyle.tsx'
-import type { FinishChoice } from './journal.ts'
+import { TrialRows } from './freestyle.tsx'
+import {
+  getExpected,
+  getOutcome,
+  type FinishChoice,
+  type FinishAction,
+  type Outcome,
+} from './journal.ts'
+import { PrimaryAction, SaveConfirmation, chevron } from './review-controls.tsx'
 import { equal } from '../sync.ts'
-import { getSessions, getOrder } from './rounds.ts'
+import { getSessions, getOrder, getLocalDate } from './rounds.ts'
 import { duration } from '../rest.ts'
 import {
   buildRevision,
@@ -21,53 +28,81 @@ import { Row, focusElement } from './controls.tsx'
 import { Why } from './progress.tsx'
 import { getDescription, stations } from './equipment.ts'
 
+function getResult(outcome: Outcome) {
+  if (!('plan' in outcome)) return 'Skipped'
+
+  const drops = outcome.results.flatMap((row) =>
+    row.drops.map(
+      (drop) =>
+        `Drop · ${drop.kg} ${drop.equipment?.unit ?? row.equipment.unit} × ${drop.reps}`,
+    ),
+  )
+
+  return [getSummary(outcome.results), ...drops].join(' · ')
+}
+
 function FinishReview({
   local,
   saved,
   saving,
   choose,
 }: {
-  local: Revision
-  saved: Revision
+  local: Outcome
+  saved: Outcome
   saving: boolean
   choose: (choice: FinishChoice) => void
 }) {
-  const comparable = equal(local.plan, saved.plan)
+  const [choice, select] = useState<FinishChoice>()
+  const comparable =
+    !('plan' in local && 'plan' in saved) || equal(local.plan, saved.plan)
+  const selected = choice === 'offline' ? local : saved
+  const confirmation =
+    'plan' in selected ? `Keep ${getResult(selected)}` : 'Keep skipped'
+
+  function option(value: FinishChoice, outcome: Outcome, label: string) {
+    return (
+      <label className="flex min-h-12 cursor-pointer items-center gap-3">
+        <span>{label}</span>
+
+        <strong className="ml-auto text-right">{getResult(outcome)}</strong>
+
+        <input
+          type="radio"
+          aria-label={`${label} ${getResult(outcome)}`}
+          name="result"
+          className="size-5 shrink-0 accent-action focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-action"
+          checked={choice === value}
+          onChange={() => select(value)}
+        />
+      </label>
+    )
+  }
 
   return (
     <fieldset className="mt-2 min-w-0" disabled={saving}>
-      <legend className="sr-only">
-        Choose which finish counts for {saved.plan.name}
-      </legend>
+      <legend className="sr-only">Choose a result</legend>
 
-      <p>Synced · {getSummary(saved.results)}</p>
+      {option('synced', saved, 'Synced')}
 
-      <p>This device · {getSummary(local.results)}</p>
+      {comparable ? (
+        option('offline', local, 'This device')
+      ) : (
+        <div className="text-muted">
+          <p>This device · {getResult(local)}</p>
 
-      {!comparable && (
-        <p className="mt-2 text-sm">
-          Different prescriptions. Both copies are saved.
-        </p>
+          <p className="mt-2 text-sm">
+            Different prescriptions. Both copies are saved.
+          </p>
+        </div>
       )}
 
-      <div className="mt-1 flex flex-wrap justify-between gap-x-3">
-        <button
-          type="button"
-          className={action}
-          onClick={() => choose('synced')}
+      <div className="mt-3">
+        <PrimaryAction
+          disabled={!choice || saving}
+          onClick={() => choice && choose(choice)}
         >
-          Keep synced
-        </button>
-
-        {comparable && (
-          <button
-            type="button"
-            className={action}
-            onClick={() => choose('offline')}
-          >
-            Use this device
-          </button>
-        )}
+          {choice ? confirmation : 'Choose a result'}
+        </PrimaryAction>
       </div>
     </fieldset>
   )
@@ -85,13 +120,127 @@ export function History({
   open: (id: string) => void
   saving: boolean
   choose:
-    | ((id: string, expected: string, choice: FinishChoice) => void)
+    | ((id: string, expected: string, choice: FinishAction) => Promise<boolean>)
     | undefined
 }) {
+  const [expanded, expand] = useState<string>()
+  const [confirmation, confirm] = useState<Sample['conflicts'][number]>()
   const entries = [
     ...getSessions(sample).map((row) => ({ ...row.plan, row })),
     ...sample.skips,
   ]
+  const reviews = new Map(
+    sample.conflicts.flatMap((copy) => {
+      if (!choose || !copy.finishId) return []
+
+      const local = getOutcome(copy, copy.finishId)
+      const saved = getOutcome(sample, copy.finishId)
+
+      if (!local || !saved) return []
+
+      return [[copy.finishId, { local, saved, copy }] as const]
+    }),
+  )
+
+  async function decide(
+    copy: Sample['conflicts'][number],
+    saved: Outcome,
+    choice: FinishAction,
+  ) {
+    if (!choose || !(await choose(copy.id, getExpected(saved), choice))) return
+
+    expand(undefined)
+    confirm(choice === 'undo' ? undefined : copy)
+  }
+
+  function renderWorkout(item: (typeof entries)[number]) {
+    const review = reviews.get(item.id)
+    const saved = 'row' in item ? item.row : item
+    const lift = 'row' in item ? item.lift : undefined
+    const local = review?.local
+    const exercise =
+      local && 'plan' in local ? local.plan.lift.name : lift?.name
+    const active = expanded === item.id
+    const summary = [exercise, getResult(saved)].filter(Boolean).join(' · ')
+    const day =
+      'plan' in saved
+        ? (saved.date ?? getLocalDate(saved.started).date)
+        : saved.date
+    const date = new Date(day).toLocaleDateString('en-GB', {
+      weekday: 'short',
+      day: 'numeric',
+      month: 'short',
+      timeZone: 'UTC',
+    })
+    const description = active ? exercise : summary
+
+    return (
+      <div key={item.id} className="border-b border-line py-3">
+        <time className="block text-sm text-muted" dateTime={day}>
+          {date}
+        </time>
+
+        <div className="relative flex flex-wrap items-center justify-between gap-x-2">
+          {review || !('row' in item) ? (
+            <span className="text-lg font-medium">{item.name}</span>
+          ) : (
+            <button
+              type="button"
+              className="min-h-11 text-lg font-medium"
+              aria-label={`R${item.round} · ${item.name} · ${item.row.status === 'complete' ? 'Complete' : 'Partial'}`}
+              onClick={() => open(item.id)}
+            >
+              {item.name}
+            </button>
+          )}
+
+          {review && (
+            <button
+              type="button"
+              className="min-h-11 text-action after:absolute after:inset-0"
+              disabled={saving}
+              aria-expanded={active}
+              aria-label={`${active ? 'Close' : 'Review'} ${item.name}`}
+              onClick={() => expand(active ? undefined : item.id)}
+            >
+              {active ? 'Close' : 'Review ›'}
+            </button>
+          )}
+
+          {confirmation?.finishId === item.id && (
+            <SaveConfirmation
+              compact
+              disabled={saving}
+              onUndo={() => decide(confirmation, saved, 'undo')}
+            >
+              Saved
+            </SaveConfirmation>
+          )}
+
+          {!review && !confirmation && lift && (
+            <span aria-hidden="true" className={chevron + ' border-muted'} />
+          )}
+        </div>
+
+        <p className="text-sm text-muted">
+          {description}
+
+          {review && !active && ` or ${getResult(review.local)}`}
+        </p>
+
+        {review && active && (
+          <FinishReview
+            key={review.copy.id}
+            local={review.local}
+            saved={saved}
+            saving={saving}
+            choose={(choice) => decide(review.copy, saved, choice)}
+          />
+        )}
+      </div>
+    )
+  }
+
   const blocks = Array.from(
     new Set(['base', ...sample.blocks.map((block) => block.id)]),
   )
@@ -105,16 +254,18 @@ export function History({
       id,
       round,
       name: items[0]?.blockName ?? 'Base',
+      count: items.filter(
+        (item) => item.round === round && reviews.has(item.id),
+      ).length,
       items: items.filter((item) => item.round === round),
     }))
   })
   return (
     <div>
       {sample.conflicts.map((conflict) => {
+        if (conflict.finishId && reviews.has(conflict.finishId)) return null
+
         const local = conflict.revisions.findLast(
-          ({ plan }) => plan.id === conflict.finishId,
-        )
-        const saved = sample.revisions.findLast(
           ({ plan }) => plan.id === conflict.finishId,
         )
         const copy = local ?? conflict.draft ?? conflict.revisions.at(-1)
@@ -131,17 +282,6 @@ export function History({
               {!choose && 'From another tab · '}
               {copy.plan.lift.name} · {copy.plan.lift.setup}
             </p>
-
-            {choose && local && saved && (
-              <FinishReview
-                local={local}
-                saved={saved}
-                saving={saving}
-                choose={(choice) =>
-                  choose(conflict.id, saved.operation.id, choice)
-                }
-              />
-            )}
 
             {copy.results.flatMap((row) =>
               row.drops.map((drop) => (
@@ -163,11 +303,21 @@ export function History({
         </section>
       ))}
 
-      {rounds.map(({ id, round, name, items }) => (
+      {rounds.map(({ id, round, name, items, count }) => (
         <section key={id + round}>
-          <h2 className="mt-3 font-semibold">
-            {name} · Round {round}
-          </h2>
+          <div
+            className={
+              choose
+                ? 'mt-4 flex flex-wrap justify-between gap-2 border-b border-line pb-3 text-muted'
+                : 'mt-3'
+            }
+          >
+            <h2 className="font-semibold">
+              {name} · Round {round}
+            </h2>
+
+            {count > 0 && <span className="text-sm">{count} to review</span>}
+          </div>
 
           {items
             .toSorted(
@@ -175,6 +325,8 @@ export function History({
                 (a.order ?? getOrder(a.name)) - (b.order ?? getOrder(b.name)),
             )
             .map((item) => {
+              if (choose) return renderWorkout(item)
+
               const title = `R${round} · ${item.name}`
 
               if (!('row' in item))
@@ -206,8 +358,14 @@ export function History({
         </section>
       ))}
 
+      {choose && (
+        <h2 className="mt-4 border-b border-line pb-3 font-semibold text-muted">
+          Base · Round {previous.round}
+        </h2>
+      )}
+
       <Row
-        title={`R${previous.round} · ${previous.name}`}
+        title={choose ? previous.name : `R${previous.round} · ${previous.name}`}
         note={`${previous.lift.name} · ${getSummary(previous.results)}`}
       />
 

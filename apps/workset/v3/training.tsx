@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import type { FinishChoice } from './journal.ts'
+import type { FinishAction } from './journal.ts'
 import { Logger } from './logger.tsx'
 import { Freestyle, action } from './freestyle.tsx'
 import { BlockDraft } from './blocks.tsx'
@@ -85,7 +85,7 @@ export function Training({
   resolve?: (
     id: string,
     expected: string,
-    choice: FinishChoice,
+    choice: FinishAction,
   ) => Promise<Sample>
   save?: (next: Sample) => Promise<void>
 }) {
@@ -160,17 +160,21 @@ export function Training({
   async function chooseFinish(
     id: string,
     expected: string,
-    choice: FinishChoice,
+    choice: FinishAction,
   ) {
-    if (!resolve || saving) return
+    if (!resolve || saving) return false
 
     setSaving(true)
     setError('')
 
     try {
       setSample(await resolve(id, expected, choice))
+
+      return true
     } catch {
       setError('Couldn’t save that choice. Reload and check History.')
+
+      return false
     } finally {
       setSaving(false)
     }

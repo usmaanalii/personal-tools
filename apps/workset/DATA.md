@@ -258,7 +258,13 @@ Use synthetic fixtures for the [design checks](#mobile-v2-integration-checks). F
 
 Build the rehearsal with the Vite command in step 3 below. From the workspace root run `WORKSET_REHEARSAL=1 pnpm --filter workset exec playwright test finish-review.e2e.ts --browser=all`. The [fixture](v3/finish-review.e2e.ts) uses a simulated sync endpoint and blocks service workers in these tests so WebKit sends requests to the fixture. Use the separate two-profile checks below for service-worker and database coverage.
 
-For a manual check, run the same test in Playwright debug mode with Chromium and pause after opening **For review** in History. Compare the synced eight reps with seven on this device at 50 kg. Choose **Use this device**. Reload and expect Lower A next and one partial Upper A showing seven reps. Repeat with a fresh scenario and choose **Keep synced** to retain eight reps. A different prescription only permits keeping the synced version. Close the test profiles and run `pnpm --filter workset build:v3` to restore the sample build.
+For an interactive check, replace `--browser=all` with `--debug` and pause when History opens. Use a fresh profile for each case.
+
+1. Run the test with `--grep 'using this device'`. In **Upper A**, tap **Review**. Compare the synced eight reps with seven on this device at 50 kg. Neither result starts selected. Choose **This device** and **Keep 50 kg × 7**. Wait for **Synced** and reload. Expect Lower A next and one partial Upper A showing seven reps. Repeat with **Synced** and **Keep 50 kg × 8**. If the prescriptions differ, only the synced result can be selected.
+2. Use `--grep 'unselected skip'`. Choose the seven reps over the synced skip. Tap **Undo** beside **Saved**, then **Review**. The skip and seven reps should both be available again.
+3. Use `--grep 'one of two workouts'`. Resolve Upper A and check the count drops from two to one. Open Lower A, choose **This device** and **Keep skipped**. After sync and reload, expect Upper B next. History should show seven reps for Upper A and a skip for Lower A.
+
+Close the test profiles and run `pnpm --filter workset build:v3` to restore the sample build.
 
 ### Reconcile historical files
 

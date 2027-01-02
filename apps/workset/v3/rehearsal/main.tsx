@@ -9,7 +9,8 @@ import {
   receive,
   getTraining,
   resolveFinish,
-  type FinishChoice,
+  undoFinish,
+  type FinishAction,
 } from '../journal.ts'
 import type { Sample } from '../plan.ts'
 import '../style.css'
@@ -147,9 +148,11 @@ async function start(app: HTMLElement) {
     void sync()
   }
 
-  async function resolve(id: string, expected: string, choice: FinishChoice) {
+  async function resolve(id: string, expected: string, choice: FinishAction) {
     const next = await update((journal) =>
-      resolveFinish(journal, id, expected, choice),
+      choice === 'undo'
+        ? undoFinish(journal, id)
+        : resolveFinish(journal, id, expected, choice),
     )
     report('Pending sync')
     void sync()

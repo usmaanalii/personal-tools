@@ -2,8 +2,44 @@
 import { cleanup, screen, within } from '@testing-library/react'
 import { afterEach, test, expect } from 'vitest'
 import { openTraining, openPlanSetup } from '../test-utils/training.tsx'
+import { buildRevision, sampleSchema, startWorkout, upper } from './plan.ts'
 
 afterEach(cleanup)
+
+test('equal working sets still distinguish the device drop from the synced result in History', async () => {
+  const draft = startWorkout(upper)
+  const set = {
+    target: 'pull-a',
+    kg: 50,
+    reps: 7,
+    equipment: upper.lift.equipment,
+    at: draft.started,
+    drops: [],
+  }
+  const saved = buildRevision({ ...draft, results: [set] })
+  const drop = { at: draft.started + 1, kg: 40, reps: 4 }
+  const local = buildRevision({
+    ...draft,
+    results: [{ ...set, drops: [drop] }],
+  })
+  const initial = sampleSchema.parse({
+    draft: null,
+    revisions: [saved],
+    conflicts: [
+      { draft: null, id: 'device', finishId: upper.id, revisions: [local] },
+    ],
+  })
+
+  const { tap } = openTraining({ initial, resolve: async () => initial })
+  await tap('History')
+
+  await tap('Review Upper A')
+
+  screen.getByRole('radio', {
+    name: /This device.*50 kg × 7.*Drop · 40 kg × 4/,
+  })
+  screen.getByRole('radio', { name: 'Synced 50 kg × 7' })
+})
 
 test('a tower change after a skip keeps the recorded set number without comparison arrows', async () => {
   const { tap } = openTraining()

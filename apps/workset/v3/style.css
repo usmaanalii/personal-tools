@@ -17,15 +17,22 @@
     @apply cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-action;
   }
 
-  :is([data-page="Progress"], [data-page="Imports"]) {
-    overflow-wrap: anywhere;
-  }
-
-  :is([data-page="Progress"], [data-page="Imports"]) > nav {
+  [data-page="History"] > header {
     flex-wrap: wrap;
   }
 
-  :is([data-page="Progress"], [data-page="Imports"]) > nav > button {
+  :is([data-page="Progress"], [data-page="Imports"], [data-page="History"]) {
+    overflow-wrap: anywhere;
+  }
+
+  :is([data-page="Progress"], [data-page="Imports"], [data-page="History"])
+    > nav {
+    flex-wrap: wrap;
+  }
+
+  :is([data-page="Progress"], [data-page="Imports"], [data-page="History"])
+    > nav
+    > button {
     min-width: 4rem;
   }
 

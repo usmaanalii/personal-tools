@@ -1,12 +1,13 @@
 import { expect, test } from 'vitest'
 import { buildRevision, startWorkout, upper } from './plan.ts'
-import { getPosition } from './rounds.ts'
+import { getPosition, getWorkout } from './rounds.ts'
 import {
   enqueue,
   getTraining,
   journalSchema,
   receive,
   resolveFinish,
+  undoFinish,
 } from './journal.ts'
 
 test('choosing the offline copy cannot replace a different frozen prescription', () => {
@@ -164,7 +165,7 @@ test('a second device resumes the frozen draft and the first sees new defaults a
   expect(synced.pending).toEqual([])
 })
 
-test('a remote skip keeps the competing offline finish for review and advances only once', () => {
+function competingSkip() {
   const empty = journalSchema.parse({})
   const initial = getTraining(empty)
   const draft = startWorkout(upper)
@@ -181,6 +182,12 @@ test('a remote skip keeps the competing offline finish for review and advances o
   }
   const remote = enqueue(empty, { ...initial, skips: [skip] })
 
+  return { local, remote, finish, skip, empty }
+}
+
+test('a remote skip keeps the competing offline finish for review and advances only once', () => {
+  const { local, remote, skip, finish } = competingSkip()
+
   const reconciled = receive(local, remote.pending)
   const current = getTraining(reconciled)
 
@@ -189,6 +196,174 @@ test('a remote skip keeps the competing offline finish for review and advances o
   expect(current.conflicts.map((copy) => copy.revisions)).toEqual([[finish]])
   expect(getPosition(current).name).toBe('Lower A')
   expect(reconciled.pending).toEqual([])
+})
+
+test('restoring an offline finish over a synced skip replays one finish and keeps the skip receipt', () => {
+  const { local, remote, finish, skip, empty } = competingSkip()
+  const journal = receive(local, remote.pending)
+  const conflict = journal.conflicts[0]
+
+  if (!conflict) throw new Error('Expected a competing skip')
+
+  const chosen = resolveFinish(
+    journal,
+    conflict.id,
+    `${skip.id}:skip:${skip.at}`,
+    'offline',
+  )
+  const synced = receive(empty, [...journal.accepted, ...chosen.pending])
+  const next = getTraining(synced)
+
+  expect(chosen.pending).toHaveLength(1)
+  expect(chosen.accepted).toEqual(remote.pending)
+  expect(chosen.conflicts).toEqual([])
+  expect(next.skips).toEqual([])
+  expect(next.revisions).toEqual([finish])
+  expect(getPosition(next).name).toBe('Lower A')
+})
+
+test('choosing an offline skip removes the finish from training while preserving the accepted event', () => {
+  const { local, remote, finish, skip, empty } = competingSkip()
+  const journal = receive(remote, local.pending)
+  const conflict = journal.conflicts[0]
+
+  if (!conflict) throw new Error('Expected a competing finish')
+
+  const chosen = resolveFinish(
+    journal,
+    conflict.id,
+    finish.operation.id,
+    'offline',
+  )
+  const next = getTraining(
+    receive(empty, [...chosen.accepted, ...chosen.pending]),
+  )
+
+  expect(chosen.accepted).toEqual(local.pending)
+  expect(chosen.reviewed[0]?.copy.skips).toEqual([skip])
+  expect(next.skips).toEqual([skip])
+  expect(next.revisions).toEqual([])
+  expect(getPosition(next).name).toBe('Lower A')
+})
+
+test('a finish and a skip rejected together can be reviewed independently after reload', () => {
+  const { empty, finish, skip } = competingSkip()
+  const initial = getTraining(empty)
+  const plan = getWorkout({ ...initial, skips: [skip] }, upper)
+  const lower = { ...skip, id: plan.id, name: plan.name }
+  const squat = buildRevision(startWorkout(plan))
+  const device = enqueue(empty, {
+    ...initial,
+    revisions: [finish],
+    skips: [lower],
+  })
+  const synced = enqueue(empty, {
+    ...initial,
+    revisions: [squat],
+    skips: [skip],
+  })
+
+  const journal = journalSchema.parse(
+    JSON.parse(JSON.stringify(receive(device, synced.pending))),
+  )
+
+  expect(journal.conflicts.map((item) => item.finishId)).toEqual([
+    upper.id,
+    lower.id,
+  ])
+  const [first, second] = journal.conflicts
+
+  if (!first || !second) throw new Error('Expected two conflicts')
+
+  const kept = resolveFinish(journal, second.id, squat.operation.id, 'synced')
+  expect(kept.conflicts).toEqual([first])
+  expect(kept.pending).toEqual([])
+
+  const chosen = resolveFinish(
+    kept,
+    first.id,
+    `${skip.id}:skip:${skip.at}`,
+    'offline',
+  )
+  const next = getTraining(
+    receive(empty, [...chosen.accepted, ...chosen.pending]),
+  )
+
+  expect(chosen.conflicts).toEqual([])
+  expect(chosen.reviewed.map((item) => item.choice)).toEqual([
+    'synced',
+    'offline',
+  ])
+  expect(next.revisions).toEqual([squat, finish])
+  expect(next.skips).toEqual([])
+  expect(getPosition(next).name).toBe('Upper B')
+})
+
+test('identical skips from two devices resolve without sending a second skip', () => {
+  const { remote, empty, skip } = competingSkip()
+  const local = enqueue(empty, { ...getTraining(empty), skips: [skip] })
+  const journal = receive(local, remote.pending)
+  const conflict = journal.conflicts[0]
+
+  if (!conflict) throw new Error('Expected a competing skip')
+
+  const chosen = resolveFinish(
+    journal,
+    conflict.id,
+    `${skip.id}:skip:${skip.at}`,
+    'offline',
+  )
+
+  expect(chosen.pending).toEqual([])
+  expect(chosen.conflicts).toEqual([])
+  expect(getTraining(chosen).skips).toEqual([skip])
+})
+
+test('undo after sync restores the skip on both devices and reopens the exact finish for review', () => {
+  const { empty, local, remote, skip } = competingSkip()
+  const journal = receive(local, remote.pending)
+  const conflict = journal.conflicts[0]
+
+  if (!conflict) throw new Error('Expected a competing skip')
+
+  const chosen = resolveFinish(
+    journal,
+    conflict.id,
+    `${skip.id}:skip:${skip.at}`,
+    'offline',
+  )
+  const synced = journalSchema.parse(
+    JSON.parse(JSON.stringify(receive(chosen, chosen.pending))),
+  )
+
+  const undone = undoFinish(synced, conflict.id)
+  const other = getTraining(
+    receive(empty, [...undone.accepted, ...undone.pending]),
+  )
+
+  expect(undone.conflicts).toEqual([conflict])
+  expect(getTraining(undone).skips).toEqual([skip])
+  expect(other.skips).toEqual([skip])
+  expect(other.revisions).toEqual([])
+  expect(getPosition(other).name).toBe('Lower A')
+})
+
+test('undo refuses to overwrite a later correction to the same workout', () => {
+  const { journal, conflict, saved } = competingFinishes()
+  const chosen = resolveFinish(
+    journal,
+    conflict.id,
+    saved.operation.id,
+    'offline',
+  )
+  const current = getTraining(chosen)
+  const edit = buildRevision(saved, current.revisions.at(-1))
+  const edited = enqueue(chosen, {
+    ...current,
+    revisions: [...current.revisions, edit],
+  })
+
+  expect(() => undoFinish(edited, conflict.id)).toThrow(/stale/i)
 })
 
 test('two offline finishes retain both versions and still replay independent settings', () => {

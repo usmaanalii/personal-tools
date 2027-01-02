@@ -375,7 +375,11 @@ test('a blocked device store shows a recovery message without hiding training hi
   await openHistory(page, './')
 
   await expect(page.getByRole('alert')).toContainText('Couldn’t open imports')
-  await expect(page.getByText('R4 · Upper A')).toBeVisible()
+  await expect(
+    page.getByRole('heading', { name: 'Base · Round 4' }),
+  ).toBeVisible()
+  await expect(page.getByText('Upper A', { exact: true })).toBeVisible()
+  await expect(page.getByText('Lat Pulldown · 50 kg × 8 / 8 / 7')).toBeVisible()
 })
 
 test('the two close neutral attachments have distinct names and keyboard focus returns to Setup after Keep both', async ({
