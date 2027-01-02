@@ -63,6 +63,10 @@ begin
       ) then
         raise sqlstate 'PT409' using message = 'Record changed';
       end if;
+      if since is distinct from (select coalesce(max(cursor_id),0)
+          from public.workset_rehearsal_events where scenario = run_id) then
+        raise sqlstate 'PT409' using message = 'Journal changed';
+      end if;
       if exists (
         select from jsonb_array_elements(request->'changes') item
         where item->>'key' like 'workout:%' and item->'value' <> 'null'::jsonb

@@ -42,7 +42,9 @@ Both finish choices passed against disposable Supabase in Chromium, Firefox and 
 
 **Step 6g.** [Workout validation](DATA.md#check-workout-validation) runs in the synthetic loopback servers and disposable database. The client compares normalised records so a change in property order cannot resubmit the same revision. Before release, establish who owns the original prescription and ensure every write passes through validation.
 
-**Next.** Keep the rehearsal separate until review of the physical schema, server validation and calculation authority, owner access and offline unlock policy. Test recovery and rollback with both actual clients before requesting release approval. Editable dated plans remain open. Never send a partial history to the legacy save function.
+**Step 6h.** Both synthetic servers now [derive workout prescriptions](DATA.md#check-workout-validation) from accepted history. New writes require the same journal cursor at validation and save. A competing skip prevents stale drafts from replaying while keeping the offline finish for review.
+
+**Next.** Require validation on every write path, including setup and adjustment changes. Direct database calls still bypass the rehearsal servers. Review the physical schema, calculation authority, owner access and offline unlock policy. Test recovery and rollback with both actual clients before requesting release approval. Editable dated plans remain open. Never send a partial history to the legacy save function.
 
 **Recovery.** If another tab saved first, reload and check History for the copy marked **For review**. Reconciliation is manual. Keep the browser profile open while reviewing. The sample has no cloud queue, cross-device restore or production account access. Keep the parent settings and redirect unchanged. Leave the private Site alone.
 

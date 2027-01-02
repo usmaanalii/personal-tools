@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
-import { isValidSync } from './rehearsal/validation.ts'
-import { buildRevision, startWorkout, upper } from './plan.ts'
+import { forwardSync, isValidSync } from './rehearsal/validation.ts'
+import { type Adjustment, buildRevision, startWorkout, upper } from './plan.ts'
 import { getPosition, getWorkout } from './rounds.ts'
 import {
   enqueue,
@@ -20,6 +20,159 @@ function finishRequest(value: unknown) {
     },
   })
 }
+
+test('a self-consistent finish cannot prescribe its own starting load', () => {
+  const targets = upper.lift.targets.map((row) => ({ ...row, kg: 100 }))
+  const plan = { ...upper, lift: { ...upper.lift, targets } }
+  const changed = buildRevision(startWorkout(plan))
+
+  expect(isValidSync(finishRequest(changed))).toBe(false)
+})
+
+function configuredHistory() {
+  const empty = journalSchema.parse({})
+  const configured = [
+    {
+      equipment: upper.lift.equipment,
+      prescription: 'saved-pull',
+      kg: 60,
+    },
+  ]
+  const change = enqueue(empty, { ...getTraining(empty), configured })
+  const updated = {
+    ...upper,
+    lift: {
+      ...upper.lift,
+      prescription: 'saved-pull',
+      targets: upper.lift.targets.map((row) => ({ ...row, kg: 60 })),
+    },
+  }
+
+  return { accepted: change.pending, updated }
+}
+
+test('only the accepted setup supplies the next starting weight', () => {
+  const { accepted, updated } = configuredHistory()
+  const original = finishRequest(buildRevision(startWorkout(upper)))
+  const current = finishRequest(buildRevision(startWorkout(updated)))
+
+  expect(isValidSync(current, accepted)).toBe(true)
+  expect(isValidSync(original, accepted)).toBe(false)
+})
+
+test('a draft cannot introduce an unapproved setup before finishing', () => {
+  const { updated } = configuredHistory()
+  const empty = journalSchema.parse({})
+  const draft = startWorkout(updated)
+  const [request] = enqueue(empty, { ...getTraining(empty), draft }).pending
+
+  expect(isValidSync(JSON.stringify({ since: 0, request }))).toBe(false)
+})
+
+test('a resumed workout keeps the original prescription after a later setup change', () => {
+  const { accepted, updated } = configuredHistory()
+  const empty = journalSchema.parse({})
+  const draft = startWorkout(upper)
+  const started = enqueue(empty, { ...getTraining(empty), draft })
+  const history = [...started.pending, ...accepted]
+
+  expect(isValidSync(finishRequest(buildRevision(draft)), history)).toBe(true)
+  expect(
+    isValidSync(finishRequest(buildRevision(startWorkout(updated))), history),
+  ).toBe(false)
+})
+
+test('a correction keeps its own prescription after the next workout opens', () => {
+  const empty = journalSchema.parse({})
+  const saved = buildRevision(startWorkout(upper))
+  const { pending } = enqueue(empty, {
+    ...getTraining(empty),
+    revisions: [saved],
+  })
+
+  const correction = buildRevision(saved, saved)
+
+  expect(isValidSync(finishRequest(correction), pending)).toBe(true)
+})
+
+test('a one-off load requires the matching accepted adjustment', () => {
+  const empty = journalSchema.parse({})
+  const choice = {
+    slot: upper.lift.slot,
+    kg: 45,
+    original: 50,
+    revision: 1,
+    source: 'pull-v1:1',
+    policy: 'resume_unadjusted',
+  } satisfies Adjustment
+
+  const selected = enqueue(empty, { ...getTraining(empty), choices: [choice] })
+  const adjusted = finishRequest(buildRevision(startWorkout(upper, choice)))
+
+  expect(isValidSync(adjusted, selected.pending)).toBe(true)
+  expect(isValidSync(adjusted)).toBe(false)
+})
+
+test('a remote skip prevents replaying intermediate drafts of an offline finish', () => {
+  const { empty, remote, finish } = competingSkip()
+  const initial = getTraining(empty)
+  const started = enqueue(empty, { ...initial, draft: startWorkout(upper) })
+  const local = enqueue(started, { ...initial, revisions: [finish] })
+
+  const merged = receive(local, remote.pending)
+
+  expect(merged.pending).toEqual([])
+  expect(merged.conflicts.map((copy) => copy.revisions)).toEqual([[finish]])
+})
+
+test('warm-ups are accepted with Ask each time and rejected with Off', () => {
+  const empty = journalSchema.parse({})
+  const initial = getTraining(empty)
+  const preferences = {
+    ...initial.preferences,
+    warmups: 'Ask each time',
+  } satisfies typeof initial.preferences
+
+  const enabled = enqueue(empty, { ...initial, preferences })
+  const session = startWorkout({ ...upper, warmups: true })
+  const request = finishRequest(buildRevision(session))
+
+  expect(isValidSync(request)).toBe(false)
+  expect(isValidSync(request, enabled.pending)).toBe(true)
+})
+
+test('a recalculated finish cannot replace the planned secondary exercise targets', () => {
+  const draft = startWorkout(upper)
+  const extras = draft.extras.map((entry) => ({
+    ...entry,
+    targets: entry.targets.map((row) => ({ ...row, kg: 100 })),
+  }))
+
+  const changed = buildRevision({ ...draft, extras })
+
+  expect(isValidSync(finishRequest(changed))).toBe(false)
+})
+
+test('a skip is accepted for the scheduled round and rejected for a different round', () => {
+  const { skip } = competingSkip()
+
+  expect(isValidSync(finishRequest(skip))).toBe(true)
+  expect(isValidSync(finishRequest({ ...skip, round: 10 }))).toBe(false)
+})
+
+test('unreadable history returns 502 without forwarding the finish', async () => {
+  const body = finishRequest(buildRevision(startWorkout(upper)))
+  const calls: string[] = []
+
+  const response = await forwardSync(body, async (payload) => {
+    calls.push(payload)
+
+    return new Response('invalid')
+  })
+
+  expect(response.status).toBe(502)
+  expect(calls).toEqual([JSON.stringify({ since: 0 })])
+})
 
 function heavierFinish() {
   const draft = startWorkout(upper)

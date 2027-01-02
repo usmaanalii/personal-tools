@@ -163,10 +163,16 @@ export function receive(
   const accepted = Array.from(receipts.values())
   const pending = journal.pending.filter((item) => !receipts.has(item.id))
   const latest = getRecordVersions(accepted)
+  const synced = getTraining({ ...journal, accepted, pending: [] })
   const replay = pending.filter(({ id, changes }) => {
-    const valid = changes.every(
-      ({ key, base }) => (latest.get(key) ?? null) === base,
-    )
+    const valid = changes.every(({ key, base, value }) => {
+      if ((latest.get(key) ?? null) !== base) return false
+      if (key !== 'draft' || !value) return true
+
+      const draft = sampleSchema.shape.draft.parse(value)
+
+      return !getOutcome(synced, draft?.plan.id)
+    })
 
     if (!valid) return false
 

@@ -313,9 +313,13 @@ Run the same debug command with `--grep 'History opens the first'` to use the se
 
 Use the [disposable database setup](#check-both-profiles-with-a-disposable-database). In step 3, add `--grep 'Auth rejects|Site rejects'` to the browser command. The synthetic Auth profile submits a partial workout marked complete. The Site profile changes the suggested weight to 100 kg. Each request should return 400. Submitting the original partial workout should produce the first receipt.
 
-Both loopback servers [check the submitted sets](v3/rehearsal/validation.ts) before forwarding a finish. They recalculate completion and suggested loads from the supplied plan and results using the same calculation code as the logger. Run `pnpm --filter workset test v3/journal.test.ts` for duplicate sets, manual choices, stack availability and changes to a second exercise.
+Both profiles also submit a workout with a 100 kg starting load and a recommendation recalculated to match. Expect 400 and then receipt 1 for the original workout. The [loopback servers](v3/rehearsal/validation.ts) read the accepted journal before a new write. They derive the prescription from the scheduled workout, saved setup and one-off adjustment. Resuming keeps the draft's prescription. Corrections use the history before the first outcome for that workout.
 
-The [database](v3/rehearsal/journal.sql) checks the workout ID, previous revision, operation ID and frozen plan on corrections. The SQL checks verify that a rejected batch leaves the journal unchanged. A direct database call bypasses the TypeScript checks. The rehearsal cannot establish that the initial prescription came from a trusted plan or that the submitted results are genuine. Keep both access paths isolated from private records.
+Run `pnpm --filter workset test v3/journal.test.ts` for warm-up choices, skips, duplicate sets, manual choices, stack availability and changes to a second exercise. To check reconnect, run the browser command with `--grep 'divergent skip'`. The offline finish should appear once in History for review, with Lower A next. Undo should restore the skip on both profiles.
+
+The [database](v3/rehearsal/journal.sql) checks the journal cursor under lock before a new write. An intervening save returns 409 so the client can read the changes. An identical retry keeps its receipt. SQL also checks workout identity, revision order and the frozen plan on corrections.
+
+This rehearsal trusts previously accepted configuration and reads the entire journal on each new write. Direct database calls bypass TypeScript validation. The checks cannot establish that logged results are genuine. Keep both access paths isolated from private records.
 
 ### Check paged sync
 

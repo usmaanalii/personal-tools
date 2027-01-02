@@ -17,6 +17,7 @@ import { getDescription, matches, stations } from './equipment.ts'
 import {
   type Revision,
   getPlanned,
+  getOpenChoice,
   getSummary,
   getRule,
   getLoads,
@@ -111,28 +112,14 @@ export function Training({
   const planned = getPlanned(sample)
   const workout = getWorkout(sample, planned)
 
-  function getOpenChoice(slot: string) {
-    const last = sample.choices.findLast((item) => item.slot === slot)
-
-    if (!last || last.cancelled) return
-
-    const used = sessions.some(
-      (row) =>
-        row.plan.lift.slot === slot &&
-        row.plan.lift.adjustment?.revision === last.revision,
-    )
-
-    return used ? undefined : last
-  }
-
-  const lowerChoice = getOpenChoice(squat.slot)
+  const lowerChoice = getOpenChoice(sample, squat.slot)
   const squatTarget = {
     ...squat,
     kg: workout.lift.targets[0]?.kg ?? squat.kg,
     source: getSource(workout.lift),
   }
   const { lift } = planned
-  const choice = getOpenChoice(lift.slot)
+  const choice = getOpenChoice(sample, lift.slot)
   const changed =
     current &&
     (!matches(current.plan.lift.equipment, lift.equipment) ||

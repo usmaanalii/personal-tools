@@ -16,6 +16,13 @@ begin
 end $$;
 do $$
 begin
+  perform public.workset_rehearse(1,'{"id":"raced","changes":[{"key":"draft","base":null,"value":null}]}');
+  raise exception 'A write validated against an outdated journal succeeded';
+exception when sqlstate 'PT409' then
+  assert public.workset_rehearse(0)->>'head' = '2';
+end $$;
+do $$
+begin
   perform public.workset_rehearse(2,'{"id":"wrong","changes":[{"key":"draft","base":null,"value":null},{"key":"workout:C","base":null,"value":{"id":"D","name":"Upper B","round":1,"date":"2026-01-03","zone":"UTC","at":3}}]}');
   raise exception 'Skip stored under another workout';
 exception when sqlstate 'PT400' then

@@ -1,9 +1,13 @@
 import { z } from 'zod'
 import { equal } from '../../sync.ts'
-import { journalSchema } from '../journal.ts'
+import { getTraining, journalSchema } from '../journal.ts'
+import { getWorkout } from '../rounds.ts'
 import { getOptions } from '../weights.ts'
 import {
   buildRevision,
+  getPlanned,
+  getOpenChoice,
+  startWorkout,
   hasOtherSetup,
   sampleSchema,
   type Revision,
@@ -110,20 +114,133 @@ function matchesRecommendation(saved: Revision, expected: Revision) {
   })
 }
 
-export function isValidSync(body: string) {
+type Accepted = z.output<typeof journalSchema>['accepted']
+
+function getPrescriptions(extras: Revision['extras']) {
+  return extras
+    .filter((entry) => entry.name)
+    .map(({ results, next, ...plan }) => plan)
+}
+
+const journalPage = z.strictObject({
+  head: z.int().nonnegative(),
+  receipt: z.null(),
+  events: journalSchema.shape.accepted.removeDefault(),
+})
+
+export async function forwardSync(
+  body: string,
+  send: (payload: string) => Promise<Response>,
+) {
+  let input: z.output<typeof requestSchema>
+
+  try {
+    input = requestSchema.parse(JSON.parse(body))
+  } catch {
+    return new Response(null, { status: 400 })
+  }
+
+  const { request, since } = input
+
+  if (!request) return send(body)
+
+  const accepted: Accepted = []
+  let head: number
+
+  do {
+    const response = await send(JSON.stringify({ since: accepted.length }))
+
+    if (!response.ok) return response
+
+    let page: z.output<typeof journalPage>
+
+    try {
+      page = journalPage.parse(await response.json())
+    } catch {
+      return new Response(null, { status: 502 })
+    }
+
+    if (page.events.some((event) => event.id === request.id)) return send(body)
+
+    accepted.push(...page.events)
+
+    head = page.head
+
+    if (
+      accepted.length > head ||
+      (!page.events.length && accepted.length < head)
+    )
+      return new Response(null, { status: 502 })
+  } while (accepted.length < head)
+
+  if (since !== accepted.length) return new Response(null, { status: 409 })
+  if (!validChanges(request, accepted))
+    return new Response(null, { status: 400 })
+
+  return send(body)
+}
+
+export function isValidSync(body: string, accepted: Accepted = []) {
   try {
     const { request } = requestSchema.parse(JSON.parse(body))
 
-    if (!request) return true
+    return !request || validChanges(request, accepted)
+  } catch {
+    return false
+  }
+}
 
+function validChanges(request: Accepted[number], accepted: Accepted) {
+  try {
     return request.changes.every(({ key, value }) => {
-      if (!key.startsWith('workout:') || value === null) return true
+      if (value === null || (key !== 'draft' && !key.startsWith('workout:')))
+        return true
 
+      const index =
+        key === 'draft'
+          ? -1
+          : accepted.findIndex((event) =>
+              event.changes.some((item) => item.key === key),
+            )
+      const history = index < 0 ? accepted : accepted.slice(0, index)
+      const sample = getTraining(journalSchema.parse({ accepted: history }))
+      const workout = getWorkout(sample, getPlanned(sample))
+      const choice = getOpenChoice(sample, workout.lift.slot)
       const skipped = skip.safeParse(value)
 
-      if (skipped.success) return key === `workout:${skipped.data.id}`
+      if (key !== 'draft' && skipped.success) {
+        const { id, name, round } = skipped.data
 
-      const saved = finish.parse(value)
+        return (
+          key === `workout:${id}` &&
+          id === workout.id &&
+          name === workout.name &&
+          round === workout.round
+        )
+      }
+
+      const saved = key === 'draft' ? undefined : finish.parse(value)
+      const submitted = saved ?? sampleSchema.shape.draft.parse(value)
+
+      if (!submitted) return false
+
+      const warmups =
+        sample.preferences.warmups === 'Use plan' ||
+        (sample.preferences.warmups === 'Ask each time' &&
+          submitted.plan.warmups)
+      const expected =
+        sample.draft ?? startWorkout({ ...workout, warmups }, choice)
+      const plan = JSON.parse(JSON.stringify(expected.plan))
+
+      if (!equal(submitted.plan, plan)) return false
+      if (
+        !equal(
+          getPrescriptions(submitted.extras),
+          getPrescriptions(expected.extras),
+        )
+      )
+        return false
+      if (!saved) return true
 
       if (
         !validSets({
@@ -134,14 +251,14 @@ export function isValidSync(body: string) {
       )
         return false
 
-      const expected = buildRevision(saved)
+      const calculated = buildRevision(saved)
 
       return (
-        saved.status === expected.status &&
+        saved.status === calculated.status &&
         saved.extras.every(
-          (entry, index) => entry.next === expected.extras[index]?.next,
+          (entry, index) => entry.next === calculated.extras[index]?.next,
         ) &&
-        matchesRecommendation(saved, expected)
+        matchesRecommendation(saved, calculated)
       )
     })
   } catch {

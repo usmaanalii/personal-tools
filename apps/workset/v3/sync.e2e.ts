@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test'
 import { createServer } from 'node:http'
 import { text } from 'node:stream/consumers'
 import { rehearse } from './rehearsal/site.ts'
-import { isValidSync } from './rehearsal/validation.ts'
+import { forwardSync } from './rehearsal/validation.ts'
 import { buildRevision, startWorkout, upper } from './plan.ts'
 
 function tap(page: Page, name: string) {
@@ -50,20 +50,19 @@ function createSession(secret = 'synthetic-site', available = () => true) {
       const headers = site
         ? { apikey, 'X-Workset-Key': key }
         : { apikey, Authorization: authorization }
-      const forward = async () => {
-        if (!isValidSync(body)) return new Response(null, { status: 400 })
-
-        return fetch('http://127.0.0.1:54321/rest/v1/rpc/workset_rehearse', {
-          method: 'POST',
-          headers: {
-            ...headers,
-            'Content-Type': 'application/json',
-            'X-Workset-Rehearsal': scenario,
-          },
-          body,
-          redirect: 'error',
-        })
-      }
+      const forward = () =>
+        forwardSync(body, (payload) =>
+          fetch('http://127.0.0.1:54321/rest/v1/rpc/workset_rehearse', {
+            method: 'POST',
+            headers: {
+              ...headers,
+              'Content-Type': 'application/json',
+              'X-Workset-Rehearsal': scenario,
+            },
+            body: payload,
+            redirect: 'error',
+          }),
+        )
       const owner = 'synthetic-owner'
       const incoming = new Request(origin + path, {
         method: 'POST',
@@ -120,6 +119,30 @@ async function submitFinish(page: Page, value: unknown) {
   return page.request.post(origin + '/api/rehearsal', {
     headers: { Origin: origin },
     data: { since: 0, request },
+  })
+}
+
+for (const profile of ['Auth', 'Site']) {
+  test(`${profile} rejects a recalculated 100 kg prescription without consuming a receipt`, async ({
+    page,
+  }) => {
+    test.skip(
+      !process.env['REHEARSAL_TOKEN'],
+      'Requires isolated local Supabase',
+    )
+    const connect = createSession()
+    await connect(page, profile === 'Site')
+    const targets = upper.lift.targets.map((row) => ({ ...row, kg: 100 }))
+    const changed = { ...upper, lift: { ...upper.lift, targets } }
+
+    const invalid = await submitFinish(
+      page,
+      buildRevision(startWorkout(changed)),
+    )
+    const valid = await submitFinish(page, buildRevision(startWorkout(upper)))
+
+    expect(invalid.status()).toBe(400)
+    expect(await valid.json()).toMatchObject({ head: 1, receipt: 1 })
   })
 }
 

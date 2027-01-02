@@ -1,5 +1,11 @@
 import { z } from 'zod'
-import { getPosition, getLatest, getLocalDate, buildLift } from './rounds.ts'
+import {
+  getPosition,
+  getLatest,
+  getLocalDate,
+  buildLift,
+  getSessions,
+} from './rounds.ts'
 import { selection, getEquipmentStep } from './weights.ts'
 import {
   original,
@@ -490,6 +496,20 @@ function getConfigured(sample: Sample) {
       targets: upper.lift.targets.map((target) => ({ ...target, kg })),
     },
   }
+}
+
+export function getOpenChoice(sample: Sample, slot: string) {
+  const last = sample.choices.findLast((item) => item.slot === slot)
+
+  if (!last || last.cancelled) return
+
+  const used = getSessions(sample).some(
+    (row) =>
+      row.plan.lift.slot === slot &&
+      row.plan.lift.adjustment?.revision === last.revision,
+  )
+
+  return used ? undefined : last
 }
 
 export function getPlanned(sample: Sample) {
