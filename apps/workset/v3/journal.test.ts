@@ -12,13 +12,7 @@ import {
 } from './journal.ts'
 
 function finishRequest(value: unknown) {
-  return JSON.stringify({
-    since: 0,
-    request: {
-      id: crypto.randomUUID(),
-      changes: [{ key: `workout:${upper.id}`, base: null, value }],
-    },
-  })
+  return recordRequest(`workout:${upper.id}`, value)
 }
 
 test('a self-consistent finish cannot prescribe its own starting load', () => {
@@ -172,6 +166,205 @@ test('unreadable history returns 502 without forwarding the finish', async () =>
 
   expect(response.status).toBe(502)
   expect(calls).toEqual([JSON.stringify({ since: 0 })])
+})
+
+function recordRequest(key: string, value: unknown) {
+  return JSON.stringify({
+    since: 0,
+    request: {
+      id: crypto.randomUUID(),
+      changes: [{ key, value, base: null }],
+    },
+  })
+}
+
+test('only recognised training fields with valid values can enter the journal', () => {
+  const { preferences } = getTraining(journalSchema.parse({}))
+
+  expect(isValidSync(recordRequest('preferences', preferences))).toBe(true)
+  expect(isValidSync(recordRequest('preferences', { seconds: -1 }))).toBe(false)
+  expect(isValidSync(recordRequest('revisions', []))).toBe(false)
+  expect(isValidSync(recordRequest('unrecognised', null))).toBe(false)
+})
+
+test('saving a setup preserves earlier prescriptions and requires a weight on that machine', () => {
+  const { accepted } = configuredHistory()
+  const { configured } = getTraining(journalSchema.parse({ accepted }))
+  const next = {
+    prescription: crypto.randomUUID(),
+    equipment: upper.lift.equipment,
+    kg: 55,
+  }
+
+  expect(
+    isValidSync(recordRequest('configured', [...configured, next]), accepted),
+  ).toBe(true)
+  expect(isValidSync(recordRequest('configured', [next]), accepted)).toBe(false)
+  expect(isValidSync(recordRequest('configured', null), accepted)).toBe(false)
+  expect(isValidSync(recordRequest('configured', [{ ...next, kg: 53 }]))).toBe(
+    false,
+  )
+  expect(
+    isValidSync(recordRequest('configured', [{ ...next, after: 'stale' }])),
+  ).toBe(false)
+})
+
+test('pulldown setup rejects a rack, changed exercise and incompatible handle grip', () => {
+  const save = (equipment: unknown) =>
+    isValidSync(
+      recordRequest('configured', [
+        { prescription: crypto.randomUUID(), equipment, kg: 50 },
+      ]),
+    )
+
+  const { equipment } = upper.lift
+
+  expect(save({ ...equipment, station: 'rack' })).toBe(false)
+  expect(save({ ...equipment, exercise: 'squat' })).toBe(false)
+  expect(save({ ...equipment, attachment: 'parallel' })).toBe(false)
+  expect(save({ ...equipment, attachment: 'parallel', width: 'Close' })).toBe(
+    true,
+  )
+})
+
+function adjustment() {
+  return {
+    slot: upper.lift.slot,
+    kg: 45,
+    original: 50,
+    revision: 1,
+    unit: 'kg',
+    affected: upper.lift.targets.map(({ id }) => id),
+    source: 'pull-v1:1',
+    policy: 'resume_unadjusted',
+  } satisfies Adjustment
+}
+
+test('a new adjustment must match the current target, source, revision and affected sets', () => {
+  const choice = adjustment()
+  const save = (value: unknown) =>
+    isValidSync(recordRequest('choices', [value]))
+
+  expect(save(choice)).toBe(true)
+  expect(save({ ...choice, source: 'old' })).toBe(false)
+  expect(save({ ...choice, original: 90 })).toBe(false)
+  expect(save({ ...choice, affected: [] })).toBe(false)
+  expect(save({ ...choice, revision: 2 })).toBe(false)
+  expect(save({ ...choice, kg: 46 })).toBe(false)
+})
+
+test('discarding an adjustment can only cancel the existing choice unchanged', () => {
+  const choice = adjustment()
+  const empty = journalSchema.parse({})
+  const { pending } = enqueue(empty, {
+    ...getTraining(empty),
+    choices: [choice],
+  })
+
+  const cancelled = { ...choice, revision: 2, cancelled: true }
+
+  expect(
+    isValidSync(recordRequest('choices', [choice, cancelled]), pending),
+  ).toBe(true)
+  expect(
+    isValidSync(
+      recordRequest('choices', [choice, { ...cancelled, kg: 55 }]),
+      pending,
+    ),
+  ).toBe(false)
+  expect(
+    isValidSync(recordRequest('choices', [{ ...choice, cancelled: true }])),
+  ).toBe(false)
+})
+
+test('an adjustment using available weights must match the selected stack and inventory', () => {
+  const choice = adjustment()
+  const selection = {
+    ids: choice.affected,
+    calculated: 46,
+    stack: 45,
+    addition: 0,
+    version: 1,
+  }
+
+  const save = (item: typeof selection) =>
+    isValidSync(recordRequest('choices', [{ ...choice, selection: item }]))
+
+  expect(save(selection)).toBe(true)
+  expect(save({ ...selection, stack: 47.5 })).toBe(false)
+  expect(save({ ...selection, version: 2 })).toBe(false)
+  expect(save({ ...selection, ids: [] })).toBe(false)
+})
+
+test('only optional fields can be cleared without a replacement value', () => {
+  expect(isValidSync(recordRequest('preferences', null))).toBe(false)
+  expect(isValidSync(recordRequest('blocks', null))).toBe(false)
+  expect(isValidSync(recordRequest('freestyle', null))).toBe(true)
+  expect(isValidSync(recordRequest('next', null))).toBe(true)
+})
+
+test('a new progression rule appends one version without rewriting the existing rule', () => {
+  const empty = journalSchema.parse({})
+  const { slot, group, rule } = upper.lift
+  const first = { slot, group, round: 5, rule: { ...rule, version: 2 } }
+  const { pending } = enqueue(empty, { ...getTraining(empty), rules: [first] })
+  const second = { ...first, rule: { ...rule, version: 3 } }
+
+  expect(isValidSync(recordRequest('rules', [first, second]), pending)).toBe(
+    true,
+  )
+  expect(isValidSync(recordRequest('rules', [second]), pending)).toBe(false)
+  expect(isValidSync(recordRequest('rules', [first, first]), pending)).toBe(
+    false,
+  )
+})
+
+test('saved blocks, closures and freestyle sessions cannot be cleared with empty lists', () => {
+  const empty = journalSchema.parse({})
+  const blocks = [
+    {
+      id: 'one',
+      name: 'Base',
+      target: 5,
+      effective: 1,
+      days: [{ id: 'day', name: 'Day', lifts: [upper.lift] }],
+    },
+  ]
+
+  const closed = [{ id: 'one', name: 'Base', round: 5, at: 10 }]
+  const sessions = [
+    {
+      id: 'trial',
+      after: 'one',
+      started: 11,
+      finished: 12,
+      date: '2026-12-01',
+      zone: 'UTC',
+      trials: [],
+    },
+  ]
+
+  const { pending } = enqueue(empty, {
+    ...getTraining(empty),
+    blocks,
+    closed,
+    sessions,
+  })
+
+  expect(isValidSync(recordRequest('blocks', []), pending)).toBe(false)
+  expect(isValidSync(recordRequest('closed', []), pending)).toBe(false)
+  expect(isValidSync(recordRequest('sessions', []), pending)).toBe(false)
+})
+
+test('only a recorded workout can receive an explicit deletion', () => {
+  const { remote, skip } = competingSkip()
+  const synced = receive(journalSchema.parse({}), remote.pending)
+  const [request] = enqueue(synced, getTraining(synced), skip.id).pending
+
+  expect(isValidSync(finishRequest(null))).toBe(false)
+  expect(
+    isValidSync(JSON.stringify({ since: 1, request }), synced.accepted),
+  ).toBe(true)
 })
 
 function heavierFinish() {

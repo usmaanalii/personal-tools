@@ -15,8 +15,10 @@ function createSession(secret = 'synthetic-site', available = () => true) {
   return async function connect(page: Page, site: boolean, dropFinish = false) {
     const token = process.env['REHEARSAL_TOKEN']
     const apikey = process.env['REHEARSAL_KEY']
+    const validator = process.env['REHEARSAL_VALIDATOR']
 
-    if (!token || !apikey) throw new Error('Missing synthetic credentials')
+    if (!token || !apikey || !validator)
+      throw new Error('Missing synthetic credentials')
 
     let access = true
 
@@ -58,6 +60,7 @@ function createSession(secret = 'synthetic-site', available = () => true) {
               ...headers,
               'Content-Type': 'application/json',
               'X-Workset-Rehearsal': scenario,
+              'X-Workset-Validator': validator,
             },
             body: payload,
             redirect: 'error',
@@ -285,6 +288,38 @@ test('access denial hides the workout in a second open tab', async ({
   await expect(page.getByText('Access denied')).toBeVisible()
   await expect(other.getByText('Access denied')).toBeVisible()
   await expect(other.getByText('Upper A')).toHaveCount(0)
+})
+
+test('Site starts at the adjusted 55 kg after the owner saves a 52.5 kg setup', async ({
+  page,
+  browser,
+}) => {
+  test.skip(!process.env['REHEARSAL_TOKEN'], 'Requires isolated local Supabase')
+  const site = await browser.newPage()
+  const connect = createSession()
+  await connect(page, false)
+  await expect(page.getByText('Synced')).toBeVisible()
+  await tap(page, 'Plan')
+  await tap(page, 'Base')
+  await tap(page, 'Upper A')
+  await tap(page, 'Lat Pulldown')
+  await tap(page, 'Setup')
+  await tap(page, 'Increase kg')
+  await tap(page, 'Use setup')
+  await tap(page, 'Today')
+  await tap(page, 'Adjust once')
+  await tap(page, 'Increase kg')
+  await tap(page, 'Resume 52.5 kg')
+  await tap(page, 'Save adjustment')
+  await expect(page.getByText('Synced')).toBeVisible()
+
+  await connect(site, true)
+  await expect(site.getByText(/55 kg · Once/)).toBeVisible()
+  await tap(site, 'Start workout')
+
+  await expect(site.getByLabel('Weight in kg')).toHaveValue('55')
+  await expect(site.getByText('Synced')).toBeVisible()
+  await site.close()
 })
 
 test('two profiles resume the original rest and share one offline finish and the next defaults', async ({

@@ -44,7 +44,9 @@ Both finish choices passed against disposable Supabase in Chromium, Firefox and 
 
 **Step 6h.** Both synthetic servers now [derive workout prescriptions](DATA.md#check-workout-validation) from accepted history. New writes require the same journal cursor at validation and save. A competing skip prevents stale drafts from replaying while keeping the offline finish for review.
 
-**Next.** Require validation on every write path, including setup and adjustment changes. Direct database calls still bypass the rehearsal servers. Review the physical schema, calculation authority, owner access and offline unlock policy. Test recovery and rollback with both actual clients before requesting release approval. Editable dated plans remain open. Never send a partial history to the legacy save function.
+**Step 6i.** The [write boundary](DATA.md#check-the-write-boundary) requires the rehearsal server token alongside either client credential. Both profiles use the same field validation. Setup and adjustment changes preserve their history. The owner-to-Site check covers a 52.5 kg setup with a one-off 55 kg target. No deployment migration or hosted credential changed.
+
+**Next.** Bound the history reads needed to validate a write. Verify that a shorter read preserves the original prescription for a correction and detects missing events. Review the physical schema, calculation authority, server identity, owner access and offline unlock policy. Test recovery and rollback with both actual clients before requesting release approval. Editable dated plans remain open. Never send a partial history to the legacy save function.
 
 **Recovery.** If another tab saved first, reload and check History for the copy marked **For review**. Reconciliation is manual. Keep the browser profile open while reviewing. The sample has no cloud queue, cross-device restore or production account access. Keep the parent settings and redirect unchanged. Leave the private Site alone.
 

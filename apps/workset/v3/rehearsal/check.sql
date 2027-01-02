@@ -5,6 +5,19 @@ set local role anon;
 set local request.headers = '{"x-workset-key":"synthetic-site"}';
 
 do $$
+begin
+  assert public.workset_rehearse(0)->>'head' = '0';
+  perform public.workset_rehearse(0,'{"id":"direct","changes":[{"key":"configured","base":null,"value":[]}]}');
+  raise exception 'Site key bypassed validation';
+exception when insufficient_privilege then
+  assert public.workset_rehearse(0)->>'head' = '0';
+end $$;
+reset role;
+update workset_private.validator set token = '11111111-1111-4111-8111-111111111111';
+set local role anon;
+set local request.headers = '{"x-workset-key":"synthetic-site","x-workset-validator":"11111111-1111-4111-8111-111111111111"}';
+
+do $$
 declare
   a jsonb := '{"id":"first","changes":[{"key":"workout:A","base":null,"value":{"id":"A","name":"Upper A","round":1,"date":"2026-01-01","zone":"UTC","at":1}}]}';
   b jsonb := '{"id":"second","changes":[{"key":"workout:B","base":null,"value":{"id":"B","name":"Lower A","round":1,"date":"2026-01-02","zone":"UTC","at":2}}]}';
@@ -49,7 +62,7 @@ begin
   assert not has_column_privilege('anon','public.prototype_workset__sync','settings','UPDATE');
   assert not has_table_privilege('anon','public.workset_rehearsal_events','INSERT');
 end $$;
-set local request.headers = '{"x-workset-key":"synthetic-site","x-workset-rehearsal":"corrections"}';
+set local request.headers = '{"x-workset-key":"synthetic-site","x-workset-rehearsal":"corrections","x-workset-validator":"11111111-1111-4111-8111-111111111111"}';
 do $$
 declare
   first_finish jsonb := '{"id":"finish","changes":[{"key":"workout:A","base":null,"value":{"plan":{"id":"A"},"number":1,"operation":{"base":0,"id":"A:1"}}}]}';
@@ -69,7 +82,7 @@ begin
     assert public.workset_rehearse(1,correction)->>'receipt' = '2';
   end;
 end $$;
-set local request.headers = '{"x-workset-key":"synthetic-site","x-workset-rehearsal":"pages"}';
+set local request.headers = '{"x-workset-key":"synthetic-site","x-workset-rehearsal":"pages","x-workset-validator":"11111111-1111-4111-8111-111111111111"}';
 do $$
 declare
   first_page jsonb;
@@ -102,6 +115,14 @@ begin
 exception when insufficient_privilege then null;
 end $$;
 set local request.jwt.claims = '{"sub":"11111111-1111-4111-8111-111111111111"}';
+do $$
+begin
+  perform public.workset_rehearse(2,'{"id":"direct","changes":[{"key":"choices","base":null,"value":[]}]}');
+  raise exception 'Owner token bypassed validation';
+exception when insufficient_privilege then
+  assert public.workset_rehearse(0)->>'head' = '2';
+end $$;
+set local request.headers = '{"x-workset-key":"synthetic-site","x-workset-validator":"11111111-1111-4111-8111-111111111111"}';
 do $$
 begin
   assert public.workset_rehearse(1)->'events'->0->>'id' = 'second';

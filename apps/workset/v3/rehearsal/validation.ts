@@ -1,16 +1,21 @@
 import { z } from 'zod'
 import { equal } from '../../sync.ts'
-import { getTraining, journalSchema } from '../journal.ts'
-import { getWorkout } from '../rounds.ts'
+import { original, selectAttachment } from '../equipment.ts'
+import { getOutcome, getTraining, journalSchema } from '../journal.ts'
+import { getLatest, getWorkout } from '../rounds.ts'
 import { getOptions } from '../weights.ts'
 import {
   buildRevision,
   getPlanned,
   getOpenChoice,
+  getSource,
+  squat,
   startWorkout,
   hasOtherSetup,
   sampleSchema,
   type Revision,
+  type Sample,
+  upper,
 } from '../plan.ts'
 
 const requestSchema = z.strictObject({
@@ -190,11 +195,121 @@ export function isValidSync(body: string, accepted: Accepted = []) {
   }
 }
 
+function validSetup(sample: Sample, value: unknown) {
+  const entries = sampleSchema.shape.configured.parse(value)
+  const next = entries.at(-1)
+
+  if (!next || !equal(entries.slice(0, -1), sample.configured)) return false
+
+  const { equipment, kg, prescription, after } = next
+  const { station, width, palms, attachment, cue } = equipment
+  const expected = selectAttachment(
+    { ...original, station, width, palms, cue },
+    attachment,
+  )
+
+  if (station === 'rack' || !equal(equipment, expected)) return false
+
+  const options = getOptions(equipment, kg)
+
+  return (
+    after === getLatest(sample, upper.lift.slot)?.operation.id &&
+    !sample.configured.some((item) => item.prescription === prescription) &&
+    (!options.length || options.some((row) => row.stack + row.addition === kg))
+  )
+}
+
+function validAdjustment(sample: Sample, value: unknown) {
+  const entries = sampleSchema.shape.choices.parse(value)
+  const next = entries.at(-1)
+
+  if (!next || !equal(entries.slice(0, -1), sample.choices)) return false
+  if (next.revision !== entries.length || next.previous || next.unit !== 'kg')
+    return false
+
+  if (next.cancelled) {
+    const open = getOpenChoice(sample, next.slot)
+
+    return (
+      !!open &&
+      equal(next, { ...open, cancelled: true, revision: entries.length })
+    )
+  }
+
+  const planned = getPlanned(sample)
+  const lower = next.slot === squat.slot
+  const { lift } = lower ? getWorkout(sample, planned) : planned
+  const ids = lower ? [squat.slot] : lift.targets.map(({ id }) => id)
+
+  if (
+    next.slot !== lift.slot ||
+    next.source !== getSource(lift) ||
+    next.original !== lift.targets[0]?.kg ||
+    !equal(next.affected, ids)
+  )
+    return false
+
+  if (!next.selection) return !getOptions(lift.equipment, next.kg).length
+
+  const { calculated, stack, addition, version } = next.selection
+
+  return (
+    equal(next.selection.ids, ids) &&
+    next.kg === stack + addition &&
+    getOptions(lift.equipment, calculated).some(
+      (row) =>
+        row.stack === stack &&
+        row.addition === addition &&
+        row.version === version,
+    )
+  )
+}
+
+function validField(sample: Sample, key: string, value: unknown) {
+  switch (key) {
+    case 'configured':
+      return validSetup(sample, value)
+    case 'choices':
+      return validAdjustment(sample, value)
+    case 'blocks':
+    case 'closed':
+    case 'sessions': {
+      const entries = sampleSchema.shape[key].parse(value)
+
+      return entries.length > 0 && equal(entries.slice(0, -1), sample[key])
+    }
+    case 'rules': {
+      const { rules } = sample
+      const entries = sampleSchema.shape.rules.parse(value)
+
+      return (
+        entries.at(-1)?.rule.version === rules.length + 2 &&
+        equal(entries.slice(0, -1), rules)
+      )
+    }
+
+    case 'preferences':
+      return sampleSchema.shape.preferences.safeParse(value).success
+    case 'next':
+    case 'freestyle':
+      return value === null || sampleSchema.shape[key].safeParse(value).success
+    default:
+      return false
+  }
+}
+
 function validChanges(request: Accepted[number], accepted: Accepted) {
   try {
+    const current = getTraining(journalSchema.parse({ accepted }))
+
     return request.changes.every(({ key, value }) => {
-      if (value === null || (key !== 'draft' && !key.startsWith('workout:')))
-        return true
+      if (key !== 'draft' && !key.startsWith('workout:'))
+        return validField(current, key, value)
+
+      if (value === null)
+        return (
+          key === 'draft' || !!getOutcome(current, key.slice('workout:'.length))
+        )
 
       const index =
         key === 'draft'
@@ -202,8 +317,12 @@ function validChanges(request: Accepted[number], accepted: Accepted) {
           : accepted.findIndex((event) =>
               event.changes.some((item) => item.key === key),
             )
-      const history = index < 0 ? accepted : accepted.slice(0, index)
-      const sample = getTraining(journalSchema.parse({ accepted: history }))
+      const sample =
+        index < 0
+          ? current
+          : getTraining(
+              journalSchema.parse({ accepted: accepted.slice(0, index) }),
+            )
       const workout = getWorkout(sample, getPlanned(sample))
       const choice = getOpenChoice(sample, workout.lift.slot)
       const skipped = skip.safeParse(value)

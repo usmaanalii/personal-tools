@@ -319,7 +319,15 @@ Run `pnpm --filter workset test v3/journal.test.ts` for warm-up choices, skips, 
 
 The [database](v3/rehearsal/journal.sql) checks the journal cursor under lock before a new write. An intervening save returns 409 so the client can read the changes. An identical retry keeps its receipt. SQL also checks workout identity, revision order and the frozen plan on corrections.
 
-This rehearsal trusts previously accepted configuration and reads the entire journal on each new write. Direct database calls bypass TypeScript validation. The checks cannot establish that logged results are genuine. Keep both access paths isolated from private records.
+### Check the write boundary
+
+The disposable database requires a separate server token for writes in addition to the Site key or owner session. The [SQL checks](v3/rehearsal/check.sql) try a direct write with each client credential alone. Both must fail without advancing the journal. Reads still require a valid client credential. Only the loopback servers supply the extra token. They ignore any validator header sent by the browser.
+
+Run `pnpm --filter workset test v3/journal.test.ts` for unknown fields, incompatible equipment, unavailable weights, stale adjustment sources and altered history. The server checks each change against accepted history. Changes to setups, adjustments, rules, blocks, closures and completed freestyle sessions append one entry. A pending block or active freestyle session can be cleared. An explicit workout deletion leaves the previous operation in the journal.
+
+For a two-profile replay, follow the disposable setup below and add `--grep 'Site starts'` to the browser command. On the owner profile open **Plan → Base → Upper A → Lat Pulldown → Setup**. Increase 50 kg to 52.5 kg and choose **Use setup**. In **Today → Adjust once**, increase to 55 kg, choose **Resume 52.5 kg**, then **Save adjustment**. Wait for **Synced**. The Site should show **55 kg · Once** and open **Start workout** with 55 kg selected.
+
+This rehearsal reads the whole journal for each new write. It trusts the local servers and cannot prove that someone performed a recorded set. A production design still needs a reviewed server identity, credential rotation and bounded reads. Keep the rehearsal isolated from private records.
 
 ### Check paged sync
 
@@ -345,8 +353,8 @@ The [rehearsal SQL](v3/rehearsal/journal.sql) disables legacy writes in an empty
 
 1. With approval, use a fresh local Supabase project on loopback port 54321. Apply the two original Workset migrations, then run the rehearsal SQL and [checks](v3/rehearsal/check.sql) with psql and `ON_ERROR_STOP=1`. The checks roll back their fixtures.
 2. Sign up a fictional local owner. Provision the empty singleton with that local user ID and the SHA-256 hex digest of the UTF-8 string `synthetic-site`. Set `REHEARSAL_KEY` to the local publishable key and `REHEARSAL_TOKEN` to the synthetic owner's session token in the test process only. Never use a hosted credential.
-3. From the workspace root run `pnpm --filter workset exec vite build --mode workset-rehearsal --base /workset/ --outDir ../prototype/dist/workset --emptyOutDir`. Run `pnpm --filter workset exec playwright test sync.e2e.ts --browser=all`. Repeat with `SITE_FIRST=1` and `--grep divergent` to reverse the reconnect order. These tests skip without the local token.
+3. From the workspace root run `pnpm --filter workset exec vite build --mode workset-rehearsal --base /workset/ --outDir ../prototype/dist/workset --emptyOutDir`. Capture the result of `select token from workset_private.validator` from the disposable database with local administrative psql into `REHEARSAL_VALIDATOR` in the test process only. Keep it out of logs, browser storage and Vite variables. Run `pnpm --filter workset exec playwright test sync.e2e.ts --browser=all`. Repeat with `SITE_FIRST=1` and `--grep divergent` to reverse the reconnect order. These tests skip without the local owner token.
 4. For interactive review use Playwright headed mode with a breakpoint after both profiles connect. On the first profile log a set with warm-ups enabled. On the second pause, change defaults to Off and 90 seconds, then resume. The timer still uses 120 seconds. Finish offline with **Finish** and **Save & finish**. Reload, reconnect and refresh the first profile. Check for one partial Upper A in History and a 90-second timer on Lower A.
-5. Close both profiles, discard only the disposable services and clear the two temporary variables. Run `pnpm --filter workset build:v3` to restore the local-only build. The protected preview cannot run these two-device checks.
+5. Close both profiles, discard only the disposable services and clear all three temporary variables. Run `pnpm --filter workset build:v3` to restore the local-only build. The protected preview cannot run these two-device checks.
 
 The device saves the draft transition and per-occurrence revision in one IndexedDB transaction. Each operation names its previous operation for each changed record. The database locks the singleton before checking receipts and expected versions. The ordered journal retains tombstones and previous revisions. The client checks response shapes and rebuilds the sample before accepting changes. This tests recovery mechanics. Production still needs reviewed parent-version constraints, a bounded change feed, independent validation of training evidence and a trusted Site identity boundary. The rehearsal scenario header only separates fixtures.

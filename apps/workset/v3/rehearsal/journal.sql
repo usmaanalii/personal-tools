@@ -22,6 +22,15 @@ create table if not exists public.workset_rehearsal_events (
 alter table public.workset_rehearsal_events enable row level security;
 revoke all on public.workset_rehearsal_events from public, anon, authenticated;
 
+create schema if not exists workset_private;
+revoke all on schema workset_private from public, anon, authenticated;
+create table if not exists workset_private.validator (
+  singleton boolean primary key default true check (singleton),
+  token uuid not null default gen_random_uuid()
+);
+revoke all on workset_private.validator from public, anon, authenticated;
+insert into workset_private.validator default values on conflict do nothing;
+
 create or replace function public.workset_rehearse(since bigint, request jsonb default null)
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare
@@ -36,6 +45,11 @@ begin
   if not found then raise insufficient_privilege; end if;
 
   if request is not null then
+    if not exists (
+      select from workset_private.validator
+      where token::text = current_setting('request.headers',true)::jsonb->>'x-workset-validator'
+    ) then raise insufficient_privilege; end if;
+
     if jsonb_typeof(request->'changes') is distinct from 'array'
        or coalesce(request->>'id','') = '' then
       raise sqlstate 'PT400' using message = 'Invalid operation';
