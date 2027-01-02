@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test'
 
 export async function openHistory(page: Page, path = './?imports=pair') {
   await page.route('**/api/rehearsal', (route) =>
-    route.fulfill({ json: { events: [], receipt: null } }),
+    route.fulfill({ json: { head: 0, events: [], receipt: null } }),
   )
 
   await page.goto(path)

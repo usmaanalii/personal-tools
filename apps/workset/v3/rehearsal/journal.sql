@@ -69,9 +69,12 @@ begin
     end if;
   end if;
 
-  return jsonb_build_object('receipt',accepted.cursor_id,'events',
-    (select coalesce(jsonb_agg(operation order by cursor_id),'[]')
-       from public.workset_rehearsal_events where scenario = run_id and cursor_id > since));
+  return jsonb_build_object(
+    'receipt',accepted.cursor_id,
+    'head',(select coalesce(max(cursor_id),0) from public.workset_rehearsal_events where scenario = run_id),
+    'events',(select coalesce(jsonb_agg(operation order by cursor_id),'[]')
+      from (select cursor_id, operation from public.workset_rehearsal_events
+        where scenario = run_id and cursor_id > since order by cursor_id limit 50) page));
 end $$;
 revoke all on function public.workset_rehearse(bigint,jsonb) from public;
 grant execute on function public.workset_rehearse(bigint,jsonb) to anon, authenticated;

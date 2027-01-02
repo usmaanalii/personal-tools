@@ -12,6 +12,88 @@ const requestSchema = z.strictObject({
   request: journalSchema.shape.pending.removeDefault().element.optional(),
 })
 
+test('a draft on the final page opens after the full journal syncs', async ({
+  page,
+}) => {
+  test.skip(!process.env['WORKSET_REHEARSAL'], 'Requires the local rehearsal')
+  const empty = journalSchema.parse({})
+  const initial = getTraining(empty)
+  const first = enqueue(empty, {
+    ...initial,
+    preferences: { ...initial.preferences, seconds: 60 },
+  })
+  const second = enqueue(first, {
+    ...getTraining(first),
+    draft: startWorkout(upper),
+  })
+  const events = second.pending
+
+  await page.route('**/api/rehearsal', (route) => {
+    const { since } = requestSchema.parse(route.request().postDataJSON())
+
+    return route.fulfill({
+      json: {
+        head: events.length,
+        events: events.slice(since, since + 1),
+        receipt: null,
+      },
+    })
+  })
+
+  await page.goto('./')
+
+  await expect(page.getByText('Synced')).toBeVisible()
+  await expect(page.getByText('Log set 1')).toBeVisible()
+})
+
+test('a repeated journal page leaves sync pending without opening a partial draft', async ({
+  page,
+}) => {
+  test.skip(!process.env['WORKSET_REHEARSAL'], 'Requires the local rehearsal')
+  const empty = journalSchema.parse({})
+  const queued = enqueue(empty, {
+    ...getTraining(empty),
+    draft: startWorkout(upper),
+  })
+
+  await page.route('**/api/rehearsal', (route) =>
+    route.fulfill({ json: { head: 2, events: queued.pending, receipt: null } }),
+  )
+
+  await page.goto('./')
+
+  await expect(page.getByText('Pending sync')).toBeVisible()
+  await expect(
+    page.getByRole('button', { name: 'Start workout' }),
+  ).toBeVisible()
+  await expect(page.getByText('Log set 1')).toHaveCount(0)
+})
+
+test('a journal shorter than the saved history keeps the draft pending sync', async ({
+  page,
+}) => {
+  test.skip(!process.env['WORKSET_REHEARSAL'], 'Requires the local rehearsal')
+  const empty = journalSchema.parse({})
+  const queued = enqueue(empty, {
+    ...getTraining(empty),
+    draft: startWorkout(upper),
+  })
+
+  await page.route('**/api/rehearsal', (route) =>
+    route.fulfill({ json: { head: 1, events: queued.pending, receipt: null } }),
+  )
+  await page.goto('./')
+  await expect(page.getByText('Synced')).toBeVisible()
+  await page.route('**/api/rehearsal', (route) =>
+    route.fulfill({ json: { head: 0, events: [], receipt: null } }),
+  )
+
+  await page.reload()
+
+  await expect(page.getByText('Pending sync')).toBeVisible()
+  await expect(page.getByText('Log set 1')).toBeVisible()
+})
+
 async function openReview(
   page: Page,
   prescription = upper.lift.prescription,
@@ -85,6 +167,7 @@ async function openReview(
 
     await route.fulfill({
       json: {
+        head: events.length,
         events: events.slice(since),
         receipt: request ? events.length : null,
       },

@@ -72,6 +72,19 @@ test('keeping the synced finish archives the offline snapshot without sending a 
   expect(getTraining(restored).conflicts).toEqual([])
 })
 
+test('a synced draft rejects a replacement that omits its previous revision', () => {
+  const empty = journalSchema.parse({})
+  const draft = startWorkout(upper)
+  const first = enqueue(empty, { ...getTraining(empty), draft })
+  const synced = receive(empty, first.pending)
+  const unrelated = enqueue(empty, {
+    ...getTraining(empty),
+    draft: { ...draft, restSeconds: 60 },
+  })
+
+  expect(() => receive(synced, unrelated.pending)).toThrow(/base/i)
+})
+
 test('a changed acknowledgement cannot discard a pending finish with the same receipt ID', () => {
   const empty = journalSchema.parse({})
   const revision = buildRevision(startWorkout(upper))

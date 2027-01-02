@@ -309,6 +309,14 @@ Run the same debug command with `--grep 'History opens the first'` to use the se
 4. Use the right progress mark for #13. Choose **Tower 2 · Wide neutral**. Check **Setup saved**, then **Undo**. Choose it again. Reload and return to History. Expect **All reviewed** if both included workouts have setups. Today still starts at Upper A.
 5. Close the disposable profiles. Run `pnpm --filter workset build:v3` to restore the standard sample.
 
+### Check paged sync
+
+The disposable database returns up to 50 operations per request and the latest journal position. The SQL check writes 51 synthetic operations in a transaction and verifies the boundary between pages before rolling back. Use the rehearsal SQL and client from the same revision.
+
+After building the rehearsal, run `WORKSET_REHEARSAL=1 pnpm --filter workset exec playwright test finish-review.e2e.ts --browser=all --grep 'final page|repeated journal|shorter than'`. The browser fixtures use small pages to exercise the boundary without a database. A draft on the last page should open at **Log set 1**. A repeated page or a journal shorter than the saved history should leave the previous state intact with **Pending sync**.
+
+The client collects the missing pages in memory before saving. The page limit bounds the operation count per response. It does not limit individual payload sizes or total device storage. Sync and rollback both check each record's previous revision.
+
 ### Check access after a rejected sync
 
 Follow [steps 1–3 below](#check-both-profiles-with-a-disposable-database) to prepare the disposable database and rehearsal build. Run `WORKSET_REHEARSAL=1 pnpm --filter workset exec playwright test sync.e2e.ts --browser=all --grep 'open tab|renewed|expired Auth|rejected Site'`. The fixture substitutes invalid credentials and simulates an outage. It never changes a real account.
@@ -317,7 +325,7 @@ Follow [steps 1–3 below](#check-both-profiles-with-a-disposable-database) to p
 - Restore the synthetic owner session. The first request reads the journal before sending any queued draft. Check that the Site can resume the draft and the owner can reopen it offline.
 - Restore the Site key while offline and reconnect. Expect **Synced** and **Log set 1** without another reload.
 
-The browser remembers a denial in local storage. This only controls what the rehearsal displays. It cannot detect revocation while disconnected, encrypt cached records or establish who owns the device. Production still needs an offline access policy and a trusted identity for each client.
+The browser stores the access lock alongside the training journal in IndexedDB and notifies open tabs through BroadcastChannel. Blocking localStorage prevents opening imports but leaves training history available to the authorised owner. The lock only controls what the rehearsal displays. It cannot detect revocation while disconnected, encrypt cached records or establish who owns the device. Production still needs an offline access policy and a trusted identity for each client.
 
 ### Check both profiles with a disposable database
 

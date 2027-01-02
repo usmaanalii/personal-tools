@@ -38,6 +38,8 @@ Both finish choices passed against disposable Supabase in Chromium, Firefox and 
 
 **Step 6e.** The [access rehearsal](DATA.md#check-access-after-a-rejected-sync) hides training after the server denies access. It keeps the unsent draft and checks access before retrying. Only the disposable Site and Auth fixtures exercise this path. The hosted preview still runs the local sample.
 
+**Step 6f.** [Paged sync](DATA.md#check-paged-sync) checks previous revisions and fetches the missing journal pages before updating the device. The SQL change belongs to the disposable rehearsal only. The hosted sample and deployment migrations are unchanged.
+
 **Next.** Keep the rehearsal separate until review of the physical schema, server validation and calculation authority, owner access and offline unlock policy. Test recovery and rollback with both actual clients before requesting release approval. Editable dated plans remain open. Never send a partial history to the legacy save function.
 
 **Recovery.** If another tab saved first, reload and check History for the copy marked **For review**. Reconciliation is manual. Keep the browser profile open while reviewing. The sample has no cloud queue, cross-device restore or production account access. Keep the parent settings and redirect unchanged. Leave the private Site alone.

@@ -16,6 +16,7 @@ import type { Sample } from '../plan.ts'
 import '../style.css'
 
 const responseSchema = z.strictObject({
+  head: z.int().nonnegative(),
   receipt: z.int().positive().nullable(),
   events: journalSchema.shape.accepted.removeDefault(),
 })
@@ -50,9 +51,21 @@ async function start(app: HTMLElement) {
     report('')
   }
 
-  window.addEventListener('storage', (event) => {
-    if (event.key === deniedKey && event.newValue) showDenied()
-  })
+  const denials = new BroadcastChannel(deniedKey)
+  denials.onmessage = showDenied
+
+  function syncAccessLock(value?: boolean) {
+    return new Promise<boolean>((resolve, reject) => {
+      const tx = db.transaction('training', 'readwrite')
+      const store = tx.objectStore('training')
+
+      if (value !== undefined) store.put(value, deniedKey)
+
+      const read = store.get(deniedKey)
+      tx.onabort = () => reject(tx.error)
+      tx.oncomplete = () => resolve(read.result === true)
+    })
+  }
 
   function update(change?: (journal: Journal) => Journal) {
     return new Promise<Journal>((resolve, reject) => {
@@ -72,12 +85,10 @@ async function start(app: HTMLElement) {
     })
   }
 
-  async function send(
-    current: Journal,
-    mode: 'sync' | 'conflict' | 'verify' = 'sync',
-  ): Promise<Journal> {
-    const request = mode === 'sync' ? current.pending[0] : undefined
-    const since = current.accepted.length
+  async function fetchPage(
+    since: number,
+    request?: Journal['pending'][number],
+  ) {
     const response = await fetch('/api/rehearsal', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -85,14 +96,45 @@ async function start(app: HTMLElement) {
       redirect: 'error',
     })
 
-    if (response.status === 409 && request) return send(current, 'conflict')
+    if (response.status === 409 && request) return null
 
     if (response.status === 401 || response.status === 403)
       throw new AccessDenied()
 
     if (!response.ok) throw new Error('Sync failed')
 
-    const { events, receipt } = responseSchema.parse(await response.json())
+    const page = responseSchema.parse(await response.json())
+
+    if (page.head < since + page.events.length)
+      throw new Error('Invalid journal position')
+
+    return page
+  }
+
+  async function send(
+    current: Journal,
+    mode: 'sync' | 'conflict' | 'verify' = 'sync',
+  ): Promise<Journal> {
+    const request = mode === 'sync' ? current.pending[0] : undefined
+    const since = current.accepted.length
+    const first = await fetchPage(since, request)
+
+    if (!first) return send(current, 'conflict')
+
+    const { head, receipt } = first
+    const events = [...first.events]
+
+    while (since + events.length < head) {
+      const page = await fetchPage(since + events.length)
+
+      if (!page?.events.length) throw new Error('Incomplete journal')
+
+      events.push(...page.events)
+    }
+
+    const ids = new Set([...current.accepted, ...events].map(({ id }) => id))
+
+    if (ids.size !== since + events.length) throw new Error('Repeated receipt')
 
     if (mode === 'conflict' && !events.length)
       throw new Error('Unresolved conflict')
@@ -121,7 +163,7 @@ async function start(app: HTMLElement) {
   async function sync() {
     return navigator.locks.request('workset-rehearsal', async () => {
       const current = await update()
-      const locked = denied || Boolean(localStorage.getItem(deniedKey))
+      const locked = denied || (await syncAccessLock())
 
       try {
         if (!navigator.onLine) {
@@ -139,7 +181,7 @@ async function start(app: HTMLElement) {
         while (next.pending.length) next = await send(next)
 
         if (locked) {
-          localStorage.removeItem(deniedKey)
+          await syncAccessLock(false)
           denied = false
         }
 
@@ -152,7 +194,8 @@ async function start(app: HTMLElement) {
       } catch (error) {
         if (error instanceof AccessDenied || locked) {
           showDenied()
-          localStorage.setItem(deniedKey, '1')
+          denials.postMessage(true)
+          await syncAccessLock(true)
 
           return null
         }

@@ -130,6 +130,21 @@ export function enqueue(
   return { ...journal, pending: [...journal.pending, item] }
 }
 
+export function getRecordVersions(receipts: Journal['accepted']) {
+  const latest = new Map<string, string>()
+
+  for (const { id, changes } of receipts) {
+    for (const { key, base } of changes) {
+      if (base === id || base !== (latest.get(key) ?? null))
+        throw new Error('Invalid base')
+
+      latest.set(key, id)
+    }
+  }
+
+  return latest
+}
+
 export function receive(
   journal: Journal,
   events: Journal['accepted'],
@@ -147,11 +162,7 @@ export function receive(
 
   const accepted = Array.from(receipts.values())
   const pending = journal.pending.filter((item) => !receipts.has(item.id))
-  const latest = new Map(
-    accepted.flatMap(({ id, changes }) =>
-      changes.map(({ key }): [string, string] => [key, id]),
-    ),
-  )
+  const latest = getRecordVersions(accepted)
   const replay = pending.filter(({ id, changes }) => {
     const valid = changes.every(
       ({ key, base }) => (latest.get(key) ?? null) === base,

@@ -12,7 +12,7 @@ begin
   assert public.workset_rehearse(0,a)->>'receipt' = '1';
   assert public.workset_rehearse(1,b)->>'receipt' = '2';
   assert public.workset_rehearse(0,a) = jsonb_build_object(
-    'receipt',1,'events',jsonb_build_array(a,b));
+    'receipt',1,'head',2,'events',jsonb_build_array(a,b));
 end $$;
 do $$
 begin
@@ -35,6 +35,27 @@ begin
   assert not has_column_privilege('anon','public.prototype_workset__sync','settings','UPDATE');
   assert not has_table_privilege('anon','public.workset_rehearsal_events','INSERT');
 end $$;
+set local request.headers = '{"x-workset-key":"synthetic-site","x-workset-rehearsal":"pages"}';
+do $$
+declare
+  first_page jsonb;
+  last_page jsonb;
+begin
+  for i in 1..51 loop
+    perform public.workset_rehearse(i-1,jsonb_build_object(
+      'id',i::text,'changes',jsonb_build_array(jsonb_build_object(
+        'key','workout:' || i,'base',null,'value',null))));
+  end loop;
+  first_page := public.workset_rehearse(0);
+  assert jsonb_array_length(first_page->'events') = 50;
+  assert first_page->>'head' = '51';
+  assert first_page->'events'->49->>'id' = '50';
+  last_page := public.workset_rehearse(50);
+  assert last_page->>'head' = '51';
+  assert jsonb_array_length(last_page->'events') = 1;
+  assert last_page->'events'->0->>'id' = '51';
+end $$;
+set local request.headers = '{"x-workset-key":"synthetic-site"}';
 reset role;
 insert into auth.users(id) values ('11111111-1111-4111-8111-111111111111');
 update public.prototype_workset__sync set owner_id = '11111111-1111-4111-8111-111111111111';
