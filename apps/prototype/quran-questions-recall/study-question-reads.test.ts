@@ -7,7 +7,7 @@ import {
   questions,
 } from './test-utils/quran-questions-recall-testing'
 import { buildQuestion } from './test-utils/study-recall-testing'
-import { saveImportedQuestion } from './import-attempt'
+import { saveImportedQuestion } from '../src/features/study/import-attempt'
 import { act, renderHook } from '@testing-library/react'
 import { useQuestionDraft } from './questions/use-question-draft'
 import { useStudyMushaf } from './mushaf/use-study-mushaf'

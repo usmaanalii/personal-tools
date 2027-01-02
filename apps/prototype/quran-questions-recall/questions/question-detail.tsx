@@ -1,4 +1,5 @@
 import { Button, Icon, IconButton } from '@scratch-pages/ui'
+import { plannerPath } from '@prototype/src/app/account-location'
 import { getConfirmedPassages } from '@prototype/src/features/study/study-passages'
 import { StudyPassageComparison } from '../study-passage-comparison'
 import { StudyMemoryMap } from '../study-memory-map'
@@ -141,6 +142,15 @@ export function QuestionDetail({
       >
         {detail.display_title ?? detail.question}
       </h2>
+
+      {detail.reading?.[0] && (
+        <a
+          className="flex min-h-11 items-center text-ui-primary underline"
+          href={`${plannerPath}?question=${detail.id}`}
+        >
+          Back to page {detail.reading[0].page} in Planner
+        </a>
+      )}
 
       {detail.display_title && (
         <p className="wrap-anywhere" dir="auto">

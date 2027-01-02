@@ -5,10 +5,10 @@ import pageThree from '../public/qul/p3.json'
 import { getQulAssetUrl } from '../src/features/mushaf/mushaf.test-data'
 import { server } from '../src/test-server'
 import {
-  account,
   bookResponse,
   endpoint,
   openBook,
+  openBookForTwoLearners,
   setToday,
 } from './test-utils/book'
 import { buildBookPage } from './test-utils/book-page'
@@ -361,7 +361,6 @@ it('omits a comparison when two legacy reviews on the same day have no recorded 
 
 it('closes private details and shows empty history after switching learners on the same passage', async () => {
   const today = '2026-12-21'
-  const other = '22600000-0000-4000-8000-000000000002'
   const page = buildBookPage({
     completions: [
       {
@@ -374,28 +373,14 @@ it('closes private details and shows empty history after switching learners on t
   })
 
   setToday(today)
-  server.use(
-    http.get(endpoint, ({ request }) => {
-      const id = new URL(request.url).searchParams.get('user_id')
-      const token = request.headers.get('authorization')
-
-      if (id === `eq.${account}` && token === 'Bearer learner-token')
-        return bookResponse([page])
-      if (id === `eq.${other}` && token === 'Bearer other-token')
-        return bookResponse([buildBookPage()])
-
-      return new HttpResponse(null, { status: 403 })
-    }),
-  )
-
-  const { user, switchAccount } = openBook()
+  const { user, switchLearner } = openBookForTwoLearners(page, buildBookPage())
   await user.click(await screen.findByText('This week'))
   const history = () => screen.findByRole('button', { name: 'Mistake history' })
   await user.click(await history())
   await user.click(await screen.findByText('Marked in 1 reading'))
   expect(screen.getByText('2:2:1 · Peek')).toBeVisible()
 
-  switchAccount(other, 'other-token')
+  switchLearner()
 
   expect(screen.queryByRole('dialog')).toBeNull()
   await user.click(await history())

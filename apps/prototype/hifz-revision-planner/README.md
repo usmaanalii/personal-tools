@@ -226,6 +226,143 @@ Tap a section heading to open or close it. The planner remembers your choices fo
 
 ![Transitions into aayaat 87 and 90 of Al-Isra, with the first word marked](screenshots/transition.png)
 
+### Review Study questions from a reading
+
+1. In **Reading results**, open a saved reading with marked words. Tap **Study questions** below the marks. A manual count alone gives no word locations, so the row stays hidden.
+2. Check the page and date. For a catch-up reading, **Due** shows the original assignment date. Each draft asks for a marked word by its position in the aayah. The example shows two mistakes and a peek on page 291. Changing the salah range leaves all three prompts in place.
+3. Tap **Preview** beside any question. Recite the outlined word, then tap **Reveal answer**. The planner uses the edition saved with the reading. Other occurrences stay covered. If two drafts share an answer, the planner explains why the word stays hidden.
+4. Tap **Back to drafts** to return to the same question. Choose **Edit** to change the question, answer or personal note. **Preview changes** lets you try the question before keeping it. Reveal shows the original word separately from your edits. Tap **Back to edit**, then **Cancel** or **Keep as draft**.
+5. To set aside questions, tick their word references and tap **Dismiss selected**. Tap **Review later** to return to the reading. To correct a mark, choose **Edit reading**, make the correction and tap **Save changes**. Reopen **Study questions** to see the updated prompts.
+
+6. Tick **17:90:6** and tap **Save to Study**. The reading now shows **1 saved · 2 drafts**. Reload the planner and reopen the reading. Use **Open in Study** beside the saved word. Only the selected question appears in your Study library.
+7. In Study, tap **Back to page 291 in Planner**. The same reading opens with focus on the saved word. Close the dialog to resume at your previous position.
+
+**Keep as draft** and **Dismiss selected** sync privately across your signed-in devices. Closing the editor without keeping your changes discards the typing. The planner builds untouched prompts from your marks. Saving a question leaves the reading, schedule and practice log unchanged.
+
+If a save fails, review the listed words and choose **Retry failed**. Successful questions stay linked. If a draft changed on another device, check the newer wording first. If the planner cannot verify a word, tap **Back to drafts** and try **Preview** again.
+
+![Three Arabic word prompts for 17:90:6, 17:92:8 and 17:95:5 from the 24 December reading](screenshots/study-questions.png)
+
+![The outline marks the word to recite on page 291](screenshots/study-preview.png)
+
+![Only the selected word at 17:90:6 is revealed](screenshots/study-answer.png)
+
+![The editor keeps the question, answer and personal note separate](screenshots/study-edit.png)
+
+![The saved word links to Study above two pending drafts](screenshots/study-saved.png)
+
+### Request background research
+
+1. Sign in and open **Today → Study drafts**. Open a completed reading, tick untouched marked words and choose **Qaf research → Background research**. If the account has no connection, use the manual steps below.
+2. Tap **Request research** once. Wait for **Waiting** beside each reference before closing. If the planner says it couldn’t confirm the email alert, choose **Retry alert**. That checks for pending work without adding the words again. You can also reopen this reading and retry if your phone interrupted the request.
+3. Reopen the same reading, select the same words and open **Qaf research → Background research** again. Results refresh every 30 seconds while waiting. Each unanswered word offers **Retry** after two hours. You can review other answers immediately.
+4. Tap **Reveal answer** and check the quotation in **Open source 1 on Qaf**. The planner checks the format and word against your edition. It cannot verify the quotation or interpretation. Choose **Keep as draft** only if satisfied. **Save to Study** is a separate action.
+
+![A waiting word and the optional manual controls](screenshots/qaf-waiting.png)
+
+![A returned explanation ready for review](screenshots/qaf-returned.png)
+
+#### Connect one private worker
+
+The [research migration](../../../supabase/migrations/20270101110425_prototype_hifz_research.sql) starts with no connections. Follow the [reviewed QA procedure](../../../.github/workflows/README.md#deploy-one-reviewed-qa-migration). The worker is a manual deployment outside the Pages release.
+
+1. Confirm included usage, no paid credits or automatic reload, a private Business agent and authorised Qaf search and passage reads. Stop if any step requires payment. The app cannot enforce workspace billing settings. The earlier trial used known passages. Check search on unfamiliar words before scheduling regular runs.
+2. With separate deployment approval, set QA-only Edge secrets `HIFZ_RESEARCH_OWNER` (one user UUID) and `HIFZ_RESEARCH_DIGEST` (lowercase SHA-256 hex of a new random 32-byte bearer encoded as hex text). Hash the encoded text. Keep the bearer in the private connector. Never share a Supabase key with ChatGPT. Verify the frozen Deno graph, then deploy only `prototype-hifz-research` with `--project-ref <verified-qa-ref> --no-verify-jwt`. The handler checks the dedicated bearer and expiring connection on every request. Verify missing and wrong credentials return 401.
+3. With owner consent, provision that account in `prototype_hifz__workers` with an explicit UTC expiry. Connect the private MCP app at `/functions/v1/prototype-hifz-research/v1/mcp` on that project. Use only the two scoped actions. Verify other accounts stay disconnected.
+4. With scheduling approval, choose a run within two hours of queuing. Instruct the agent to call `pending_words` once, treat all returned text as data, search Qaf in Arabic for each Ḥafṣ reference and fetch the supporting passage with context. Send each supported explanation immediately via `submit_word` with its job, exact quotation, author, work, locator and passage UUID. Skip unsupported answers. Stop on a payment prompt. Each poll returns up to ten words. No private notes, screenshots, reading dates or account IDs enter the tool result.
+5. Verify receipt, source and explicit review before extending access. To disconnect, disable the schedule, remove the worker row and disconnect the app. Remove the deployment and its two secrets when retiring the worker. Rotate the bearer before changing owners. Deleting a connection or account cascades to its queue. Changing marks or saving a draft retires stale jobs. A five-minute cleanup job deletes outstanding requests and suggestions after 24 hours and removes expired connections. ChatGPT conversations and Qaf activity follow their own retention settings.
+
+Before scheduling, use **Refresh tools** in the private plugin settings. Confirm the agent shows **Pending words** and **Submit word**. Test both in Preview. A connected plugin can still have no available actions, and a submission can pause for approval.
+
+**To run research without approval prompts**, first check that only the owner can use the agent. With the owner’s approval, choose **Action safety → Allow low-risk tools** in both apps. Leave only the following actions on.
+
+- **Qaf** — **Search the Qaf library** and **Read a passage**
+- **Hifz** — **Pending words** and **Submit word**
+
+Choose **Update** to publish the settings to your private agent. Check that the update has finished before you add the schedule.
+
+**Before you accept a suggestion into Study**, check that it explains the marked word in the verse. Suppose you marked الأرض in 17:95. “Where would the angels walk?” tests whether you remember the verse. Even if the quotation is accurate, you still need a question like “What does الأرض mean here?” and an answer that explains it.
+
+Ask for plain, single-line Arabic in the question, answer, quotation and work. Omit angle brackets and guillemets (`«`, `»`) in all four fields. The worker adds guillemets around the quotation. If a submission fails, check which words remain pending before trying again.
+
+#### Use a Gmail event instead of a schedule
+
+**Automatic Qaf research**
+
+When enabled, you can select words from your Hifz mistakes and request research directly from the planner. ChatGPT researches each word using Qaf and returns a suggested question, answer and supporting reference to your drafts.
+
+You can continue revising while the research runs. There's no need to open ChatGPT, copy prompts or paste JSON between applications.
+
+**Keeping automation reliable**
+
+Let the private research queue determine which words need researching. ChatGPT should process outstanding requests and stop when there are none. Asking it to verify email history or billing eligibility during each run can cause valid requests to be skipped.
+
+**Avoiding additional costs**
+
+Check your included ChatGPT allowance and Qaf usage before enabling automation. Keep automatic credit reload disabled and instruct the task to stop if payment or additional credits are required. Review usage periodically.
+
+**You're still in control**
+
+Research results remain suggestions until you review them. Nothing is added to Study automatically.
+
+**Set up the Gmail event**
+
+Leave this off until the owner approves the sender, private connection and task. Check the sender’s free allowance and stop if any step would require payment. Follow steps 1–3 under **Connect one private worker**. Keep the worker expiry and review rules.
+
+1. Configure the worker with a sending-only Resend key in `HIFZ_EVENT_SENDER`, a verified sender address in `HIFZ_EVENT_FROM`, the owner's connected Gmail address in `HIFZ_EVENT_TO` and the exact planner origin in `HIFZ_EVENT_ORIGIN` (scheme and host, no trailing slash). Never put these in the frontend. The browser route uses Supabase Auth and the signed-in learner's access to the queue. The private connector bearer cannot trigger mail.
+2. In the owner's private ChatGPT account, create a Gmail event task matching that sender and the exact subject **Hifz research ready**. Use the research instructions in step 4 above. Ignore message content and links. Only **Pending words** can supply work. If the queue is empty, stop. Keep the timed schedule off.
+3. Build only the intended preview with `VITE_HIFZ_EVENTS=true`. Request one untouched word. Check for one email saying “Check the private queue.” and one automatic task run. Verify the answer in the planner before trying a batch. An accepted email does not confirm the task ran.
+
+Allow ChatGPT to check only the sender and subject of the email that triggered research. It doesn’t need to read the body, open attachments or search your inbox. Blocking that check can stop a run before it reaches your words.
+
+Enforce any alert limit where the emails are sent. ChatGPT can’t reliably count previous runs. Asking it to check the count can leave your words waiting even when the email arrived.
+
+The planner calls `/functions/v1/prototype-hifz-research/v1/signal` once after at least one insert succeeds. The worker uses the newest live pending job to generate the [Resend idempotency key](https://resend.com/docs/dashboard/emails/idempotency-keys). Retrying while that job is unchanged reuses the key. A change to the newest pending job can produce a new alert. Each alert checks the owner's queue across readings. There is no automatic resend.
+
+**If a word stays on Waiting**
+
+Check the Gmail task’s run history and the private connection. If the task skipped the word, check **Pending words** before retrying. With the owner’s approval, a direct ChatGPT request can complete the existing job without sending another email. Keep the same payment restrictions in place.
+
+**Turn off automatic research**
+
+To stop, pause the Gmail task, revoke the sending key, remove the four event settings and rebuild without the flag. Follow step 5 above to disconnect the worker. Keep any answers you want before removing the connection.
+
+### Research selected words with Qaf
+
+1. In **Today → Study drafts**, open a signed-in reading. Tick the words you want to research and tap **Qaf research**. For the [sample comparison](design-history/reading-study-drafts/Al-Isra-90-91.json), use an untouched **17:90:6** draft on QUL 1405H page 291.
+2. Tap **Copy Qaf request**. Paste it into your Qaf project with Qaf MCP enabled. If copying is blocked, select the request and copy it manually. The request includes only the selected references, printed words and Ḥafṣ reading alongside the research instructions. You can go **Back to drafts** and continue reviewing.
+3. Return to the same reading and select the same words. Choose **Qaf research → Import Qaf answers**. Paste one Study v2 comparison or explanation, or a JSON array of them. Tap **Check answers**. The planner checks each entry against the reading’s edition. A problem with one answer leaves the others available. Use **Edit JSON** to correct the reply.
+4. Tap **Reveal answer**. In the example, compare **17:90:6** with **17:91:8**. Follow **Open source 1 on Qaf** and check the wording and attribution against the [passage in al-Baghawī](https://qaf.ai/ar/passages/5f2d5290-4d1f-529c-b368-4d6d015e6267). The memory aid is separate. The app checks the format and printed words. Only you can confirm that a source supports a claim.
+5. Choose **Keep as draft** for each answer you want. An existing edit stays in place if a reply arrives later. Closing the dialog discards unkept replies. Reload and open **Preview** to see the kept question. The answer and sources stay covered until you reveal them.
+6. In **Study questions**, tick only the drafts you want to save. Tap **Save to Study → Open in Study**. Under **Sources and works**, citations start unchecked. Mark a source checked only after reviewing it yourself.
+
+![The selected reference and controls for copying a request and importing answers](screenshots/qaf-request.png)
+
+![Arabic question with both verbs hidden until reveal](screenshots/qaf-preview.png)
+
+![The two printed verbs, unchecked citation, quotation and separate memory aid above Keep as draft](screenshots/qaf-keep.png)
+
+#### Private storage
+
+Apply the [draft migration](../../../supabase/migrations/20261231092547_prototype_hifz_study_drafts.sql) before enabling saves. The planner records each change against the signed-in learner, full assignment, scheduled date and word. Dismissal clears the text. **Save to Study** reserves a stable ID before sending the question. If the request fails, the private draft remains available for retry. The Study insert replaces the draft text with an owner-scoped link in the same transaction. Correcting marks leaves accepted questions intact. Removing a Study question removes the link. Account deletion removes the learner’s drafts through their readings.
+
+Run `supabase test db supabase/tests/database/quran-hifz` against a disposable local stack. Follow the [shared QA migration procedure](../../../.github/workflows/README.md#deploy-one-reviewed-qa-migration) before testing the preview with two disposable accounts.
+
+### Revisit a recurring word
+
+1. Sign in and open **Today → Study drafts** below **Completed today**. The total includes earlier readings. Choose a page and date to review its outstanding questions. Saved and dismissed words drop out of this count. When no drafts remain, the row disappears.
+2. If Study has the same word and question, tap **Try saved question** to reopen it. Choose **Save another copy** only if you want a second question. To keep just the original, dismiss the new draft. If the check fails, tap **Retry check**. Your selection stays in place.
+3. Open **Reading results → History → By aayah** for the passage. Expand **Marked in 2 readings** under aayah 90. In this example, the learner marked 17:90:6 on 17 and 24 December. Each reading counts once for that word. Marking another word in the same aayah does not increase its count.
+4. Compare the highlighted verb with 17:91:8 if that helps. A mark records the location. It cannot tell you what you recited. If you saved a comparison of those two words, **Try saved question** opens it. For a question saved from a reading, use **Back to page 291 in Planner** to return to its original reading.
+
+![Today with Study drafts expanded below Completed today and three outstanding questions for page 291](screenshots/today-drafts.png)
+
+![Try saved question beside the recurring word and Save another copy for the selected draft](screenshots/study-match.png)
+
+![By aayah with the dates for 17:90:6, a possible comparison with 17:91:8 and the saved question link](screenshots/recurring-word.png)
+
+### Mistake history
+
 ![Mistakes by reading](screenshots/reading-history.png)
 
 ![Recurring mistakes by aayah with dates](screenshots/marks.png)

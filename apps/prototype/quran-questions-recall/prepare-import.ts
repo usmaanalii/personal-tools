@@ -3,10 +3,13 @@ import {
   startImportAttempt,
   getImportSignal,
   type ImportAttempt,
-} from './import-attempt'
+} from '../src/features/study/import-attempt'
 import { getImportId, getImportPositions, parseCapture } from './study-import'
 import { verifyOccurrences } from './verify-occurrences'
-import { verifyComparison, verifyExplanation } from './verify-comparison'
+import {
+  verifyComparison,
+  verifyExplanation,
+} from '../src/features/study/verify-comparison'
 import { verifySequence } from './verify-sequence'
 
 type Capture = Extract<

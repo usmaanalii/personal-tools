@@ -7,9 +7,11 @@ import {
 
 const base = import.meta.env.BASE_URL
 const recitations = `${base}recitation-library/`
+export const plannerPath = `${base}hifz-revision-planner/`
 const signInReturnKey = 'prototype-sign-in-return'
 const readerParams = new Map<string, readonly string[]>([
   [recitations, ['ref']],
+  [plannerPath, ['question']],
   [`${base}quran-translation-grammar/`, []],
   [vocabularyLibraryPath, vocabularyLibrarySearchKeys],
   [vocabularySearchPath, ['q', 'language', 'page']],
@@ -30,7 +32,6 @@ const prototypePaths = new Set(
     'recitation-trial',
     'hifdh-companion',
     'quran-word-root-coverage',
-    'hifz-revision-planner',
     'terms',
   ].map((route) => `${base}${route}/`),
 )
@@ -82,6 +83,7 @@ function getPublicDestination(target: string | null) {
   const href = params.size > 0 ? `${path}?${params}` : path
 
   if (path === recitations) return { href, label: 'Return to recitations' }
+  if (path === plannerPath) return { href, label: 'Return to page' }
   if (path === vocabularySearchPath) return { href, label: 'Return to search' }
   if (path === vocabularyLibraryPath)
     return { href, label: 'Return to learned vocabulary' }

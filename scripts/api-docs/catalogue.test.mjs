@@ -5,6 +5,7 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
+import { load } from 'js-yaml'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { readFunctionInventory } from '../pages-release/functions.mjs'
 import { assertOperationCoverage } from './operation-coverage.mts'
@@ -278,7 +279,22 @@ test('rejects an OpenAPI response reference to a separate file', async (t) => {
   )
 })
 
-test('documents the active configured Edge Functions', async () => {
+test('keeps the manual research worker private and requires its separate bearer', () => {
+  const path = '/functions/v1/prototype-hifz-research/v1/mcp'
+  const operation = JSON.parse(generate('full')).paths[path]?.post
+
+  assert.deepEqual(operation?.security, [{ researchBearer: [] }])
+  assert.ok(operation.responses[200].content['text/event-stream'])
+  assert.equal(JSON.parse(generate('public-candidate')).paths[path], undefined)
+})
+
+test('documents the active configured and manually released Edge Functions', async () => {
+  const { owners } = load(
+    readFileSync(new URL('supabase/ownership.yaml', root), 'utf8'),
+  )
+  const manual = Object.values(owners)
+    .filter((owner) => owner.release === 'manual')
+    .map((owner) => owner.edge)
   const { paths } = JSON.parse(generate('full'))
   const { targets } = await readFunctionInventory('working tree', {
     readAt: (_revision, path) => readFileSync(new URL(path, root), 'utf8'),
@@ -287,7 +303,7 @@ test('documents the active configured Edge Functions', async () => {
 
   assert.deepEqual(
     new Set(Object.keys(paths).map((path) => path.split('/')[3])),
-    new Set(targets.map(({ slug }) => slug)),
+    new Set([...targets.map(({ slug }) => slug), ...manual]),
   )
 })
 

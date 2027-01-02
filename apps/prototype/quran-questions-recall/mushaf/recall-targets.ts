@@ -17,7 +17,7 @@ import {
   getExcerptSpans,
   matchExcerpt,
   normalizeExcerpt,
-} from '../verify-comparison'
+} from '@prototype/src/features/study/verify-comparison'
 
 export function getOccurrenceTargets(
   saved: SavedOccurrences,

@@ -10,9 +10,12 @@ import {
   getExcerptSpans,
   normalizeExcerpt,
   parseImportReference,
-} from './verify-comparison'
+} from '../src/features/study/verify-comparison'
 import { readableArabic } from '../src/features/mushaf/mushaf-source'
-import { CaptureInputError, type ImportAttempt } from './import-attempt'
+import {
+  CaptureInputError,
+  type ImportAttempt,
+} from '../src/features/study/import-attempt'
 
 function matchesContextWord(term: string, source: string) {
   const spelling = term.replace(/^آ/u, 'ءا')

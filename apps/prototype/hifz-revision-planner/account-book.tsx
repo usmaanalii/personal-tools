@@ -30,6 +30,7 @@ import { Recitations } from './recitations'
 import { formatBookDate } from './book-date'
 import { ReadingActions, type EditReading } from './reading-link'
 import { ReadingResults } from './reading-results'
+import { StudyAccount, useReadingDrafts } from './reading-drafts'
 import { getGraduation, getNextCycle } from './schedule'
 import { primaryButton, tabButton, viewHeading } from './recitation-styles'
 
@@ -53,6 +54,10 @@ export function AccountBook({ accountId, getToken }: BookAccount) {
     cycleStart: data.cycleStart,
   }))
   const clock = useRevisionClock(pages)
+  const drafts = useReadingDrafts(
+    { accountId, getToken },
+    !!pages?.some((page) => page.completions.length),
+  )
   const { today } = clock
   const [adding, setAdding] = useState(false)
   const [view, setView] = useState('Today')
@@ -304,6 +309,7 @@ export function AccountBook({ accountId, getToken }: BookAccount) {
 
         {pages.length > 0 && (
           <Recitations
+            drafts={drafts}
             heading={heading}
             picked={picked}
             setPicked={setPicked}
@@ -343,7 +349,12 @@ export function AccountBook({ accountId, getToken }: BookAccount) {
           />
         )}
 
-        <ReadingResults edit={edit} pages={pages} save={salah} />
+        <ReadingResults
+          drafts={drafts}
+          edit={edit}
+          pages={pages}
+          save={salah}
+        />
 
         <div className="flex items-center justify-between">
           {pages.length > 0 && (
@@ -376,7 +387,9 @@ export function AccountBook({ accountId, getToken }: BookAccount) {
 
   return (
     <BookSession value={accountId}>
-      <RevisionClock value={clock}>{content}</RevisionClock>
+      <StudyAccount value={{ accountId, getToken }}>
+        <RevisionClock value={clock}>{content}</RevisionClock>
+      </StudyAccount>
     </BookSession>
   )
 }
