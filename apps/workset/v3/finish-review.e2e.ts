@@ -12,6 +12,29 @@ const requestSchema = z.strictObject({
   request: journalSchema.shape.pending.removeDefault().element.optional(),
 })
 
+test('the dedicated QA package opens Upper A after a successful read away from loopback', async ({
+  page,
+}) => {
+  test.skip(!process.env['WORKSET_QA_BUILD'], 'Needs the packaged QA client')
+  await page.route('https://workset.example/**', (route) => {
+    const path = new URL(route.request().url()).pathname
+
+    if (path === '/api/rehearsal')
+      return route.fulfill({ json: { head: 0, events: [], receipt: null } })
+
+    return route.fulfill({
+      path:
+        process.env['WORKSET_QA_BUILD'] +
+        (path === '/workset/' ? '/workset/index.html' : path),
+    })
+  })
+
+  await page.goto('https://workset.example/workset/')
+
+  await expect(page.getByRole('heading', { name: 'Upper A' })).toBeVisible()
+  await expect(page.getByText('Synced', { exact: true })).toBeVisible()
+})
+
 test('a draft on the final page opens after the full journal syncs', async ({
   page,
 }) => {

@@ -259,7 +259,11 @@ async function start(app: HTMLElement) {
 
 const app = document.getElementById('app')
 
-if (app && location.hostname === '127.0.0.1') {
+if (
+  app &&
+  (location.hostname === '127.0.0.1' ||
+    import.meta.env['WORKSET_HOSTED_QA'] === true)
+) {
   start(app).catch(() => {
     app.textContent = 'Could not open the rehearsal.'
   })

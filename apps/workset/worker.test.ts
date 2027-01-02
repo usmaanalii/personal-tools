@@ -3,6 +3,7 @@ import { setupServer } from 'msw/node'
 import { afterAll, afterEach, beforeAll, expect, test } from 'vitest'
 import { createWorker } from './worker.ts'
 import { createStagingSync } from './v3/rehearsal/site.ts'
+import { createQaSite, syncQaPreview } from './v3/rehearsal/hosted.ts'
 import type { ArchiveRecords, Workout } from './model.ts'
 
 const origin = 'https://log.example'
@@ -218,6 +219,137 @@ function syncRequest(headers: Record<string, string>) {
 }
 
 const syncRpc = 'http://127.0.0.1:54321/rest/v1/rpc/workset_rehearse'
+
+const ownerDigest =
+  '14b2e141bf7cc394d669faf2cec08637d1003fe849a08cf0c43b8066677aeb6e'
+
+test('only the configured QA Site owner can open the private rehearsal page', async () => {
+  const worker = createQaSite({ '/workset/': html })
+  const bindings = { WORKSET_QA_OWNER: ownerDigest }
+
+  const missing = await worker.fetch(visit('/workset/', {}), bindings)
+  const other = await worker.fetch(visit('/workset/'), {
+    WORKSET_QA_OWNER: 'other',
+  })
+  const allowed = await worker.fetch(visit('/workset/'), bindings)
+
+  expect(missing.status).toBe(401)
+  expect(other.status).toBe(403)
+  expect(allowed.headers.get('Cache-Control')).toContain('no-store')
+  expect(await allowed.text()).toBe(html)
+})
+
+test('the private Site serves only packaged scripts and styles with browser-safe content types', async () => {
+  const worker = createQaSite({
+    '/workset/offline.js': 'offline',
+    '/workset/assets/app.css': 'style',
+  })
+  const bindings = { WORKSET_QA_OWNER: ownerDigest }
+
+  const script = await worker.fetch(visit('/workset/offline.js'), bindings)
+  const style = await worker.fetch(visit('/workset/assets/app.css'), bindings)
+  const missing = await worker.fetch(visit('/workset/other.js'), bindings)
+
+  expect(script.headers.get('Content-Type')).toContain('javascript')
+  expect(await script.text()).toBe('offline')
+  expect(style.headers.get('Content-Type')).toContain('text/css')
+  expect(await style.text()).toBe('style')
+  expect(missing.status).toBe(404)
+})
+
+test('the QA Site reads through its private bindings and rejects incomplete setup', async () => {
+  const worker = createQaSite({})
+  const owner = ownerDigest
+  const bindings = {
+    WORKSET_QA_OWNER: owner,
+    WORKSET_QA_KEY: staging.apikey,
+    WORKSET_QA_VALIDATOR: staging.validator,
+    WORKSET_QA_SITE_KEY: 'synthetic-site',
+  }
+  const page = { head: 0, receipt: null, events: [] }
+
+  server.use(
+    http.post(
+      'https://bponobzvbmaxxawybiac.supabase.co/rest/v1/rpc/prototype_workset__stage',
+      ({ request }) => {
+        expect(request.headers.get('X-Workset-Key')).toBe(
+          bindings.WORKSET_QA_SITE_KEY,
+        )
+        expect(request.headers.get('X-Workset-Validator')).toBe(
+          staging.validator,
+        )
+        expect(request.headers.get('Authorization')).toBeNull()
+        return HttpResponse.json(page)
+      },
+    ),
+  )
+
+  const unavailable = await worker.fetch(syncRequest(user), {
+    WORKSET_QA_OWNER: owner,
+  })
+  const response = await worker.fetch(
+    syncRequest({ ...user, Authorization: 'Bearer ignored' }),
+    bindings,
+  )
+
+  expect(unavailable.status).toBe(503)
+  expect(await response.json()).toEqual(page)
+})
+
+test('only a QA preview can forward the synthetic owner session and ignores visitor credentials', async () => {
+  const bindings = {
+    VERCEL_ENV: 'preview',
+    WORKSET_QA_KEY: staging.apikey,
+    WORKSET_QA_VALIDATOR: staging.validator,
+    WORKSET_QA_TOKEN: 'temporary-test-token',
+  }
+  const page = { head: 0, receipt: null, events: [] }
+
+  server.use(
+    http.post(
+      'https://bponobzvbmaxxawybiac.supabase.co/rest/v1/rpc/prototype_workset__stage',
+      ({ request }) => {
+        expect(request.headers.get('Authorization')).toBe(
+          'Bearer temporary-test-token',
+        )
+        expect(request.headers.get('X-Workset-Key')).toBeNull()
+        return HttpResponse.json(page)
+      },
+    ),
+  )
+
+  const production = await syncQaPreview(syncRequest({}), {
+    ...bindings,
+    VERCEL_ENV: 'production',
+  })
+  const missing = await syncQaPreview(syncRequest({}), {
+    VERCEL_ENV: 'preview',
+  })
+  const response = await syncQaPreview(
+    syncRequest({ Authorization: 'Bearer ignored' }),
+    bindings,
+  )
+
+  expect(production.status).toBe(404)
+  expect(missing.status).toBe(503)
+  expect(await response.json()).toEqual(page)
+})
+
+test('Site setup exposes only the signed-in visitor digest for pinning and keeps training locked', async () => {
+  const worker = createQaSite({ '/workset/': html })
+  const identity = await worker.fetch(visit('/workset/identity'), {})
+  const digest = await identity.text()
+
+  const locked = await worker.fetch(visit('/workset/'), {})
+  const open = await worker.fetch(visit('/workset/'), {
+    WORKSET_QA_OWNER: digest,
+  })
+
+  expect(identity.headers.get('Cache-Control')).toContain('no-store')
+  expect(digest).toMatch(/^[a-f0-9]{64}$/)
+  expect(locked.status).toBe(403)
+  expect(await open.text()).toBe(html)
+})
 
 test('the staging owner reads through Auth without passing client-supplied Site or validator credentials', async () => {
   const handle = createStagingSync(staging)

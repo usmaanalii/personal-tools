@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { csv } from '../backup.ts'
 import { parseGymHeroCsv } from '../data.ts'
 import { equal } from '../sync.ts'
+import { getDigest } from './digest.ts'
 import type { ArchiveRecords, Workout } from '../model.ts'
 
 type Attachment = NonNullable<ArchiveRecords['csv']>
@@ -28,11 +29,7 @@ export const receiptSchema = z.object({
 })
 
 async function readSource(file: Attachment) {
-  const bytes = new TextEncoder().encode(file.text)
-  const hash = await crypto.subtle.digest('SHA-256', bytes)
-  const digest = Array.from(new Uint8Array(hash), (byte) =>
-    byte.toString(16).padStart(2, '0'),
-  ).join('')
+  const digest = await getDigest(file.text)
 
   const decisions: z.output<typeof decisionSchema>[] = []
 

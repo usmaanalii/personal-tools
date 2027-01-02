@@ -324,6 +324,18 @@ The rehearsal keeps one archive. Each receipt references its singleton, so repla
 
 The hosted preview still uses device storage. The private Site still uses whole-archive saves. Before switching either, verify that the hosted owner session and the Site's trusted identity reach the same archive, the server checks prescriptions against the accepted history, and older writers are blocked. Rehearse conversion and rollback through both deployed builds on isolated data. The local Site identity is simulated. Local verification cannot establish that a hosting provider strips client-supplied identity headers.
 
+### Hosted synthetic rehearsal
+
+Use a dedicated protected Vercel preview and a separate owner-only QA Site. Leave the regular preview and private training Site alone. From `apps/workset`, run `node --test v3/rehearsal/package.test.mjs`, then `node v3/rehearsal/package.mjs "$out"` with a fresh temporary directory. The output contains the Vercel project in `preview/` and the Sites Worker in `site/worker/index.js`. Run `WORKSET_QA_BUILD="$out/preview" pnpm exec playwright test finish-review.e2e.ts --grep 'dedicated QA' --browser=all` to check the client with intercepted responses.
+
+Confirm access protection before uploading the app. A new Vercel project can assign its first deployment to production. Use an inert first deployment, check the default domain and explicitly target Preview for Workset. Verify the deployment target and anonymous access before signing in.
+
+Both servers need `WORKSET_QA_KEY` (publishable) and `WORKSET_QA_VALIDATOR`. Scope the temporary synthetic Auth session `WORKSET_QA_TOKEN` to Preview only. Anyone admitted to that preview can act as the synthetic owner. On the owner-only Site, bind `WORKSET_QA_SITE_KEY` and set `WORKSET_QA_OWNER` to the digest shown at `/workset/identity` when signed in as the owner. The account ID from the access list differs from the Site visitor ID. Redeploy after binding changes.
+
+Open `/workset/` on both deployments. Start Upper A on the preview, log 50 kg × 8 and wait for **Synced**. Open the Site, log two more sets at the same load and reps, then choose **Finish** and **Save & finish**. Reload the preview and check for Lower A and one 50 kg × 8 / 8 / 8 in History. Check receipt reuse before and after restoring the staging journal. Skip Lower A on the preview. Reload the Site and expect Upper B and one skip.
+
+Remove the temporary Auth account and verify its staging row and events are gone. Remove the preview deployment and its bindings. Clear the Site bindings and redeploy to lock the Worker. Use fresh profiles on the next run. Restoring the staging journal alone does not exercise legacy archive conversion or production sign-in.
+
 ### Rehearse rollback after new saves
 
 Run `pnpm --filter workset test backup.test.ts v3/migration.test.ts` from the workspace root. The tests use synthetic snapshots in memory. They need no credentials, private files or database.
