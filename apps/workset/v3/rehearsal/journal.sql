@@ -63,6 +63,34 @@ begin
       ) then
         raise sqlstate 'PT409' using message = 'Record changed';
       end if;
+      if exists (
+        select from jsonb_array_elements(request->'changes') item
+        where item->>'key' like 'workout:%' and item->'value' <> 'null'::jsonb
+          and item->>'key' is distinct from 'workout:' || nullif(
+            case when item->'value' ? 'plan' then item#>>'{value,plan,id}'
+              else item#>>'{value,id}' end, '')
+      ) then
+        raise sqlstate 'PT400' using message = 'Invalid workout identity';
+      end if;
+      if exists (
+        select from jsonb_array_elements(request->'changes') item
+        left join lateral (
+          select prior->'value' as saved
+          from public.workset_rehearsal_events e,
+            jsonb_array_elements(e.operation->'changes') prior
+          where e.scenario = run_id and e.operation_id = item->>'base'
+            and prior->>'key' = item->>'key'
+        ) parent on true
+        cross join lateral (select coalesce((saved->>'number')::bigint,0) as previous) revision
+        where item->>'key' like 'workout:%' and item->'value' ? 'plan'
+          and ((saved ? 'plan' and saved->'plan' is distinct from item#>'{value,plan}')
+            or item#>'{value,number}' is distinct from to_jsonb(previous + 1)
+            or item#>'{value,operation,base}' is distinct from to_jsonb(previous)
+            or item#>>'{value,operation,id}' is distinct from
+              (item#>>'{value,plan,id}') || ':' || (previous + 1)::text)
+      ) then
+        raise sqlstate 'PT400' using message = 'Invalid workout revision';
+      end if;
       insert into public.workset_rehearsal_events(scenario,cursor_id, operation)
         select run_id,coalesce(max(cursor_id),0)+1, request from public.workset_rehearsal_events where scenario = run_id
         returning * into accepted;

@@ -6,13 +6,20 @@ set local request.headers = '{"x-workset-key":"synthetic-site"}';
 
 do $$
 declare
-  a jsonb := '{"id":"first","changes":[{"key":"workout:A","base":null,"value":{"reps":8}}]}';
-  b jsonb := '{"id":"second","changes":[{"key":"workout:B","base":null,"value":{"reps":7}}]}';
+  a jsonb := '{"id":"first","changes":[{"key":"workout:A","base":null,"value":{"id":"A","name":"Upper A","round":1,"date":"2026-01-01","zone":"UTC","at":1}}]}';
+  b jsonb := '{"id":"second","changes":[{"key":"workout:B","base":null,"value":{"id":"B","name":"Lower A","round":1,"date":"2026-01-02","zone":"UTC","at":2}}]}';
 begin
   assert public.workset_rehearse(0,a)->>'receipt' = '1';
   assert public.workset_rehearse(1,b)->>'receipt' = '2';
   assert public.workset_rehearse(0,a) = jsonb_build_object(
     'receipt',1,'head',2,'events',jsonb_build_array(a,b));
+end $$;
+do $$
+begin
+  perform public.workset_rehearse(2,'{"id":"wrong","changes":[{"key":"draft","base":null,"value":null},{"key":"workout:C","base":null,"value":{"id":"D","name":"Upper B","round":1,"date":"2026-01-03","zone":"UTC","at":3}}]}');
+  raise exception 'Skip stored under another workout';
+exception when sqlstate 'PT400' then
+  assert public.workset_rehearse(0)->>'head' = '2';
 end $$;
 do $$
 begin
@@ -34,6 +41,26 @@ begin
   assert not has_table_privilege('authenticated','public.prototype_workset__workouts','DELETE');
   assert not has_column_privilege('anon','public.prototype_workset__sync','settings','UPDATE');
   assert not has_table_privilege('anon','public.workset_rehearsal_events','INSERT');
+end $$;
+set local request.headers = '{"x-workset-key":"synthetic-site","x-workset-rehearsal":"corrections"}';
+do $$
+declare
+  first_finish jsonb := '{"id":"finish","changes":[{"key":"workout:A","base":null,"value":{"plan":{"id":"A"},"number":1,"operation":{"base":0,"id":"A:1"}}}]}';
+  correction jsonb := '{"id":"correct","changes":[{"key":"workout:A","base":"finish","value":{"plan":{"id":"A"},"number":2,"operation":{"base":1,"id":"A:2"}}}]}';
+begin
+  assert public.workset_rehearse(0,first_finish)->>'receipt' = '1';
+  begin
+    perform public.workset_rehearse(1,jsonb_set(correction,'{changes,0,value,plan,name}','"Different"'));
+    raise exception 'A correction replaced its frozen plan';
+  exception when sqlstate 'PT400' then
+    assert public.workset_rehearse(0)->>'head' = '1';
+  end;
+  begin
+    perform public.workset_rehearse(1,jsonb_set(correction,'{changes,0,value,number}','3'));
+    raise exception 'A correction jumped over the next revision';
+  exception when sqlstate 'PT400' then
+    assert public.workset_rehearse(1,correction)->>'receipt' = '2';
+  end;
 end $$;
 set local request.headers = '{"x-workset-key":"synthetic-site","x-workset-rehearsal":"pages"}';
 do $$

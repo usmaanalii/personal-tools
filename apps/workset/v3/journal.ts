@@ -105,7 +105,7 @@ export function enqueue(
 ): Journal {
   const before = getRecords(getTraining(journal))
   const operations = getOperations(journal)
-  const after = getRecords(next)
+  const after = getRecords(sampleSchema.parse(JSON.parse(JSON.stringify(next))))
   const keys = new Set([...before.keys(), ...after.keys()])
   const changes = Array.from(keys).flatMap((key) => {
     const removed = key === 'workout:' + deletedWorkout
@@ -114,7 +114,7 @@ export function enqueue(
 
     const value = removed ? null : after.get(key)
 
-    if (JSON.stringify(before.get(key)) === JSON.stringify(value)) return []
+    if (equal(before.get(key), value)) return []
 
     const prior = operations.findLast((item) =>
       item.changes.some((change) => change.key === key),

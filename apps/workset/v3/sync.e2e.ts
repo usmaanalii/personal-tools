@@ -2,6 +2,8 @@ import { test, expect, type Page } from '@playwright/test'
 import { createServer } from 'node:http'
 import { text } from 'node:stream/consumers'
 import { rehearse } from './rehearsal/site.ts'
+import { isValidSync } from './rehearsal/validation.ts'
+import { buildRevision, startWorkout, upper } from './plan.ts'
 
 function tap(page: Page, name: string) {
   return page.getByRole('button', { name, exact: true }).click()
@@ -48,8 +50,10 @@ function createSession(secret = 'synthetic-site', available = () => true) {
       const headers = site
         ? { apikey, 'X-Workset-Key': key }
         : { apikey, Authorization: authorization }
-      const forward = () =>
-        fetch('http://127.0.0.1:54321/rest/v1/rpc/workset_rehearse', {
+      const forward = async () => {
+        if (!isValidSync(body)) return new Response(null, { status: 400 })
+
+        return fetch('http://127.0.0.1:54321/rest/v1/rpc/workset_rehearse', {
           method: 'POST',
           headers: {
             ...headers,
@@ -59,6 +63,7 @@ function createSession(secret = 'synthetic-site', available = () => true) {
           body,
           redirect: 'error',
         })
+      }
       const owner = 'synthetic-owner'
       const incoming = new Request(origin + path, {
         method: 'POST',
@@ -104,6 +109,55 @@ function createSession(secret = 'synthetic-site', available = () => true) {
     }
   }
 }
+
+async function submitFinish(page: Page, value: unknown) {
+  const { origin } = new URL(page.url())
+  const request = {
+    id: crypto.randomUUID(),
+    changes: [{ key: `workout:${upper.id}`, base: null, value }],
+  }
+
+  return page.request.post(origin + '/api/rehearsal', {
+    headers: { Origin: origin },
+    data: { since: 0, request },
+  })
+}
+
+test('Auth rejects a false completion and accepts the original partial workout', async ({
+  page,
+}) => {
+  test.skip(!process.env['REHEARSAL_TOKEN'], 'Requires isolated local Supabase')
+  const connect = createSession()
+  await connect(page, false)
+  const finish = buildRevision(startWorkout(upper))
+
+  const invalid = await submitFinish(page, { ...finish, status: 'complete' })
+  const valid = await submitFinish(page, finish)
+
+  expect(invalid.status()).toBe(400)
+  expect(valid.status()).toBe(200)
+  expect(await valid.json()).toMatchObject({ head: 1, receipt: 1 })
+})
+
+test('Site rejects an altered recommendation without recording a workout', async ({
+  page,
+}) => {
+  test.skip(!process.env['REHEARSAL_TOKEN'], 'Requires isolated local Supabase')
+  const connect = createSession()
+  await connect(page, true)
+  const finish = buildRevision(startWorkout(upper))
+  const { recommendation } = finish
+  const targets = recommendation.targets.map((row) => ({ ...row, kg: 100 }))
+
+  const invalid = await submitFinish(page, {
+    ...finish,
+    recommendation: { ...recommendation, targets },
+  })
+  const valid = await submitFinish(page, finish)
+
+  expect(invalid.status()).toBe(400)
+  expect(await valid.json()).toMatchObject({ head: 1, receipt: 1 })
+})
 
 test('a rejected Site credential keeps training locked across an offline reload', async ({
   page,

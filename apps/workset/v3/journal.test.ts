@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest'
+import { isValidSync } from './rehearsal/validation.ts'
 import { buildRevision, startWorkout, upper } from './plan.ts'
 import { getPosition, getWorkout } from './rounds.ts'
 import {
@@ -9,6 +10,160 @@ import {
   resolveFinish,
   undoFinish,
 } from './journal.ts'
+
+function finishRequest(value: unknown) {
+  return JSON.stringify({
+    since: 0,
+    request: {
+      id: crypto.randomUUID(),
+      changes: [{ key: `workout:${upper.id}`, base: null, value }],
+    },
+  })
+}
+
+function heavierFinish() {
+  const draft = startWorkout(upper)
+  const { lift } = draft.plan
+  const results = lift.targets.map(({ id }, index) => ({
+    target: id,
+    kg: index ? 50 : 55,
+    reps: 8,
+    at: draft.started,
+    equipment: lift.equipment,
+    drops: [],
+  }))
+
+  return buildRevision({ ...draft, results })
+}
+
+test('keeping a heavier set accepts only the actual load for that set', () => {
+  const finish = heavierFinish()
+  const { recommendation } = finish
+  const keep = (kg: number) => ({
+    ...finish,
+    recommendation: {
+      ...recommendation,
+      decisions: [{ id: 'pull-a', kg, reason: 'Keep the weight I used' }],
+      targets: recommendation.targets.map((row) =>
+        row.id === 'pull-a' ? { ...row, kg } : row,
+      ),
+    },
+  })
+
+  expect(isValidSync(finishRequest(keep(55)))).toBe(true)
+  expect(isValidSync(finishRequest(keep(60)))).toBe(false)
+})
+
+test('a manual load between stack positions accepts only an available selection', () => {
+  const finish = heavierFinish()
+  const { recommendation } = finish
+  const choose = (stack: number) => ({
+    ...finish,
+    recommendation: {
+      ...recommendation,
+      decisions: [{ id: 'pull-a', kg: 51, reason: 'Choose another weight' }],
+      selections: [
+        { ids: ['pull-a'], calculated: 51, stack, addition: 0, version: 1 },
+      ],
+      targets: recommendation.targets.map((row) =>
+        row.id === 'pull-a' ? { ...row, kg: stack } : row,
+      ),
+    },
+  })
+
+  expect(isValidSync(finishRequest(choose(50)))).toBe(true)
+  expect(isValidSync(finishRequest(choose(51)))).toBe(false)
+})
+
+test('a repeated set cannot stand in for another prescribed set', () => {
+  const finish = heavierFinish()
+  const results = finish.results.map((row) => ({ ...row, target: 'pull-a' }))
+  const duplicate = buildRevision({ ...finish, results })
+
+  expect(isValidSync(finishRequest(duplicate))).toBe(false)
+})
+
+test('a prescribed set cannot be claimed as an additional set', () => {
+  const finish = heavierFinish()
+  const results = finish.results.map((row) => ({ ...row, additional: true }))
+  const mislabeled = buildRevision({ ...finish, results })
+
+  expect(isValidSync(finishRequest(mislabeled))).toBe(false)
+})
+
+test('a changed next load on a second exercise invalidates the finish', () => {
+  const finish = buildRevision(startWorkout(upper))
+  const extras = finish.extras.map((entry) => ({ ...entry, next: 999 }))
+
+  expect(isValidSync(finishRequest({ ...finish, extras }))).toBe(false)
+})
+
+test('a settings save leaves an unchanged finish out of the queue after a round trip', () => {
+  const empty = journalSchema.parse({})
+  const initial = getTraining(empty)
+  const saved = buildRevision(startWorkout(upper))
+  const queued = enqueue(empty, { ...initial, revisions: [saved] })
+  const synced = receive(empty, queued.pending)
+  const { number, ...rest } = saved
+
+  const changed = enqueue(synced, {
+    ...initial,
+    revisions: [{ number, ...rest }],
+    preferences: { ...initial.preferences, seconds: 60 },
+  })
+
+  expect(
+    changed.pending.flatMap((item) => item.changes.map((row) => row.key)),
+  ).toEqual(['preferences'])
+})
+
+test('a second decision cannot override the same heavier set', () => {
+  const finish = heavierFinish()
+  const { recommendation } = finish
+  const decision = {
+    id: 'pull-a',
+    kg: 55,
+    reason: 'Keep the weight I used',
+  }
+  const targets = recommendation.targets.map((row) =>
+    row.id === decision.id ? { ...row, kg: decision.kg } : row,
+  )
+  const changed = {
+    ...finish,
+    recommendation: {
+      ...recommendation,
+      targets,
+      decisions: [decision, decision],
+    },
+  }
+
+  expect(isValidSync(finishRequest(changed))).toBe(false)
+})
+
+test('an unavailable custom weight cannot bypass stack selection', () => {
+  const finish = heavierFinish()
+  const { recommendation } = finish
+  const targets = recommendation.targets.map((row) =>
+    row.id === 'pull-a' ? { ...row, kg: 51 } : row,
+  )
+  const decisions = [{ id: 'pull-a', kg: 51, reason: 'Choose another weight' }]
+  const changed = {
+    ...finish,
+    recommendation: { ...recommendation, targets, decisions },
+  }
+
+  expect(isValidSync(finishRequest(changed))).toBe(false)
+})
+
+test('the rehearsal rejects a different next load for the same logged sets', () => {
+  const finish = buildRevision(startWorkout(upper))
+  const { recommendation } = finish
+  const targets = recommendation.targets.map((row) => ({ ...row, kg: 100 }))
+  const changed = { ...finish, recommendation: { ...recommendation, targets } }
+
+  expect(isValidSync(finishRequest(finish))).toBe(true)
+  expect(isValidSync(finishRequest(changed))).toBe(false)
+})
 
 test('choosing the offline copy cannot replace a different frozen prescription', () => {
   const empty = journalSchema.parse({})

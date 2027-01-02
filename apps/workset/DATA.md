@@ -309,6 +309,14 @@ Run the same debug command with `--grep 'History opens the first'` to use the se
 4. Use the right progress mark for #13. Choose **Tower 2 · Wide neutral**. Check **Setup saved**, then **Undo**. Choose it again. Reload and return to History. Expect **All reviewed** if both included workouts have setups. Today still starts at Upper A.
 5. Close the disposable profiles. Run `pnpm --filter workset build:v3` to restore the standard sample.
 
+### Check workout validation
+
+Use the [disposable database setup](#check-both-profiles-with-a-disposable-database). In step 3, add `--grep 'Auth rejects|Site rejects'` to the browser command. The synthetic Auth profile submits a partial workout marked complete. The Site profile changes the suggested weight to 100 kg. Each request should return 400. Submitting the original partial workout should produce the first receipt.
+
+Both loopback servers [check the submitted sets](v3/rehearsal/validation.ts) before forwarding a finish. They recalculate completion and suggested loads from the supplied plan and results using the same calculation code as the logger. Run `pnpm --filter workset test v3/journal.test.ts` for duplicate sets, manual choices, stack availability and changes to a second exercise.
+
+The [database](v3/rehearsal/journal.sql) checks the workout ID, previous revision, operation ID and frozen plan on corrections. The SQL checks verify that a rejected batch leaves the journal unchanged. A direct database call bypasses the TypeScript checks. The rehearsal cannot establish that the initial prescription came from a trusted plan or that the submitted results are genuine. Keep both access paths isolated from private records.
+
 ### Check paged sync
 
 The disposable database returns up to 50 operations per request and the latest journal position. The SQL check writes 51 synthetic operations in a transaction and verifies the boundary between pages before rolling back. Use the rehearsal SQL and client from the same revision.
