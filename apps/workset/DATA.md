@@ -266,7 +266,7 @@ The [import rehearsal](v3/migration.ts) compares ordered rows across files and h
 
 ### Review imported workouts on this device
 
-The local rehearsal generates 248 synthetic workouts. It shows every exercise and set. Mapping is limited to Lat Pulldown. A synthetic CSV column supplies setup evidence for 48 close neutral and four wide neutral sessions. Six have no recorded setup. These counts describe the fixture only. Decisions stay in this browser under the file digest. They do not change progression, enter the training journal or sync between devices.
+The local rehearsal generates 248 synthetic workouts. It shows every exercise and set. The default scenario limits mapping to Lat Pulldown. A synthetic CSV column supplies setup evidence for 48 close neutral and four wide neutral sessions. Six have no recorded setup. These counts describe the fixture only. Decisions stay in this browser under the file digest. They do not change progression, enter the training journal or sync between devices.
 
 Build the rehearsal using step 3 below. Run `WORKSET_REHEARSAL=1 pnpm --filter workset exec playwright test imports.e2e.ts --browser=all`. For an interactive replay add `--debug` in place of `--browser=all` and pause after History opens in the first test. Playwright supplies a synthetic endpoint and a fresh profile.
 
@@ -274,6 +274,14 @@ Build the rehearsal using step 3 below. Run `WORKSET_REHEARSAL=1 pnpm --filter w
 2. Select **Tower 2 · Close neutral · Parallel handle**. **This exercise only** saves one setup. Check the two-line equipment summary and choose **Undo** within ten seconds.
 3. Select the same setup and choose **Review 48 matches**. Check the dates, clear and reselect all, then deselect 9 January. Apply to 47. Expect 11 left to review. **Undo** on the results screen restores 58.
 4. Apply all 48. Review next and select **Tower 2 · Wide neutral**. Confirm the four individual matches. Six uncertain workouts remain. Each requires a separate choice. Reload and check that the remaining count persists.
+
+#### Review several exercises in one workout
+
+Run the rehearsal test above with `multi-imports.e2e.ts --debug`. Pause after History opens. This scenario uses `?imports=multi` and a separate synthetic file. The archive counts workouts. Each workout row counts exercises still awaiting a setup.
+
+1. Choose **Review imported workouts** then **Review next**. Open **Bench Press** and select **Rack · Barbell · Total**. Review and apply 52 matches.
+2. Choose **Review next**. Open **Cable Row** and select **Tower 2 · Close neutral · Parallel handle**. Review 48 matches. Ten uncertain rows need individual choices. Apply the batch and tap **Undo**. Reopen Upper A on 16 January. Bench Press keeps its rack. Cable Row and Lat Pulldown still need setups.
+3. In a fresh profile, open **Lower A** on 14 January. Choose the rack for **Squat**. Apply 188 matches. The 58 Upper A workouts and two uncertain Lower A workouts still need review.
 
 #### Two-workout duplicate fixture
 

@@ -1,18 +1,8 @@
 import { expect, test, type Page } from '@playwright/test'
+import { openHistory } from './test-utils/imports.ts'
 
 test.use({ serviceWorkers: 'block' })
 test.skip(!process.env['WORKSET_REHEARSAL'], 'Requires the rehearsal build')
-
-async function openHistory(page: Page, path = './?imports=pair') {
-  await page.route('**/api/rehearsal', (route) =>
-    route.fulfill({ json: { events: [], receipt: null } }),
-  )
-
-  await page.goto(path)
-  await page.getByRole('button', { name: 'History', exact: true }).click()
-
-  return page.getByRole('button', { name: /Review imported workouts/ })
-}
 
 async function openArchive(page: Page) {
   const review = await openHistory(page, './')

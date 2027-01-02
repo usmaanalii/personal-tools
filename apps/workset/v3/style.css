@@ -17,15 +17,15 @@
     @apply cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-action;
   }
 
-  [data-page="Progress"] {
+  :is([data-page="Progress"], [data-page="Imports"]) {
     overflow-wrap: anywhere;
   }
 
-  [data-page="Progress"] > nav {
+  :is([data-page="Progress"], [data-page="Imports"]) > nav {
     flex-wrap: wrap;
   }
 
-  [data-page="Progress"] > nav > button {
+  :is([data-page="Progress"], [data-page="Imports"]) > nav > button {
     min-width: 4rem;
   }
 

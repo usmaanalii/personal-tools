@@ -10,7 +10,7 @@ import {
 import { getLabel, getAttachment } from './equipment.ts'
 import {
   SetupPicker,
-  getSetup,
+  getOptions,
   useDecisions,
   writeDecisions,
   ImportError,
@@ -18,9 +18,9 @@ import {
   type Imports,
   type ImportsData,
 } from './imports.tsx'
-import type { Workout } from '../model.ts'
+import type { Exercise, Workout } from '../model.ts'
 
-function buildSession(index: number) {
+function buildSession(index: number, multi: boolean) {
   const isPull = index % 4 === 0 && index < 232
   const week = Math.floor(index / 4)
   const day = new Date(
@@ -39,7 +39,12 @@ function buildSession(index: number) {
 
   if (!isPull)
     return [
-      ...sets('Squat', 70, [8, 8, 7]),
+      ...sets(
+        'Squat',
+        70,
+        [8, 8, 7],
+        multi && index < 246 ? 'Rack · Barbell · Total' : '',
+      ),
       ...sets('Leg Press', 100, [10, 10, 9]),
       ...sets('Leg Curl', 30, [12, 11, 10]),
       ...sets('Calf Raise', 45, [12, 12, 12]),
@@ -47,8 +52,18 @@ function buildSession(index: number) {
 
   return [
     ...sets('Lat Pulldown', 50, [8, 8, 7], getEvidence(week)),
-    ...sets('Bench Press', 85, [8, 8, 8, 8]),
-    ...sets('Cable Row', 45, [10, 10, 10]),
+    ...sets(
+      'Bench Press',
+      85,
+      [8, 8, 8, 8],
+      multi && week < 52 ? 'Rack · Barbell · Total' : '',
+    ),
+    ...sets(
+      'Cable Row',
+      45,
+      [10, 10, 10],
+      multi && week < 48 ? getEvidence(week) : '',
+    ),
     ...sets('Lateral Raise', 10, [12, 12, 12]),
     ...sets('Triceps Pushdown', 20, [12, 12, 12]),
   ]
@@ -61,12 +76,14 @@ function getEvidence(week: number) {
   return ''
 }
 
-export function buildHistoryFile() {
+export function buildHistoryFile(multi: boolean) {
   return {
     name: 'synthetic-history.csv',
     text: [
       'Workout #,Date,Workout,Exercise,Set #,Reps,Weight,Unit,Recorded setup',
-      ...Array.from({ length: 248 }, (_, index) => buildSession(index)).flat(),
+      ...Array.from({ length: 248 }, (_, index) =>
+        buildSession(index, multi),
+      ).flat(),
     ].join('\r\n'),
   }
 }
@@ -106,12 +123,8 @@ const archiveRow = 'flex w-full min-h-12 items-center gap-3 text-left'
 const rowStyle =
   'flex w-full min-h-14 items-center justify-between gap-2 border-b border-line py-3 text-left'
 
-function pullOf(row: Workout) {
-  return row.exercises.find((ex) => ex.name === 'Lat Pulldown')
-}
-
-function evidence(row: Workout) {
-  const sets = pullOf(row)?.sets
+function evidence(exercise: Exercise) {
+  const sets = exercise.sets
   const label = sets?.[0]?.raw?.['Recorded setup']
 
   if (
@@ -122,20 +135,21 @@ function evidence(row: Workout) {
   )
     return
 
-  return label
+  return getOptions(exercise.name).find((option) => option.id === label)?.id
 }
 
 function buildChange(
   data: ImportsData,
   decisions: Decisions,
   row: Workout,
+  exercise: Exercise,
   setup: string,
 ) {
-  const exercise = pullOf(row)
   const history = decisions.filter((item) => item.workoutId === row.id)
   const previous = history.at(-1)?.mappings ?? {}
 
-  if (!exercise) throw new Error('Missing exercise')
+  if (!getOptions(exercise.name).some((option) => option.id === setup))
+    throw new Error('Unknown exercise setup')
 
   const change = {
     digest: data.current.digest,
@@ -152,6 +166,7 @@ function buildChange(
 }
 
 function MatchList({
+  name,
   rows,
   setup,
   uncertain,
@@ -159,6 +174,7 @@ function MatchList({
   apply,
   saving,
 }: {
+  name: string
   rows: Workout[]
   setup: string
   uncertain: number
@@ -168,7 +184,9 @@ function MatchList({
 }) {
   const [checked, check] = useState(rows)
   const groups = byMonth(rows, true)
-  const equipment = getSetup(setup)
+  const equipment = getOptions(name).find(
+    (option) => option.id === setup,
+  )?.equipment
   const grouped = rows.length > 5
   const noun = checked.length === 1 ? 'exercise' : 'exercises'
 
@@ -176,7 +194,8 @@ function MatchList({
 
   function option(row: Workout) {
     const date = dateOf(row, { dateStyle: 'medium' })
-    const description = `${row.title} · ${pullOf(row)?.sets.length} sets`
+    const exercise = row.exercises.find((ex) => ex.name === name)
+    const description = `${row.title} · ${exercise?.sets.length} sets`
 
     return (
       <SelectionRow
@@ -207,7 +226,7 @@ function MatchList({
   return (
     <>
       <button type="button" disabled={saving} className={action} onClick={back}>
-        ‹ Lat Pulldown
+        ‹ {name}
       </button>
 
       <h1 className={heading} tabIndex={-1} ref={focusElement}>
@@ -271,10 +290,11 @@ function MatchList({
 }
 
 export function Archive({
+  multi,
   data,
   reviewing,
   navigate,
-}: Parameters<typeof Imports>[0]) {
+}: Parameters<typeof Imports>[0] & { multi: boolean }) {
   const [workout, open] = useState<Workout>()
   const [expanded, expand] = useState<string>()
   const rows = data.current.workouts
@@ -297,15 +317,29 @@ export function Archive({
 
   const decisions = stored
   const latest = new Map(decisions.map((item) => [item.workoutId, item]))
-  const pending = rows.filter((row) => {
-    const pull = pullOf(row)
+  function supported(ex: Exercise) {
+    return (
+      ex.name === 'Lat Pulldown' || (multi && getOptions(ex.name).length > 0)
+    )
+  }
 
-    return pull && !latest.get(row.id)?.mappings[pull.id]
-  })
+  function remaining(row: Workout) {
+    return row.exercises.filter(
+      (ex) => supported(ex) && !latest.get(row.id)?.mappings[ex.id],
+    )
+  }
+
+  const pending = rows.filter((row) => remaining(row).length)
   const next = pending[0]
   const position = workout ? pending.indexOf(workout) + 1 : 0
-  const matches = pending.filter((item) => evidence(item) === proposal)
-  const uncertain = pending.filter((item) => !evidence(item)).length
+  const active = workout?.exercises.find((ex) => ex.id === expanded)
+  const candidates = pending.flatMap((row) =>
+    remaining(row)
+      .filter((ex) => ex.name === active?.name)
+      .map((exercise) => ({ row, exercise, label: evidence(exercise) })),
+  )
+  const matches = candidates.filter((item) => item.label === proposal)
+  const uncertain = candidates.filter((item) => !item.label).length
 
   async function commit(changes: Decisions, restore: Decisions, batch = false) {
     if (saving) return
@@ -330,9 +364,11 @@ export function Archive({
   }
 
   function apply(items: Workout[]) {
-    const batch = items.map((item) =>
-      buildChange(data, decisions, item, proposal),
-    )
+    const batch = matches
+      .filter(({ row }) => items.includes(row))
+      .map(({ row, exercise }) =>
+        buildChange(data, decisions, row, exercise, proposal),
+      )
 
     return commit(
       batch.map((entry) => entry.change),
@@ -342,14 +378,15 @@ export function Archive({
   }
 
   function choose(value: string) {
-    if (!workout) return
+    if (!workout || !active) return
 
     setUndo([])
 
     if (
-      evidence(workout) === value &&
-      pending.includes(workout) &&
-      pending.some((item) => item !== workout && evidence(item) === value)
+      candidates.some(
+        (item) => item.exercise === active && item.label === value,
+      ) &&
+      candidates.some((item) => item.row !== workout && item.label === value)
     ) {
       propose(value)
 
@@ -360,7 +397,9 @@ export function Archive({
   }
 
   function saveOne(row: Workout, value: string) {
-    const { change, restore } = buildChange(data, decisions, row, value)
+    if (!active) return
+
+    const { change, restore } = buildChange(data, decisions, row, active, value)
 
     return commit([change], [restore])
   }
@@ -369,7 +408,7 @@ export function Archive({
     setUndo([])
     propose('')
     open(item)
-    expand(item.exercises[0]?.id)
+    expand(remaining(item)[0]?.id ?? item.exercises[0]?.id)
   }
 
   if (!reviewing)
@@ -446,7 +485,9 @@ export function Archive({
                 </span>
 
                 {pending.includes(item) && (
-                  <span className="text-sm text-action">1 to review</span>
+                  <span className="text-sm text-action">
+                    {remaining(item).length} to review
+                  </span>
                 )}
 
                 <span
@@ -460,13 +501,14 @@ export function Archive({
       </>
     )
 
-  if (preview)
+  if (preview && active)
     return (
       <>
         {error && <p role="alert">{error}</p>}
 
         <MatchList
-          rows={matches}
+          name={active.name}
+          rows={matches.map(({ row }) => row)}
           setup={proposal}
           uncertain={uncertain}
           saving={saving}
@@ -515,7 +557,12 @@ export function Archive({
             type="button"
             className={rowStyle}
             aria-expanded={expanded === ex.id}
-            onClick={() => expand(expanded === ex.id ? undefined : ex.id)}
+            disabled={saving}
+            onClick={() => {
+              propose('')
+              setUndo([])
+              expand(expanded === ex.id ? undefined : ex.id)
+            }}
           >
             <strong className="text-lg">{ex.name}</strong>
 
@@ -524,8 +571,9 @@ export function Archive({
             </span>
           </button>
 
-          {expanded === ex.id && ex.name === 'Lat Pulldown' && (
+          {expanded === ex.id && supported(ex) && (
             <SetupPicker
+              name={ex.name}
               value={proposal || latest.get(workout.id)?.mappings[ex.id] || ''}
               disabled={saving}
               change={choose}
@@ -545,7 +593,7 @@ export function Archive({
               </div>
             ))}
 
-          {expanded === ex.id && ex.name === 'Lat Pulldown' && proposal && (
+          {expanded === ex.id && proposal && (
             <div>
               <p className="mt-4 text-sm text-muted">Apply setup to</p>
 
@@ -571,17 +619,15 @@ export function Archive({
             </div>
           )}
 
-          {expanded === ex.id &&
-            ex.name === 'Lat Pulldown' &&
-            undo.length > 0 && (
-              <SaveConfirmation
-                compact
-                disabled={saving}
-                onUndo={() => commit(undo, [])}
-              >
-                Saved
-              </SaveConfirmation>
-            )}
+          {expanded === ex.id && undo.length > 0 && (
+            <SaveConfirmation
+              compact
+              disabled={saving}
+              onUndo={() => commit(undo, [])}
+            >
+              Saved
+            </SaveConfirmation>
+          )}
         </section>
       ))}
     </>

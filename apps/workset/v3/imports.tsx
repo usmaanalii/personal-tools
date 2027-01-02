@@ -7,6 +7,7 @@ import {
   getAttachment,
   original,
   profiles,
+  setupSchema,
 } from './equipment.ts'
 import { reconcileSource, reviewImport, receiptSchema } from './migration.ts'
 import type { Workout } from '../model.ts'
@@ -65,22 +66,43 @@ const setups = profiles.map(({ equipment }) => ({
     : getLabel(equipment),
 }))
 
-export function getSetup(value: string) {
-  return setups.find((option) => option.id === value)?.equipment
+const rack = setupSchema.parse({ station: 'rack', basis: 'total' })
+const barbell = [
+  { equipment: rack, id: getDescription(rack), label: getDescription(rack) },
+]
+const rows = setups.filter(
+  ({ equipment }) => equipment.attachment === 'parallel',
+)
+
+export function getOptions(name: string) {
+  switch (name) {
+    case 'Bench Press':
+    case 'Squat':
+      return barbell
+    case 'Cable Row':
+      return rows
+    case 'Lat Pulldown':
+      return setups
+    default:
+      return []
+  }
 }
 
 export function SetupPicker({
+  name = 'Lat Pulldown',
   value,
   disabled,
   restore,
   change,
 }: {
+  name?: string
   value: string
   disabled: boolean
   restore?: boolean
   change: (value: string) => void
 }) {
-  const selected = getSetup(value)
+  const options = getOptions(name)
+  const selected = options.find((option) => option.id === value)?.equipment
 
   return (
     <label
@@ -115,7 +137,7 @@ export function SetupPicker({
           Select
         </option>
 
-        {setups.map((option) => (
+        {options.map((option) => (
           <option key={option.id} value={option.id}>
             {option.label}
           </option>

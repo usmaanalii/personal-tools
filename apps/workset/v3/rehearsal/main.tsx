@@ -23,8 +23,10 @@ class AccessDenied extends Error {}
 
 async function start(app: HTMLElement) {
   const root = createRoot(app)
-  const pair = new URLSearchParams(location.search).get('imports') === 'pair'
-  const imports = await buildImports(pair ? undefined : buildHistoryFile())
+  const scenario = new URLSearchParams(location.search).get('imports')
+  const pair = scenario === 'pair'
+  const multi = scenario === 'multi'
+  const imports = await buildImports(pair ? undefined : buildHistoryFile(multi))
   const Review = pair ? Imports : Archive
   const db = await new Promise<IDBDatabase>((resolve, reject) => {
     const open = indexedDB.open('workset-rehearsal-v3', 1)
@@ -160,7 +162,12 @@ async function start(app: HTMLElement) {
       <Training
         key={journal.conflicts.length}
         rehearsal={(reviewing, navigate) => (
-          <Review data={imports} reviewing={reviewing} navigate={navigate} />
+          <Review
+            data={imports}
+            multi={multi}
+            reviewing={reviewing}
+            navigate={navigate}
+          />
         )}
         resolve={resolve}
         initial={getTraining(journal)}
