@@ -1,5 +1,10 @@
 import { expect, test } from 'vitest'
 import { validateBackup, validateRecords } from './backup.ts'
+import {
+  buildRecovery,
+  restoreRecovery,
+  restoreRollback,
+} from './v3/recovery.ts'
 import type { ArchiveRecords, Workout, Exercise } from './model.ts'
 
 const photo =
@@ -304,7 +309,6 @@ test('requires every historical machine to belong to the selected gym', () => {
 })
 
 test('restores both legacy formats alongside the device draft and merge base after a v3 round trip', async () => {
-  const { buildRecovery, restoreRecovery } = await import('./v3/recovery.ts')
   const { createDraft } = await import('./draft.ts')
   const draft = createDraft('gym:1')
   const base = validateBackup(legacyBackup())
@@ -322,8 +326,7 @@ test('restores both legacy formats alongside the device draft and merge base aft
   }
 })
 
-test('recovery retains the protected source, accepted receipt and pending draft edit together', async () => {
-  const { buildRecovery, restoreRecovery } = await import('./v3/recovery.ts')
+async function recoveryFixture() {
   const { enqueue, getTraining, journalSchema, receive } = await import(
     './v3/journal.ts'
   )
@@ -353,7 +356,124 @@ test('recovery retains the protected source, accepted receipt and pending draft 
   }
 
   const copy = buildRecovery(modernBackup(), { draft: null }, archive)
+
+  return { copy, archive, synced, draft }
+}
+
+test('recovery retains the protected source, accepted receipt and pending draft edit together', async () => {
+  const { copy, archive } = await recoveryFixture()
+
   const restored = restoreRecovery(JSON.parse(JSON.stringify(copy)))
 
   expect(restored.archive).toEqual(archive)
+})
+
+test('rollback restores a later finish once and keeps the competing draft for review', async () => {
+  const { enqueue, getTraining } = await import('./v3/journal.ts')
+  const { buildRevision } = await import('./v3/plan.ts')
+  const { copy, synced, draft } = await recoveryFixture()
+  const finish = buildRevision(draft)
+  const later = enqueue(synced, {
+    ...getTraining(synced),
+    draft: null,
+    revisions: [finish],
+  })
+  const feed = { cursor: 2, events: [...synced.accepted, ...later.pending] }
+
+  const restored = await restoreRollback(JSON.parse(JSON.stringify(copy)), feed)
+  const again = await restoreRollback(restored, feed)
+  const training = getTraining(again.archive.journal)
+
+  expect(again).toEqual(restored)
+  expect(training.revisions).toEqual([finish])
+  expect(training.draft).toBeNull()
+  expect(training.conflicts.map((item) => item.draft)).toEqual([
+    { ...draft, restSeconds: 90 },
+  ])
+})
+
+test('rollback keeps the whole snapshot when the device edit is still pending', async () => {
+  const { copy, synced } = await recoveryFixture()
+  const feed = { cursor: 1, events: synced.accepted }
+
+  const restored = await restoreRollback(JSON.parse(JSON.stringify(copy)), feed)
+
+  expect(restored).toEqual(copy)
+})
+
+test('rollback rejects two changes to the same draft in a single receipt', async () => {
+  const { copy, archive, synced } = await recoveryFixture()
+  const id = crypto.randomUUID()
+  const repeated = archive.journal.pending.map(({ changes }) => ({
+    id,
+    changes: [...changes, ...changes.map((item) => ({ ...item, base: id }))],
+  }))
+  const feed = { cursor: 2, events: [...synced.accepted, ...repeated] }
+
+  await expect(restoreRollback(copy, feed)).rejects.toThrow(/base/i)
+})
+
+test('rollback refuses a broken local draft chain before treating it as a sync conflict', async () => {
+  const { copy, archive, synced } = await recoveryFixture()
+  const pending = archive.journal.pending.map(({ id, changes }) => ({
+    id,
+    changes: changes.map((change) => ({ ...change, base: null })),
+  }))
+  const journal = { ...archive.journal, pending }
+  const broken = { ...copy, archive: { ...archive, journal } }
+  const feed = { cursor: 1, events: synced.accepted }
+
+  await expect(restoreRollback(broken, feed)).rejects.toThrow(/base/i)
+})
+
+test('rollback clears an acknowledged draft from the queue without losing the edit', async () => {
+  const { getTraining } = await import('./v3/journal.ts')
+  const { copy, archive } = await recoveryFixture()
+  const { accepted, pending } = archive.journal
+  const events = [...accepted, ...pending]
+
+  const restored = await restoreRollback(copy, { cursor: 2, events })
+
+  expect(restored.archive.journal.accepted).toEqual(events)
+  expect(restored.archive.journal.pending).toEqual([])
+  expect(getTraining(restored.archive.journal).draft?.restSeconds).toBe(90)
+})
+
+test('rollback rejects a draft change based on a missing revision', async () => {
+  const { copy, synced, archive } = await recoveryFixture()
+  const stale = archive.journal.pending.map(({ changes }) => ({
+    id: crypto.randomUUID(),
+    changes: changes.map((change) => ({ ...change, base: null })),
+  }))
+  const feed = { cursor: 2, events: [...synced.accepted, ...stale] }
+
+  await expect(restoreRollback(copy, feed)).rejects.toThrow(/base/i)
+})
+
+test('rollback refuses a repeated receipt in place of a later change', async () => {
+  const { copy, synced } = await recoveryFixture()
+  const events = [...synced.accepted, ...synced.accepted]
+
+  await expect(restoreRollback(copy, { cursor: 2, events })).rejects.toThrow(
+    /duplicate operation/i,
+  )
+})
+
+test('rollback refuses a different history with the same receipt count', async () => {
+  const { copy, synced } = await recoveryFixture()
+  const events = synced.accepted.map((event) => ({
+    ...event,
+    id: crypto.randomUUID(),
+  }))
+
+  await expect(restoreRollback(copy, { cursor: 1, events })).rejects.toThrow(
+    /history/i,
+  )
+})
+
+test('rollback rejects a feed missing the last acknowledged operation', async () => {
+  const { copy, synced } = await recoveryFixture()
+  const feed = { cursor: 2, events: synced.accepted }
+
+  await expect(restoreRollback(copy, feed)).rejects.toThrow(/incomplete/i)
 })

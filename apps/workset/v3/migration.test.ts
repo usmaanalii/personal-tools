@@ -1,6 +1,22 @@
 import { expect, test } from 'vitest'
 import { reconcileSource, reviewImport } from './migration.ts'
-import { buildRecovery, restoreImports } from './recovery.ts'
+import { buildRecovery, restoreImports, restoreRollback } from './recovery.ts'
+
+test('rollback refuses a changed import file before returning an archive', async () => {
+  const { backup, sources } = await reviewFixture()
+  const archive = {
+    singleton: { revision: 1, seed: null, settings: {} },
+    imported: [],
+    journal: {},
+  }
+  const saved = buildRecovery(backup, { draft: null }, archive, sources)
+  const imports = sources.map((source) => ({ ...source, file: exportFile(5) }))
+  const feed = { cursor: 0, events: [] }
+
+  await expect(restoreRollback({ ...saved, imports }, feed)).rejects.toThrow(
+    /digest/i,
+  )
+})
 
 test('duplicate stored IDs cannot hide a conflicting workout behind a matching copy', async () => {
   const { seed, sources } = await reviewFixture()

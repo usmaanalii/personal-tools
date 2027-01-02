@@ -266,6 +266,16 @@ For an interactive check, replace `--browser=all` with `--debug` and pause when 
 
 Close the test profiles and run `pnpm --filter workset build:v3` to restore the sample build.
 
+### Rehearse rollback after new saves
+
+Run `pnpm --filter workset test backup.test.ts v3/migration.test.ts` from the workspace root. The tests use synthetic snapshots in memory. They need no credentials, private files or database.
+
+Give [restoreRollback](v3/recovery.ts) a v3 snapshot with its archive and the full ordered journal from the same rehearsal. Capture the final cursor independently from the event list. Counting the supplied events cannot detect a missing tail. The snapshot's accepted history must match the beginning of the journal. The helper checks import receipts and record revisions, then returns a new snapshot. It never writes to either client.
+
+Replay the same journal twice. Expect one finish, a competing draft available for review and no second advance. An acknowledged edit leaves the queue. An unsent edit stays pending. A missing receipt, repeated ID, changed source file or broken revision chain must stop recovery.
+
+These checks rely on a trusted journal and cursor. They do not establish archive ownership or protect a file on disk. Keep the private archive disconnected until both clients can restore and replay in isolation.
+
 ### Reconcile historical files
 
 The [import rehearsal](v3/migration.ts) compares ordered rows across files and holds renumbered copies and ambiguous matches for review. Each decision refers to one file digest, workout and prior review count. It records inclusion and the complete exercise mapping for that version. Exclusions preserve source rows. A stored mismatch still requires review, and unmatched stored workouts stay separate. [Recovery](v3/recovery.ts) saves the source files and decisions and replays them after checking the digests. These helpers run on synthetic fixtures only. Run `pnpm --filter workset test v3/migration.test.ts backup.test.ts` to check the round trip.

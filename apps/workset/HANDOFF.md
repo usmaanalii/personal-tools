@@ -32,7 +32,11 @@ Both finish choices passed against disposable Supabase in Chromium, Firefox and 
 
 **Step 6a.** [Review imported workouts](DATA.md#review-imported-workouts-on-this-device) covers 248 synthetic multi-exercise workouts and a separate two-workout duplicate scenario. Only Lat Pulldown has mapping controls. Single changes and batches stay on this device. The hosted sample still shows its original example.
 
-**Next.** Keep the rehearsal separate until review of the physical schema, server validation and calculation authority, owner access and offline unlock policy. Test recovery and rollback with both actual clients before requesting release approval. Editable dated plans, mapping other exercises, conflicts involving skips or multiple records and private recovery remain open. Never send a partial history to the legacy save function.
+**Steps 6b–6c.** The [multi-exercise fixture](DATA.md#review-several-exercises-in-one-workout) adds Bench Press, Cable Row and Squat. [History](DATA.md#check-finish-choices-without-a-database) can resolve finishes and skips independently across workouts. Undo reopens the choice unless a later edit superseded it. These flows run only in the rehearsal.
+
+**Step 6d.** The [rollback rehearsal](DATA.md#rehearse-rollback-after-new-saves) reconstructs a synthetic snapshot in memory after later saves. Private export, storage and restore through both deployed clients remain unverified.
+
+**Next.** Keep the rehearsal separate until review of the physical schema, server validation and calculation authority, owner access and offline unlock policy. Test recovery and rollback with both actual clients before requesting release approval. Editable dated plans remain open. Never send a partial history to the legacy save function.
 
 **Recovery.** If another tab saved first, reload and check History for the copy marked **For review**. Reconciliation is manual. Keep the browser profile open while reviewing. The sample has no cloud queue, cross-device restore or production account access. Keep the parent settings and redirect unchanged. Leave the private Site alone.
 
