@@ -2,6 +2,7 @@ import { BookDetails, useBookSection } from './book-details'
 import { useRevisionDay } from './revision-deadline'
 import { useState } from 'react'
 import { PassageExcerpt } from './passage-excerpt'
+import { ReadingPractice } from './passage-preview'
 import { useAccountQueryClient } from '../src/app/use-account-query-client'
 import { formatBookDate } from './book-date'
 import {
@@ -11,7 +12,13 @@ import {
   hasRepeatedPassage,
 } from './enrolment'
 import { mistakeLabel } from './practice'
-import { getAssignedPassage } from './practice-passages'
+import { countMistakes } from './salah-history'
+import type { Reading } from './enrolment'
+import {
+  getAssignedPassage,
+  getAttemptRange,
+  groupAttempts,
+} from './practice-passages'
 import { PracticeLog, type PracticeSave } from './practice-log'
 import { AayahRows, PassageHistory } from './passage-history'
 import { CorrectionForm, dueLabel, type EditReading } from './reading-link'
@@ -27,6 +34,81 @@ import {
   disclosure,
 } from './recitation-styles'
 import { getCalendarDate, getGraduation } from './schedule'
+
+function PracticeResults({
+  page,
+  read,
+}: {
+  readonly page: BookPage
+  readonly read: Reading
+}) {
+  const attempts = [...(read.repeats ?? [])].sort(
+    (a, b) => Date.parse(a.recorded_at) - Date.parse(b.recorded_at),
+  )
+  const groups = groupAttempts(attempts)
+
+  if (!attempts.length) return null
+
+  return (
+    <details className="text-sm">
+      <summary className={disclosure}>
+        {attempts.length} {attempts.length === 1 ? 'recitation' : 'recitations'}
+      </summary>
+
+      {[...groups].map(([label, items]) => {
+        const first = items[0]
+
+        if (!first) return null
+
+        return (
+          <details key={label}>
+            <summary className={disclosure}>
+              {label} × {items.length}
+            </summary>
+
+            <div className="grid gap-2 py-2">
+              <strong>
+                Reading ·{' '}
+                {mistakeLabel(
+                  countMistakes(page, read, getAttemptRange(first)),
+                )}
+              </strong>
+
+              {items.map((item, index) => (
+                <div key={item.attempt_id ?? item.recorded_at}>
+                  <span>
+                    Practice {index + 1} · {formatBookDate(item.recited_date)} ·{' '}
+                    {mistakeLabel(item.marks?.length ?? null)}
+                  </span>
+
+                  {item.marks && <AayahRows page={page} marks={item.marks} />}
+                </div>
+              ))}
+            </div>
+          </details>
+        )
+      })}
+    </details>
+  )
+}
+
+function ReadingDetails({
+  section,
+  children,
+}: {
+  readonly section: string | undefined
+  readonly children: React.ReactNode
+}) {
+  if (!section) return children
+
+  return (
+    <BookDetails section={section}>
+      <summary className={disclosure}>Details</summary>
+
+      {children}
+    </BookDetails>
+  )
+}
 
 export function ReadingResults({
   pages,
@@ -86,6 +168,7 @@ export function ReadingResults({
   ) {
     const label = `${describePage(page)}, started ${page.start_date}, scheduled ${read.scheduled_date}`
     const marks = read.marks ?? []
+    const compact = latest && marks.length > 0
     return (
       <BookDetails
         section={`result-${pageKey(page)}-${read.scheduled_date}`}
@@ -117,70 +200,90 @@ export function ReadingResults({
         </summary>
 
         <article aria-label={label} className="grid gap-2 py-3">
-          <div className="flex justify-between">
-            <span>{getAssignedPassage(page)}</span>
+          {compact && <ReadingPractice record={page} marks={marks} />}
 
-            <bdi dir="rtl" lang="ar">
-              {surahNames[page.first_aayah[0] - 1]}
-            </bdi>
-          </div>
+          <PracticeResults page={page} read={read} />
 
-          {active && <PassageExcerpt record={page} client={client} />}
+          <ReadingDetails
+            section={
+              compact
+                ? `details-${pageKey(page)}-${read.scheduled_date}`
+                : undefined
+            }
+          >
+            <div className="grid gap-2">
+              <div className="flex justify-between">
+                <span>{getAssignedPassage(page)}</span>
 
-          {graduated && (
-            <strong>Graduated · {formatBookDate(graduated, 'full')}</strong>
-          )}
+                <bdi dir="rtl" lang="ar">
+                  {surahNames[page.first_aayah[0] - 1]}
+                </bdi>
+              </div>
 
-          {previous && !ambiguous && (
-            <span>
-              Previously {mistakeLabel(previous.mistakes)} ·{' '}
-              {formatBookDate(previous.completed_date)}
-            </span>
-          )}
+              {active && <PassageExcerpt record={page} client={client} />}
 
-          {practice.length > 0 && !ambiguous && (
-            <div className="flex flex-wrap gap-x-4 text-sm text-book-muted">
-              {practice.map((item) => (
-                <span
-                  key={
-                    item.kind +
-                    item.recited_date +
-                    item.from_aayah +
-                    '-' +
-                    item.to_aayah
-                  }
-                >
-                  {item.kind} · {formatBookDate(item.recited_date)}
+              {graduated && (
+                <strong>Graduated · {formatBookDate(graduated, 'full')}</strong>
+              )}
+
+              {previous && !ambiguous && (
+                <span>
+                  Previously {mistakeLabel(previous.mistakes)} ·{' '}
+                  {formatBookDate(previous.completed_date)}
                 </span>
-              ))}
-            </div>
-          )}
+              )}
 
-          {marks.length === 1 ? (
-            <AayahRows page={page} marks={marks} />
-          ) : (
-            marks.length > 0 && (
-              <BookDetails
-                section={`marks-${pageKey(page)}-${read.scheduled_date}`}
-              >
-                <summary className={disclosure}>
-                  <span>Marked words</span> · {marks.length}
-                </summary>
+              {practice.length > 0 && !ambiguous && (
+                <div className="flex flex-wrap gap-x-4 text-sm text-book-muted">
+                  {practice.map((item) => (
+                    <span
+                      key={
+                        item.attempt_id ??
+                        item.kind +
+                          item.recited_date +
+                          item.from_aayah +
+                          '-' +
+                          item.to_aayah
+                      }
+                    >
+                      {item.kind} · {formatBookDate(item.recited_date)}
+                    </span>
+                  ))}
+                </div>
+              )}
 
+              {marks.length === 1 ? (
                 <AayahRows page={page} marks={marks} />
-              </BookDetails>
-            )
-          )}
+              ) : (
+                marks.length > 0 && (
+                  <BookDetails
+                    section={`marks-${pageKey(page)}-${read.scheduled_date}`}
+                  >
+                    <summary className={disclosure}>
+                      <span>Marked words</span> · {marks.length}
+                    </summary>
 
-          <div className="flex flex-wrap justify-between">
-            <PassageHistory page={page} selected={read} />
+                    <AayahRows page={page} marks={marks} />
+                  </BookDetails>
+                )
+              )}
 
-            <CorrectionForm page={page} read={read} edit={edit} />
-          </div>
+              <div className="flex flex-wrap justify-between">
+                <PassageHistory page={page} selected={read} />
 
-          {latest && (
-            <PracticeLog page={page} read={read} save={save} suggest={active} />
-          )}
+                <CorrectionForm page={page} read={read} edit={edit} />
+              </div>
+
+              {latest && (
+                <PracticeLog
+                  page={page}
+                  read={read}
+                  save={save}
+                  suggest={active}
+                />
+              )}
+            </div>
+          </ReadingDetails>
         </article>
       </BookDetails>
     )

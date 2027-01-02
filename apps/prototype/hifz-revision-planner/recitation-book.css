@@ -68,10 +68,65 @@
   }
 }
 
+.book-range {
+  position: absolute;
+  bottom: 0;
+  height: 2.75rem;
+  margin: 0;
+  padding: 0;
+  appearance: none;
+  pointer-events: none;
+  background: transparent;
+}
+
+.book-range::-webkit-slider-thumb {
+  appearance: none;
+  pointer-events: auto;
+  cursor: grab;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 50%;
+  border: 3px solid var(--color-book-mark);
+  background: radial-gradient(
+    var(--color-book-mark) 30%,
+    var(--color-book-paper) 32%
+  );
+}
+
+.book-range::-moz-range-thumb {
+  pointer-events: auto;
+  cursor: grab;
+  width: 1.375rem;
+  height: 1.375rem;
+  border-radius: 50%;
+  border: 3px solid var(--color-book-mark);
+  background: radial-gradient(
+    var(--color-book-mark) 30%,
+    var(--color-book-paper) 32%
+  );
+}
+
 .book-preview .mushaf-sheet {
   isolation: isolate;
   background-color: var(--color-book-paper);
   color: var(--color-book-ink);
+}
+
+@media (max-height: 48rem) and (orientation: portrait) {
+  .book-preview[data-page-preview="true"] > [data-layout="ordinary"] {
+    --mushaf-width-limit: calc(var(--mushaf-available-height) * 100 / 150);
+    aspect-ratio: 100 / 150;
+  }
+
+  .book-preview[data-page-preview="true"] > [data-layout="ordinary"] > section {
+    padding-bottom: 0;
+  }
+
+  .book-preview[data-page-preview="true"]
+    > [data-layout="ordinary"]
+    [data-centered] {
+    height: 9cqi;
+  }
 }
 
 .book-preview [data-passage-line] {
@@ -81,6 +136,13 @@
 .book-preview [data-highlighted="true"] {
   background-color: transparent;
   color: var(--color-book-ink);
+}
+
+.book-practice [data-highlighted="true"],
+.book-practice button[aria-pressed="true"] {
+  color: var(--color-book-ink);
+  background-color: color-mix(in srgb, var(--color-book-mark) 14%, transparent);
+  box-shadow: inset 0 -2px var(--color-book-mark);
 }
 
 .book-preview [data-highlighted][data-mistake="Mistake"] {
