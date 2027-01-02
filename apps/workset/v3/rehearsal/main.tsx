@@ -63,7 +63,7 @@ async function start(app: HTMLElement) {
 
       const read = store.get(deniedKey)
       tx.onabort = () => reject(tx.error)
-      tx.oncomplete = () => resolve(read.result === true)
+      tx.oncomplete = () => resolve(read.result !== false)
     })
   }
 

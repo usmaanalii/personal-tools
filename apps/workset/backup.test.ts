@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
 import { expect, test } from 'vitest'
 import { z } from 'zod'
 import { validateBackup, validateRecords } from './backup.ts'
@@ -422,57 +422,72 @@ databaseTest(
   },
 )
 
+function exportPopulatedArchive() {
+  const { version, ...backup } = modernBackup()
+  const previous = first(legacyBackup().workouts)
+  const records = {
+    ...backup,
+    workouts: [
+      ...backup.workouts,
+      { ...previous, id: 'local:0', title: 'Earlier workout' },
+    ],
+  }
+
+  const empty = journalSchema.parse({})
+  const draft = startWorkout(upper)
+  const results = draft.plan.lift.targets.map(({ id, kg }) => ({
+    target: id,
+    kg,
+    reps: 8,
+    at: draft.started,
+    equipment: draft.plan.lift.equipment,
+    drops: [],
+  }))
+
+  const finish = buildRevision({ ...draft, results })
+  const request = first(
+    enqueue(empty, {
+      ...getTraining(empty),
+      revisions: [finish],
+    }).pending,
+  )
+
+  const output = runCutover(
+    readFileSync('v3/rehearsal/populated.sql', 'utf8'),
+    [
+      `workset_fixture=${JSON.stringify(records)}`,
+      `finish=${JSON.stringify(request)}`,
+    ],
+  )
+
+  const { snapshot, feed, saved, retried } = z
+    .strictObject({
+      snapshot: z.record(z.string(), z.json()),
+      feed: z.json(),
+      saved: z.json(),
+      retried: z.json(),
+    })
+    .parse(JSON.parse(output))
+
+  return { snapshot, feed, saved, retried, version, records, request, finish }
+}
+
 databaseTest(
   'a populated archive restores its plan, workouts, import, device draft and one later finish after retry',
   { timeout: 60_000 },
   async () => {
-    const { version, ...backup } = modernBackup()
-    const previous = first(legacyBackup().workouts)
-    const records = {
-      ...backup,
-      workouts: [
-        ...backup.workouts,
-        { ...previous, id: 'local:0', title: 'Earlier workout' },
-      ],
-    }
-
+    const {
+      snapshot,
+      feed,
+      saved,
+      retried,
+      version,
+      records,
+      request,
+      finish,
+    } = exportPopulatedArchive()
     const { workouts, ...settings } = records
     const device = { draft: createDraft('gym:1') }
-    const empty = journalSchema.parse({})
-    const draft = startWorkout(upper)
-    const results = draft.plan.lift.targets.map(({ id, kg }) => ({
-      target: id,
-      kg,
-      reps: 8,
-      at: draft.started,
-      equipment: draft.plan.lift.equipment,
-      drops: [],
-    }))
-
-    const finish = buildRevision({ ...draft, results })
-    const request = first(
-      enqueue(empty, {
-        ...getTraining(empty),
-        revisions: [finish],
-      }).pending,
-    )
-
-    const output = runCutover(
-      readFileSync('v3/rehearsal/populated.sql', 'utf8'),
-      [
-        `workset_fixture=${JSON.stringify(records)}`,
-        `finish=${JSON.stringify(request)}`,
-      ],
-    )
-
-    const { snapshot, feed, saved, retried } = z
-      .strictObject({
-        snapshot: z.record(z.string(), z.json()),
-        feed: z.json(),
-        saved: z.json(),
-        retried: z.json(),
-      })
-      .parse(JSON.parse(output))
 
     const restored = await restoreRollback(
       JSON.parse(JSON.stringify({ ...snapshot, device })),
@@ -508,6 +523,139 @@ databaseTest(
       },
     ])
     expect(getTraining(restored.archive.journal).revisions).toEqual([finish])
+  },
+)
+
+async function buildRestoreFixture() {
+  const { snapshot, feed, records, request, saved } = exportPopulatedArchive()
+  const { archive } = await restoreRollback(
+    { ...snapshot, device: { draft: null } },
+    feed,
+  )
+  // The app fills legacy defaults. Restore the source rows with missing fields intact.
+  const { workouts } = z
+    .object({ workouts: z.array(z.json()) })
+    .parse(snapshot['records'])
+  const restore = {
+    singleton: archive.singleton,
+    workouts,
+    imported: archive.imported,
+    events: archive.journal.accepted,
+  }
+
+  return { restore, records, request, saved }
+}
+
+databaseTest(
+  'owner and Site read the same populated archive and committed finish in a second database before retry',
+  { timeout: 60_000 },
+  async () => {
+    const { restore, records, request, saved } = await buildRestoreFixture()
+
+    const output = runCutover(
+      readFileSync('v3/rehearsal/populated.sql', 'utf8'),
+      [
+        `restore=${JSON.stringify(restore)}`,
+        `finish=${JSON.stringify(request)}`,
+      ],
+    )
+
+    const expected = {
+      archive: {
+        revision: 1,
+        data: records,
+      },
+      imported: restore.imported,
+      journal: { head: 1, receipt: null, events: [request] },
+    }
+
+    expect(JSON.parse(output)).toEqual({
+      owner: { ...expected, seed: restore.singleton.seed },
+      site: expected,
+      retried: saved,
+    })
+
+    const destination = process.env['WORKSET_SYNTHETIC_EXPORT']
+
+    if (destination)
+      writeFileSync(destination, JSON.stringify(restore), {
+        flag: 'wx',
+        mode: 0o600,
+      })
+  },
+)
+
+databaseTest(
+  'database rollback refuses a later feed that drops the saved finish',
+  { timeout: 60_000 },
+  async () => {
+    const { restore, request } = await buildRestoreFixture()
+
+    expect(() =>
+      runCutover(readFileSync('v3/rehearsal/populated.sql', 'utf8'), [
+        `restore=${JSON.stringify(restore)}`,
+        `finish=${JSON.stringify(request)}`,
+        'later_feed={"events":[],"cursor":0}',
+      ]),
+    ).toThrow('Journal history differs from snapshot')
+  },
+)
+
+test.runIf(process.env['WORKSET_SYNTHETIC_ROLLBACK'])(
+  'rollback replays the browser feed after the original snapshot and returns the original receipt',
+  { timeout: 60_000 },
+  async () => {
+    const directory = process.env['WORKSET_SYNTHETIC_ROLLBACK']
+    const restore = z
+      .strictObject({
+        singleton: z.looseObject({ settings: z.record(z.string(), z.json()) }),
+        workouts: z.array(z.json()),
+        imported: z.array(z.json()),
+        events: z.tuple([z.json()]),
+      })
+      .parse(JSON.parse(readFileSync(`${directory}/restore.json`, 'utf8')))
+    const feed: unknown = JSON.parse(
+      readFileSync(`${directory}/feed.json`, 'utf8'),
+    )
+    const records = {
+      ...restore.singleton.settings,
+      workouts: restore.workouts,
+    }
+    const { archive } = await restoreRollback(
+      {
+        version: 3,
+        records,
+        device: { draft: null },
+        archive: {
+          singleton: restore.singleton,
+          imported: restore.imported,
+          journal: { accepted: restore.events },
+        },
+      },
+      feed,
+    )
+
+    const output = runCutover(
+      readFileSync('v3/rehearsal/populated.sql', 'utf8'),
+      [
+        `restore=${JSON.stringify(restore)}`,
+        `finish=${JSON.stringify(restore.events[0])}`,
+        `later_feed=${JSON.stringify(feed)}`,
+      ],
+    )
+
+    const events = archive.journal.accepted
+    const expected = {
+      archive: { revision: 1, data: records },
+      imported: archive.imported,
+      journal: { head: 3, receipt: null, events },
+    }
+
+    expect(JSON.parse(output)).toEqual({
+      owner: { ...expected, seed: archive.singleton.seed },
+      site: expected,
+      retried: { head: 3, receipt: 1, events },
+    })
   },
 )
 

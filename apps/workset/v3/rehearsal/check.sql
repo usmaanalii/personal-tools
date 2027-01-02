@@ -102,6 +102,13 @@ begin
   assert jsonb_array_length(last_page->'events') = 1;
   assert last_page->'events'->0->>'id' = '51';
 end $$;
+set local request.headers = '{"x-workset-key":"synthetic-site","x-workset-rehearsal":"pages"}';
+do $$
+begin
+  perform public.workset_rehearse(0);
+  raise exception 'Site credential selected a different journal without the server';
+exception when insufficient_privilege then null;
+end $$;
 set local request.headers = '{"x-workset-key":"synthetic-site"}';
 reset role;
 insert into auth.users(id) values ('11111111-1111-4111-8111-111111111111');
@@ -152,6 +159,12 @@ begin
 exception when insufficient_privilege then null;
 end $$;
 reset role;
+do $$
+begin
+  delete from public.prototype_workset__sync;
+  raise exception 'Deleting the archive left its receipts available to a replacement owner';
+exception when foreign_key_violation then null;
+end $$;
 insert into public.prototype_workset__workouts (id,source,position,record) values
   ('local:1','local',1,'{"id":"local:1","source":"local","date":"2026-01-02","title":"Test","exercises":[],"note":"first"}'),
   ('gym-hero:01','imported',2,'{"id":"gym-hero:01","source":"imported","date":"2025-01-01","title":"Pull","exercises":[]}');

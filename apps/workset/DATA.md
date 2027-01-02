@@ -268,13 +268,53 @@ Close the test profiles and run `pnpm --filter workset build:v3` to restore the 
 
 ### Rehearse the switch on a populated archive
 
-From `apps/workset`, with Docker running and the Supabase Postgres image `public.ecr.aws/supabase/postgres:17.12.0.006` available, run `WORKSET_POPULATED=1 pnpm test backup.test.ts`. The two database tests skip unless you opt in. Each runs PostgreSQL in a new disposable container with networking disabled and no host mounts. Docker removes it on exit. No Supabase project, personal files or credentials are needed.
+From `apps/workset`, with Docker running and the Supabase Postgres image `public.ecr.aws/supabase/postgres:17.12.0.006` available, run `WORKSET_POPULATED=1 pnpm test backup.test.ts`. The database tests require explicit opt-in. Each database runs in a new disposable container with networking disabled and no host mounts. Docker removes it on exit. No Supabase project, personal files or credentials are needed.
 
 The [test](backup.test.ts) loads [synthetic roles](v3/rehearsal/roles.sql) and the two legacy migrations. Run [journal.sql](v3/rehearsal/journal.sql) through psql with `ON_ERROR_STOP=1`. It refuses a pre-existing singleton or workout rows before loading the optional synthetic fixture. Only the test supplies `workset_fixture`. It writes two ordered workouts and a plan through the legacy owner save alongside an imported row and a placeholder seed. The switch blocks legacy writes and captures the recovery copy in the same transaction.
 
 The [access checks](v3/rehearsal/populated.sql) reject an unrelated account and a Site request without a key. Neither authorised role can replace the snapshot or delete local history. The owner commits a finish. A Site retry in a new transaction must return the same receipt. The test combines the private export with a separate device draft, then replays the journal twice in memory. Expect the original records in order, unchanged settings and import, the device draft and exactly one new finish.
 
-This checks the database roles with simulated claims. The hosted clients, identity providers, private export storage and a restore into a second database still need separate verification. Keep this SQL outside deployment migrations.
+### Restore into a second database
+
+The same command also tests a second database after Docker removes the first. The test validates the exported snapshot and journal with `restoreRollback`. It copies the original workout rows because the app fills in missing gym, planned session and purpose fields when it reads a legacy record. Keep those fields absent when the source omitted them.
+
+The destination provisions synthetic access separately and replays the accepted events in order. Before a retry, the owner and Site must read the original snapshot, import and committed finish without the validator credential. Only the owner may read the seed column. The Site then retries the finish through the authorised write path and must receive the original receipt.
+
+These tests use simulated database claims. The hosted clients, identity providers and private export storage still need separate verification. Keep this SQL outside deployment migrations.
+
+### Recover both clients after offline writes
+
+Run from `apps/workset` with synthetic data only. Prepare two successive empty local Supabase projects using [the disposable setup](#check-both-profiles-with-a-disposable-database). Run the two migrations, journal and checks, then sign up a fictional owner. Skip provisioning the singleton because the restore inserts it. For each project refresh the three test credentials and set `owner` to that project's synthetic user UUID and `db` to its local database container name. Build the rehearsal before starting the browsers.
+
+1. Run `tmp=$(mktemp -d)` and `WORKSET_POPULATED=1 WORKSET_SYNTHETIC_EXPORT="$tmp/restore.json" pnpm test backup.test.ts`. The test writes a new file only after comparing the restored archive with its source. Keep this directory outside the checkout.
+2. Restore the first project and run one Chromium journey. Both clients must open Lower A with one Upper A at 50 kg × 8 / 8 / 8. The Site skips Lower A offline, reloads and reconnects. The owner skips Upper B. The Site should reopen on Lower B.
+
+```sh
+restoreWorksetFixture() {
+  docker exec -i "$db" psql -U postgres -d postgres -XqAt -v ON_ERROR_STOP=1 \
+    -v local_owner="$owner" -v restore="$(cat "$tmp/restore.json")" \
+    -v finish="$(jq -c '.events[0]' "$tmp/restore.json")" "$@" < v3/rehearsal/populated.sql
+}
+restoreWorksetFixture
+WORKSET_RESTORED=1 pnpm exec playwright test sync.e2e.ts --grep 'both clients reopen' --browser=chromium
+```
+
+3. Capture the three acknowledged changes before discarding the first project. The backup test compares them with the original finish, replays them in another empty database and checks that retrying the finish returns receipt 1. Stop on any failure.
+
+```sh
+docker exec "$db" psql -U postgres -d postgres -XqAt -v ON_ERROR_STOP=1 -c \
+  "select jsonb_build_object('cursor',max(cursor_id),'events',jsonb_agg(operation order by cursor_id)) from public.workset_rehearsal_events where scenario='default'" > "$tmp/feed.json"
+WORKSET_SYNTHETIC_ROLLBACK="$tmp" pnpm test backup.test.ts
+```
+
+4. Prepare the second project and refresh the variables. Run `restoreWorksetFixture -v later_feed="$(cat "$tmp/feed.json")"` and `WORKSET_RESTORED=3 pnpm exec playwright test sync.e2e.ts --grep 'after rollback' --browser=all`. Both new profiles must show Lower B next, two skips and exactly one recovered Upper A. The browser reads the training journal. SQL checks the separate legacy rows, protected seed and import.
+5. Discard only the disposable projects and synthetic files, unset the test credentials and restore the local sample with `pnpm build:v3`.
+
+### Deployment boundaries
+
+The rehearsal keeps one archive. Each receipt references its singleton, so replacing the singleton cannot strand the old journal. Unlinking the Auth account preserves the archive and independent Site access. Only a server with the validator credential may write or select a separate test journal. The normal read uses the default journal after checking the owner or Site credential. Keep the validator on the server and omit the test scenario selector from any hosted contract.
+
+The hosted preview still uses device storage. The private Site still uses whole-archive saves. Before switching either, verify that the hosted owner session and the Site's trusted identity reach the same archive, the server checks prescriptions against the accepted history, and older writers are blocked. Rehearse conversion and rollback through both deployed builds on isolated data. The local Site identity is simulated. Local verification cannot establish that a hosting provider strips client-supplied identity headers.
 
 ### Rehearse rollback after new saves
 
@@ -407,6 +447,7 @@ The client collects the missing pages in memory before saving. The page limit bo
 
 Follow [steps 1–3 below](#check-both-profiles-with-a-disposable-database) to prepare the disposable database and rehearsal build. Run `WORKSET_REHEARSAL=1 pnpm --filter workset exec playwright test sync.e2e.ts --browser=all --grep 'open tab|renewed|expired Auth|rejected Site'`. The fixture substitutes invalid credentials and simulates an outage. It never changes a real account.
 
+- A fresh browser profile requires a successful first read. During an initial outage expect **Access denied**. Restore connectivity and reload before logging. Run the browser check with `--grep 'fresh profile stays locked'`.
 - After a 401 or 403, expect **Access denied** in both tabs of the same origin. A reload offline or during an outage must keep the workout hidden.
 - Restore the synthetic owner session. The first request reads the journal before sending any queued draft. Check that the Site can resume the draft and the owner can reopen it offline.
 - Restore the Site key while offline and reconnect. Expect **Synced** and **Log set 1** without another reload.

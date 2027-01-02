@@ -28,6 +28,8 @@ revoke insert, update, delete on public.prototype_workset__sync, public.prototyp
   from public, anon, authenticated;
 
 create table if not exists public.workset_rehearsal_events (
+  archive boolean not null default true
+    references public.prototype_workset__sync(singleton) on delete restrict,
   scenario text not null,
   cursor_id bigint not null,
   operation jsonb not null,
@@ -60,12 +62,14 @@ begin
     for update;
   if not found then raise insufficient_privilege; end if;
 
-  if request is not null then
+  if request is not null or run_id <> 'default' then
     if not exists (
       select from workset_private.validator
       where token::text = current_setting('request.headers',true)::jsonb->>'x-workset-validator'
     ) then raise insufficient_privilege; end if;
+  end if;
 
+  if request is not null then
     if jsonb_typeof(request->'changes') is distinct from 'array'
        or coalesce(request->>'id','') = '' then
       raise sqlstate 'PT400' using message = 'Invalid operation';

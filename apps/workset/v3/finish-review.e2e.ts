@@ -57,10 +57,15 @@ test('a repeated journal page leaves sync pending without opening a partial draf
   })
 
   await page.route('**/api/rehearsal', (route) =>
+    route.fulfill({ json: { head: 0, events: [], receipt: null } }),
+  )
+  await page.goto('./')
+  await expect(page.getByText('Synced')).toBeVisible()
+  await page.route('**/api/rehearsal', (route) =>
     route.fulfill({ json: { head: 2, events: queued.pending, receipt: null } }),
   )
 
-  await page.goto('./')
+  await page.reload()
 
   await expect(page.getByText('Pending sync')).toBeVisible()
   await expect(

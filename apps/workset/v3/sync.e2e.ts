@@ -9,9 +9,11 @@ function tap(page: Page, name: string) {
   return page.getByRole('button', { name, exact: true }).click()
 }
 
-function createSession(secret = 'synthetic-site', available = () => true) {
-  const scenario = crypto.randomUUID()
-
+function createSession(
+  secret = 'synthetic-site',
+  available = () => true,
+  scenario: string = crypto.randomUUID(),
+) {
   return async function connect(page: Page, site: boolean, dropFinish = false) {
     const token = process.env['REHEARSAL_TOKEN']
     const apikey = process.env['REHEARSAL_KEY']
@@ -113,6 +115,74 @@ function createSession(secret = 'synthetic-site', available = () => true) {
   }
 }
 
+test('after rollback both fresh clients recover Upper A and both acknowledged skips', async ({
+  page,
+  browser,
+}) => {
+  test.skip(
+    process.env['WORKSET_RESTORED'] !== '3',
+    'Needs three restored receipts',
+  )
+  const connect = createSession('synthetic-site', () => true, 'default')
+  const site = await browser.newPage()
+
+  await connect(page, false)
+  await connect(site, true)
+
+  for (const client of [page, site]) {
+    await expect(client.getByRole('heading', { name: 'Lower B' })).toBeVisible()
+    await tap(client, 'History')
+    await expect(client.getByText('Skipped', { exact: true })).toHaveCount(2)
+    await expect(
+      client.getByText('Lat Pulldown · 50 kg × 8 / 8 / 8', { exact: true }),
+    ).toHaveCount(1)
+  }
+
+  await site.close()
+})
+
+test('both clients reopen restored Upper A and share an offline skip and a subsequent owner save', async ({
+  page,
+  browser,
+}) => {
+  test.skip(process.env['WORKSET_RESTORED'] !== '1', 'Needs a fresh restore')
+  const connect = createSession('synthetic-site', () => true, 'default')
+  const site = await browser.newPage()
+  await connect(page, false)
+  await connect(site, true)
+
+  const restored = 'Lat Pulldown · 50 kg × 8 / 8 / 8'
+
+  for (const client of [page, site]) {
+    await expect(client.getByRole('heading', { name: 'Lower A' })).toBeVisible()
+    await tap(client, 'History')
+    await expect(client.getByText(restored, { exact: true })).toHaveCount(1)
+    await tap(client, 'Today')
+  }
+
+  await site.context().setOffline(true)
+  await tap(site, 'Skip workout')
+  await tap(site, 'Confirm skip')
+  await expect(site.getByRole('heading', { name: 'Upper B' })).toBeVisible()
+  await site.reload()
+  await expect(site.getByRole('heading', { name: 'Upper B' })).toBeVisible()
+  await site.context().setOffline(false)
+  await expect(site.getByText('Synced', { exact: true })).toBeVisible()
+  await page.reload()
+  await expect(page.getByRole('heading', { name: 'Upper B' })).toBeVisible()
+  await tap(page, 'Skip workout')
+  await tap(page, 'Confirm skip')
+  await expect(page.getByRole('heading', { name: 'Lower B' })).toBeVisible()
+  await expect(page.getByText('Synced', { exact: true })).toBeVisible()
+  await site.reload()
+
+  await expect(site.getByRole('heading', { name: 'Lower B' })).toBeVisible()
+  await tap(site, 'History')
+  await expect(site.getByText('Skipped', { exact: true })).toHaveCount(2)
+  await expect(site.getByText(restored, { exact: true })).toHaveCount(1)
+  await site.close()
+})
+
 async function submitFinish(page: Page, value: unknown) {
   const { origin } = new URL(page.url())
   const request = {
@@ -184,6 +254,27 @@ test('Site rejects an altered recommendation without recording a workout', async
 
   expect(invalid.status()).toBe(400)
   expect(await valid.json()).toMatchObject({ head: 1, receipt: 1 })
+})
+
+test('a fresh profile stays locked during an outage until the first verified read', async ({
+  page,
+}) => {
+  test.skip(!process.env['REHEARSAL_TOKEN'], 'Requires isolated local Supabase')
+  let available = false
+  const connect = createSession('synthetic-site', () => available)
+
+  await connect(page, false)
+
+  await expect(page.getByText('Access denied')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Start workout' })).toHaveCount(
+    0,
+  )
+  available = true
+  await page.reload()
+  await expect(page.getByText('Synced', { exact: true })).toBeVisible()
+  await expect(
+    page.getByRole('button', { name: 'Start workout' }),
+  ).toBeVisible()
 })
 
 test('a rejected Site credential keeps training locked across an offline reload', async ({

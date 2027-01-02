@@ -56,7 +56,13 @@ Both finish choices passed against disposable Supabase in Chromium, Firefox and 
 
 **Step 6n.** The [populated archive rehearsal](DATA.md#rehearse-the-switch-on-a-populated-archive) passed locally with synthetic SQL identities. Both roles lost legacy write access. An owner finish and Site retry produced one receipt. In-memory rollback preserved the old records, plan, device draft and new finish. The build passed 249 tests with the database checks enabled.
 
-**Next.** Restore the synthetic export into a second isolated database and verify both access paths after replay. Production still needs an archive-scoped schema, trusted calculation and identity checks, an offline unlock policy and recovery through both actual clients before release approval. Editable dated plans remain open. Never send a partial history to the legacy save function.
+**Step 6o.** The [second database rehearsal](DATA.md#restore-into-a-second-database) passed locally. Both synthetic roles read the same history before retry. Missing legacy fields remained absent, the protected seed stayed owner-only and the Site retry returned the same receipt. The build passed 250 tests with database checks enabled.
+
+**Step 6p–6r · isolated rehearsal.** The [two-client recovery check](DATA.md#recover-both-clients-after-offline-writes) restored Upper A, reloaded a Site skip offline and accepted an owner skip after reconnection. A second fresh local Supabase project replayed all three receipts. Both fresh profiles saw Lower B next, two skips and one 50 kg × 8 / 8 / 8 in Chromium, Firefox and WebKit. A shortened feed failed before replay. The journal now references the archive, selecting a test journal requires the validator and offline access requires a successful first read.
+
+The local sample build passed 252 tests with both database options enabled. Playwright passed 51 sync cases, six reverse-order checks, one restored write journey, three post-rollback reads and 91 import and finish-review checks. The screenshot comparison ran in macOS Chromium only. No additional phone checks apply to the hosted sample.
+
+**Next.** Keep Step 6 open on #347. The [deployment boundaries](DATA.md#deployment-boundaries) still need a deployable schema and trusted calculation and identity checks, an approved offline access policy, historical conversion and conflict review, and recovery through both deployed clients on isolated data. The local Site identity was simulated. The production archive and private Site are outside this rehearsal. Editable dated plans remain open. Never send a partial history to the legacy save function.
 
 **Recovery.** If another tab saved first, reload and check History for the copy marked **For review**. Reconciliation is manual. Keep the browser profile open while reviewing. The sample has no cloud queue, cross-device restore or production account access. Keep the parent settings and redirect unchanged. Leave the private Site alone.
 
